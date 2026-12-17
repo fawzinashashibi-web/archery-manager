@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -57,9 +57,7 @@ const demoArchers: Archer[] = [
     memberships: [
       {
         club: "Les Archers de Paris",
-        licenses: [
-          { federation: "FFTA", number: "234567B" },
-        ],
+        licenses: [{ federation: "FFTA", number: "234567B" }],
       },
     ],
   },
@@ -72,21 +70,17 @@ const demoArchers: Archer[] = [
     memberships: [
       {
         club: "Club des Archers du Sud",
-        licenses: [
-          { federation: "FFTL", number: "345678C" },
-        ],
+        licenses: [{ federation: "FFTL", number: "345678C" }],
       },
     ],
   },
 ];
 
 function getMemberships(archer: Archer): Membership[] {
-  // Nouveau format : les adhésions sont déjà enregistrées séparément.
   if (archer.memberships) {
     return archer.memberships;
   }
 
-  // Ancien format : on reconstitue les adhésions à partir des licences.
   const grouped = new Map<string, License[]>();
 
   for (const license of archer.licenses || []) {
@@ -108,35 +102,148 @@ function getMemberships(archer: Archer): Membership[] {
   }));
 }
 
-export default function ArcherProfile() {
+function ArcherProfileContent() {
   const params = useParams<{ id: string }>();
   const id = params.id;
 
   const [archer, setArcher] = useState<Archer | null>(null);
+  const [draft, setDraft] = useState<Archer | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem("archers");
-      const savedArchers: Archer[] = stored
-        ? JSON.parse(stored)
-        : [];
+      const savedArchers: Archer[] = stored ? JSON.parse(stored) : [];
 
-      const savedArcher = savedArchers.find(
-        (item) => item.id === id
-      );
+      const savedArcher = savedArchers.find((item) => item.id === id);
+      const demoArcher = demoArchers.find((item) => item.id === id);
 
-      const demoArcher = demoArchers.find(
-        (item) => item.id === id
-      );
+      const selectedArcher = savedArcher || demoArcher || null;
 
-      setArcher(savedArcher || demoArcher || null);
-    } catch {
+      setArcher(selectedArcher);
+      setDraft(selectedArcher);
+      setIsSaved(Boolean(savedArcher));
+    } catch (error) {
+      console.error("Erreur de chargement :", error);
       setArcher(null);
+      setDraft(null);
     } finally {
       setLoading(false);
     }
   }, [id]);
+
+  function startEditing() {
+    if (!archer) return;
+
+    setDraft({ ...archer });
+    setMessage("");
+    setIsEditing(true);
+  }
+
+  function cancelEditing() {
+    setDraft(archer ? { ...archer } : null);
+    setIsEditing(false);
+    setMessage("");
+  }
+
+  function updateField(
+    field: "firstName" | "lastName" | "birthDate" | "sex" | "email" | "phone",
+    value: string
+  ) {
+    setDraft((current) =>
+      current ? { ...current, [field]: value } : current
+    );
+  }
+
+  function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setMessage("Veuillez sélectionner un fichier image.");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setMessage("La photo ne doit pas dépasser 2 Mo.");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setDraft((current) =>
+        current
+          ? { ...current, photo: reader.result as string }
+          : current
+      );
+      setMessage("");
+    };
+
+    reader.onerror = () => {
+      setMessage("Impossible de lire cette image.");
+    };
+
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  }
+
+  function removePhoto() {
+    setDraft((current) =>
+      current ? { ...current, photo: "" } : current
+    );
+  }
+
+  function saveChanges() {
+    if (!draft || !archer) return;
+
+    if (!draft.firstName.trim() || !draft.lastName.trim()) {
+      setMessage("Le prénom et le nom sont obligatoires.");
+      return;
+    }
+
+    if (!isSaved) {
+      setMessage(
+        "Cette fiche de démonstration ne peut pas être modifiée."
+      );
+      return;
+    }
+
+    try {
+      const stored = localStorage.getItem("archers");
+      const savedArchers: Archer[] = stored ? JSON.parse(stored) : [];
+
+      // On conserve intégralement les adhésions et les licences.
+      const updatedArcher: Archer = {
+        ...archer,
+        ...draft,
+        firstName: draft.firstName.trim(),
+        lastName: draft.lastName.trim(),
+        memberships: archer.memberships || getMemberships(archer),
+        licenses: archer.licenses || [],
+      };
+
+      const updatedArchers = savedArchers.map((item) =>
+        item.id === updatedArcher.id ? updatedArcher : item
+      );
+
+      localStorage.setItem("archers", JSON.stringify(updatedArchers));
+
+      setArcher(updatedArcher);
+      setDraft(updatedArcher);
+      setIsEditing(false);
+      setMessage("Les modifications ont été enregistrées.");
+    } catch (error) {
+      console.error("Erreur lors de l'enregistrement :", error);
+      setMessage(
+        "Une erreur est survenue pendant l'enregistrement."
+      );
+    }
+  }
 
   if (loading) {
     return (
@@ -148,7 +255,7 @@ export default function ArcherProfile() {
     );
   }
 
-  if (!archer) {
+  if (!archer || !draft) {
     return (
       <main className="min-h-screen bg-slate-100 p-6 md:p-10">
         <div className="mx-auto max-w-5xl rounded-xl bg-white p-8">
@@ -172,18 +279,18 @@ export default function ArcherProfile() {
   }
 
   const memberships = getMemberships(archer);
-
   const fullName = `${archer.firstName} ${archer.lastName}`;
-
   const totalLicenses = memberships.reduce(
     (total, membership) => total + membership.licenses.length,
     0
   );
 
+  const inputClass =
+    "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
       <div className="mx-auto max-w-5xl">
-
         <Link
           href="/archers"
           className="text-sm text-amber-700 hover:underline"
@@ -191,21 +298,20 @@ export default function ArcherProfile() {
           ← Retour à la liste des archers
         </Link>
 
-        {/* EN-TÊTE DE LA FICHE */}
+        {/* EN-TÊTE */}
 
         <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm md:p-8">
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-
-            {archer.photo ? (
+            {draft.photo ? (
               <img
-                src={archer.photo}
-                alt={`Photo de ${fullName}`}
+                src={draft.photo}
+                alt={`Photo de ${draft.firstName} ${draft.lastName}`}
                 className="h-28 w-28 rounded-full object-cover"
               />
             ) : (
               <div className="flex h-28 w-28 items-center justify-center rounded-full bg-amber-100 text-3xl font-bold text-amber-700">
-                {archer.firstName.charAt(0)}
-                {archer.lastName.charAt(0)}
+                {draft.firstName.charAt(0)}
+                {draft.lastName.charAt(0)}
               </div>
             )}
 
@@ -215,7 +321,7 @@ export default function ArcherProfile() {
               </p>
 
               <h1 className="mt-2 text-3xl font-bold">
-                {fullName}
+                {draft.firstName} {draft.lastName}
               </h1>
 
               <p className="mt-2 text-slate-500">
@@ -239,7 +345,192 @@ export default function ArcherProfile() {
               </div>
             </div>
           </div>
+
+          {!isEditing && isSaved && (
+            <div className="mt-6 border-t border-slate-100 pt-5">
+              <button
+                type="button"
+                onClick={startEditing}
+                className="rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white transition hover:bg-blue-800"
+              >
+                Modifier la fiche
+              </button>
+            </div>
+          )}
+
+          {!isSaved && (
+            <p className="mt-5 text-sm text-slate-400">
+              Fiche de démonstration : modification désactivée.
+            </p>
+          )}
         </section>
+
+        {/* MESSAGE */}
+
+        {message && (
+          <div
+            className={`mt-5 rounded-xl p-4 text-sm ${
+              message.includes("enregistrées")
+                ? "bg-green-50 text-green-700"
+                : "bg-amber-50 text-amber-800"
+            }`}
+          >
+            {message}
+          </div>
+        )}
+
+        {/* MODE ÉDITION */}
+
+        {isEditing && (
+          <section className="mt-6 rounded-2xl border border-blue-200 bg-white p-6 shadow-sm md:p-8">
+            <h2 className="text-xl font-semibold">
+              Modifier les informations personnelles
+            </h2>
+
+            <p className="mt-2 text-sm text-slate-500">
+              Les modifications ne seront appliquées qu'après validation.
+            </p>
+
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <label className="text-sm font-medium">Prénom *</label>
+                <input
+                  className={inputClass}
+                  value={draft.firstName}
+                  onChange={(event) =>
+                    updateField("firstName", event.target.value)
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Nom *</label>
+                <input
+                  className={inputClass}
+                  value={draft.lastName}
+                  onChange={(event) =>
+                    updateField("lastName", event.target.value)
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">
+                  Date de naissance
+                </label>
+                <input
+                  type="date"
+                  className={inputClass}
+                  value={draft.birthDate || ""}
+                  onChange={(event) =>
+                    updateField("birthDate", event.target.value)
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Sexe</label>
+                <select
+                  className={inputClass}
+                  value={draft.sex || ""}
+                  onChange={(event) =>
+                    updateField("sex", event.target.value)
+                  }
+                >
+                  <option value="">Non renseigné</option>
+                  <option value="Homme">Homme</option>
+                  <option value="Femme">Femme</option>
+                  <option value="Autre">Autre</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">
+                  Adresse électronique
+                </label>
+                <input
+                  type="email"
+                  className={inputClass}
+                  value={draft.email || ""}
+                  onChange={(event) =>
+                    updateField("email", event.target.value)
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Téléphone</label>
+                <input
+                  type="tel"
+                  className={inputClass}
+                  value={draft.phone || ""}
+                  onChange={(event) =>
+                    updateField("phone", event.target.value)
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="mt-7 border-t border-slate-100 pt-6">
+              <h3 className="font-semibold">Photo de l'archer</h3>
+
+              <div className="mt-4 flex flex-wrap items-center gap-4">
+                {draft.photo ? (
+                  <img
+                    src={draft.photo}
+                    alt="Aperçu de la photo"
+                    className="h-20 w-20 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-400">
+                    Aucune
+                  </div>
+                )}
+
+                <div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    className="block max-w-full text-sm text-slate-600"
+                  />
+
+                  {draft.photo && (
+                    <button
+                      type="button"
+                      onClick={removePhoto}
+                      className="mt-2 text-sm text-red-600 hover:underline"
+                    >
+                      Supprimer la photo
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <p className="mt-3 text-xs text-slate-400">
+                Formats image acceptés. Taille maximale : 2 Mo.
+              </p>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-3 border-t border-slate-100 pt-6">
+              <button
+                type="button"
+                onClick={saveChanges}
+                className="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white transition hover:bg-green-800"
+              >
+                Enregistrer les modifications
+              </button>
+
+              <button
+                type="button"
+                onClick={cancelEditing}
+                className="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Annuler
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* IDENTITÉ */}
 
@@ -304,19 +595,15 @@ export default function ArcherProfile() {
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              Chaque adhésion est présentée séparément avec
-              les licences qui lui sont associées.
+              Chaque adhésion est présentée séparément avec les licences qui lui sont associées.
             </p>
           </div>
 
           {memberships.length === 0 ? (
             <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
-              <h3 className="font-semibold">
-                Archer indépendant
-              </h3>
+              <h3 className="font-semibold">Archer indépendant</h3>
               <p className="mt-2 text-sm text-slate-500">
-                Cet archer n'a actuellement aucune adhésion
-                à un club et aucune licence fédérale.
+                Cet archer n'a actuellement aucune adhésion à un club et aucune licence fédérale.
               </p>
             </div>
           ) : (
@@ -338,8 +625,7 @@ export default function ArcherProfile() {
 
                   {membership.licenses.length === 0 ? (
                     <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-                      Adhésion sans licence fédérale
-                      (club de loisir).
+                      Adhésion sans licence fédérale (club de loisir).
                     </p>
                   ) : (
                     <div className="mt-4 space-y-3">
@@ -378,17 +664,26 @@ export default function ArcherProfile() {
         {/* HISTORIQUE */}
 
         <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-semibold">
-            Historique
-          </h2>
+          <h2 className="text-xl font-semibold">Historique</h2>
 
           <p className="mt-3 text-sm text-slate-500">
-            Les entraînements, compétitions et résultats
-            seront affichés ici dans les prochaines étapes.
+            Les entraînements, compétitions et résultats seront affichés ici dans les prochaines étapes.
           </p>
         </section>
-
       </div>
     </main>
+  );
+}
+export default function ArcherProfile() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-slate-50 p-8">
+          <p className="text-slate-600">Chargement de la fiche de l'archer...</p>
+        </main>
+      }
+    >
+      <ArcherProfileContent />
+    </Suspense>
   );
 }
