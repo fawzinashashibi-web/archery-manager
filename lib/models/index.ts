@@ -9,3 +9,4 @@ export type {
   OrganizationFederationAffiliation,
 } from "./organization-federation-affiliation";
 export type { Group } from "./group";
+export * from "./equipment";

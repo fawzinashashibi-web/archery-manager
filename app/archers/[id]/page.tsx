@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { Bow, ArrowSet, EquipmentAccessories, ShootingMethod } from "@/lib/models";
 import {
   federations,
   organizations as referenceOrganizations,
@@ -161,6 +162,8 @@ function ArcherProfileContent() {
   const [isSaved, setIsSaved] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState("");
+  const [bows, setBows] = useState<Bow[]>([]);
+  const [arrowSets, setArrowSets] = useState<ArrowSet[]>([]);
 
   useEffect(() => {
     try {
@@ -189,6 +192,16 @@ function ArcherProfileContent() {
       setArcher(selectedArcher);
       setDraft(selectedArcher);
       setIsSaved(Boolean(savedArcher));
+
+      const storedBows = localStorage.getItem("archerBows");
+      const allBows: Bow[] = storedBows ? JSON.parse(storedBows) : [];
+      setBows(allBows.filter((bow) => bow.archerProfileId === id));
+
+      const storedArrowSets = localStorage.getItem("archerArrowSets");
+      const allArrowSets: ArrowSet[] = storedArrowSets
+        ? JSON.parse(storedArrowSets)
+        : [];
+      setArrowSets(allArrowSets.filter((set) => set.archerProfileId === id));
     } catch (error) {
       console.error("Erreur de chargement :", error);
       setArcher(null);
@@ -206,7 +219,7 @@ function ArcherProfileContent() {
         const licenses = (membership.licenses || [])
           .map((license) => ({
             ...license,
-            id: license.id || crypto.randomUUID(),
+            id: license.id,
             federationId: findFederationId(license),
           }))
           .filter(
@@ -217,7 +230,7 @@ function ArcherProfileContent() {
 
         return {
           ...membership,
-          id: membership.id || crypto.randomUUID(),
+          id: membership.id,
           organizationId: findOrganizationId(membership, organizations),
           licenses,
         };
@@ -240,14 +253,69 @@ function ArcherProfileContent() {
   }
 
   function cancelEditing() {
-    setDraft(
-      archer
-        ? { ...archer, memberships: prepareMemberships(archer) }
-        : null
-    );
+  // Restaurer les informations personnelles et les affiliations enregistrées
+  setDraft(
+    archer
+      ? { ...archer, memberships: prepareMemberships(archer) }
+      : null
+  );
+
+  // Restaurer les arcs enregistrés
+  const storedBows = localStorage.getItem("archerBows");
+  const allBows: Bow[] = storedBows ? JSON.parse(storedBows) : [];
+  setBows(allBows.filter((bow) => bow.archerProfileId === id));
+
+  // Restaurer les jeux de flèches enregistrés
+  const storedArrowSets = localStorage.getItem("archerArrowSets");
+  const allSets: ArrowSet[] = storedArrowSets
+    ? JSON.parse(storedArrowSets)
+    : [];
+  setArrowSets(allSets.filter((set) => set.archerProfileId === id));
+
+  // Rester en mode modification
+  setMessage("");
+}
+
+function exitEditing() {
+  if (!draft || !archer) {
     setIsEditing(false);
-    setMessage("");
+    return;
   }
+
+  const originalDraft = {
+    ...archer,
+    memberships: prepareMemberships(archer),
+  };
+
+  const storedBows = localStorage.getItem("archerBows");
+  const allBows: Bow[] = storedBows ? JSON.parse(storedBows) : [];
+  const savedBows = allBows.filter((bow) => bow.archerProfileId === id);
+
+  const storedArrowSets = localStorage.getItem("archerArrowSets");
+  const allSets: ArrowSet[] = storedArrowSets
+    ? JSON.parse(storedArrowSets)
+    : [];
+  const savedArrowSets = allSets.filter(
+    (set) => set.archerProfileId === id
+  );
+
+  const hasUnsavedChanges =
+    JSON.stringify(draft) !== JSON.stringify(originalDraft) ||
+    JSON.stringify(bows) !== JSON.stringify(savedBows) ||
+    JSON.stringify(arrowSets) !== JSON.stringify(savedArrowSets);
+
+  if (
+    hasUnsavedChanges &&
+    !window.confirm(
+      "Des modifications ne sont pas enregistrées. Voulez-vous les abandonner ?"
+    )
+  ) {
+    return;
+  }
+
+  cancelEditing();
+  setIsEditing(false);
+}
 
   function updateField(
     field: "firstName" | "lastName" | "birthDate" | "sex" | "email" | "phone",
@@ -403,6 +471,62 @@ function ArcherProfileContent() {
     });
   }
 
+  function persistBows(nextBows: Bow[]) {
+    setBows(nextBows);
+  }
+
+  function persistArrowSets(nextSets: ArrowSet[]) {
+    setArrowSets(nextSets);
+  }
+
+  function addBow() {
+    const now = new Date().toISOString();
+    const bow: Bow = {
+      id: crypto.randomUUID(),
+      archerProfileId: id,
+      family: "recurve",
+      createdAt: now,
+    };
+    persistBows([...bows, bow]);
+  }
+
+  function updateBow(bowId: string, changes: Partial<Bow>) {
+    persistBows(
+      bows.map((bow) =>
+        bow.id === bowId ? { ...bow, ...changes, updatedAt: new Date().toISOString() } : bow
+      )
+    );
+  }
+
+  function removeBow(bowId: string) {
+    persistBows(bows.filter((bow) => bow.id !== bowId));
+  }
+
+  function addArrowSet() {
+    const now = new Date().toISOString();
+    const arrowSet: ArrowSet = {
+      id: crypto.randomUUID(),
+      archerProfileId: id,
+      name: `Jeu de flèches ${arrowSets.length + 1}`,
+      createdAt: now,
+    };
+    persistArrowSets([...arrowSets, arrowSet]);
+  }
+
+  function updateArrowSet(setId: string, changes: Partial<ArrowSet>) {
+    persistArrowSets(
+      arrowSets.map((set) =>
+        set.id === setId
+          ? { ...set, ...changes, updatedAt: new Date().toISOString() }
+          : set
+      )
+    );
+  }
+
+  function removeArrowSet(setId: string) {
+    persistArrowSets(arrowSets.filter((set) => set.id !== setId));
+  }
+
   function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -544,9 +668,18 @@ function ArcherProfileContent() {
 
       localStorage.setItem("archers", JSON.stringify(updatedArchers));
 
-      setArcher(updatedArcher);
+      const storedBows = localStorage.getItem("archerBows");
+      const allBows: Bow[] = storedBows ? JSON.parse(storedBows) : [];
+      const otherBows = allBows.filter((bow) => bow.archerProfileId !== id);
+      localStorage.setItem("archerBows", JSON.stringify([...otherBows, ...bows]));
+
+      const storedArrowSets = localStorage.getItem("archerArrowSets");
+      const allArrowSets: ArrowSet[] = storedArrowSets ? JSON.parse(storedArrowSets) : [];
+      const otherArrowSets = allArrowSets.filter((set) => set.archerProfileId !== id);
+      localStorage.setItem("archerArrowSets", JSON.stringify([...otherArrowSets, ...arrowSets]));
+
+            setArcher(updatedArcher);
       setDraft(updatedArcher);
-      setIsEditing(false);
       setMessage("Les modifications ont été enregistrées.");
     } catch (error) {
       console.error("Erreur lors de l'enregistrement :", error);
@@ -898,154 +1031,618 @@ function ArcherProfileContent() {
                           >
                             Supprimer cette affiliation
                           </button>
-                        </div>
-
-                        <div className="mt-5 border-t border-slate-100 pt-4">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h4 className="font-semibold">
-                              Licences fédérales
-                            </h4>
-                            <button
-                              type="button"
-                              onClick={() => addLicense(membershipIndex)}
-                              className="rounded-lg bg-green-50 px-3 py-2 text-sm font-semibold text-green-700 hover:bg-green-100"
-                            >
-                              + Ajouter une licence
-                            </button>
+                        
                           </div>
 
-                          {membership.licenses.length === 0 ? (
-                            <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-                              Aucune licence : adhésion de loisir.
-                            </p>
-                          ) : (
-                            <div className="mt-3 space-y-3">
-                              {membership.licenses.map(
-                                (license, licenseIndex) => (
-                                  <div
-                                    key={license.id || licenseIndex}
-                                    className="grid grid-cols-1 items-end gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto]"
-                                  >
-                                    <div>
-                                      <label className="text-xs font-medium text-slate-600">
-                                        Fédération
-                                      </label>
-                                      <select
-                                        className={inputClass}
-                                        value={license.federationId || ""}
-                                        onChange={(event) =>
-                                          updateLicense(
-                                            membershipIndex,
-                                            licenseIndex,
-                                            "federationId",
-                                            event.target.value
-                                          )
-                                        }
-                                      >
-                                        <option value="">
-                                          Sélectionner une fédération
-                                        </option>
-                                        {license.federationId &&
-                                          !federations.some(
-                                            (item) =>
-                                              item.id === license.federationId
-                                          ) && (
-                                            <option value={license.federationId}>
-                                              {license.federation} (à réassocier)
-                                            </option>
-                                          )}
-                                        {federations
-                                          .filter((item) => {
-                                            if (!item.isActive) return false;
+{/* LICENCES DE CETTE AFFILIATION */}
+<div className="mt-4 border-t border-slate-100 pt-4">
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <h4 className="text-sm font-semibold">
+      Licences fédérales
+    </h4>
+    <button
+      type="button"
+      onClick={() => addLicense(membershipIndex)}
+      className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
+    >
+      + Ajouter une licence
+    </button>
+  </div>
 
-                                            // Exclure les fédérations déjà attribuées
-                                            // à une autre licence de cet archer.
-                                            const usedByAnotherLicense = getMemberships(draft)
-                                              .flatMap((item) => item.licenses)
-                                              .some(
-                                                (otherLicense) =>
-                                                  otherLicense.id !== license.id &&
-                                                  (otherLicense.federationId ||
-                                                    findFederationId(otherLicense)) === item.id
-                                              );
+  {membership.licenses.length === 0 ? (
+    <p className="mt-3 text-sm text-slate-500">
+      Aucune licence associée à cette affiliation.
+    </p>
+  ) : (
+    <div className="mt-3 space-y-3">
+      {membership.licenses.map((license, licenseIndex) => {
+        const usedElsewhere = getMemberships(draft)
+          .filter((_, index) => index !== membershipIndex)
+          .flatMap((item) =>
+            item.licenses.map(
+              (itemLicense) =>
+                itemLicense.federationId ||
+                findFederationId(itemLicense)
+            )
+          );
 
-                                            return (
-                                              !usedByAnotherLicense ||
-                                              item.id === license.federationId
-                                            );
-                                          })
-                                          .map((federation) => (
-                                            <option
-                                              key={federation.id}
-                                              value={federation.id}
-                                            >
-                                              {federation.abbreviation ||
-                                                federation.name}
-                                            </option>
-                                          ))}
-                                      </select>
-                                    </div>
+        return (
+          <div
+            key={license.id || licenseIndex}
+            className="grid grid-cols-1 items-end gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto]"
+          >
+            <label className="text-sm">
+              Fédération
+              <select
+                className={inputClass}
+                value={
+                  license.federationId ||
+                  findFederationId(license)
+                }
+                onChange={(event) =>
+                  updateLicense(
+                    membershipIndex,
+                    licenseIndex,
+                    "federationId",
+                    event.target.value
+                  )
+                }
+              >
+                <option value="">
+                  Sélectionner une fédération
+                </option>
+                {federations
+                  .filter(
+                    (federation) =>
+                      federation.isActive ||
+                      federation.id ===
+                        (license.federationId ||
+                          findFederationId(license))
+                  )
+                  .map((federation) => (
+                    <option
+                      key={federation.id}
+                      value={federation.id}
+                      disabled={usedElsewhere.includes(
+                        federation.id
+                      )}
+                    >
+                      {federation.name}
+                      {usedElsewhere.includes(
+                        federation.id
+                      )
+                        ? " (déjà utilisée)"
+                        : ""}
+                    </option>
+                  ))}
+              </select>
+            </label>
 
-                                    <div>
-                                      <label className="text-xs font-medium text-slate-600">
-                                        Numéro de licence
-                                      </label>
-                                      <input
-                                        className={inputClass}
-                                        value={license.number}
-                                        onChange={(event) =>
-                                          updateLicense(
-                                            membershipIndex,
-                                            licenseIndex,
-                                            "number",
-                                            event.target.value
-                                          )
-                                        }
-                                        placeholder="Numéro de licence"
-                                      />
-                                    </div>
+            <label className="text-sm">
+              Numéro de licence
+              <input
+                className={inputClass}
+                value={license.number}
+                onChange={(event) =>
+                  updateLicense(
+                    membershipIndex,
+                    licenseIndex,
+                    "number",
+                    event.target.value
+                  )
+                }
+              />
+            </label>
 
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        removeLicense(
-                                          membershipIndex,
-                                          licenseIndex
-                                        )
-                                      }
-                                      className="rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-                                    >
-                                      Supprimer
-                                    </button>
-                                  </div>
-                                )
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
+            <button
+              type="button"
+              onClick={() =>
+                removeLicense(
+                  membershipIndex,
+                  licenseIndex
+                )
+              }
+              className="rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+            >
+              Supprimer
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  )}
+</div>
+</div>
+
                     );
                   })}
                 </div>
               )}
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3 border-t border-slate-100 pt-6">
-              <button
-                type="button"
-                onClick={saveChanges}
-                className="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white transition hover:bg-green-800"
-              >
-                Enregistrer les modifications
-              </button>
-              <button
-                type="button"
-                onClick={cancelEditing}
-                className="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Annuler
-              </button>
+            {/* MATÉRIEL : ARCS */}
+            <div className="mt-8 border-t border-slate-100 pt-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-semibold">Arcs</h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Les caractéristiques inconnues peuvent rester vides.
+                  </p>
+                </div>
+                <button type="button" onClick={addBow}
+                  className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                  + Ajouter un arc
+                </button>
+              </div>
+
+              {bows.length === 0 ? (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">
+                  Aucun arc enregistré.
+                </p>
+              ) : (
+                <div className="mt-5 space-y-4">
+                  {bows.map((bow) => (
+                    <div key={bow.id} className="rounded-xl border border-slate-200 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <button type="button" onClick={() => removeBow(bow.id)}
+                          className="text-sm text-red-600 hover:underline">Supprimer</button>
+                      </div>
+                      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        
+                        <label className="text-sm">Famille d'arc
+                          <select className={inputClass} value={bow.family}
+                            onChange={(e) => updateBow(bow.id, { family: e.target.value as Bow["family"] })}>
+                            <option value="recurve">Arc recurve / classique</option>
+                            <option value="compound">Arc à poulies</option>
+                            <option value="longbow">Longbow / arc droit</option>
+                            <option value="traditional">Arc traditionnel</option>
+                            <option value="historical">Arc historique</option>
+                            <option value="other">Autre</option>
+                          </select>
+                        </label>
+                        <label className="text-sm">Marque
+                          <input className={inputClass} value={bow.brand || ""}
+                            onChange={(e) => updateBow(bow.id, { brand: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Modèle
+                          <input className={inputClass} value={bow.model || ""}
+                            onChange={(e) => updateBow(bow.id, { model: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Année d'acquisition
+                          <input type="number" className={inputClass} value={bow.acquisitionYear || ""}
+                            onChange={(e) => updateBow(bow.id, { acquisitionYear: e.target.value ? Number(e.target.value) : undefined })} />
+                        </label>
+                        <label className="text-sm">Numéro de série
+                          <input className={inputClass} value={bow.serialNumber || ""}
+                            onChange={(e) => updateBow(bow.id, { serialNumber: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Latéralité
+                          <select className={inputClass} value={bow.handedness || ""}
+                            onChange={(e) => updateBow(bow.id, { handedness: (e.target.value || undefined) as Bow["handedness"] })}>
+                            <option value="">Non renseignée</option>
+                            <option value="right">Droitier</option>
+                            <option value="left">Gaucher</option>
+                            <option value="ambidextrous">Ambidextre</option>
+                          </select>
+                        </label>
+                        {bow.family !== "compound" && (
+                          <>
+                            <label className="text-sm">Puissance nominale à 28 pouces (livres)
+                              <input type="number" step="0.5" className={inputClass}
+                                value={bow.nominalDrawWeightAt28InchesLbs ?? ""}
+                                onChange={(e) => updateBow(bow.id, { nominalDrawWeightAt28InchesLbs: e.target.value ? Number(e.target.value) : undefined })} />
+                            </label>
+                            <label className="text-sm">Longueur de l'arc (pouces)
+                              <input type="number" step="0.5" className={inputClass}
+                                value={bow.bowLengthInches ?? ""}
+                                onChange={(e) => updateBow(bow.id, { bowLengthInches: e.target.value ? Number(e.target.value) : undefined })} />
+                            </label>
+                            <label className="text-sm">Band (pouces)
+                              <input type="number" step="0.1" className={inputClass}
+                                value={bow.braceHeightInches ?? ""}
+                                onChange={(e) => updateBow(bow.id, { braceHeightInches: e.target.value ? Number(e.target.value) : undefined })} />
+                            </label>
+                            <label className="text-sm">Construction
+                              <select className={inputClass} value={bow.constructionType || ""}
+                                onChange={(e) => updateBow(bow.id, { constructionType: e.target.value || undefined })}>
+                                <option value="">Non renseignée</option>
+                                <option value="one_piece">Monobloc</option>
+                                <option value="takedown">Démontable</option>
+                                <option value="longbow">Arc droit</option>
+                                <option value="historical">Historique</option>
+                                <option value="hybrid">Hybride</option>
+                                <option value="other">Autre</option>
+                              </select>
+                            </label>
+                          </>
+                        )}
+                        {bow.family === "compound" && (
+                          <>
+                            <label className="text-sm">Allonge réglée de l'arc (pouces)
+                              <input type="number" step="0.25" className={inputClass}
+                                value={bow.compoundDrawLengthInches ?? ""}
+                                onChange={(e) => updateBow(bow.id, { compoundDrawLengthInches: e.target.value ? Number(e.target.value) : undefined })} />
+                            </label>
+                            <label className="text-sm">Entraxe (axle-to-axle, pouces)
+                              <input type="number" step="0.1" className={inputClass}
+                                value={bow.axleToAxleInches ?? ""}
+                                onChange={(e) => updateBow(bow.id, { axleToAxleInches: e.target.value ? Number(e.target.value) : undefined })} />
+                            </label>
+                          </>
+                        )}
+                      </div>
+
+                      
+<div className="mt-5 border-t border-slate-100 pt-4">
+  <h5 className="font-semibold">Accessoires habituels de cet arc</h5>
+  <p className="mt-1 text-xs text-slate-500">
+    Ces réglages servent de valeurs par défaut. Ils seront à confirmer pour chaque entraînement ou compétition.
+  </p>
+
+  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    {/* DÉCOCHEUR */}
+    <label className="text-sm">
+      Décocheur
+      <select
+        className={inputClass}
+        value={bow.defaultAccessories?.releaseAidUsed === undefined ? "" : String(bow.defaultAccessories.releaseAidUsed)}
+        onChange={(e) => updateBow(bow.id, {
+          defaultAccessories: {
+            ...bow.defaultAccessories,
+            releaseAidUsed: e.target.value === "" ? undefined : e.target.value === "true"
+          }
+        })}
+      >
+        <option value="">Non renseigné</option>
+        <option value="true">Utilisé</option>
+        <option value="false">Non utilisé</option>
+      </select>
+    </label>
+
+    {bow.defaultAccessories?.releaseAidUsed === true && (
+      <label className="text-sm">
+        Marque / modèle du décocheur
+        <input
+          className={inputClass}
+          value={bow.defaultAccessories?.releaseAidBrandModel || ""}
+          onChange={(e) => updateBow(bow.id, {
+            defaultAccessories: {
+              ...bow.defaultAccessories,
+              releaseAidBrandModel: e.target.value || undefined
+            }
+          })}
+        />
+      </label>
+    )}
+
+    {/* VISEUR */}
+    <label className="text-sm">
+      Viseur
+      <select
+        className={inputClass}
+        value={bow.defaultAccessories?.sightUsed === undefined ? "" : String(bow.defaultAccessories.sightUsed)}
+        onChange={(e) => updateBow(bow.id, {
+          defaultAccessories: {
+            ...bow.defaultAccessories,
+            sightUsed: e.target.value === "" ? undefined : e.target.value === "true",
+            sightType: e.target.value === "true" ? bow.defaultAccessories?.sightType : undefined,
+            sightBrandModel: e.target.value === "true" ? bow.defaultAccessories?.sightBrandModel : undefined
+          }
+        })}
+      >
+        <option value="">Non renseigné</option>
+        <option value="true">Utilisé</option>
+        <option value="false">Non utilisé</option>
+      </select>
+    </label>
+
+    {bow.defaultAccessories?.sightUsed === true && (
+      <>
+        <label className="text-sm">
+          Type de viseur
+          <select
+            className={inputClass}
+            value={bow.defaultAccessories?.sightType || ""}
+            onChange={(e) => updateBow(bow.id, {
+              defaultAccessories: {
+                ...bow.defaultAccessories,
+                sightType: (e.target.value || undefined) as EquipmentAccessories["sightType"]
+              }
+            })}
+          >
+            <option value="">Non renseigné</option>
+            <option value="single_point">Monopoint</option>
+            <option value="four_five_points">4–5 points</option>
+            <option value="other">Autre</option>
+          </select>
+        </label>
+
+        <label className="text-sm">
+          Marque / modèle du viseur
+          <input
+            className={inputClass}
+            value={bow.defaultAccessories?.sightBrandModel || ""}
+            onChange={(e) => updateBow(bow.id, {
+              defaultAccessories: {
+                ...bow.defaultAccessories,
+                sightBrandModel: e.target.value || undefined
+              }
+            })}
+          />
+        </label>
+      </>
+    )}
+
+    {/* REPOSE-FLÈCHE ET BERGER BUTTON */}
+    <label className="text-sm sm:col-span-2">
+      Repose-flèche / dispositif d'appui
+      <select
+        className={inputClass}
+        value={
+          bow.defaultAccessories?.arrowRestUsed === undefined
+            ? ""
+            : bow.defaultAccessories.arrowRestUsed === false
+              ? "shelf"
+              : bow.defaultAccessories.arrowRestOperation || "other"
+        }
+        onChange={(e) => {
+          const value = e.target.value;
+          updateBow(bow.id, {
+            defaultAccessories: {
+              ...bow.defaultAccessories,
+              arrowRestUsed: value === "" ? undefined : value !== "shelf",
+              arrowShelfUsed: value === "" ? undefined : value === "shelf",
+              arrowRestOperation:
+                value === "" || value === "shelf"
+                  ? undefined
+                  : value as EquipmentAccessories["arrowRestOperation"],
+              arrowRestBrandModel:
+                value === "" || value === "shelf"
+                  ? undefined
+                  : bow.defaultAccessories?.arrowRestBrandModel,
+              arrowRestHeightCompliance:
+                value === "fixed" || value === "drop_away" || value === "other"
+                  ? bow.defaultAccessories?.arrowRestHeightCompliance || "not_checked"
+                  : undefined
+            }
+          });
+        }}
+      >
+        <option value="">Non renseigné</option>
+        <option value="shelf">Table d'arc (sans repose-flèche)</option>
+        <option value="fixed">Repose-flèche fixe</option>
+        <option value="drop_away">Repose-flèche escamotable</option>
+        <option value="berger_button">Berger Button</option>
+        <option value="other">Autre</option>
+      </select>
+    </label>
+
+    {bow.defaultAccessories?.arrowRestUsed === true && (
+      <>
+        <label className="text-sm">
+          Marque / modèle
+          <input
+            className={inputClass}
+            value={bow.defaultAccessories?.arrowRestBrandModel || ""}
+            onChange={(e) => updateBow(bow.id, {
+              defaultAccessories: {
+                ...bow.defaultAccessories,
+                arrowRestBrandModel: e.target.value || undefined
+              }
+            })}
+          />
+        </label>
+
+        {bow.defaultAccessories?.arrowRestOperation !== "berger_button" && (
+          <label className="text-sm">
+            Position du point le plus haut du repose-flèche
+            <select
+              className={inputClass}
+              value={bow.defaultAccessories?.arrowRestHeightCompliance || "not_checked"}
+              onChange={(e) => updateBow(bow.id, {
+                defaultAccessories: {
+                  ...bow.defaultAccessories,
+                  arrowRestHeightCompliance: e.target.value as EquipmentAccessories["arrowRestHeightCompliance"]
+                }
+              })}
+            >
+              <option value="not_checked">Non vérifié</option>
+              <option value="compliant">Conforme</option>
+              <option value="non_compliant">Non conforme</option>
+            </select>
+          </label>
+        )}
+      </>
+    )}
+
+    {/* STABILISATEUR */}
+    <label className="text-sm">
+      Stabilisateur
+      <select
+        className={inputClass}
+        value={bow.defaultAccessories?.stabilizerUsed === undefined ? "" : String(bow.defaultAccessories.stabilizerUsed)}
+        onChange={(e) => updateBow(bow.id, {
+          defaultAccessories: {
+            ...bow.defaultAccessories,
+            stabilizerUsed: e.target.value === "" ? undefined : e.target.value === "true",
+            stabilizerBrandModel: e.target.value === "true" ? bow.defaultAccessories?.stabilizerBrandModel : undefined
+          }
+        })}
+      >
+        <option value="">Non renseigné</option>
+        <option value="true">Utilisé</option>
+        <option value="false">Non utilisé</option>
+      </select>
+    </label>
+
+    {bow.defaultAccessories?.stabilizerUsed === true && (
+      <label className="text-sm">
+        Marque / modèle du stabilisateur
+        <input
+          className={inputClass}
+          value={bow.defaultAccessories?.stabilizerBrandModel || ""}
+          onChange={(e) => updateBow(bow.id, {
+            defaultAccessories: {
+              ...bow.defaultAccessories,
+              stabilizerBrandModel: e.target.value || undefined
+            }
+          })}
+        />
+      </label>
+    )}
+  </div>
+</div>
+
+
+                      <div className="mt-5 border-t border-slate-100 pt-4">
+                        <h5 className="font-semibold">Méthode de tir habituelle</h5>
+                        <p className="mt-1 text-xs text-slate-500">La méthode pourra être modifiée et confirmée lors de chaque activité.</p>
+                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <label className="text-sm">Prise de corde
+                            <select className={inputClass} value={bow.defaultShootingMethod?.stringGrip || ""} onChange={(e) => updateBow(bow.id, { defaultShootingMethod: { ...bow.defaultShootingMethod, stringGrip: (e.target.value || undefined) as ShootingMethod["stringGrip"] } })}>
+                              <option value="">Non renseignée</option><option value="mediterranean">Méditerranéenne</option><option value="three_under">Trois doigts dessous</option><option value="thumb">Au pouce</option><option value="other">Autre</option>
+                            </select>
+                          </label>
+                          <label className="text-sm">String walking
+                            <select className={inputClass} value={bow.defaultShootingMethod?.stringWalking === undefined ? "" : String(bow.defaultShootingMethod.stringWalking)} onChange={(e) => updateBow(bow.id, { defaultShootingMethod: { ...bow.defaultShootingMethod, stringWalking: e.target.value === "" ? undefined : e.target.value === "true" } })}>
+                              <option value="">Non renseigné</option><option value="true">Oui</option><option value="false">Non</option>
+                            </select>
+                          </label>
+                          <label className="text-sm">Face walking
+                            <select className={inputClass} value={bow.defaultShootingMethod?.faceWalking === undefined ? "" : String(bow.defaultShootingMethod.faceWalking)} onChange={(e) => updateBow(bow.id, { defaultShootingMethod: { ...bow.defaultShootingMethod, faceWalking: e.target.value === "" ? undefined : e.target.value === "true" } })}>
+                              <option value="">Non renseigné</option><option value="true">Oui</option><option value="false">Non</option>
+                            </select>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+
+            {/* MATÉRIEL : JEUX DE FLÈCHES */}
+            <div className="mt-8 border-t border-slate-100 pt-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-semibold">Jeux de flèches</h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Les flèches sont décrites par jeu, sans suivi individuel de chaque flèche.
+                  </p>
+                </div>
+                <button type="button" onClick={addArrowSet}
+                  className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                  + Ajouter un jeu de flèches
+                </button>
+              </div>
+
+              {arrowSets.length === 0 ? (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">
+                  Aucun jeu de flèches enregistré.
+                </p>
+              ) : (
+                <div className="mt-5 space-y-4">
+                  {arrowSets.map((set) => (
+                    <div key={set.id} className="rounded-xl border border-slate-200 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <h4 className="font-semibold">{set.name}</h4>
+                        <button type="button" onClick={() => removeArrowSet(set.id)}
+                          className="text-sm text-red-600 hover:underline">Supprimer</button>
+                      </div>
+                      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="text-sm">Nom du jeu
+                          <input className={inputClass} value={set.name}
+                            onChange={(e) => updateArrowSet(set.id, { name: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Marque
+                          <input className={inputClass} value={set.brand || ""}
+                            onChange={(e) => updateArrowSet(set.id, { brand: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Modèle
+                          <input className={inputClass} value={set.model || ""}
+                            onChange={(e) => updateArrowSet(set.id, { model: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Matériau du tube
+                          <select className={inputClass} value={set.shaftMaterial || ""}
+                            onChange={(e) => updateArrowSet(set.id, { shaftMaterial: e.target.value || undefined })}>
+                            <option value="">Non renseigné</option>
+                            <option value="wood">Bois</option>
+                            <option value="bamboo">Bambou</option>
+                            <option value="aluminium">Aluminium</option>
+                            <option value="carbon">Carbone</option>
+                            <option value="aluminium_carbon">Aluminium-carbone</option>
+                            <option value="other">Autre</option>
+                          </select>
+                        </label>
+                        <label className="text-sm">Longueur (pouces)
+                          <input type="number" step="0.1" className={inputClass} value={set.lengthInches ?? ""}
+                            onChange={(e) => updateArrowSet(set.id, { lengthInches: e.target.value ? Number(e.target.value) : undefined })} />
+                        </label>
+                        <label className="text-sm">Spine
+                          <input className={inputClass} value={set.spine || ""}
+                            onChange={(e) => updateArrowSet(set.id, { spine: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Diamètre (mm)
+                          <input type="number" step="0.1" className={inputClass} value={set.diameterMm ?? ""}
+                            onChange={(e) => updateArrowSet(set.id, { diameterMm: e.target.value ? Number(e.target.value) : undefined })} />
+                        </label>
+                        <label className="text-sm">Masse approximative (grains)
+                          <input type="number" step="0.1" className={inputClass} value={set.approximateMassGrains ?? ""}
+                            onChange={(e) => updateArrowSet(set.id, { approximateMassGrains: e.target.value ? Number(e.target.value) : undefined })} />
+                        </label>
+                        <label className="text-sm">Type de pointe
+                          <input className={inputClass} value={set.pointType || ""}
+                            onChange={(e) => updateArrowSet(set.id, { pointType: e.target.value })} />
+                        </label>
+                        <label className="text-sm">Empennage
+                          <select className={inputClass} value={set.fletchingType || ""}
+                            onChange={(e) => updateArrowSet(set.id, { fletchingType: e.target.value || undefined })}>
+                            <option value="">Non renseigné</option>
+                            <option value="natural_feathers">Plumes naturelles</option>
+                            <option value="plastic_vanes">Plumes / ailettes synthétiques</option>
+                            <option value="other">Autre</option>
+                          </select>
+                        </label>
+                        <label className="text-sm">Type d'encoche
+                          <input className={inputClass} value={set.nockType || ""}
+                            onChange={(e) => updateArrowSet(set.id, { nockType: e.target.value })} />
+                        </label>
+                        <label className="text-sm sm:col-span-2">Observations
+                          <textarea className={inputClass} rows={2} value={set.notes || ""}
+                            onChange={(e) => updateArrowSet(set.id, { notes: e.target.value })} />
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+           <div className="mt-8 flex flex-wrap gap-3 border-t border-slate-100 pt-6">
+  <button
+    type="button"
+    onClick={saveChanges}
+    className="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white transition hover:bg-green-800"
+  >
+    Enregistrer les modifications
+  </button>
+
+  <button
+    type="button"
+    onClick={cancelEditing}
+    className="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+  >
+    Annuler
+  </button>
+
+  <button
+    type="button"
+    onClick={exitEditing}
+    className="rounded-xl border border-red-300 bg-white px-5 py-3 font-semibold text-red-700 transition hover:bg-red-50"
+  >
+    Quitter la modification
+  </button>
+</div>
           </section>
         )}
 
@@ -1167,6 +1764,45 @@ function ArcherProfileContent() {
                   ))}
                 </div>
               )}
+            </section>
+
+            {/* MATÉRIEL ENREGISTRÉ */}
+            <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+              <h2 className="text-xl font-semibold">Matériel de l'archer</h2>
+              <div className="mt-5">
+                <h3 className="font-semibold">Arcs ({bows.length})</h3>
+                {bows.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">Aucun arc renseigné.</p>
+                ) : (
+                  <div className="mt-3 space-y-3">
+                    {bows.map((bow) => (
+                      <div key={bow.id} className="rounded-lg border border-slate-200 p-4">
+                        <p className="mt-1 text-sm text-slate-600">
+                          {[bow.brand, bow.model].filter(Boolean).join(" ") || "Marque et modèle non renseignés"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="mt-6 border-t border-slate-100 pt-5">
+                <h3 className="font-semibold">Jeux de flèches ({arrowSets.length})</h3>
+                {arrowSets.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">Aucun jeu de flèches renseigné.</p>
+                ) : (
+                  <div className="mt-3 space-y-3">
+                    {arrowSets.map((set) => (
+                      <div key={set.id} className="rounded-lg border border-slate-200 p-4">
+                        <p className="font-medium">{set.name}</p>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {[set.brand, set.model, set.shaftMaterial, set.spine ? `Spine ${set.spine}` : ""]
+                            .filter(Boolean).join(" · ") || "Caractéristiques non renseignées"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
 
             {/* HISTORIQUE */}

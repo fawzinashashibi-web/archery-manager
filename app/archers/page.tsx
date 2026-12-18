@@ -30,6 +30,21 @@ type SavedArcher = {
   photo?: string;
 };
 
+type ArchivedArcher = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  birthDate?: string;
+  sex?: string;
+  email?: string;
+  phone?: string;
+  memberships: Membership[];
+  archivedAt: string;
+  reason: string;
+  reasonDetail?: string;
+  expectedReturnDate?: string;
+};
+
 type Archer = {
   id: string;
   name: string;
@@ -64,6 +79,24 @@ const demoArchers: Archer[] = [
     bow: "Arc traditionnel",
     status: "Actif",
   },
+];
+
+const archiveReasons = [
+  "Départ volontaire",
+  "Interruption temporaire",
+  "Radiation",
+  "Décès",
+  "Déménagement",
+  "Fin d'activité",
+  "Doublon de fiche",
+  "Autre motif",
+];
+
+const temporaryReasons = [
+  "Blessure",
+  "Maladie",
+  "Pause volontaire",
+  "Autres raisons",
 ];
 
 function normalize(value?: string) {
@@ -109,7 +142,6 @@ function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
 
     const target = grouped.get(key)!;
 
-    // Fusion des adhésions enregistrées dans memberships.
     for (const membership of archer.memberships || []) {
       const clubName = membership.club?.trim();
 
@@ -142,8 +174,6 @@ function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
       }
     }
 
-    // Récupération des anciennes licences enregistrées à plat.
-    // Elles sont replacées dans l'adhésion correspondant à leur club.
     for (const license of archer.licenses || []) {
       const clubName = license.club?.trim();
 
@@ -174,8 +204,6 @@ function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
     }
   }
 
-  // On reconstruit également l'ancienne liste de licences à plat
-  // pour conserver la compatibilité avec les autres pages.
   return Array.from(grouped.values()).map((archer) => ({
     ...archer,
     licenses: (archer.memberships || []).flatMap((membership) =>
@@ -199,8 +227,6 @@ export default function ArchersPage() {
 
         const mergedArchers = mergeArchers(parsed);
 
-        // Enregistre les adhésions fusionnées pour que
-        // les fiches individuelles retrouvent toutes les affiliations.
         localStorage.setItem("archers", JSON.stringify(mergedArchers));
 
         setSavedArchers(mergedArchers);
@@ -218,6 +244,233 @@ export default function ArchersPage() {
       window.removeEventListener("focus", loadArchers);
     };
   }, []);
+
+  function archiveArcher(id: string) {
+    const archer = savedArchers.find((item) => item.id === id);
+
+    if (!archer) return;
+
+    const reasonChoice = window.prompt(
+      [
+        `Motif de l'archivage de ${archer.firstName} ${archer.lastName} :`,
+        "",
+        ...archiveReasons.map(
+          (reason, index) => `${index + 1}. ${reason}`
+        ),
+        "",
+        "Saisissez le numéro correspondant au motif."
+      ].join("\n")
+    );
+
+    if (reasonChoice === null) return;
+
+    const reasonIndex = Number(reasonChoice.trim()) - 1;
+
+    if (
+      !Number.isInteger(reasonIndex) ||
+      reasonIndex < 0 ||
+      reasonIndex >= archiveReasons.length
+    ) {
+      alert("Motif invalide. L'archivage est annulé.");
+      return;
+    }
+
+    const reason = archiveReasons[reasonIndex];
+    let reasonDetail = "";
+    let expectedReturnDate = "";
+
+    if (reason === "Interruption temporaire") {
+      const temporaryChoice = window.prompt(
+        [
+          "Précisez la cause de l'interruption temporaire :",
+          "",
+          ...temporaryReasons.map(
+            (item, index) => `${index + 1}. ${item}`
+          ),
+          "",
+          "Saisissez le numéro correspondant."
+        ].join("\n")
+      );
+
+      if (temporaryChoice === null) return;
+
+      const temporaryIndex = Number(temporaryChoice.trim()) - 1;
+
+      if (
+        !Number.isInteger(temporaryIndex) ||
+        temporaryIndex < 0 ||
+        temporaryIndex >= temporaryReasons.length
+      ) {
+        alert("Cause invalide. L'archivage est annulé.");
+        return;
+      }
+
+      reasonDetail = temporaryReasons[temporaryIndex];
+
+      if (reasonDetail === "Autres raisons") {
+        const detail = window.prompt(
+          "Veuillez préciser la raison de l'interruption :"
+        );
+
+        if (detail === null) return;
+
+        if (!detail.trim()) {
+          alert("La précision du motif est obligatoire.");
+          return;
+        }
+
+        reasonDetail = `${reasonDetail} : ${detail.trim()}`;
+      }
+
+      const returnDate = window.prompt(
+        "Date prévisionnelle de reprise (AAAA-MM-JJ), facultative :"
+      );
+
+      if (returnDate === null) return;
+
+      if (returnDate.trim()) {
+        const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+        if (!datePattern.test(returnDate.trim())) {
+          alert("Format de date invalide. Utilisez AAAA-MM-JJ.");
+          return;
+        }
+
+        const parsedDate = new Date(
+          `${returnDate.trim()}T00:00:00`
+        );
+
+        if (
+          Number.isNaN(parsedDate.getTime()) ||
+          parsedDate.toISOString().slice(0, 10) !== returnDate.trim()
+        ) {
+          alert("La date indiquée n'est pas valide.");
+          return;
+        }
+
+        expectedReturnDate = returnDate.trim();
+      }
+    }
+
+    if (reason === "Autre motif") {
+      const detail = window.prompt(
+        "Veuillez préciser le motif de l'archivage :"
+      );
+
+      if (detail === null) return;
+
+      if (!detail.trim()) {
+        alert("La précision du motif est obligatoire.");
+        return;
+      }
+
+      reasonDetail = detail.trim();
+    }
+
+    const reasonDescription = reasonDetail
+      ? `${reason} — ${reasonDetail}`
+      : reason;
+
+    const finalConfirmation = window.confirm(
+      [
+        "Confirmer l'archivage de cet archer ?",
+        "",
+        `Archer : ${archer.firstName} ${archer.lastName}`,
+        `Motif : ${reasonDescription}`,
+        expectedReturnDate
+          ? `Date prévisionnelle de reprise : ${expectedReturnDate}`
+          : "",
+        "",
+        "La fiche active sera retirée. Les informations essentielles seront conservées dans les archives.",
+        "",
+        "Cette opération ne constitue pas une suppression de l'historique sportif."
+      ]
+        .filter(Boolean)
+        .join("\n")
+    );
+
+    if (!finalConfirmation) return;
+
+    try {
+      const existingArchive = JSON.parse(
+        localStorage.getItem("archivedArchers") || "[]"
+      ) as ArchivedArcher[];
+
+      if (existingArchive.some((item) => item.id === id)) {
+        alert("Cet archer figure déjà dans les archives.");
+        return;
+      }
+
+      const archived: ArchivedArcher = {
+        id: archer.id,
+        firstName: archer.firstName,
+        lastName: archer.lastName,
+        birthDate: archer.birthDate,
+        sex: archer.sex,
+        email: archer.email,
+        phone: archer.phone,
+        memberships: (archer.memberships || []).map((membership) => ({
+          ...membership,
+          licenses: (membership.licenses || []).map((license) => ({
+            ...license,
+          })),
+        })),
+        archivedAt: new Date().toISOString(),
+        reason,
+        reasonDetail: reasonDetail || undefined,
+        expectedReturnDate: expectedReturnDate || undefined,
+      };
+
+      const updatedArchers = savedArchers.filter(
+        (item) => item.id !== id
+      );
+
+      // Préparer les données avant leur enregistrement.
+      const archiveData = JSON.stringify([
+        ...existingArchive,
+        archived,
+      ]);
+
+      const activeData = JSON.stringify(updatedArchers);
+
+      // Enregistrer l'archive et retirer la fiche des effectifs actifs.
+      localStorage.setItem("archivedArchers", archiveData);
+      localStorage.setItem("archers", activeData);
+
+      // Suppression des équipements associés à la fiche active.
+      // Les données historiques des activités ne sont pas concernées.
+      for (const key of ["archerBows", "archerArrowSets"]) {
+        const storedRecords = localStorage.getItem(key);
+
+        if (!storedRecords) continue;
+
+        const records = JSON.parse(storedRecords);
+
+        if (Array.isArray(records)) {
+          localStorage.setItem(
+            key,
+            JSON.stringify(
+              records.filter(
+                (item) => item.archerProfileId !== id
+              )
+            )
+          );
+        }
+      }
+
+      setSavedArchers(updatedArchers);
+
+      alert(
+        `${archer.firstName} ${archer.lastName} a été archivé avec succès.`
+      );
+    } catch (error) {
+      console.error("Erreur lors de l'archivage :", error);
+
+      alert(
+        "Une erreur est survenue pendant l'archivage. Vérifiez le stockage local avant de recommencer."
+      );
+    }
+  }
 
   const newArchers: Archer[] = savedArchers.map((archer) => {
     const allLicenses = (archer.memberships || []).flatMap(
@@ -292,12 +545,21 @@ export default function ArchersPage() {
             </p>
           </div>
 
-          <Link
-            href="/archers/nouveau"
-            className="inline-flex items-center justify-center rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-800"
-          >
-            + Ajouter un archer
-          </Link>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/archers/nouveau"
+              className="inline-flex items-center justify-center rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-800"
+            >
+              + Ajouter un archer
+            </Link>
+
+            <Link
+              href="/archers/archives"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              Archives des archers
+            </Link>
+          </div>
         </div>
 
         <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -349,6 +611,9 @@ export default function ArchersPage() {
                   <th className="px-5 py-4 font-semibold">Club(s)</th>
                   <th className="px-5 py-4 font-semibold">Type d'arc</th>
                   <th className="px-5 py-4 font-semibold">Statut</th>
+                  <th className="px-5 py-4 text-center font-semibold">
+                    Actions
+                  </th>
                 </tr>
               </thead>
 
@@ -384,13 +649,43 @@ export default function ArchersPage() {
                         {archer.status}
                       </span>
                     </td>
+
+                    <td className="px-5 py-4 text-center">
+                      {savedArchers.some((item) => item.id === archer.id) && (
+                        <button
+                          type="button"
+                          onClick={() => archiveArcher(archer.id)}
+                          title={`Archiver ${archer.name}`}
+                          aria-label={`Archiver ${archer.name}`}
+                          className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 hover:text-red-800"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="m19 6-1 14H6L5 6" />
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                          </svg>
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
 
                 {filteredArchers.length === 0 && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-5 py-10 text-center text-slate-500"
                     >
                       Aucun archer ne correspond à votre recherche.
