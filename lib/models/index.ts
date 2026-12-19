@@ -65,4 +65,21 @@ export type {
   CompetitionScoreDisputeStatus,
 } from "./competition-score-dispute";
 
+export type { TargetType } from "./target-type";
+
+export type { TargetConfiguration } from "./target-configuration";
+
+export type { RulesetCategory } from "./ruleset-category";
+
+export type {
+  RulesetEquipmentRule,
+  EquipmentRuleEffect,
+  EquipmentRuleOperator,
+} from "./ruleset-equipment-rule";
+
+export type {
+  AdmissionCriterion,
+  AdmissionCriterionType,
+} from "./activity-admission-criterion";
+
 

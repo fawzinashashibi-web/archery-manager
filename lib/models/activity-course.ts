@@ -12,6 +12,13 @@ export type ActivityCourse = {
   // Nombre de cibles prévues, si connu.
   targetCount?: number;
 
+  // Règlement sportif applicable à ce parcours.
+  rulesetId?: string;
+  rulesetVersion?: string;
+
+  // Format de tir utilisé sur ce parcours.
+  shootingFormatId?: string;
+
   createdAt: string;
   updatedAt?: string;
 };

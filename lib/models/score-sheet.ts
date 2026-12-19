@@ -1,5 +1,6 @@
 export type ScoreSheetStatus =
   | "in_progress"
+  | "completed"
   | "submitted"
   | "verified"
   | "validated"
@@ -15,7 +16,7 @@ export type ScoreSheet = {
   // Archer concerné par les scores.
   archerProfileId: string;
 
-  // Renseignés uniquement en cas d'entraînement en peloton.
+  // Renseignés uniquement en cas d'entraînement ou de compétition en peloton.
   activityParticipantId?: string;
   pelotonId?: string;
 
@@ -27,6 +28,7 @@ export type ScoreSheet = {
   createdAt: string;
   updatedAt?: string;
 
+  // Dates utilisées principalement en compétition.
   submittedAt?: string;
   verifiedAt?: string;
   validatedAt?: string;

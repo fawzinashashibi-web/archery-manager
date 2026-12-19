@@ -9,6 +9,9 @@ export type TargetZone = {
   name: string;
   description?: string;
 
+  // Indique si cette zone correspond au spot.
+  isSpot?: boolean;
+
   // Ordre d'affichage sur la représentation de la cible.
   order: number;
 

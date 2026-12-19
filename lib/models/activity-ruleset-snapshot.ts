@@ -1,8 +1,8 @@
 export type ActivityRulesetSnapshot = {
   id: string;
 
-  // Activité concernée.
-  activityId: string;
+  // Parcours concerné.
+  courseId: string;
 
   // Identification du règlement d'origine.
   rulesetId: string;
@@ -12,17 +12,17 @@ export type ActivityRulesetSnapshot = {
   // Origine du règlement.
   federationId?: string;
 
-  // Date à laquelle la copie de la configuration a été effectuée.
+  // Date à laquelle la copie a été effectuée.
   capturedAt: string;
 
-  // Copie intégrale de la configuration sportive applicable.
-  // Elle ne doit plus dépendre des modifications ultérieures
-  // du règlement d'origine.
+  // Copie de la configuration sportive applicable.
   configuration: {
     scoringRules: Array<{
       categoryId: string;
       targetTypeId: string;
-      targetZoneId: string;
+      targetZoneId?: string;
+      shotNumber?: number;
+      result: "hit" | "miss";
       points: number;
     }>;
 
@@ -31,6 +31,7 @@ export type ActivityRulesetSnapshot = {
       code: string;
       name: string;
       order: number;
+      isSpot?: boolean;
     }>;
 
     // Autres règles sportives applicables :

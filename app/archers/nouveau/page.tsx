@@ -23,10 +23,28 @@ type License = {
   number: string;
 };
 
+type ArchiveVerificationRecord = {
+  fieldId: string;
+  fieldLabel: string;
+  originalValue: string;
+  confirmedValue: string;
+  verifiedAt: string;
+  valueChanged: boolean;
+};
+
 type Membership = {
   id: string;
   organizationId: string;
   licenses: License[];
+};
+
+type ArchiveEpisode = {
+  id: string;
+  archivedAt: string;
+  reason: string;
+  reasonDetail?: string;
+  expectedReturnDate?: string;
+  memberships: Membership[];
 };
 
 type Organization = {
@@ -68,9 +86,16 @@ export default function NewArcherPage() {
   const [photo, setPhoto] = useState("");
   const [message, setMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
   const [archiveSourceId, setArchiveSourceId] = useState("");
+  const [personHistoryId, setPersonHistoryId] = useState("");
+  const [archiveHistory, setArchiveHistory] = useState<ArchiveEpisode[]>([]);
+
   const [archiveFieldsToVerify, setArchiveFieldsToVerify] = useState<string[]>([]);
   const [verifiedArchiveFields, setVerifiedArchiveFields] = useState<string[]>([]);
+  const [archiveOriginalValues, setArchiveOriginalValues] = useState<
+    Record<string, string>
+  >({});
 
   const [organizations, setOrganizations] = useState<Organization[]>(
     referenceOrganizations
@@ -126,6 +151,21 @@ export default function NewArcherPage() {
       setEmail(draft.email || "");
       setPhone(draft.phone || "");
       setArchiveSourceId(String(draft.archiveId));
+
+      // Identifiant permanent permettant de rattacher les archivages
+      // successifs à une même personne.
+      setPersonHistoryId(
+        String(draft.personHistoryId || draft.archiveId)
+      );
+
+      // Historique complet des archivages antérieurs.
+      // Il est conservé comme historique et n'est pas réactivé
+      // automatiquement dans les adhésions de la nouvelle fiche.
+      setArchiveHistory(
+        Array.isArray(draft.archiveHistory)
+          ? draft.archiveHistory
+          : []
+      );
 
       const storedOrganizations = JSON.parse(
         localStorage.getItem("organizations") || "[]"
@@ -186,6 +226,62 @@ export default function NewArcherPage() {
       );
 
       setMemberships(preparedMemberships);
+
+      // Conserver les valeurs d'origine de l'archive pour la traçabilité.
+      const originalValues: Record<string, string> = {};
+
+      preparedMemberships.forEach((membership, membershipIndex) => {
+        const previous = previousMemberships[membershipIndex] || {};
+
+        const previousOrganizationName =
+          previous.club ||
+          previous.organizationName ||
+          "";
+
+        const originalOrganization = availableOrganizations.find(
+          (item) =>
+            item.id === previous.organizationId ||
+            item.name === previousOrganizationName
+        );
+
+        originalValues[
+          `membership:${membership.id}:organization`
+        ] =
+          originalOrganization?.name ||
+          previousOrganizationName ||
+          previous.organizationId ||
+          "";
+
+        const previousLicenses = Array.isArray(previous.licenses)
+          ? previous.licenses
+          : [];
+
+        membership.licenses.forEach((license, licenseIndex) => {
+          const previousLicense = previousLicenses[licenseIndex] || {};
+
+          const originalFederation = federations.find(
+            (item) =>
+              item.id === previousLicense.federationId ||
+              item.abbreviation === previousLicense.federation ||
+              item.name === previousLicense.federation
+          );
+
+          originalValues[
+            `license:${license.id}:federation`
+          ] =
+            originalFederation?.abbreviation ||
+            originalFederation?.name ||
+            previousLicense.federation ||
+            previousLicense.federationId ||
+            "";
+
+          originalValues[
+            `license:${license.id}:number`
+          ] = String(previousLicense.number || "");
+        });
+      });
+
+      setArchiveOriginalValues(originalValues);
 
       const fieldsToVerify: string[] = [];
 
@@ -679,9 +775,107 @@ export default function NewArcherPage() {
           }))
       );
 
+      // Historique des vérifications des données reprises de l'archive.
+      const verificationTimestamp = new Date().toISOString();
+
+      const archiveVerification = archiveSourceId
+        ? {
+            archiveId: archiveSourceId,
+            fields: memberships.flatMap((membership) => {
+              const records: ArchiveVerificationRecord[] = [];
+
+              const organizationFieldId =
+                `membership:${membership.id}:organization`;
+
+              if (archiveFieldsToVerify.includes(organizationFieldId)) {
+                const organization = organizations.find(
+                  (item) => item.id === membership.organizationId
+                );
+
+                const originalValue =
+                  archiveOriginalValues[organizationFieldId] || "";
+
+                const confirmedValue = organization?.name || "";
+
+                records.push({
+                  fieldId: organizationFieldId,
+                  fieldLabel: "Organisation",
+                  originalValue,
+                  confirmedValue,
+                  verifiedAt: verificationTimestamp,
+                  valueChanged:
+                    originalValue.trim().toLowerCase() !==
+                    confirmedValue.trim().toLowerCase(),
+                });
+              }
+
+              membership.licenses.forEach((license) => {
+                const federationFieldId =
+                  `license:${license.id}:federation`;
+
+                if (archiveFieldsToVerify.includes(federationFieldId)) {
+                  const federation = federations.find(
+                    (item) => item.id === license.federationId
+                  );
+
+                  const originalValue =
+                    archiveOriginalValues[federationFieldId] || "";
+
+                  const confirmedValue =
+                    federation?.abbreviation || federation?.name || "";
+
+                  records.push({
+                    fieldId: federationFieldId,
+                    fieldLabel: "Fédération",
+                    originalValue,
+                    confirmedValue,
+                    verifiedAt: verificationTimestamp,
+                    valueChanged:
+                      originalValue.trim().toLowerCase() !==
+                      confirmedValue.trim().toLowerCase(),
+                  });
+                }
+
+                const numberFieldId =
+                  `license:${license.id}:number`;
+
+                if (archiveFieldsToVerify.includes(numberFieldId)) {
+                  const originalValue =
+                    archiveOriginalValues[numberFieldId] || "";
+
+                  const confirmedValue = license.number.trim();
+
+                  records.push({
+                    fieldId: numberFieldId,
+                    fieldLabel: "Numéro de licence",
+                    originalValue,
+                    confirmedValue,
+                    verifiedAt: verificationTimestamp,
+                    valueChanged:
+                      originalValue.trim() !== confirmedValue,
+                  });
+                }
+              });
+
+              return records;
+            }),
+          }
+        : undefined;
+
       const archer = {
         id: archerId,
         sourceArchiveId: archiveSourceId || undefined,
+
+        // Identifiant commun à toutes les fiches successives
+        // correspondant à la même personne.
+        personHistoryId: personHistoryId || undefined,
+
+        // Historique cumulatif des archivages antérieurs.
+        // Il est conservé sans réactiver automatiquement les anciennes
+        // affiliations ou licences.
+        archiveHistory: archiveHistory,
+
+        archiveVerification,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         birthDate,

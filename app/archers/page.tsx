@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -17,6 +16,15 @@ type Membership = {
   licenses: License[];
 };
 
+type ArchiveEpisode = {
+  id: string;
+  archivedAt: string;
+  reason: string;
+  reasonDetail?: string;
+  expectedReturnDate?: string;
+  memberships: Membership[];
+};
+
 type SavedArcher = {
   id: string;
   firstName: string;
@@ -28,10 +36,16 @@ type SavedArcher = {
   memberships?: Membership[];
   licenses?: License[];
   photo?: string;
+  sourceArchiveId?: string;
+  personHistoryId?: string;
+
+  // Historique des archivages précédents transmis lors d'un retour.
+  archiveHistory?: ArchiveEpisode[];
 };
 
 type ArchivedArcher = {
   id: string;
+  personHistoryId?: string;
   firstName: string;
   lastName: string;
   birthDate?: string;
@@ -43,6 +57,9 @@ type ArchivedArcher = {
   reason: string;
   reasonDetail?: string;
   expectedReturnDate?: string;
+
+  // Historique cumulatif de tous les épisodes d'archivage.
+  history?: ArchiveEpisode[];
 };
 
 type Archer = {
@@ -119,6 +136,117 @@ function getArcherKey(archer: SavedArcher) {
   ].join(":");
 }
 
+function getArchivedArcherKey(archer: ArchivedArcher) {
+  const email = normalize(archer.email);
+
+  if (email) {
+    return `email:${email}`;
+  }
+
+  return [
+    "identity",
+    normalize(archer.firstName),
+    normalize(archer.lastName),
+    normalize(archer.birthDate),
+    normalize(archer.sex),
+  ].join(":");
+}
+
+function cloneMemberships(memberships?: Membership[]): Membership[] {
+  return (memberships || []).map((membership) => ({
+    ...membership,
+    licenses: (membership.licenses || []).map((license) => ({
+      ...license,
+    })),
+  }));
+}
+
+function cloneEpisode(episode: ArchiveEpisode): ArchiveEpisode {
+  return {
+    ...episode,
+    memberships: cloneMemberships(episode.memberships),
+  };
+}
+
+/**
+ * Transforme une archive en épisode historique autonome.
+ * Les données de chaque épisode restent indépendantes.
+ */
+function archiveToEpisode(archive: ArchivedArcher): ArchiveEpisode {
+  return {
+    id: archive.id,
+    archivedAt: archive.archivedAt,
+    reason: archive.reason,
+    reasonDetail: archive.reasonDetail,
+    expectedReturnDate: archive.expectedReturnDate,
+    memberships: cloneMemberships(archive.memberships),
+  };
+}
+
+/**
+ * Construit l'historique cumulatif d'un archer.
+ *
+ * Trois sources sont prises en compte :
+ * 1. Les anciennes archives déjà enregistrées.
+ * 2. L'historique transmis à la fiche active lors de sa recréation.
+ * 3. Le nouvel épisode d'archivage.
+ *
+ * Les épisodes sont identifiés par leur identifiant d'archive.
+ * Un épisode déjà présent n'est donc jamais ajouté deux fois.
+ */
+function buildCumulativeHistory(
+  previousArchives: ArchivedArcher[],
+  carriedHistory: ArchiveEpisode[],
+  currentArchive: ArchivedArcher
+): ArchiveEpisode[] {
+  const episodes = new Map<string, ArchiveEpisode>();
+
+  function addEpisode(episode: ArchiveEpisode) {
+    if (!episode || !episode.id) return;
+
+    // Un épisode déjà enregistré n'est pas dupliqué.
+    if (!episodes.has(episode.id)) {
+      episodes.set(episode.id, cloneEpisode(episode));
+    }
+  }
+
+  // 1. Reprise des historiques déjà présents dans les archives.
+  for (const archive of previousArchives) {
+    if (archive.history && archive.history.length > 0) {
+      for (const episode of archive.history) {
+        addEpisode(episode);
+      }
+    } else {
+      // Compatibilité avec les anciennes archives sans historique cumulatif.
+      addEpisode(archiveToEpisode(archive));
+    }
+  }
+
+  // 2. Reprise de l'historique conservé dans la fiche active.
+  for (const episode of carriedHistory || []) {
+    addEpisode(episode);
+  }
+
+  // 3. Ajout du nouvel épisode.
+  const currentEpisode = archiveToEpisode(currentArchive);
+
+  // L'épisode actuel est prioritaire s'il existe déjà sous le même identifiant.
+  episodes.set(currentEpisode.id, currentEpisode);
+
+  return Array.from(episodes.values()).sort((a, b) => {
+    const dateA = new Date(a.archivedAt).getTime();
+    const dateB = new Date(b.archivedAt).getTime();
+
+    return dateA - dateB;
+  });
+}
+
+/**
+ * Regroupe les éventuelles fiches correspondant à une même identité.
+ *
+ * Les informations d'historique et l'identifiant de personne
+ * sont conservés pendant ce regroupement.
+ */
 function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
   const grouped = new Map<string, SavedArcher>();
 
@@ -131,6 +259,7 @@ function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
         ...archer,
         memberships: [],
         licenses: [],
+        archiveHistory: (archer.archiveHistory || []).map(cloneEpisode),
       });
     } else {
       const current = grouped.get(key)!;
@@ -138,6 +267,27 @@ function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
       current.email = current.email || archer.email;
       current.phone = current.phone || archer.phone;
       current.photo = current.photo || archer.photo;
+
+      // Préserver les références historiques déjà disponibles.
+      current.personHistoryId =
+        current.personHistoryId || archer.personHistoryId;
+
+      current.sourceArchiveId =
+        current.sourceArchiveId || archer.sourceArchiveId;
+
+      // Compléter l'historique sans ajouter de doublons.
+      const historyMap = new Map<string, ArchiveEpisode>();
+
+      for (const episode of [
+        ...(current.archiveHistory || []),
+        ...(archer.archiveHistory || []),
+      ]) {
+        if (episode?.id && !historyMap.has(episode.id)) {
+          historyMap.set(episode.id, cloneEpisode(episode));
+        }
+      }
+
+      current.archiveHistory = Array.from(historyMap.values());
     }
 
     const target = grouped.get(key)!;
@@ -169,7 +319,7 @@ function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
         );
 
         if (!alreadyExists) {
-          existingMembership.licenses.push(license);
+          existingMembership.licenses.push({ ...license });
         }
       }
     }
@@ -199,13 +349,14 @@ function mergeArchers(archers: SavedArcher[]): SavedArcher[] {
       );
 
       if (!alreadyExists) {
-        existingMembership.licenses.push(license);
+        existingMembership.licenses.push({ ...license });
       }
     }
   }
 
   return Array.from(grouped.values()).map((archer) => ({
     ...archer,
+    archiveHistory: (archer.archiveHistory || []).map(cloneEpisode),
     licenses: (archer.memberships || []).flatMap((membership) =>
       membership.licenses.map((license) => ({
         ...license,
@@ -258,7 +409,7 @@ export default function ArchersPage() {
           (reason, index) => `${index + 1}. ${reason}`
         ),
         "",
-        "Saisissez le numéro correspondant au motif."
+        "Saisissez le numéro correspondant au motif.",
       ].join("\n")
     );
 
@@ -288,7 +439,7 @@ export default function ArchersPage() {
             (item, index) => `${index + 1}. ${item}`
           ),
           "",
-          "Saisissez le numéro correspondant."
+          "Saisissez le numéro correspondant.",
         ].join("\n")
       );
 
@@ -383,7 +534,9 @@ export default function ArchersPage() {
         "",
         "La fiche active sera retirée. Les informations essentielles seront conservées dans les archives.",
         "",
-        "Cette opération ne constitue pas une suppression de l'historique sportif."
+        "Les épisodes d'archivage précédents, les affiliations et les licences historiques seront conservés.",
+        "",
+        "Cette opération ne constitue pas une suppression de l'historique sportif.",
       ]
         .filter(Boolean)
         .join("\n")
@@ -396,36 +549,93 @@ export default function ArchersPage() {
         localStorage.getItem("archivedArchers") || "[]"
       ) as ArchivedArcher[];
 
+      /*
+       * Retrouver l'identité historique de l'archer.
+       *
+       * La référence personHistoryId est prioritaire.
+       * En son absence, on utilise le lien vers l'archive source,
+       * puis une clé construite à partir de l'identité.
+       */
+      const linkedArchive = archer.sourceArchiveId
+        ? existingArchive.find(
+            (item) => item.id === archer.sourceArchiveId
+          )
+        : undefined;
+
+      const personHistoryId =
+        archer.personHistoryId ||
+        linkedArchive?.personHistoryId ||
+        linkedArchive?.id ||
+        getArcherKey(archer);
+
+      const currentIdentityKey = getArcherKey(archer);
+
+      /*
+       * Recherche de tous les épisodes précédents appartenant
+       * à cette même personne.
+       */
+      const previousArchives = existingArchive.filter((item) => {
+        if (item.personHistoryId === personHistoryId) {
+          return true;
+        }
+
+        if (linkedArchive && item.id === linkedArchive.id) {
+          return true;
+        }
+
+        return getArchivedArcherKey(item) === currentIdentityKey;
+      });
+
+      /*
+       * Un identifiant de fiche ne doit pas être archivé deux fois.
+       * Un même archer peut toutefois avoir plusieurs fiches actives
+       * successives, chacune donnant lieu à un nouvel épisode.
+       */
       if (existingArchive.some((item) => item.id === id)) {
-        alert("Cet archer figure déjà dans les archives.");
+        alert(
+          "Cette fiche figure déjà dans les archives. L'archivage est annulé."
+        );
         return;
       }
 
+      const archivedAt = new Date().toISOString();
+
       const archived: ArchivedArcher = {
         id: archer.id,
+        personHistoryId,
         firstName: archer.firstName,
         lastName: archer.lastName,
         birthDate: archer.birthDate,
         sex: archer.sex,
         email: archer.email,
         phone: archer.phone,
-        memberships: (archer.memberships || []).map((membership) => ({
-          ...membership,
-          licenses: (membership.licenses || []).map((license) => ({
-            ...license,
-          })),
-        })),
-        archivedAt: new Date().toISOString(),
+        memberships: cloneMemberships(archer.memberships),
+        archivedAt,
         reason,
         reasonDetail: reasonDetail || undefined,
         expectedReturnDate: expectedReturnDate || undefined,
       };
 
+      /*
+       * Construction de l'historique cumulatif.
+       *
+       * On reprend aussi archiveHistory depuis la fiche active :
+       * c'est indispensable lorsqu'un archer revient à partir
+       * d'une archive puis est archivé une nouvelle fois.
+       */
+      archived.history = buildCumulativeHistory(
+        previousArchives,
+        archer.archiveHistory || [],
+        archived
+      );
+
       const updatedArchers = savedArchers.filter(
         (item) => item.id !== id
       );
 
-      // Préparer les données avant leur enregistrement.
+      /*
+       * Préparer les données avant leur enregistrement.
+       */
       const archiveData = JSON.stringify([
         ...existingArchive,
         archived,
@@ -437,8 +647,12 @@ export default function ArchersPage() {
       localStorage.setItem("archivedArchers", archiveData);
       localStorage.setItem("archers", activeData);
 
-      // Suppression des équipements associés à la fiche active.
-      // Les données historiques des activités ne sont pas concernées.
+      /*
+       * Suppression des équipements associés à la fiche active.
+       *
+       * Les équipements historiques des activités ne sont pas
+       * concernés : ils doivent rester dans leurs instantanés.
+       */
       for (const key of ["archerBows", "archerArrowSets"]) {
         const storedRecords = localStorage.getItem(key);
 
@@ -460,8 +674,12 @@ export default function ArchersPage() {
 
       setSavedArchers(updatedArchers);
 
+      const previousEpisodeCount = archived.history.length - 1;
+
       alert(
-        `${archer.firstName} ${archer.lastName} a été archivé avec succès.`
+        `${archer.firstName} ${archer.lastName} a été archivé avec succès.\n\n` +
+          `Épisodes d'archivage conservés : ${archived.history.length}.\n` +
+          `Épisodes précédents repris : ${previousEpisodeCount}.`
       );
     } catch (error) {
       console.error("Erreur lors de l'archivage :", error);

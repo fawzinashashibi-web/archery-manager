@@ -1,3 +1,4 @@
+import Link from "next/link";
 
 const stats = [
   { label: "Archers", value: "24", icon: "👥" },
@@ -7,12 +8,12 @@ const stats = [
 ];
 
 const menu = [
-  "Tableau de bord",
-  "Archers",
-  "Entraînements",
-  "Compétitions",
-  "Résultats et classements",
-  "Statistiques",
+  { label: "Tableau de bord", href: "/" },
+  { label: "Archers", href: "/archers" },
+  { label: "Organisations", href: "/organisations" },
+  { label: "Activités", href: "/activites" },
+  { label: "Résultats et classements", href: "/activites" },
+  { label: "Statistiques", href: "/activites" },
 ];
 
 export default function Home() {
@@ -22,21 +23,24 @@ export default function Home() {
         <h1 className="text-2xl font-bold">
           🏹 ARCHERY MANAGER
         </h1>
+
         <p className="mt-2 text-sm text-slate-300">
           Gestion du tir à l'arc
         </p>
+
         <nav className="mt-6 flex flex-wrap gap-3">
           {menu.map((item, index) => (
-            <div
-              key={item}
+            <Link
+              key={item.label}
+              href={item.href}
               className={`rounded-lg px-3 py-2 text-sm ${
                 index === 0
-                  ? "bg-amber-500 text-slate-950 font-semibold"
-                  : "bg-slate-800 text-slate-200"
+                  ? "bg-amber-500 font-semibold text-slate-950"
+                  : "bg-slate-800 text-slate-200 hover:bg-slate-700"
               }`}
             >
-              {item}
-            </div>
+              {item.label}
+            </Link>
           ))}
         </nav>
       </aside>
@@ -45,6 +49,7 @@ export default function Home() {
         <h2 className="text-3xl font-bold">
           Tableau de bord
         </h2>
+
         <p className="mt-2 text-slate-500">
           Bienvenue dans votre espace de gestion.
         </p>
@@ -56,9 +61,11 @@ export default function Home() {
               className="rounded-xl bg-white p-6 shadow-sm"
             >
               <div className="text-3xl">{stat.icon}</div>
+
               <p className="mt-4 text-3xl font-bold">
                 {stat.value}
               </p>
+
               <p className="mt-1 text-sm text-slate-500">
                 {stat.label}
               </p>
@@ -70,6 +77,7 @@ export default function Home() {
           <h3 className="text-xl font-semibold">
             Activité récente
           </h3>
+
           <p className="mt-3 text-slate-500">
             Aucune activité enregistrée pour le moment.
           </p>

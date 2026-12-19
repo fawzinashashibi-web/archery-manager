@@ -30,10 +30,6 @@ export type Activity = {
   startsAt: string;
   endsAt?: string;
 
-  // Référentiel sportif utilisé pour l'activité.
-  rulesetId?: string;
-  rulesetVersion?: string;
-
   // La saisie des scores peut être désactivée.
   scoringEnabled?: boolean;
 
