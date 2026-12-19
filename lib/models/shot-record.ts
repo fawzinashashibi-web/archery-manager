@@ -1,0 +1,28 @@
+export type ShotRecord = {
+  id: string;
+
+  // Fiche de scores à laquelle appartient le tir.
+  scoreSheetId: string;
+
+  // Numéro d'ordre de la flèche dans la séquence de tir.
+  shotNumber: number;
+
+  // Cible concernée.
+  targetId?: string;
+
+  // Zone d'impact réellement observée.
+  hitZoneId?: string;
+
+  // Cas particuliers.
+  result:
+    | "hit"
+    | "miss"
+    | "not_shot"
+    | "penalty";
+
+  // Commentaire éventuel.
+  notes?: string;
+
+  createdAt: string;
+  updatedAt?: string;
+};

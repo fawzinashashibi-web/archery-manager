@@ -4,6 +4,8 @@ export type Group = {
   name: string;
   description?: string;
   level?: string;
+  category?: string;
+  responsibleArcherId?: string;
   isActive: boolean;
   createdAt: string;
   updatedAt?: string;
