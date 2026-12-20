@@ -1,18 +1,22 @@
 export type ActivityTargetComponent = {
   id: string;
 
-  // Cible numérotée à laquelle appartient ce composant.
+  // Cible numérotée à laquelle appartient ce composant physique.
   activityTargetId: string;
 
   // Ordre du composant dans la composition.
   order: number;
 
-  // Type de cible physique : 3D, cible papier animale,
-  // blason Hunter, blason Field, etc.
+  // Type et configuration du composant physique.
   targetTypeId: string;
-
-  // Configuration particulière de ce composant.
   targetConfigurationId?: string;
+
+  // Informations descriptives facultatives affichées au marqueur.
+  name?: string;
+  description?: string;
+
+  // Image issue de la bibliothèque locale des médias.
+  imageAssetId?: string;
 
   createdAt: string;
   updatedAt?: string;

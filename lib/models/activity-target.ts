@@ -1,22 +1,33 @@
-export type ActivityTarget = {
-  id: string;
+export type ActivityTargetKind = "simple" | "composite";
+export type ActivityTargetCompositeType = "herd" | "field" | "hunter" | "other";
 
+type ActivityTargetBase = {
+  id: string;
   activityId: string;
 
-  // Numéro de la cible dans le parcours.
+  // Cible numérotée à l'intérieur d'un parcours.
+  courseId: string;
   number: string;
 
-  // Type de cible pour une cible simple ou valeur historique.
-  // Pour une cible composée, les composants définissent
-  // individuellement leurs propres types.
-  targetTypeId: string;
-
-  // Parcours ou série auquel appartient la cible.
-  courseId?: string;
-
-  // Configuration générale de la cible numérotée.
+  // Configuration générale facultative de la cible numérotée.
   targetConfigurationId?: string;
 
   createdAt: string;
   updatedAt?: string;
 };
+
+/**
+ * Une cible simple porte son type physique directement. Une cible composée
+ * porte ses types physiques sur ses composants, chacun enregistré séparément.
+ */
+export type ActivityTarget =
+  | (ActivityTargetBase & {
+      kind: "simple";
+      targetTypeId: string;
+      compositeType?: never;
+    })
+  | (ActivityTargetBase & {
+      kind: "composite";
+      targetTypeId?: string;
+      compositeType?: ActivityTargetCompositeType;
+    });

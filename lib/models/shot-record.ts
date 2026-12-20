@@ -1,34 +1,31 @@
+export type ShotResult = "hit" | "miss" | "not_shot" | "penalty";
+
 export type ShotRecord = {
   id: string;
 
-  // Fiche de scores à laquelle appartient le tir.
+  // Feuille de marque à laquelle appartient le tir.
   scoreSheetId: string;
 
   // Numéro d'ordre de la flèche dans sa séquence de tir.
   shotNumber: number;
 
-  // Cible numérotée du parcours.
-  targetId?: string;
-
-  // Composant physique concerné, si la cible en comporte plusieurs.
+  // Cible numérotée et éléments physiques concernés.
+  targetId: string;
   targetComponentId?: string;
-
-  // Position depuis laquelle la flèche est tirée.
   targetPositionId?: string;
 
-  // Zone d'impact réellement observée.
+  // Zone d'impact observée. Absente pour un tir manqué ou non effectué.
   hitZoneId?: string;
 
-  // Résultat du tir.
-  result:
-    | "hit"
-    | "miss"
-    | "not_shot"
-    | "penalty";
+  result: ShotResult;
 
-  // Commentaire éventuel.
+  // Marquage du spot distinct du score de la zone.
+  isSpot?: boolean;
+
+  /** @deprecated Index de composant utilisé par les anciennes feuilles locales. */
+  componentIndex?: number;
+
   notes?: string;
-
   createdAt: string;
   updatedAt?: string;
 };

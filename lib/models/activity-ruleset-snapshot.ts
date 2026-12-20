@@ -1,36 +1,25 @@
+import type { ShootingScoreOverride } from "./shooting-format";
 
-export type ShootingScoreOverride = {
-  shotNumber: number;
-  targetZoneId: string;
-  points: number;
-};
-
-export type ShootingFormat = {
+/**
+ * Copie d'un format de tir intégrée à un instantané de règlement.
+ * Ce type est volontairement distinct de ShootingFormat, qui représente
+ * le modèle modifiable de référence.
+ */
+export type ShootingFormatSnapshot = {
   id: string;
-  rulesetId: string;
+  code?: string;
   name: string;
   description?: string;
-
-  // Nombre maximal de flèches par cible ou par élément physique.
-  arrowsPerTarget: number;
-
-  // "fixed" : toutes les flèches sont prévues.
-  // "up_to" : le nombre de flèches peut être inférieur au maximum.
-  arrowsMode: "fixed" | "up_to";
-
-  // Après un impact comptabilisé, aucune autre flèche ne peut marquer.
+  arrowsPerShootingUnit: number;
+  arrowsMode?: "fixed" | "up_to";
   stopAfterScoringHit: boolean;
-
-  // Comptage des spots indépendant des points.
-  spotCountingEnabled: boolean;
-
-  // Une valeur de points différente peut être définie selon le numéro
-  // de la flèche et la zone touchée.
-  scoreOverrides?: ShootingScoreOverride[];
-
-  isActive: boolean;
-  createdAt: string;
-  updatedAt?: string;
+  scoreAggregation: "sum" | "highest" | "custom";
+  spotCounting: {
+    enabled: boolean;
+    maxPerComponent?: number;
+  };
+  arrowScoringOverrides?: ShootingScoreOverride[];
+  additionalRules?: Record<string, unknown>;
 };
 
 export type ActivityRulesetSnapshot = {
@@ -43,7 +32,16 @@ export type ActivityRulesetSnapshot = {
   capturedAt: string;
 
   configuration: {
+    categories?: Array<{
+      id: string;
+      code: string;
+      name: string;
+      description?: string;
+      criteria?: Record<string, unknown>;
+    }>;
+
     scoringRules: Array<{
+      id?: string;
       categoryId: string;
       targetTypeId: string;
       targetZoneId?: string;
@@ -53,28 +51,18 @@ export type ActivityRulesetSnapshot = {
     }>;
 
     targetZones: Array<{
+      id?: string;
       targetTypeId: string;
       code: string;
       name: string;
+      description?: string;
       order: number;
       isSpot?: boolean;
     }>;
 
-    // Les formats sont copiés dans l'instantané historique.
-    shootingFormats?: Array<{
-      id: string;
-      name: string;
-      description?: string;
-      arrowsPerTarget: number;
-      arrowsMode: "fixed" | "up_to";
-      stopAfterScoringHit: boolean;
-      spotCountingEnabled: boolean;
-      scoreOverrides?: Array<{
-        shotNumber: number;
-        targetZoneId: string;
-        points: number;
-      }>;
-    }>;
+    // Les formats sont copiés pour que le calcul historique ne dépende pas
+    // d'une modification ultérieure du règlement de référence.
+    shootingFormats?: ShootingFormatSnapshot[];
 
     additionalRules?: Record<string, unknown>;
   };
