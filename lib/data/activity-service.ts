@@ -1,0 +1,648 @@
+import type {
+  Activity,
+  ActivityParticipant,
+  ActivityParticipantIdentitySnapshot,
+  ActivityParticipantStatus,
+  ActivityParticipantVisitorIdentity,
+  ActivityStatus,
+  ActivityType,
+  ArcherProfile,
+  Person,
+} from "@/lib/models";
+import { readCapturedLegacyValue } from "@/lib/data/legacy-migration";
+import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
+import {
+  getAllRecords,
+  getRecordByKey,
+  getRecordsByIndex,
+} from "@/lib/data/repository";
+
+const LEGACY_ACTIVITIES_KEY = "archery-manager-activities";
+const LEGACY_PARTICIPANTS_KEY = "archery-manager-activity-participants";
+const LEGACY_ARCHERS_KEY = "archers";
+const LEGACY_ARCHIVED_ARCHERS_KEY = "archivedArchers";
+const ACTIVITY_MIGRATION_KEY = "training-activities-local-storage-v1";
+
+const ACTIVITY_TYPES: readonly ActivityType[] = [
+  "individual_training",
+  "collective_training",
+  "open_training",
+  "competition",
+  "friendly_competition",
+];
+
+const ACTIVITY_STATUSES: readonly ActivityStatus[] = [
+  "planned",
+  "open",
+  "in_progress",
+  "completed",
+  "cancelled",
+];
+
+const PARTICIPANT_STATUSES: readonly ActivityParticipantStatus[] = [
+  "registered",
+  "present",
+  "withdrawn",
+  "completed",
+];
+
+export type TrainingActivityType = "individual_training" | "collective_training";
+
+export type AvailableArcher = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  birthDate?: string;
+  email?: string;
+  phone?: string;
+  photo?: string;
+  recordStatus?: "complete" | "provisional";
+};
+
+export type CreateTrainingActivityInput = {
+  title: string;
+  type: TrainingActivityType;
+  description?: string;
+  location?: string;
+  startsAt: string;
+  endsAt?: string;
+  scoringEnabled: boolean;
+  individualArcherId?: string;
+};
+
+export type UpdateTrainingActivityInput = Pick<
+  Activity,
+  "title" | "description" | "location" | "startsAt" | "endsAt" | "status" | "scoringEnabled"
+>;
+
+export type CreateVisitorInput = ActivityParticipantVisitorIdentity;
+
+export type ActivityDataMigrationSummary = {
+  importedActivities: number;
+  importedParticipants: number;
+  skippedActivities: number;
+  skippedParticipants: number;
+  alreadyMigrated: boolean;
+};
+
+let initializationPromise: Promise<ActivityDataMigrationSummary> | null = null;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function optionalString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function requiredString(value: unknown): string | undefined {
+  const normalized = optionalString(value);
+  return normalized;
+}
+
+async function readLegacyArray(key: typeof LEGACY_ACTIVITIES_KEY | typeof LEGACY_PARTICIPANTS_KEY | typeof LEGACY_ARCHERS_KEY | typeof LEGACY_ARCHIVED_ARCHERS_KEY): Promise<unknown[]> {
+  if (typeof window === "undefined") return [];
+  const raw = window.localStorage.getItem(key);
+  let parsed: unknown;
+  if (raw !== null) {
+    try {
+      parsed = JSON.parse(raw) as unknown;
+    } catch (error) {
+      throw new Error(
+        `Les anciennes données « ${key} » ne sont pas un JSON valide. Elles sont conservées dans le navigateur, mais ne peuvent pas encore être importées.`,
+        { cause: error },
+      );
+    }
+  } else {
+    // Si la clé a été effacée depuis la capture initiale, utiliser sa copie
+    // conservée dans legacyCollections plutôt que perdre les données historiques.
+    parsed = await readCapturedLegacyValue<unknown[]>(key, []);
+  }
+  if (!Array.isArray(parsed)) {
+    throw new Error(`Les anciennes données « ${key} » ne contiennent pas une liste valide.`);
+  }
+  return parsed;
+}
+
+function normalizeIdentity(value: unknown): ActivityParticipantIdentitySnapshot | undefined {
+  if (!isRecord(value)) return undefined;
+  const firstName = requiredString(value.firstName);
+  const lastName = requiredString(value.lastName);
+  if (!firstName || !lastName) return undefined;
+  return {
+    firstName,
+    lastName,
+    birthDate: optionalString(value.birthDate),
+    email: optionalString(value.email),
+    phone: optionalString(value.phone),
+  };
+}
+
+function normalizeStoredArcher(value: unknown): AvailableArcher | undefined {
+  if (!isRecord(value)) return undefined;
+  const id = requiredString(value.id);
+  const firstName = requiredString(value.firstName);
+  const lastName = requiredString(value.lastName);
+  if (!id || !firstName || !lastName) return undefined;
+  const recordStatus = value.recordStatus === "provisional" ? "provisional" : "complete";
+  return {
+    id,
+    firstName,
+    lastName,
+    birthDate: optionalString(value.birthDate),
+    email: optionalString(value.email),
+    phone: optionalString(value.phone),
+    photo: optionalString(value.photo),
+    recordStatus,
+  };
+}
+
+function normalizeLegacyActivity(value: unknown, now: string): Activity | undefined {
+  if (!isRecord(value)) return undefined;
+  const id = requiredString(value.id);
+  const title = requiredString(value.title);
+  const type = value.type;
+  const startsAt = requiredString(value.startsAt);
+  if (!id || !title || typeof type !== "string" || !ACTIVITY_TYPES.includes(type as ActivityType) || !startsAt) {
+    return undefined;
+  }
+  const status = typeof value.status === "string" && ACTIVITY_STATUSES.includes(value.status as ActivityStatus)
+    ? value.status as ActivityStatus
+    : "planned";
+  return {
+    id,
+    organizationId: optionalString(value.organizationId),
+    title,
+    type: type as ActivityType,
+    status,
+    description: optionalString(value.description),
+    location: optionalString(value.location),
+    startsAt,
+    endsAt: optionalString(value.endsAt),
+    scoringEnabled: typeof value.scoringEnabled === "boolean" ? value.scoringEnabled : true,
+    createdAt: optionalString(value.createdAt) ?? now,
+    updatedAt: optionalString(value.updatedAt),
+  };
+}
+
+function normalizeLegacyParticipant(
+  value: unknown,
+  activityIds: ReadonlySet<string>,
+  archersById: ReadonlyMap<string, AvailableArcher>,
+  now: string,
+): ActivityParticipant | undefined {
+  if (!isRecord(value)) return undefined;
+  const id = requiredString(value.id);
+  const activityId = requiredString(value.activityId);
+  if (!id || !activityId || !activityIds.has(activityId)) return undefined;
+
+  const archerProfileId = optionalString(value.archerProfileId);
+  const visitorIdentity = normalizeIdentity(value.visitorIdentity);
+  if (!archerProfileId && !visitorIdentity) return undefined;
+
+  const status = typeof value.status === "string" && PARTICIPANT_STATUSES.includes(value.status as ActivityParticipantStatus)
+    ? value.status as ActivityParticipantStatus
+    : "registered";
+  const identitySnapshot = visitorIdentity ?? (archerProfileId ? archersById.get(archerProfileId) : undefined);
+  const base = {
+    id,
+    activityId,
+    status,
+    arrivedAt: optionalString(value.arrivedAt),
+    declaredCategoryId: optionalString(value.declaredCategoryId),
+    confirmedCategoryId: optionalString(value.confirmedCategoryId),
+    identitySnapshot: identitySnapshot
+      ? {
+          firstName: identitySnapshot.firstName,
+          lastName: identitySnapshot.lastName,
+          birthDate: identitySnapshot.birthDate,
+          email: identitySnapshot.email,
+          phone: identitySnapshot.phone,
+        }
+      : undefined,
+    createdAt: optionalString(value.createdAt) ?? now,
+    updatedAt: optionalString(value.updatedAt),
+  };
+
+  if (archerProfileId) {
+    return {
+      ...base,
+      archerProfileId,
+      visitorIdentity: visitorIdentity,
+    };
+  }
+
+  return {
+    ...base,
+    visitorIdentity: visitorIdentity!,
+  };
+}
+
+/**
+ * Capture les anciennes clés localStorage, puis importe une seule fois les
+ * activités et participants historiques dans leurs magasins métier IndexedDB.
+ * Les clés localStorage ne sont jamais supprimées ni réécrites.
+ */
+export async function ensureActivityDataReady(): Promise<ActivityDataMigrationSummary> {
+  if (typeof window === "undefined") {
+    throw new Error("Les entraînements sont accessibles uniquement depuis le navigateur.");
+  }
+  if (initializationPromise) return initializationPromise;
+
+  initializationPromise = (async () => {
+    const existingMarker = await getRecordByKey("metadata", ACTIVITY_MIGRATION_KEY);
+    if (existingMarker) {
+      return {
+        importedActivities: 0,
+        importedParticipants: 0,
+        skippedActivities: 0,
+        skippedParticipants: 0,
+        alreadyMigrated: true,
+      };
+    }
+
+    // Les clés d'origine sont lues sans être supprimées ni réécrites. On évite
+    // ici de dupliquer tout l'annuaire et ses photos dans legacyCollections.
+    const now = new Date().toISOString();
+    const [legacyActivities, legacyParticipants, rawLegacyArchers, rawArchivedArchers] = await Promise.all([
+      readLegacyArray(LEGACY_ACTIVITIES_KEY),
+      readLegacyArray(LEGACY_PARTICIPANTS_KEY),
+      readLegacyArray(LEGACY_ARCHERS_KEY),
+      readLegacyArray(LEGACY_ARCHIVED_ARCHERS_KEY),
+    ]);
+    const legacyArchers = [...rawArchivedArchers, ...rawLegacyArchers]
+      .map(normalizeStoredArcher)
+      .filter((item): item is AvailableArcher => Boolean(item));
+    const archersById = new Map(legacyArchers.map((archer) => [archer.id, archer]));
+
+    return withAppTransaction(
+      ["activities", "activityParticipants", "metadata"],
+      "readwrite",
+      async (transaction) => {
+        const metadataStore = transaction.objectStore("metadata");
+        const marker = await requestToPromise(metadataStore.get(ACTIVITY_MIGRATION_KEY));
+        if (marker) {
+          return {
+            importedActivities: 0,
+            importedParticipants: 0,
+            skippedActivities: 0,
+            skippedParticipants: 0,
+            alreadyMigrated: true,
+          };
+        }
+
+        const activitiesStore = transaction.objectStore("activities");
+        const participantsStore = transaction.objectStore("activityParticipants");
+        const existingActivities = await requestToPromise(activitiesStore.getAll()) as Activity[];
+        const existingParticipants = await requestToPromise(participantsStore.getAll()) as ActivityParticipant[];
+        const existingActivityIds = new Set(existingActivities.map((item) => item.id));
+        const existingParticipantIds = new Set(existingParticipants.map((item) => item.id));
+
+        const normalizedActivities = legacyActivities
+          .map((item) => normalizeLegacyActivity(item, now))
+          .filter((item): item is Activity => Boolean(item));
+        const newActivities = normalizedActivities.filter((item) => !existingActivityIds.has(item.id));
+        const allActivityIds = new Set([...existingActivityIds, ...newActivities.map((item) => item.id)]);
+
+        const normalizedParticipants = legacyParticipants
+          .map((item) => normalizeLegacyParticipant(item, allActivityIds, archersById, now))
+          .filter((item): item is ActivityParticipant => Boolean(item));
+        const newParticipants = normalizedParticipants.filter((item) => !existingParticipantIds.has(item.id));
+
+        for (const activity of newActivities) {
+          await requestToPromise(activitiesStore.put(activity));
+        }
+        for (const participant of newParticipants) {
+          await requestToPromise(participantsStore.put(participant));
+        }
+
+        const summary: ActivityDataMigrationSummary = {
+          importedActivities: newActivities.length,
+          importedParticipants: newParticipants.length,
+          skippedActivities: legacyActivities.length - normalizedActivities.length,
+          skippedParticipants: legacyParticipants.length - normalizedParticipants.length,
+          alreadyMigrated: false,
+        };
+        await requestToPromise(metadataStore.put({
+          key: ACTIVITY_MIGRATION_KEY,
+          value: summary,
+          updatedAt: now,
+        }));
+        return summary;
+      },
+    );
+  })().catch((error: unknown) => {
+    initializationPromise = null;
+    throw error;
+  });
+
+  return initializationPromise;
+}
+
+export async function listActivities(): Promise<Activity[]> {
+  await ensureActivityDataReady();
+  const activities = await getAllRecords("activities");
+  return activities.slice().sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+}
+
+export async function getActivity(activityId: string): Promise<Activity | undefined> {
+  await ensureActivityDataReady();
+  return getRecordByKey("activities", activityId);
+}
+
+export async function getActivityParticipants(activityId: string): Promise<ActivityParticipant[]> {
+  await ensureActivityDataReady();
+  const participants = await getRecordsByIndex("activityParticipants", "activityId", activityId);
+  return participants.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/**
+ * Lit les archers existants dans l'annuaire historique encore utilisé par le
+ * module Archers. Cette lecture est temporaire : les activités/participants,
+ * eux, sont enregistrés dans IndexedDB. Aucun profil permanent n'est créé ici.
+ */
+export async function listAvailableArchers(): Promise<AvailableArcher[]> {
+  await ensureActivityDataReady();
+  const localRecords = (await readLegacyArray(LEGACY_ARCHERS_KEY))
+    .map(normalizeStoredArcher)
+    .filter((item): item is AvailableArcher => Boolean(item));
+  if (localRecords.length > 0) {
+    return localRecords.slice().sort((a, b) =>
+      `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, "fr"),
+    );
+  }
+
+  const [profiles, people] = await Promise.all([
+    getAllRecords("archerProfiles"),
+    getAllRecords("people"),
+  ]);
+  const peopleById = new Map(people.map((person: Person) => [person.id, person]));
+  return profiles
+    .filter((profile: ArcherProfile) => profile.status === "active")
+    .flatMap((profile: ArcherProfile) => {
+      const person = peopleById.get(profile.personId);
+      if (!person) return [];
+      return [{
+        id: profile.id,
+        firstName: person.firstName,
+        lastName: person.lastName,
+        birthDate: person.birthDate,
+        email: person.email,
+        phone: person.phone,
+        photo: person.photo,
+        recordStatus: "complete" as const,
+      }];
+    })
+    .sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, "fr"));
+}
+
+function identityFromArcher(archer: AvailableArcher): ActivityParticipantIdentitySnapshot {
+  return {
+    firstName: archer.firstName,
+    lastName: archer.lastName,
+    birthDate: archer.birthDate,
+    email: archer.email,
+    phone: archer.phone,
+  };
+}
+
+function validateTrainingInput(input: CreateTrainingActivityInput): void {
+  if (!input.title.trim()) throw new Error("Le nom de l'entraînement est obligatoire.");
+  if (!input.startsAt || Number.isNaN(new Date(input.startsAt).getTime())) {
+    throw new Error("La date et l'heure de début sont obligatoires et doivent être valides.");
+  }
+  if (input.endsAt && Number.isNaN(new Date(input.endsAt).getTime())) {
+    throw new Error("La date de fin est invalide.");
+  }
+  if (input.endsAt && new Date(input.endsAt).getTime() < new Date(input.startsAt).getTime()) {
+    throw new Error("La date de fin ne peut pas précéder la date de début.");
+  }
+  if (input.type !== "individual_training" && input.type !== "collective_training") {
+    throw new Error("Seuls les entraînements individuels et collectifs peuvent être créés en V1.");
+  }
+  if (input.type === "individual_training" && !input.individualArcherId) {
+    throw new Error("Un archer doit être sélectionné pour un entraînement individuel.");
+  }
+}
+
+export async function createTrainingActivity(
+  input: CreateTrainingActivityInput,
+): Promise<Activity> {
+  await ensureActivityDataReady();
+  validateTrainingInput(input);
+
+  let individualArcher: AvailableArcher | undefined;
+  if (input.type === "individual_training") {
+    const archers = await listAvailableArchers();
+    individualArcher = archers.find((item) => item.id === input.individualArcherId);
+    if (!individualArcher) {
+      throw new Error("L'archer sélectionné n'existe plus dans l'annuaire actif.");
+    }
+  }
+
+  const now = new Date().toISOString();
+  const activity: Activity = {
+    id: crypto.randomUUID(),
+    title: input.title.trim(),
+    type: input.type,
+    status: "planned",
+    description: optionalString(input.description),
+    location: optionalString(input.location),
+    startsAt: new Date(input.startsAt).toISOString(),
+    endsAt: input.endsAt ? new Date(input.endsAt).toISOString() : undefined,
+    scoringEnabled: input.scoringEnabled,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await withAppTransaction(
+    input.type === "individual_training"
+      ? ["activities", "activityParticipants"]
+      : ["activities"],
+    "readwrite",
+    async (transaction) => {
+      await requestToPromise(transaction.objectStore("activities").add(activity));
+      if (individualArcher) {
+        const participant: ActivityParticipant = {
+          id: crypto.randomUUID(),
+          activityId: activity.id,
+          archerProfileId: individualArcher.id,
+          identitySnapshot: identityFromArcher(individualArcher),
+          status: "registered",
+          createdAt: now,
+          updatedAt: now,
+        };
+        await requestToPromise(transaction.objectStore("activityParticipants").add(participant));
+      }
+    },
+  );
+
+  return activity;
+}
+
+export async function updateTrainingActivity(
+  activityId: string,
+  input: UpdateTrainingActivityInput,
+): Promise<Activity> {
+  await ensureActivityDataReady();
+  if (!input.title.trim()) throw new Error("Le nom de l'entraînement est obligatoire.");
+  if (Number.isNaN(new Date(input.startsAt).getTime())) throw new Error("La date de début est invalide.");
+  if (input.endsAt && Number.isNaN(new Date(input.endsAt).getTime())) {
+    throw new Error("La date de fin est invalide.");
+  }
+  if (input.endsAt && new Date(input.endsAt).getTime() < new Date(input.startsAt).getTime()) {
+    throw new Error("La date de fin ne peut pas précéder la date de début.");
+  }
+
+  return withAppTransaction(["activities"], "readwrite", async (transaction) => {
+    const store = transaction.objectStore("activities");
+    const current = await requestToPromise(store.get(activityId)) as Activity | undefined;
+    if (!current) throw new Error("Cet entraînement n'existe plus.");
+    if (current.type !== "individual_training" && current.type !== "collective_training") {
+      throw new Error("Cette activité n'est pas modifiable dans la V1 des entraînements.");
+    }
+    const updated: Activity = {
+      ...current,
+      title: input.title.trim(),
+      description: optionalString(input.description),
+      location: optionalString(input.location),
+      startsAt: new Date(input.startsAt).toISOString(),
+      endsAt: input.endsAt ? new Date(input.endsAt).toISOString() : undefined,
+      status: input.status,
+      scoringEnabled: input.scoringEnabled,
+      updatedAt: new Date().toISOString(),
+    };
+    await requestToPromise(store.put(updated));
+    return updated;
+  });
+}
+
+export async function addArcherToActivity(
+  activityId: string,
+  archerId: string,
+): Promise<ActivityParticipant> {
+  await ensureActivityDataReady();
+  const archer = (await listAvailableArchers()).find((item) => item.id === archerId);
+  if (!archer) throw new Error("Cet archer n'est pas présent dans l'annuaire actif.");
+
+  return withAppTransaction(["activities", "activityParticipants"], "readwrite", async (transaction) => {
+    const activity = await requestToPromise(transaction.objectStore("activities").get(activityId)) as Activity | undefined;
+    if (!activity) throw new Error("Entraînement introuvable.");
+    if (activity.type !== "collective_training") {
+      throw new Error("L'ajout de plusieurs participants est réservé aux entraînements collectifs.");
+    }
+    if (activity.status === "completed" || activity.status === "cancelled") {
+      throw new Error("Cet entraînement est clôturé ; aucun participant ne peut être ajouté.");
+    }
+
+    const store = transaction.objectStore("activityParticipants");
+    const existing = await requestToPromise(store.index("activityId").getAll(activityId)) as ActivityParticipant[];
+    const existingParticipant = existing.find((item) => item.archerProfileId === archerId);
+    if (existingParticipant) {
+      if (existingParticipant.status === "withdrawn") {
+        const restored: ActivityParticipant = {
+          ...existingParticipant,
+          status: "present",
+          arrivedAt: existingParticipant.arrivedAt ?? new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        await requestToPromise(store.put(restored));
+        return restored;
+      }
+      throw new Error("Cet archer participe déjà à cet entraînement.");
+    }
+
+    const now = new Date().toISOString();
+    const participant: ActivityParticipant = {
+      id: crypto.randomUUID(),
+      activityId,
+      archerProfileId: archer.id,
+      identitySnapshot: identityFromArcher(archer),
+      status: "present",
+      arrivedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await requestToPromise(store.add(participant));
+    return participant;
+  });
+}
+
+export async function addVisitorToActivity(
+  activityId: string,
+  input: CreateVisitorInput,
+): Promise<ActivityParticipant> {
+  await ensureActivityDataReady();
+  const firstName = input.firstName.trim();
+  const lastName = input.lastName.trim();
+  if (!firstName || !lastName) throw new Error("Le prénom et le nom du visiteur sont obligatoires.");
+
+  return withAppTransaction(["activities", "activityParticipants"], "readwrite", async (transaction) => {
+    const activity = await requestToPromise(transaction.objectStore("activities").get(activityId)) as Activity | undefined;
+    if (!activity) throw new Error("Entraînement introuvable.");
+    if (activity.type !== "collective_training") {
+      throw new Error("Les visiteurs peuvent être ajoutés aux entraînements collectifs.");
+    }
+    if (activity.status === "completed" || activity.status === "cancelled") {
+      throw new Error("Cet entraînement est clôturé ; aucun participant ne peut être ajouté.");
+    }
+
+    const now = new Date().toISOString();
+    const identity: ActivityParticipantVisitorIdentity = {
+      firstName,
+      lastName,
+      birthDate: optionalString(input.birthDate),
+      email: optionalString(input.email),
+      phone: optionalString(input.phone),
+    };
+    const participant: ActivityParticipant = {
+      id: crypto.randomUUID(),
+      activityId,
+      visitorIdentity: identity,
+      identitySnapshot: { ...identity },
+      status: "present",
+      arrivedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await requestToPromise(transaction.objectStore("activityParticipants").add(participant));
+    return participant;
+  });
+}
+
+export async function updateActivityParticipantStatus(
+  activityId: string,
+  participantId: string,
+  status: ActivityParticipantStatus,
+): Promise<ActivityParticipant> {
+  await ensureActivityDataReady();
+  return withAppTransaction(["activityParticipants"], "readwrite", async (transaction) => {
+    const store = transaction.objectStore("activityParticipants");
+    const current = await requestToPromise(store.get(participantId)) as ActivityParticipant | undefined;
+    if (!current || current.activityId !== activityId) {
+      throw new Error("Participant introuvable dans cet entraînement.");
+    }
+    const now = new Date().toISOString();
+    const updated: ActivityParticipant = {
+      ...current,
+      status,
+      arrivedAt: status === "present" ? current.arrivedAt ?? now : current.arrivedAt,
+      updatedAt: now,
+    };
+    await requestToPromise(store.put(updated));
+    return updated;
+  });
+}
+
+export function getParticipantIdentity(
+  participant: ActivityParticipant,
+  archerOptions: readonly AvailableArcher[] = [],
+): ActivityParticipantIdentitySnapshot | undefined {
+  if (participant.identitySnapshot) return participant.identitySnapshot;
+  if (participant.visitorIdentity) return participant.visitorIdentity;
+  if (participant.archerProfileId) {
+    const archer = archerOptions.find((item) => item.id === participant.archerProfileId);
+    if (archer) return identityFromArcher(archer);
+  }
+  return undefined;
+}

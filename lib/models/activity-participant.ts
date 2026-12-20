@@ -8,6 +8,23 @@ export type ActivityParticipantStatus =
  * Identité déclarée d'un visiteur participant à une activité sans profil
  * ArcherProfile permanent dans Archery Manager.
  */
+/**
+ * Instantané immuable de l'identité d'un participant au moment de son
+ * inscription à une activité. Il permet de préserver l'historique même si
+ * la fiche personnelle de l'archer est modifiée ultérieurement.
+ */
+export type ActivityParticipantIdentitySnapshot = {
+  firstName: string;
+  lastName: string;
+  birthDate?: string;
+  email?: string;
+  phone?: string;
+};
+
+/**
+ * Identité déclarée d'un visiteur participant à une activité sans profil
+ * ArcherProfile permanent dans Archery Manager.
+ */
 export type ActivityParticipantVisitorIdentity = {
   firstName: string;
   lastName: string;
@@ -28,6 +45,10 @@ type ActivityParticipantBase = {
   // Catégorie déclarée et, le cas échéant, catégorie retenue pour l'activité.
   declaredCategoryId?: string;
   confirmedCategoryId?: string;
+
+  // Copie de l'identité au moment de la participation. Facultative pour
+  // conserver la compatibilité des enregistrements historiques antérieurs.
+  identitySnapshot?: ActivityParticipantIdentitySnapshot;
 
   createdAt: string;
   updatedAt?: string;

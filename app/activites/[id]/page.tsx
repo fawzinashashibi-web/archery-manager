@@ -1,110 +1,229 @@
-import { Suspense } from "react";
+"use client";
+
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import type { Activity, ActivityStatus } from "@/lib/models";
+import { getActivity, getActivityParticipants, updateTrainingActivity } from "@/lib/data/activity-service";
 
-type ActivityPageProps = {
-  params: Promise<{ id: string }>;
+const activityTypeLabels: Record<string, string> = {
+  individual_training: "Entraînement individuel",
+  collective_training: "Entraînement collectif",
+  open_training: "Entraînement ouvert (historique)",
+  competition: "Compétition officielle",
+  friendly_competition: "Compétition amicale",
 };
 
-type ActivitySection = {
-  title: string;
-  description: string;
-  href?: string;
-  available: boolean;
+const statusLabels: Record<ActivityStatus, string> = {
+  planned: "Prévu",
+  open: "Ouvert",
+  in_progress: "En cours",
+  completed: "Terminé",
+  cancelled: "Annulé",
 };
 
-export default function ActivityDetailPage({ params }: ActivityPageProps) {
-  return (
-    <Suspense
-      fallback={
-        <main className="mx-auto max-w-5xl space-y-6 p-6">
-          <p className="text-sm text-gray-500">Chargement de l’activité…</p>
-        </main>
+function localDateTime(value?: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function ActivityDetailContent() {
+  const params = useParams<{ id: string }>();
+  const activityId = params.id;
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [participantCount, setParticipantCount] = useState(0);
+  const [presentCount, setPresentCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [location, setLocation] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [status, setStatus] = useState<ActivityStatus>("planned");
+  const [scoringEnabled, setScoringEnabled] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const [foundActivity, participants] = await Promise.all([
+          getActivity(activityId),
+          getActivityParticipants(activityId),
+        ]);
+        if (!active) return;
+        if (!foundActivity) {
+          setActivity(null);
+          return;
+        }
+        setActivity(foundActivity);
+        setParticipantCount(participants.filter((item) => item.status !== "withdrawn").length);
+        setPresentCount(participants.filter((item) => item.status === "present").length);
+        setTitle(foundActivity.title);
+        setDescription(foundActivity.description ?? "");
+        setLocation(foundActivity.location ?? "");
+        setStartsAt(localDateTime(foundActivity.startsAt));
+        setEndsAt(localDateTime(foundActivity.endsAt));
+        setStatus(foundActivity.status);
+        setScoringEnabled(foundActivity.scoringEnabled !== false);
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger cet entraînement.");
+      } finally {
+        if (active) setLoading(false);
       }
-    >
-      <ActivityDetailContent params={params} />
-    </Suspense>
+    }
+    void load();
+    return () => { active = false; };
+  }, [activityId]);
+
+  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
+  const formattedStart = useMemo(() => {
+    if (!activity) return "";
+    const date = new Date(activity.startsAt);
+    return Number.isNaN(date.getTime()) ? activity.startsAt : date.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
+  }, [activity]);
+
+  async function saveActivity(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const updated = await updateTrainingActivity(activityId, {
+        title,
+        description,
+        location,
+        startsAt: new Date(startsAt).toISOString(),
+        endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
+        status,
+        scoringEnabled,
+      });
+      setActivity(updated);
+      setEditing(false);
+      setMessage("Les informations de l'entraînement ont été enregistrées.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Impossible d'enregistrer les modifications.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return <main className="mx-auto max-w-5xl p-6"><p className="text-sm text-slate-500">Chargement de l&apos;entraînement…</p></main>;
+  }
+
+  if (!activity) {
+    return (
+      <main className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
+        <div className="mx-auto max-w-5xl">
+          <Link href="/activites" className="text-sm text-slate-500 hover:text-slate-900">← Retour aux entraînements</Link>
+          <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
+            <h1 className="text-xl font-bold">Entraînement introuvable</h1>
+            <p className="mt-2 text-slate-500">Cette séance n&apos;existe pas ou n&apos;est plus disponible sur cet appareil.</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
+      <div className="mx-auto max-w-5xl">
+        <Link href="/activites" className="text-sm text-slate-500 hover:text-slate-900">← Retour aux entraînements</Link>
+
+        <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-amber-700">{activityTypeLabels[activity.type] ?? activity.type}</p>
+            <h1 className="mt-1 text-3xl font-bold">{activity.title}</h1>
+            <p className="mt-2 text-sm text-slate-500">{formattedStart}</p>
+          </div>
+          {isTraining && !editing && (
+            <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Modifier l&apos;entraînement</button>
+          )}
+        </div>
+
+        {error && <div role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+        {message && <div role="status" className="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</div>}
+
+        {editing ? (
+          <form onSubmit={saveActivity} className="mt-7 space-y-5 rounded-xl bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-semibold">Modifier les informations</h2>
+            <div>
+              <label htmlFor="detail-title" className="mb-1 block text-sm font-medium">Nom *</label>
+              <input id="detail-title" value={title} onChange={(event) => setTitle(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" />
+            </div>
+            <div>
+              <label htmlFor="detail-description" className="mb-1 block text-sm font-medium">Description</label>
+              <textarea id="detail-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-3" />
+            </div>
+            <div>
+              <label htmlFor="detail-location" className="mb-1 block text-sm font-medium">Lieu</label>
+              <input id="detail-location" value={location} onChange={(event) => setLocation(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div><label htmlFor="detail-start" className="mb-1 block text-sm font-medium">Début *</label><input id="detail-start" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" /></div>
+              <div><label htmlFor="detail-end" className="mb-1 block text-sm font-medium">Fin</label><input id="detail-end" type="datetime-local" value={endsAt} min={startsAt || undefined} onChange={(event) => setEndsAt(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></div>
+            </div>
+            <div>
+              <label htmlFor="detail-status" className="mb-1 block text-sm font-medium">État</label>
+              <select id="detail-status" value={status} onChange={(event) => setStatus(event.target.value as ActivityStatus)} className="w-full rounded-lg border border-slate-300 bg-white p-3">
+                <option value="planned">Prévu</option><option value="open">Ouvert</option><option value="in_progress">En cours</option><option value="completed">Terminé</option><option value="cancelled">Annulé</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={scoringEnabled} onChange={(event) => setScoringEnabled(event.target.checked)} />Activer la saisie des scores</label>
+            <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
+              <button type="button" onClick={() => setEditing(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">Annuler</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{saving ? "Enregistrement…" : "Enregistrer"}</button>
+            </div>
+          </form>
+        ) : (
+          <section className="mt-7 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">État</p><p className="mt-2 text-lg font-semibold">{statusLabels[activity.status]}</p></div>
+            <div className="rounded-xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Participants actifs</p><p className="mt-2 text-3xl font-bold">{participantCount}</p></div>
+            <div className="rounded-xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Présents</p><p className="mt-2 text-3xl font-bold">{presentCount}</p></div>
+          </section>
+        )}
+
+        {!editing && (
+          <div className="mt-5 rounded-xl bg-white p-5 shadow-sm">
+            {activity.description && <p className="text-sm text-slate-700">{activity.description}</p>}
+            {activity.location && <p className="mt-2 text-sm text-slate-600">Lieu : {activity.location}</p>}
+            {activity.endsAt && <p className="mt-2 text-sm text-slate-600">Fin : {new Date(activity.endsAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</p>}
+            <p className="mt-2 text-sm text-slate-600">Saisie des scores : {activity.scoringEnabled === false ? "désactivée" : "activée"}</p>
+          </div>
+        )}
+
+        <section className="mt-8 grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">Participants</h2>
+            <p className="mt-2 text-sm text-slate-600">Ajoutez les archers présents ou les visiteurs et suivez leur participation.</p>
+            <Link href={`/activites/${activityId}/participants`} className="mt-4 inline-block text-sm font-semibold text-amber-800 underline">Gérer les participants →</Link>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+            <h2 className="text-lg font-semibold text-slate-700">Parcours et cibles</h2>
+            <p className="mt-2 text-sm text-slate-600">Le raccordement à la nouvelle base IndexedDB sera réalisé dans le lot fonctionnel suivant. Les anciennes pages ne sont pas encore reliées à cette séance.</p>
+            <span className="mt-4 inline-block text-xs font-medium text-slate-500">À venir dans la V1</span>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+            <h2 className="text-lg font-semibold text-slate-700">Feuilles de marque</h2>
+            <p className="mt-2 text-sm text-slate-600">La création et la saisie des feuilles seront raccordées à IndexedDB après la configuration des parcours et formats.</p>
+            <span className="mt-4 inline-block text-xs font-medium text-slate-500">À venir dans la V1</span>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }
 
-async function ActivityDetailContent({ params }: ActivityPageProps) {
-  const { id } = await params;
-
-  const sections: ActivitySection[] = [
-    {
-      title: "Participants",
-      description: "Gérer les archers inscrits à cette activité.",
-      href: `/activites/${id}/participants`,
-      available: true,
-    },
-    {
-      title: "Parcours et cibles",
-      description: "Créer les parcours et définir leurs cibles.",
-      href: `/activites/${id}/parcours`,
-      available: true,
-    },
-    {
-      title: "Pelotons",
-      description: "Organiser les archers en pelotons.",
-      available: false,
-    },
-    {
-      title: "Feuilles de marque",
-      description:
-        "Préparer les feuilles de marque individuelles pour chaque archer et chaque parcours.",
-      href: `/activites/${id}/feuilles-de-marque`,
-      available: true,
-    },
-    {
-      title: "Résultats et classements",
-      description: "Consulter les scores et les classements de l'activité.",
-      available: false,
-    },
-  ];
-
+export default function ActivityDetailPage() {
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-6">
-      <div>
-        <Link
-          href="/activites"
-          className="text-sm text-blue-700 hover:underline"
-        >
-          ← Retour aux activités
-        </Link>
-
-        <h1 className="mt-3 text-2xl font-bold text-gray-900">
-          Gestion de l'activité
-        </h1>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        {sections.map((section) => (
-          <section
-            key={section.title}
-            className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
-          >
-            <h2 className="text-lg font-semibold text-gray-900">
-              {section.title}
-            </h2>
-
-            <p className="mt-2 text-sm text-gray-600">
-              {section.description}
-            </p>
-
-            {section.available && section.href ? (
-              <Link
-                href={section.href}
-                className="mt-4 inline-block text-sm font-medium text-blue-700 hover:underline"
-              >
-                Accéder →
-              </Link>
-            ) : (
-              <span className="mt-4 inline-block text-sm text-gray-400">
-                Fonctionnalité à venir
-              </span>
-            )}
-          </section>
-        ))}
-      </div>
-    </main>
+    <Suspense fallback={<main className="mx-auto max-w-5xl p-6"><p className="text-sm text-slate-500">Chargement de l&apos;entraînement…</p></main>}>
+      <ActivityDetailContent />
+    </Suspense>
   );
 }

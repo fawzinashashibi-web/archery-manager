@@ -1,392 +1,177 @@
-
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { Activity, ActivityParticipant, ActivityParticipantStatus } from "@/lib/models";
+import {
+  addArcherToActivity,
+  addVisitorToActivity,
+  getActivity,
+  getActivityParticipants,
+  getParticipantIdentity,
+  listAvailableArchers,
+  updateActivityParticipantStatus,
+  type AvailableArcher,
+} from "@/lib/data/activity-service";
 
-type ActivityParticipantStatus =
-  | "registered"
-  | "present"
-  | "withdrawn"
-  | "completed";
-
-type LicenseDeclarationStatus =
-  | "unverified"
-  | "verified"
-  | "to_regularize";
-
-type ProvisionalLicenseDeclaration = {
-  licenseNumber?: string;
-  federationName?: string;
-  organizationName?: string;
-  validUntil?: string;
-  verificationStatus: LicenseDeclarationStatus;
-  declaredAt: string;
+const statusLabels: Record<ActivityParticipantStatus, string> = {
+  registered: "En attente",
+  present: "Présent",
+  withdrawn: "Retiré",
+  completed: "Participation terminée",
 };
 
-type ActivityParticipant = {
-  id: string;
-  activityId: string;
-  archerProfileId: string;
-  status: ActivityParticipantStatus;
-  arrivedAt?: string;
-  leftAt?: string;
-  declaredCategoryId?: string;
-  confirmedCategoryId?: string;
-  createdAt: string;
-  updatedAt?: string;
+const statusClasses: Record<ActivityParticipantStatus, string> = {
+  registered: "bg-blue-100 text-blue-800",
+  present: "bg-green-100 text-green-800",
+  withdrawn: "bg-red-100 text-red-800",
+  completed: "bg-slate-200 text-slate-700",
 };
-
-type SavedArcher = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  birthDate?: string;
-  sex?: string;
-  email?: string;
-  phone?: string;
-  memberships?: unknown[];
-  licenses?: unknown[];
-  photo?: string;
-  sourceArchiveId?: string;
-  personHistoryId?: string;
-  archiveHistory?: unknown[];
-  recordStatus?: "complete" | "provisional";
-  provisionalLicenseDeclaration?: ProvisionalLicenseDeclaration;
-};
-
-type Activity = {
-  id: string;
-  title: string;
-  type: string;
-};
-
-const PARTICIPANTS_STORAGE_KEY =
-  "archery-manager-activity-participants";
-
-const ARCHERS_STORAGE_KEY = "archers";
-
-function getStatusLabel(status: ActivityParticipantStatus) {
-  switch (status) {
-    case "registered":
-      return "Inscrit";
-    case "present":
-      return "Présent";
-    case "withdrawn":
-      return "Retiré";
-    case "completed":
-      return "Participation terminée";
-  }
-}
-
-function getStatusColor(status: ActivityParticipantStatus) {
-  switch (status) {
-    case "registered":
-      return "bg-blue-100 text-blue-800";
-    case "present":
-      return "bg-green-100 text-green-800";
-    case "withdrawn":
-      return "bg-red-100 text-red-800";
-    case "completed":
-      return "bg-slate-200 text-slate-700";
-  }
-}
-
-function getLicenseStatusLabel(status: LicenseDeclarationStatus) {
-  switch (status) {
-    case "unverified":
-      return "Non vérifiée";
-    case "verified":
-      return "Vérifiée";
-    case "to_regularize":
-      return "À régulariser";
-  }
-}
-
-function getLicenseStatusColor(status: LicenseDeclarationStatus) {
-  switch (status) {
-    case "unverified":
-      return "bg-amber-100 text-amber-800";
-    case "verified":
-      return "bg-green-100 text-green-800";
-    case "to_regularize":
-      return "bg-red-100 text-red-800";
-  }
-}
 
 function ActivityParticipantsContent() {
-  const params = useParams();
-  const activityId = params.id as string;
-
+  const params = useParams<{ id: string }>();
+  const activityId = params.id;
   const [activity, setActivity] = useState<Activity | null>(null);
-  const [archers, setArchers] = useState<SavedArcher[]>([]);
+  const [archers, setArchers] = useState<AvailableArcher[]>([]);
   const [participants, setParticipants] = useState<ActivityParticipant[]>([]);
   const [search, setSearch] = useState("");
-  const [showNewArcherForm, setShowNewArcherForm] = useState(false);
-
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-
-  const [licenseNumber, setLicenseNumber] = useState("");
-  const [federationName, setFederationName] = useState("");
-  const [organizationName, setOrganizationName] = useState("");
-  const [licenseValidUntil, setLicenseValidUntil] = useState("");
-  const [licenseVerificationStatus, setLicenseVerificationStatus] =
-    useState<LicenseDeclarationStatus>("unverified");
-
+  const [showVisitorForm, setShowVisitorForm] = useState(false);
+  const [visitorFirstName, setVisitorFirstName] = useState("");
+  const [visitorLastName, setVisitorLastName] = useState("");
+  const [visitorBirthDate, setVisitorBirthDate] = useState("");
+  const [visitorEmail, setVisitorEmail] = useState("");
+  const [visitorPhone, setVisitorPhone] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  async function reload() {
+    const [foundActivity, foundParticipants, foundArchers] = await Promise.all([
+      getActivity(activityId),
+      getActivityParticipants(activityId),
+      listAvailableArchers(),
+    ]);
+    setActivity(foundActivity ?? null);
+    setParticipants(foundParticipants);
+    setArchers(foundArchers);
+  }
+
   useEffect(() => {
-    try {
-      const storedActivities = JSON.parse(
-        localStorage.getItem("archery-manager-activities") || "[]"
-      ) as Activity[];
-
-      const foundActivity = storedActivities.find(
-        (item) => item.id === activityId
-      );
-
-      setActivity(foundActivity || null);
-
-      const storedArchers = JSON.parse(
-        localStorage.getItem(ARCHERS_STORAGE_KEY) || "[]"
-      ) as SavedArcher[];
-
-      setArchers(storedArchers);
-
-      const storedParticipants = JSON.parse(
-        localStorage.getItem(PARTICIPANTS_STORAGE_KEY) || "[]"
-      ) as ActivityParticipant[];
-
-      setParticipants(storedParticipants);
-    } catch {
-      setActivity(null);
-      setArchers([]);
-      setParticipants([]);
+    let active = true;
+    async function load() {
+      try {
+        const [foundActivity, foundParticipants, foundArchers] = await Promise.all([
+          getActivity(activityId),
+          getActivityParticipants(activityId),
+          listAvailableArchers(),
+        ]);
+        if (!active) return;
+        setActivity(foundActivity ?? null);
+        setParticipants(foundParticipants);
+        setArchers(foundArchers);
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger les participants.");
+      } finally {
+        if (active) setLoading(false);
+      }
     }
+    void load();
+    return () => { active = false; };
   }, [activityId]);
 
-  function saveParticipants(updatedParticipants: ActivityParticipant[]) {
-    localStorage.setItem(
-      PARTICIPANTS_STORAGE_KEY,
-      JSON.stringify(updatedParticipants)
-    );
-
-    setParticipants(updatedParticipants);
-  }
-
-  function saveArchers(updatedArchers: SavedArcher[]) {
-    localStorage.setItem(
-      ARCHERS_STORAGE_KEY,
-      JSON.stringify(updatedArchers)
-    );
-
-    setArchers(updatedArchers);
-  }
-
-  const activityParticipants = useMemo(() => {
-    return participants.filter(
-      (participant) => participant.activityId === activityId
-    );
-  }, [participants, activityId]);
-
-  const participantArcherIds = useMemo(() => {
-    return new Set(
-      activityParticipants.map(
-        (participant) => participant.archerProfileId
-      )
-    );
-  }, [activityParticipants]);
-
+  const activeParticipants = useMemo(
+    () => participants.filter((participant) => participant.status !== "withdrawn"),
+    [participants],
+  );
+  const activeProfileIds = useMemo(
+    () => new Set(activeParticipants.map((participant) => participant.archerProfileId).filter((id): id is string => Boolean(id))),
+    [activeParticipants],
+  );
   const availableArchers = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-
+    const query = search.trim().toLocaleLowerCase("fr");
     return archers.filter((archer) => {
-      if (participantArcherIds.has(archer.id)) {
-        return false;
-      }
-
-      if (!normalizedSearch) {
-        return true;
-      }
-
-      const fullName =
-        `${archer.firstName} ${archer.lastName}`.toLowerCase();
-
-      return (
-        fullName.includes(normalizedSearch) ||
-        (archer.email || "").toLowerCase().includes(normalizedSearch)
-      );
+      if (activeProfileIds.has(archer.id)) return false;
+      if (!query) return true;
+      return `${archer.firstName} ${archer.lastName}`.toLocaleLowerCase("fr").includes(query)
+        || (archer.email ?? "").toLocaleLowerCase("fr").includes(query);
     });
-  }, [archers, participantArcherIds, search]);
+  }, [archers, activeProfileIds, search]);
 
-  function addParticipant(archer: SavedArcher) {
-    const alreadyAdded = activityParticipants.some(
-      (participant) => participant.archerProfileId === archer.id
-    );
+  const isCollectiveTraining = activity?.type === "collective_training";
+  const canEditParticipants = isCollectiveTraining && activity?.status !== "completed" && activity?.status !== "cancelled";
+  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
 
-    if (alreadyAdded) {
-      setMessage("Cet archer participe déjà à cette activité.");
-      return;
+  async function handleAddArcher(archer: AvailableArcher) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      await addArcherToActivity(activityId, archer.id);
+      await reload();
+      setSearch("");
+      setMessage(`${archer.firstName} ${archer.lastName} a été ajouté à l'entraînement.`);
+    } catch (addError) {
+      setError(addError instanceof Error ? addError.message : "Impossible d'ajouter cet archer.");
+    } finally {
+      setSaving(false);
     }
-
-    const newParticipant: ActivityParticipant = {
-      id: crypto.randomUUID(),
-      activityId,
-      archerProfileId: archer.id,
-      status: "registered",
-      createdAt: new Date().toISOString(),
-    };
-
-    saveParticipants([...participants, newParticipant]);
-    setSearch("");
-
-    setMessage(
-      `${archer.firstName} ${archer.lastName} a été ajouté à l'activité.`
-    );
   }
 
-  function resetNewArcherForm() {
-    setFirstName("");
-    setLastName("");
-    setBirthDate("");
-    setEmail("");
-    setPhone("");
-    setLicenseNumber("");
-    setFederationName("");
-    setOrganizationName("");
-    setLicenseValidUntil("");
-    setLicenseVerificationStatus("unverified");
-  }
-
-  function createProvisionalArcher(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
+  async function handleAddVisitor(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const normalizedFirstName = firstName.trim();
-    const normalizedLastName = lastName.trim();
-
-    if (!normalizedFirstName || !normalizedLastName) {
-      setMessage("Le prénom et le nom sont obligatoires.");
-      return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      await addVisitorToActivity(activityId, {
+        firstName: visitorFirstName,
+        lastName: visitorLastName,
+        birthDate: visitorBirthDate || undefined,
+        email: visitorEmail || undefined,
+        phone: visitorPhone || undefined,
+      });
+      await reload();
+      setVisitorFirstName("");
+      setVisitorLastName("");
+      setVisitorBirthDate("");
+      setVisitorEmail("");
+      setVisitorPhone("");
+      setShowVisitorForm(false);
+      setMessage("Le visiteur a été ajouté à cette séance. Aucune fiche permanente n'a été créée.");
+    } catch (addError) {
+      setError(addError instanceof Error ? addError.message : "Impossible d'ajouter ce visiteur.");
+    } finally {
+      setSaving(false);
     }
-
-    const existingArcher = archers.find(
-      (archer) =>
-        archer.firstName.trim().toLowerCase() ===
-          normalizedFirstName.toLowerCase() &&
-        archer.lastName.trim().toLowerCase() ===
-          normalizedLastName.toLowerCase() &&
-        (!birthDate || archer.birthDate === birthDate)
-    );
-
-    if (existingArcher) {
-      setMessage(
-        "Une fiche correspondant à cette identité existe déjà. Vérifiez-la avant de créer une nouvelle fiche."
-      );
-      return;
-    }
-
-    const hasLicenseDeclaration =
-      licenseNumber.trim() ||
-      federationName.trim() ||
-      organizationName.trim() ||
-      licenseValidUntil;
-
-    const licenseDeclaration: ProvisionalLicenseDeclaration | undefined =
-      hasLicenseDeclaration
-        ? {
-            licenseNumber: licenseNumber.trim() || undefined,
-            federationName: federationName.trim() || undefined,
-            organizationName: organizationName.trim() || undefined,
-            validUntil: licenseValidUntil || undefined,
-            verificationStatus: licenseVerificationStatus,
-            declaredAt: new Date().toISOString(),
-          }
-        : undefined;
-
-    const newArcher: SavedArcher = {
-      id: crypto.randomUUID(),
-      firstName: normalizedFirstName,
-      lastName: normalizedLastName,
-      birthDate: birthDate || undefined,
-      email: email.trim() || undefined,
-      phone: phone.trim() || undefined,
-      memberships: [],
-      licenses: [],
-      recordStatus: "provisional",
-      provisionalLicenseDeclaration: licenseDeclaration,
-    };
-
-    const updatedArchers = [...archers, newArcher];
-
-    saveArchers(updatedArchers);
-    addParticipant(newArcher);
-
-    resetNewArcherForm();
-    setShowNewArcherForm(false);
-
-    setMessage(
-      hasLicenseDeclaration
-        ? "La fiche provisoire a été créée et l'archer a été ajouté. Les informations de licence ont été enregistrées comme déclaration, sans création ni validation d'une licence officielle."
-        : "La fiche provisoire a été créée et l'archer a été ajouté. Aucune affiliation ni licence n'a été créée."
-    );
   }
 
-  function updateParticipantStatus(
-    participantId: string,
-    status: ActivityParticipantStatus
-  ) {
-    const now = new Date().toISOString();
+  async function handleStatusChange(participant: ActivityParticipant, status: ActivityParticipantStatus) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      await updateActivityParticipantStatus(activityId, participant.id, status);
+      await reload();
+      setMessage("Le statut du participant a été enregistré.");
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : "Impossible de modifier le statut.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
-    const updatedParticipants = participants.map((participant) => {
-      if (participant.id !== participantId) {
-        return participant;
-      }
-
-      return {
-        ...participant,
-        status,
-        arrivedAt:
-          status === "present"
-            ? participant.arrivedAt || now
-            : participant.arrivedAt,
-        leftAt:
-          status === "completed" || status === "withdrawn"
-            ? now
-            : participant.leftAt,
-        updatedAt: now,
-      };
-    });
-
-    saveParticipants(updatedParticipants);
-    setMessage("Le statut du participant a été mis à jour.");
+  if (loading) {
+    return <main className="mx-auto max-w-5xl p-6"><p className="text-sm text-slate-500">Chargement des participants…</p></main>;
   }
 
   if (!activity) {
     return (
       <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
         <div className="mx-auto max-w-5xl">
-          <Link
-            href="/activites"
-            className="text-sm text-slate-500 hover:text-slate-900"
-          >
-            ← Retour aux activités
-          </Link>
-
-          <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
-            <h1 className="text-xl font-bold">
-              Activité introuvable
-            </h1>
-            <p className="mt-2 text-slate-500">
-              Cette activité n'existe pas ou n'est plus disponible.
-            </p>
-          </div>
+          <Link href="/activites" className="text-sm text-slate-500 hover:text-slate-900">← Retour aux entraînements</Link>
+          <div className="mt-8 rounded-xl bg-white p-6 shadow-sm"><h1 className="text-xl font-bold">Entraînement introuvable</h1><p className="mt-2 text-slate-500">Cette séance n&apos;existe pas ou n&apos;est plus disponible sur cet appareil.</p></div>
         </div>
       </main>
     );
@@ -395,446 +180,101 @@ function ActivityParticipantsContent() {
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
       <div className="mx-auto max-w-5xl">
-        <Link
-          href={`/activites/${activityId}`}
-          className="text-sm text-slate-500 hover:text-slate-900"
-        >
-          ← Retour à l'activité
-        </Link>
-
+        <Link href={`/activites/${activityId}`} className="text-sm text-slate-500 hover:text-slate-900">← Retour à l&apos;entraînement</Link>
         <div className="mt-5">
-          <h1 className="text-3xl font-bold">
-            Participants
-          </h1>
-          <p className="mt-2 text-slate-500">
-            {activity.title}
-          </p>
+          <h1 className="text-3xl font-bold">Participants</h1>
+          <p className="mt-2 text-slate-500">{activity.title}</p>
+          <p className="mt-1 text-xs text-slate-500">{activity.type === "individual_training" ? "Séance individuelle" : activity.type === "collective_training" ? "Séance collective" : "Activité historique"}</p>
         </div>
 
-        <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-semibold">
-                Participants inscrits
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {activityParticipants.length} participant(s)
-              </p>
-            </div>
+        {error && <div role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+        {message && <div role="status" className="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</div>}
 
-            <button
-              type="button"
-              onClick={() => setShowNewArcherForm(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50"
-            >
-              Rechercher un archer
-            </button>
+        {!isTraining && <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Cette activité n&apos;est pas un entraînement V1. Ses anciens participants sont conservés en lecture seule ; la gestion des compétitions sera reprise en V2.</div>}
+
+        {activity.type === "individual_training" && (
+          <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Un entraînement individuel est associé à un seul archer, choisi lors de sa création. La fiche de cet archer reste indépendante de la séance.</div>
+        )}
+
+        <section className="mt-7 rounded-xl bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold">Participants de la séance</h2>
+              <p className="mt-1 text-sm text-slate-500">{activeParticipants.length} participant(s) actif(s) · {participants.length - activeParticipants.length} retrait(s)</p>
+            </div>
+            <button type="button" onClick={() => void reload()} disabled={saving} className="text-sm font-medium text-amber-800 underline">Actualiser</button>
           </div>
 
-          {message && (
-            <div className="mt-5 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
-              {message}
-            </div>
-          )}
-
-          {activityParticipants.length === 0 ? (
-            <p className="mt-6 rounded-lg bg-slate-50 p-5 text-sm text-slate-500">
-              Aucun participant n'est encore inscrit à cette activité.
-            </p>
+          {participants.length === 0 ? (
+            <p className="mt-5 rounded-lg bg-slate-50 p-5 text-sm text-slate-500">Aucun participant n&apos;est encore associé à cette séance.</p>
           ) : (
-            <div className="mt-6 divide-y divide-slate-200">
-              {activityParticipants.map((participant) => {
-                const archer = archers.find(
-                  (item) => item.id === participant.archerProfileId
-                );
-
-                if (!archer) {
-                  return null;
-                }
-
-                const declaration = archer.provisionalLicenseDeclaration;
-
+            <div className="mt-5 divide-y divide-slate-200">
+              {participants.map((participant) => {
+                const identity = getParticipantIdentity(participant, archers);
+                const isVisitor = !participant.archerProfileId;
+                const linkedArcher = participant.archerProfileId ? archers.find((item) => item.id === participant.archerProfileId) : undefined;
                 return (
-                  <div
-                    key={participant.id}
-                    className="flex flex-col gap-4 py-4 sm:flex-row sm:items-start sm:justify-between"
-                  >
+                  <div key={participant.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <p className="font-semibold">
-                        {archer.firstName} {archer.lastName}
-                      </p>
-
-                      {archer.recordStatus === "provisional" && (
-                        <p className="mt-1 text-xs font-medium text-amber-700">
-                          Fiche provisoire à compléter
-                        </p>
-                      )}
-
-                      {declaration && (
-                        <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
-                          <p className="font-medium">
-                            Licence déclarée
-                          </p>
-
-                          {declaration.licenseNumber && (
-                            <p className="mt-1">
-                              Numéro : {declaration.licenseNumber}
-                            </p>
-                          )}
-
-                          {declaration.federationName && (
-                            <p>
-                              Fédération : {declaration.federationName}
-                            </p>
-                          )}
-
-                          {declaration.organizationName && (
-                            <p>
-                              Organisation : {declaration.organizationName}
-                            </p>
-                          )}
-
-                          {declaration.validUntil && (
-                            <p>
-                              Valable jusqu'au :{" "}
-                              {new Date(
-                                declaration.validUntil
-                              ).toLocaleDateString("fr-FR")}
-                            </p>
-                          )}
-
-                          <span
-                            className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-medium ${getLicenseStatusColor(
-                              declaration.verificationStatus
-                            )}`}
-                          >
-                            {getLicenseStatusLabel(
-                              declaration.verificationStatus
-                            )}
-                          </span>
-
-                          <p className="mt-2 text-xs text-slate-500">
-                            Ces informations sont déclaratives et ne
-                            constituent pas une validation officielle.
-                          </p>
-                        </div>
-                      )}
-
-                      <span
-                        className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-medium ${getStatusColor(
-                          participant.status
-                        )}`}
-                      >
-                        {getStatusLabel(participant.status)}
-                      </span>
+                      <p className="font-semibold">{identity ? `${identity.firstName} ${identity.lastName}` : "Identité non disponible"}</p>
+                      <p className="mt-1 text-xs text-slate-500">{isVisitor ? "Visiteur — identité limitée à cette séance" : linkedArcher?.recordStatus === "provisional" ? "Archer enregistré — fiche provisoire" : "Archer enregistré"}</p>
+                      {identity?.email && <p className="mt-1 text-xs text-slate-500">{identity.email}</p>}
+                      {participant.arrivedAt && participant.status === "present" && <p className="mt-1 text-xs text-green-700">Présent depuis le {new Date(participant.arrivedAt).toLocaleString("fr-FR")}</p>}
                     </div>
-
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        value={participant.status}
-                        onChange={(event) =>
-                          updateParticipantStatus(
-                            participant.id,
-                            event.target.value as ActivityParticipantStatus
-                          )
-                        }
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                      >
-                        <option value="registered">Inscrit</option>
-                        <option value="present">Présent</option>
-                        <option value="withdrawn">Retiré</option>
-                        <option value="completed">
-                          Participation terminée
-                        </option>
-                      </select>
+                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusClasses[participant.status]}`}>{statusLabels[participant.status]}</span>
+                      {isTraining && (
+                        <select aria-label={`Statut de ${identity?.firstName ?? "ce participant"}`} value={participant.status} disabled={saving || activity.status === "completed" || activity.status === "cancelled"} onChange={(event) => void handleStatusChange(participant, event.target.value as ActivityParticipantStatus)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                          <option value="registered">À venir</option><option value="present">Présent</option><option value="withdrawn">Retirer de la séance</option><option value="completed">Participation terminée</option>
+                        </select>
+                      )}
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-        </div>
+        </section>
 
-        <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-semibold">
-            Ajouter un participant
-          </h2>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Recherchez un archer déjà enregistré dans Archery Manager.
-          </p>
-
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Nom, prénom ou adresse e-mail..."
-            className="mt-5 w-full rounded-lg border border-slate-300 p-3"
-          />
-
-          {availableArchers.length > 0 ? (
-            <div className="mt-4 divide-y divide-slate-200">
-              {availableArchers.map((archer) => (
-                <div
-                  key={archer.id}
-                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="font-medium">
-                      {archer.firstName} {archer.lastName}
-                    </p>
-
-                    {archer.email && (
-                      <p className="text-sm text-slate-500">
-                        {archer.email}
-                      </p>
-                    )}
-
-                    {archer.recordStatus === "provisional" && (
-                      <p className="mt-1 text-xs text-amber-700">
-                        Fiche provisoire
-                      </p>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => addParticipant(archer)}
-                    className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-                  >
-                    Ajouter
-                  </button>
+        {canEditParticipants && (
+          <div className="mt-7 grid gap-6 lg:grid-cols-2">
+            <section className="rounded-xl bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-semibold">Ajouter un archer enregistré</h2>
+              <p className="mt-1 text-sm text-slate-500">Choisissez un archer présent dans l&apos;annuaire. Sa fiche personnelle ne sera pas modifiée.</p>
+              <label htmlFor="archer-search" className="sr-only">Rechercher un archer</label>
+              <input id="archer-search" value={search} onChange={(event) => setSearch(event.target.value)} className="mt-4 w-full rounded-lg border border-slate-300 p-3" placeholder="Rechercher par nom ou adresse e-mail…" />
+              {availableArchers.length > 0 ? (
+                <div className="mt-3 max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                  {availableArchers.map((archer) => (
+                    <div key={archer.id} className="flex items-center justify-between gap-3 py-3">
+                      <div><p className="font-medium">{archer.firstName} {archer.lastName}</p>{archer.recordStatus === "provisional" && <p className="mt-1 text-xs text-amber-700">Fiche provisoire</p>}</div>
+                      <button type="button" disabled={saving} onClick={() => void handleAddArcher(archer)} className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Ajouter</button>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-slate-500">
-              Aucun archer disponible ne correspond à cette recherche.
-            </p>
-          )}
+              ) : <p className="mt-4 text-sm text-slate-500">Aucun archer disponible ne correspond à cette recherche.</p>}
+            </section>
 
-          <div className="mt-6 border-t border-slate-200 pt-5">
-            <button
-              type="button"
-              onClick={() => setShowNewArcherForm(!showNewArcherForm)}
-              className="font-medium text-amber-700 hover:text-amber-800"
-            >
-              {showNewArcherForm
-                ? "Annuler la création"
-                : "+ Créer une fiche provisoire"}
-            </button>
+            <section className="rounded-xl bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><h2 className="text-lg font-semibold">Ajouter un visiteur</h2><p className="mt-1 text-sm text-slate-500">Aucune fiche permanente, affiliation ou licence n&apos;est créée.</p></div>
+                <button type="button" onClick={() => setShowVisitorForm((current) => !current)} className="text-sm font-medium text-amber-800 underline">{showVisitorForm ? "Fermer" : "+ Nouveau visiteur"}</button>
+              </div>
+              {showVisitorForm && (
+                <form onSubmit={handleAddVisitor} className="mt-5 space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div><label htmlFor="visitor-first" className="mb-1 block text-sm font-medium">Prénom *</label><input id="visitor-first" value={visitorFirstName} onChange={(event) => setVisitorFirstName(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" /></div>
+                    <div><label htmlFor="visitor-last" className="mb-1 block text-sm font-medium">Nom *</label><input id="visitor-last" value={visitorLastName} onChange={(event) => setVisitorLastName(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" /></div>
+                    <div><label htmlFor="visitor-birth" className="mb-1 block text-sm font-medium">Date de naissance</label><input id="visitor-birth" type="date" value={visitorBirthDate} onChange={(event) => setVisitorBirthDate(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></div>
+                    <div><label htmlFor="visitor-email" className="mb-1 block text-sm font-medium">E-mail</label><input id="visitor-email" type="email" value={visitorEmail} onChange={(event) => setVisitorEmail(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></div>
+                    <div className="sm:col-span-2"><label htmlFor="visitor-phone" className="mb-1 block text-sm font-medium">Téléphone</label><input id="visitor-phone" type="tel" value={visitorPhone} onChange={(event) => setVisitorPhone(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></div>
+                  </div>
+                  <div className="flex justify-end"><button type="submit" disabled={saving} className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{saving ? "Enregistrement…" : "Ajouter le visiteur"}</button></div>
+                </form>
+              )}
+            </section>
           </div>
-
-          {showNewArcherForm && (
-            <form
-              onSubmit={createProvisionalArcher}
-              className="mt-5 space-y-5 rounded-lg bg-slate-50 p-5"
-            >
-              <div>
-                <h3 className="font-semibold">
-                  Nouvelle fiche provisoire
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Renseignez les informations communiquées par l'archer.
-                  La fiche provisoire ne crée aucune affiliation ni licence
-                  officielle.
-                </p>
-              </div>
-
-              <div>
-                <h4 className="mb-3 font-medium">
-                  Identité de l'archer
-                </h4>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Prénom *
-                    </label>
-                    <input
-                      type="text"
-                      value={firstName}
-                      onChange={(event) => setFirstName(event.target.value)}
-                      required
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Nom *
-                    </label>
-                    <input
-                      type="text"
-                      value={lastName}
-                      onChange={(event) => setLastName(event.target.value)}
-                      required
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Date de naissance
-                    </label>
-                    <input
-                      type="date"
-                      value={birthDate}
-                      onChange={(event) => setBirthDate(event.target.value)}
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Adresse e-mail
-                    </label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-sm font-medium">
-                      Téléphone
-                    </label>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-slate-200 pt-5">
-                <h4 className="font-medium">
-                  Licence déclarée (facultatif)
-                </h4>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Ces renseignements sont fournis par l'archer. Ils ne
-                  créent pas une licence officielle dans Archery Manager.
-                </p>
-
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Numéro de licence
-                    </label>
-                    <input
-                      type="text"
-                      value={licenseNumber}
-                      onChange={(event) =>
-                        setLicenseNumber(event.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                      placeholder="Numéro communiqué par l'archer"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Fédération
-                    </label>
-                    <input
-                      type="text"
-                      value={federationName}
-                      onChange={(event) =>
-                        setFederationName(event.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                      placeholder="Ex. FFTA, FFTL, IFAA..."
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Organisation d'affiliation
-                    </label>
-                    <input
-                      type="text"
-                      value={organizationName}
-                      onChange={(event) =>
-                        setOrganizationName(event.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                      placeholder="Nom du club ou de la compagnie"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Date de validité
-                    </label>
-                    <input
-                      type="date"
-                      value={licenseValidUntil}
-                      onChange={(event) =>
-                        setLicenseValidUntil(event.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 p-3"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-sm font-medium">
-                      État de vérification
-                    </label>
-                    <select
-                      value={licenseVerificationStatus}
-                      onChange={(event) =>
-                        setLicenseVerificationStatus(
-                          event.target.value as LicenseDeclarationStatus
-                        )
-                      }
-                      className="w-full rounded-lg border border-slate-300 bg-white p-3"
-                    >
-                      <option value="unverified">
-                        Non vérifiée
-                      </option>
-                      <option value="verified">
-                        Vérifiée par l'organisateur
-                      </option>
-                      <option value="to_regularize">
-                        À régulariser
-                      </option>
-                    </select>
-                    <p className="mt-2 text-xs text-slate-500">
-                      Ne sélectionnez « Vérifiée » que si vous avez
-                      effectivement contrôlé les justificatifs ou obtenu
-                      une confirmation fiable.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowNewArcherForm(false);
-                    resetNewArcherForm();
-                  }}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-white"
-                >
-                  Annuler
-                </button>
-
-                <button
-                  type="submit"
-                  className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-                >
-                  Créer la fiche et inscrire
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+        )}
       </div>
     </main>
   );
@@ -842,13 +282,7 @@ function ActivityParticipantsContent() {
 
 export default function ActivityParticipantsPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="mx-auto max-w-5xl p-6">
-          <p className="text-gray-600">Chargement des participants...</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<main className="mx-auto max-w-5xl p-6"><p className="text-sm text-slate-600">Chargement des participants…</p></main>}>
       <ActivityParticipantsContent />
     </Suspense>
   );

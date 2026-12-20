@@ -8,7 +8,7 @@ export type { OrganizationFederationAffiliation } from "./organization-federatio
 export type { Group } from "./group";
 
 export type { Activity, ActivityType, ActivityStatus } from "./activity";
-export type { ActivityParticipant, ActivityParticipantStatus, ActivityParticipantVisitorIdentity } from "./activity-participant";
+export type { ActivityParticipant, ActivityParticipantStatus, ActivityParticipantVisitorIdentity, ActivityParticipantIdentitySnapshot } from "./activity-participant";
 export type { ActivityCourse } from "./activity-course";
 export type { ActivityTarget, ActivityTargetKind, ActivityTargetCompositeType } from "./activity-target";
 export type { ActivityTargetComponent } from "./activity-target-component";

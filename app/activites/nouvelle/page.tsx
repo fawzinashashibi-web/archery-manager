@@ -1,205 +1,181 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  createTrainingActivity,
+  listAvailableArchers,
+  type AvailableArcher,
+  type TrainingActivityType,
+} from "@/lib/data/activity-service";
 
-type ActivityType =
-  | "individual_training"
-  | "collective_training"
-  | "open_training"
-  | "competition"
-  | "friendly_competition";
+function toLocalDateTimeValue(date: Date): string {
+  const offset = date.getTimezoneOffset();
+  const local = new Date(date.getTime() - offset * 60_000);
+  return local.toISOString().slice(0, 16);
+}
 
 export default function NewActivityPage() {
   const router = useRouter();
-
   const [title, setTitle] = useState("");
-  const [type, setType] = useState<ActivityType>("collective_training");
+  const [type, setType] = useState<TrainingActivityType>("collective_training");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [scoringEnabled, setScoringEnabled] = useState(true);
+  const [archers, setArchers] = useState<AvailableArcher[]>([]);
+  const [individualArcherId, setIndividualArcherId] = useState("");
+  const [loadingArchers, setLoadingArchers] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  // L'heure courante est initialisée après l'hydratation : une Date calculée
+  // pendant le pré-rendu serveur ne doit pas être embarquée dans le HTML statique.
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setStartsAt((current) => current || toLocalDateTimeValue(new Date()));
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
+    if (type !== "individual_training") return;
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        if (active) setLoadingArchers(true);
+        return listAvailableArchers();
+      })
+      .then((result) => {
+        if (!active) return;
+        setArchers(result);
+        setIndividualArcherId((current) => current || result[0]?.id || "");
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger les archers.");
+      })
+      .finally(() => {
+        if (active) setLoadingArchers(false);
+      });
+    return () => { active = false; };
+  }, [type]);
+
+  const selectedArcher = useMemo(
+    () => archers.find((archer) => archer.id === individualArcherId) ?? null,
+    [archers, individualArcherId],
+  );
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const activityId = crypto.randomUUID();
-
-    const activity = {
-      id: activityId,
-      title,
-      type,
-      description,
-      location,
-      startsAt,
-      endsAt: endsAt || undefined,
-      scoringEnabled,
-      status: "planned",
-      createdAt: new Date().toISOString(),
-    };
-
-    const existingActivities = JSON.parse(
-      localStorage.getItem("archery-manager-activities") || "[]"
-    );
-
-    localStorage.setItem(
-      "archery-manager-activities",
-      JSON.stringify([...existingActivities, activity])
-    );
-
-    router.push(`/activites/${activityId}`);
+    setError("");
+    setSubmitting(true);
+    try {
+      const activity = await createTrainingActivity({
+        title,
+        type,
+        description,
+        location,
+        startsAt: new Date(startsAt).toISOString(),
+        endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
+        scoringEnabled,
+        individualArcherId: type === "individual_training" ? individualArcherId : undefined,
+      });
+      router.push(`/activites/${activity.id}`);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "L'entraînement n'a pas pu être créé.");
+      setSubmitting(false);
+    }
   }
+
+  const individualNeedsArcher = type === "individual_training";
+  const canSubmit = !submitting && (!individualNeedsArcher || Boolean(selectedArcher)) && !loadingArchers;
 
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
       <div className="mx-auto max-w-3xl">
-        <Link
-          href="/activites"
-          className="text-sm text-slate-500 hover:text-slate-900"
-        >
-          ← Retour aux activités
+        <Link href="/activites" className="text-sm text-slate-500 hover:text-slate-900">
+          ← Retour aux entraînements
         </Link>
 
-        <h1 className="mt-4 text-3xl font-bold">
-          Nouvelle activité
-        </h1>
-
+        <h1 className="mt-4 text-3xl font-bold">Nouvel entraînement</h1>
         <p className="mt-2 text-slate-500">
-          Renseignez les informations générales de l'activité.
+          Créez une séance individuelle ou collective. Les données seront enregistrées sur cet appareil.
         </p>
 
-        <form
-          onSubmit={handleSubmit}
-          className="mt-8 space-y-6 rounded-xl bg-white p-6 shadow-sm"
-        >
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6 rounded-xl bg-white p-6 shadow-sm">
+          {error && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Nom de l'activité *
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              required
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="Ex. Entraînement du samedi matin"
-            />
+            <label htmlFor="activity-title" className="mb-2 block text-sm font-medium">Nom de l&apos;entraînement *</label>
+            <input id="activity-title" type="text" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={120} className="w-full rounded-lg border border-slate-300 p-3" placeholder="Ex. Entraînement du samedi matin" />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Type d'activité *
-            </label>
-            <select
-              value={type}
-              onChange={(event) =>
-                setType(event.target.value as ActivityType)
-              }
-              className="w-full rounded-lg border border-slate-300 p-3"
-            >
-              <option value="individual_training">
-                Entraînement individuel
-              </option>
-              <option value="collective_training">
-                Entraînement collectif
-              </option>
-              <option value="open_training">
-                Entraînement ouvert
-              </option>
-              <option value="competition">
-                Compétition officielle
-              </option>
-              <option value="friendly_competition">
-                Compétition amicale
-              </option>
+            <label htmlFor="activity-type" className="mb-2 block text-sm font-medium">Type d&apos;entraînement *</label>
+            <select id="activity-type" value={type} onChange={(event) => setType(event.target.value as TrainingActivityType)} className="w-full rounded-lg border border-slate-300 bg-white p-3">
+              <option value="collective_training">Entraînement collectif</option>
+              <option value="individual_training">Entraînement individuel</option>
             </select>
           </div>
 
+          {individualNeedsArcher && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+              <label htmlFor="individual-archer" className="mb-2 block text-sm font-medium">Archer concerné *</label>
+              {loadingArchers ? (
+                <p className="text-sm text-slate-600">Chargement de l&apos;annuaire…</p>
+              ) : archers.length > 0 ? (
+                <>
+                  <select id="individual-archer" value={individualArcherId} onChange={(event) => setIndividualArcherId(event.target.value)} required className="w-full rounded-lg border border-slate-300 bg-white p-3">
+                    {archers.map((archer) => (
+                      <option key={archer.id} value={archer.id}>{archer.firstName} {archer.lastName}{archer.recordStatus === "provisional" ? " — fiche provisoire" : ""}</option>
+                    ))}
+                  </select>
+                  <p className="mt-2 text-xs text-slate-600">Les archers indépendants sont également disponibles. La fiche de l&apos;archer ne sera pas modifiée.</p>
+                </>
+              ) : (
+                <div className="text-sm text-slate-700">
+                  Aucun archer actif n&apos;est disponible. Créez d&apos;abord une fiche dans l&apos;annuaire des archers.
+                  <div className="mt-2"><Link href="/archers/nouveau" className="font-medium text-amber-800 underline">Créer une fiche d&apos;archer</Link></div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Description
-            </label>
-            <textarea
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              rows={3}
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="Informations complémentaires..."
-            />
+            <label htmlFor="activity-description" className="mb-2 block text-sm font-medium">Description</label>
+            <textarea id="activity-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-3" placeholder="Informations complémentaires…" />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Lieu
-            </label>
-            <input
-              type="text"
-              value={location}
-              onChange={(event) => setLocation(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="Lieu de l'activité"
-            />
+            <label htmlFor="activity-location" className="mb-2 block text-sm font-medium">Lieu</label>
+            <input id="activity-location" type="text" value={location} onChange={(event) => setLocation(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" placeholder="Lieu de l'entraînement" />
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Date et heure de début *
-              </label>
-              <input
-                type="datetime-local"
-                value={startsAt}
-                onChange={(event) => setStartsAt(event.target.value)}
-                required
-                className="w-full rounded-lg border border-slate-300 p-3"
-              />
+              <label htmlFor="activity-start" className="mb-2 block text-sm font-medium">Date et heure de début *</label>
+              <input id="activity-start" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" />
             </div>
-
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Date et heure de fin
-              </label>
-              <input
-                type="datetime-local"
-                value={endsAt}
-                onChange={(event) => setEndsAt(event.target.value)}
-                min={startsAt || undefined}
-                className="w-full rounded-lg border border-slate-300 p-3"
-              />
+              <label htmlFor="activity-end" className="mb-2 block text-sm font-medium">Date et heure de fin</label>
+              <input id="activity-end" type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} min={startsAt || undefined} className="w-full rounded-lg border border-slate-300 p-3" />
             </div>
           </div>
 
           <div className="rounded-lg bg-slate-50 p-4">
             <label className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                checked={scoringEnabled}
-                onChange={(event) =>
-                  setScoringEnabled(event.target.checked)
-                }
-                className="h-4 w-4"
-              />
-              <span className="text-sm font-medium">
-                Activer la saisie des scores
-              </span>
+              <input type="checkbox" checked={scoringEnabled} onChange={(event) => setScoringEnabled(event.target.checked)} className="h-4 w-4" />
+              <span className="text-sm font-medium">Activer la saisie des scores</span>
             </label>
           </div>
 
           <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5">
-            <Link
-              href="/activites"
-              className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium hover:bg-slate-50"
-            >
-              Annuler
-            </Link>
-
-            <button
-              type="submit"
-              className="rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-            >
-              Créer l'activité
+            <Link href="/activites" className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium hover:bg-slate-50">Annuler</Link>
+            <button type="submit" disabled={!canSubmit} className="rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50">
+              {submitting ? "Enregistrement…" : "Créer l'entraînement"}
             </button>
           </div>
         </form>
