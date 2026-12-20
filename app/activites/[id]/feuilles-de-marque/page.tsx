@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -117,7 +117,7 @@ function getStatusColor(status: ScoreSheetStatus) {
   }
 }
 
-export default function ActivityScoreSheetsPage() {
+function ActivityScoreSheetsContent() {
   const params = useParams<{ id: string }>();
   const activityId = params.id;
 
@@ -498,5 +498,19 @@ export default function ActivityScoreSheetsPage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function ActivityScoreSheetsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-5xl p-6">
+          <p className="text-gray-600">Chargement des feuilles de marque...</p>
+        </main>
+      }
+    >
+      <ActivityScoreSheetsContent />
+    </Suspense>
   );
 }

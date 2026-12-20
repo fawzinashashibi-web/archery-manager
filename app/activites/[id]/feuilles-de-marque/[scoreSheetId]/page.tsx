@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -186,7 +186,7 @@ function statusLabel(status: ScoreSheetStatus) {
   return labels[status];
 }
 
-export default function IndividualScoreSheetPage() {
+function IndividualScoreSheetContent() {
   const params = useParams<{ id: string; scoreSheetId: string }>();
   const activityId = params.id;
   const scoreSheetId = params.scoreSheetId;
@@ -800,5 +800,19 @@ export default function IndividualScoreSheetPage() {
         )}
       </article>
     </main>
+  );
+}
+
+export default function IndividualScoreSheetPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-5xl p-6">
+          <p className="text-gray-600">Chargement de la feuille de marque...</p>
+        </main>
+      }
+    >
+      <IndividualScoreSheetContent />
+    </Suspense>
   );
 }

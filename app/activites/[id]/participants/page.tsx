@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -115,7 +115,7 @@ function getLicenseStatusColor(status: LicenseDeclarationStatus) {
   }
 }
 
-export default function ActivityParticipantsPage() {
+function ActivityParticipantsContent() {
   const params = useParams();
   const activityId = params.id as string;
 
@@ -837,5 +837,19 @@ export default function ActivityParticipantsPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function ActivityParticipantsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-5xl p-6">
+          <p className="text-gray-600">Chargement des participants...</p>
+        </main>
+      }
+    >
+      <ActivityParticipantsContent />
+    </Suspense>
   );
 }

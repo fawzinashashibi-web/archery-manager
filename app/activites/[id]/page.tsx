@@ -1,4 +1,4 @@
-
+import { Suspense } from "react";
 import Link from "next/link";
 
 type ActivityPageProps = {
@@ -12,9 +12,21 @@ type ActivitySection = {
   available: boolean;
 };
 
-export default async function ActivityDetailPage({
-  params,
-}: ActivityPageProps) {
+export default function ActivityDetailPage({ params }: ActivityPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-5xl space-y-6 p-6">
+          <p className="text-sm text-gray-500">Chargement de l’activité…</p>
+        </main>
+      }
+    >
+      <ActivityDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ActivityDetailContent({ params }: ActivityPageProps) {
   const { id } = await params;
 
   const sections: ActivitySection[] = [
