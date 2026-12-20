@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+type CompositeTargetType = "herd" | "field" | "hunter" | "other";
+
 type ActivityCourse = {
   id: string;
   activityId: string;
@@ -12,11 +14,12 @@ type ActivityCourse = {
   description?: string;
   order: number;
   targetCount?: number;
+  rulesetId?: string;
+  rulesetVersion?: string;
+  rulesetSnapshotId?: string;
   createdAt: string;
   updatedAt?: string;
 };
-
-type CompositeTargetType = "herd" | "field" | "hunter" | "other";
 
 type ActivityTarget = {
   id: string;
@@ -35,6 +38,8 @@ type TargetType = {
   id: string;
   name: string;
   description?: string;
+  category?: "3d" | "paper" | "other";
+  isActive?: boolean;
 };
 
 type Activity = {
@@ -43,9 +48,122 @@ type Activity = {
   type: string;
 };
 
-const COURSES_KEY = "archery-manager-activity-courses";
-const TARGETS_KEY = "archery-manager-activity-targets";
-const TARGET_TYPES_KEY = "archery-manager-target-types";
+type Ruleset = {
+  id: string;
+  name: string;
+  type: "official" | "custom" | "hybrid";
+  status: "draft" | "active" | "archived";
+  federationId?: string;
+  version: string;
+  description?: string;
+  sourceUrl?: string;
+  sourceLanguage?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+};
+
+type RulesetCategory = {
+  id: string;
+  rulesetId: string;
+  code: string;
+  name: string;
+  description?: string;
+  criteria?: Record<string, unknown>;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  isActive: boolean;
+};
+
+type TargetZone = {
+  id: string;
+  targetTypeId: string;
+  code: string;
+  name: string;
+  description?: string;
+  isSpot?: boolean;
+  order: number;
+};
+
+type ScoringRule = {
+  id: string;
+  rulesetId: string;
+  categoryId: string;
+  targetTypeId: string;
+  targetZoneId: string;
+  points: number;
+};
+
+type ShootingFormat = {
+  id: string;
+  rulesetId: string;
+  name: string;
+  description?: string;
+  arrowsPerTarget: number;
+  arrowsMode: "fixed" | "up_to";
+  stopAfterScoringHit: boolean;
+  spotCountingEnabled: boolean;
+  scoreOverrides?: Array<{
+    shotNumber: number;
+    targetZoneId: string;
+    points: number;
+  }>;
+  isActive: boolean;
+};
+
+type ActivityRulesetSnapshot = {
+  id: string;
+  courseId: string;
+  rulesetId: string;
+  rulesetName: string;
+  rulesetVersion: string;
+  federationId?: string;
+  capturedAt: string;
+  createdAt: string;
+  configuration: {
+    scoringRules: Array<{
+      categoryId: string;
+      targetTypeId: string;
+      targetZoneId?: string;
+      result: "hit" | "miss";
+      points: number;
+    }>;
+    targetZones: Array<{
+      targetTypeId: string;
+      code: string;
+      name: string;
+      order: number;
+      isSpot?: boolean;
+    }>;
+    shootingFormats?: Array<{
+      id: string;
+      name: string;
+      description?: string;
+      arrowsPerTarget: number;
+      arrowsMode: "fixed" | "up_to";
+      stopAfterScoringHit: boolean;
+      spotCountingEnabled: boolean;
+      scoreOverrides?: Array<{
+        shotNumber: number;
+        targetZoneId: string;
+        points: number;
+      }>;
+    }>;
+    additionalRules?: Record<string, unknown>;
+  };
+};
+
+const KEYS = {
+  activities: "archery-manager-activities",
+  courses: "archery-manager-activity-courses",
+  targets: "archery-manager-activity-targets",
+  targetTypes: "archery-manager-target-types",
+  rulesets: "archery-manager-rulesets",
+  categories: "archery-manager-ruleset-categories",
+  zones: "archery-manager-target-zones",
+  scoring: "archery-manager-scoring-rules",
+  formats: "archery-manager-shooting-formats",
+  snapshots: "archery-manager-activity-ruleset-snapshots",
+};
 
 const compositeLabels: Record<CompositeTargetType, string> = {
   herd: "Troupeau 3D",
@@ -53,6 +171,14 @@ const compositeLabels: Record<CompositeTargetType, string> = {
   hunter: "Hunter",
   other: "Autre",
 };
+
+function read<T>(key: string): T[] {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "[]") as T[];
+  } catch {
+    return [];
+  }
+}
 
 export default function ActivityCoursesPage() {
   const params = useParams<{ id: string }>();
@@ -62,182 +188,293 @@ export default function ActivityCoursesPage() {
   const [courses, setCourses] = useState<ActivityCourse[]>([]);
   const [targets, setTargets] = useState<ActivityTarget[]>([]);
   const [targetTypes, setTargetTypes] = useState<TargetType[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [rulesets, setRulesets] = useState<Ruleset[]>([]);
+  const [categories, setCategories] = useState<RulesetCategory[]>([]);
+  const [zones, setZones] = useState<TargetZone[]>([]);
+  const [scoring, setScoring] = useState<ScoringRule[]>([]);
+  const [formats, setFormats] = useState<ShootingFormat[]>([]);
+  const [snapshots, setSnapshots] = useState<ActivityRulesetSnapshot[]>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [rulesetSelections, setRulesetSelections] = useState<Record<string, string>>({});
+  const [loaded, setLoaded] = useState(false);
 
   const [courseName, setCourseName] = useState("");
   const [courseDescription, setCourseDescription] = useState("");
-  const [courseTargetCount, setCourseTargetCount] = useState("");
-
-  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [targetCount, setTargetCount] = useState("");
   const [targetNumber, setTargetNumber] = useState("");
   const [targetTypeId, setTargetTypeId] = useState("");
   const [newTargetTypeName, setNewTargetTypeName] = useState("");
   const [isComposite, setIsComposite] = useState(false);
-  const [compositeType, setCompositeType] =
-    useState<CompositeTargetType>("herd");
+  const [compositeType, setCompositeType] = useState<CompositeTargetType>("herd");
   const [componentCount, setComponentCount] = useState("2");
 
-  const [showCourseForm, setShowCourseForm] = useState(false);
-  const [showTargetForm, setShowTargetForm] = useState(false);
-  const [showTargetTypeForm, setShowTargetTypeForm] = useState(false);
+  const [editingCourseId, setEditingCourseId] = useState("");
+  const [editingCourseName, setEditingCourseName] = useState("");
+  const [editingCourseDescription, setEditingCourseDescription] = useState("");
+  const [editingTargetId, setEditingTargetId] = useState("");
+  const [editingTargetNumber, setEditingTargetNumber] = useState("");
+  const [editingTargetTypeId, setEditingTargetTypeId] = useState("");
+  const [editingIsComposite, setEditingIsComposite] = useState(false);
+  const [editingCompositeType, setEditingCompositeType] = useState<CompositeTargetType>("herd");
+  const [editingComponentCount, setEditingComponentCount] = useState("2");
 
   useEffect(() => {
-    const savedActivities = JSON.parse(
-      localStorage.getItem("archery-manager-activities") || "[]"
-    ) as Activity[];
+    const activities = read<Activity>(KEYS.activities);
+    const allCourses = read<ActivityCourse>(KEYS.courses);
+    const allTargets = read<ActivityTarget>(KEYS.targets);
 
-    const currentActivity =
-      savedActivities.find((item) => item.id === activityId) || null;
-
-    const savedCourses = JSON.parse(
-      localStorage.getItem(COURSES_KEY) || "[]"
-    ) as ActivityCourse[];
-
-    const savedTargets = JSON.parse(
-      localStorage.getItem(TARGETS_KEY) || "[]"
-    ) as ActivityTarget[];
-
-    const savedTargetTypes = JSON.parse(
-      localStorage.getItem(TARGET_TYPES_KEY) || "[]"
-    ) as TargetType[];
-
-    const activityCourses = savedCourses
-      .filter((course) => course.activityId === activityId)
+    const activityCourses = allCourses
+      .filter((item) => item.activityId === activityId)
       .sort((a, b) => a.order - b.order);
 
-    const activityTargets = savedTargets.filter(
-      (target) => target.activityId === activityId
-    );
-
-    setActivity(currentActivity);
+    setActivity(activities.find((item) => item.id === activityId) || null);
     setCourses(activityCourses);
-    setTargets(activityTargets);
-    setTargetTypes(savedTargetTypes);
+    setTargets(allTargets.filter((item) => item.activityId === activityId));
+    setTargetTypes(read<TargetType>(KEYS.targetTypes));
+    setRulesets(read<Ruleset>(KEYS.rulesets));
+    setCategories(read<RulesetCategory>(KEYS.categories));
+    setZones(read<TargetZone>(KEYS.zones));
+    setScoring(read<ScoringRule>(KEYS.scoring));
+    setFormats(read<ShootingFormat>(KEYS.formats));
 
-    if (activityCourses.length > 0) {
-      setSelectedCourseId(activityCourses[0].id);
-    }
+    const allSnapshots = read<ActivityRulesetSnapshot>(KEYS.snapshots);
+    setSnapshots(allSnapshots.filter((item) => activityCourses.some((course) => course.id === item.courseId)));
 
-    if (savedTargetTypes.length > 0) {
-      setTargetTypeId(savedTargetTypes[0].id);
-    }
-
-    setIsLoaded(true);
+    const selections: Record<string, string> = {};
+    activityCourses.forEach((item) => {
+      selections[item.id] = item.rulesetId || "";
+    });
+    setRulesetSelections(selections);
+    setSelectedCourseId(activityCourses[0]?.id || "");
+    setTargetTypeId(read<TargetType>(KEYS.targetTypes)[0]?.id || "");
+    setLoaded(true);
   }, [activityId]);
 
   const selectedCourse = useMemo(
-    () => courses.find((course) => course.id === selectedCourseId) || null,
+    () => courses.find((item) => item.id === selectedCourseId) || null,
     [courses, selectedCourseId]
   );
 
-  function saveCourses(updatedCourses: ActivityCourse[]) {
-    const allCourses = JSON.parse(
-      localStorage.getItem(COURSES_KEY) || "[]"
-    ) as ActivityCourse[];
-
-    const otherActivitiesCourses = allCourses.filter(
-      (course) => course.activityId !== activityId
-    );
-
-    localStorage.setItem(
-      COURSES_KEY,
-      JSON.stringify([...otherActivitiesCourses, ...updatedCourses])
-    );
-
-    setCourses(
-      updatedCourses.sort((a, b) => a.order - b.order)
-    );
+  function saveCourses(value: ActivityCourse[]) {
+    const all = read<ActivityCourse>(KEYS.courses);
+    const others = all.filter((item) => item.activityId !== activityId);
+    const sorted = [...value].sort((a, b) => a.order - b.order);
+    localStorage.setItem(KEYS.courses, JSON.stringify([...others, ...sorted]));
+    setCourses(sorted);
   }
 
-  function saveTargets(updatedTargets: ActivityTarget[]) {
-    const allTargets = JSON.parse(
-      localStorage.getItem(TARGETS_KEY) || "[]"
-    ) as ActivityTarget[];
-
-    const otherActivitiesTargets = allTargets.filter(
-      (target) => target.activityId !== activityId
-    );
-
-    localStorage.setItem(
-      TARGETS_KEY,
-      JSON.stringify([...otherActivitiesTargets, ...updatedTargets])
-    );
-
-    setTargets(updatedTargets);
+  function saveTargets(value: ActivityTarget[]) {
+    const all = read<ActivityTarget>(KEYS.targets);
+    const others = all.filter((item) => item.activityId !== activityId);
+    localStorage.setItem(KEYS.targets, JSON.stringify([...others, ...value]));
+    setTargets(value);
   }
 
-  function handleCreateCourse(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function saveSnapshots(value: ActivityRulesetSnapshot[]) {
+    const all = read<ActivityRulesetSnapshot>(KEYS.snapshots);
+    const courseIds = courses.map((item) => item.id);
+    const others = all.filter((item) => !courseIds.includes(item.courseId));
+    localStorage.setItem(KEYS.snapshots, JSON.stringify([...others, ...value]));
+    setSnapshots(value);
+  }
 
-    if (!courseName.trim()) {
+  function getSnapshot(course: ActivityCourse) {
+    return snapshots.find((item) => item.id === course.rulesetSnapshotId);
+  }
+
+  function associateRuleset(course: ActivityCourse) {
+    const selectedId = rulesetSelections[course.id];
+    const ruleset = rulesets.find((item) => item.id === selectedId);
+
+    if (!ruleset || ruleset.status !== "active") {
+      window.alert("Sélectionnez un règlement actif.");
       return;
     }
 
-    const newCourse: ActivityCourse = {
+    const activeCategories = categories.filter(
+      (item) => item.rulesetId === ruleset.id && item.isActive
+    );
+    const rulesetScoring = scoring.filter((item) => item.rulesetId === ruleset.id);
+    const targetTypeIds = Array.from(new Set(rulesetScoring.map((item) => item.targetTypeId)));
+    const relevantZones = zones
+      .filter((item) => targetTypeIds.includes(item.targetTypeId))
+      .sort((a, b) => a.order - b.order);
+
+    if (!activeCategories.length || !rulesetScoring.length) {
+      window.alert("Ajoutez au moins une catégorie active et un barème avant d'associer ce règlement.");
+      return;
+    }
+
+    const invalid = rulesetScoring.some(
+      (rule) =>
+        !activeCategories.some((category) => category.id === rule.categoryId) ||
+        !relevantZones.some((zone) => zone.id === rule.targetZoneId)
+    );
+
+    if (invalid) {
+      window.alert("Le barème contient une catégorie ou une zone absente.");
+      return;
+    }
+
+    if (!window.confirm("Créer un nouvel instantané historique pour ce parcours ?")) return;
+
+    const now = new Date().toISOString();
+    const snapshot: ActivityRulesetSnapshot = {
+      id: crypto.randomUUID(),
+      courseId: course.id,
+      rulesetId: ruleset.id,
+      rulesetName: ruleset.name,
+      rulesetVersion: ruleset.version,
+      federationId: ruleset.federationId,
+      capturedAt: now,
+      createdAt: now,
+      configuration: {
+        scoringRules: rulesetScoring.map((item) => ({
+          categoryId: item.categoryId,
+          targetTypeId: item.targetTypeId,
+          targetZoneId: item.targetZoneId,
+          result: "hit",
+          points: item.points,
+        })),
+        targetZones: relevantZones.map((item) => ({
+          targetTypeId: item.targetTypeId,
+          code: item.code,
+          name: item.name,
+          order: item.order,
+          isSpot: item.isSpot,
+        })),
+        shootingFormats: formats
+          .filter((item) => item.rulesetId === ruleset.id && item.isActive)
+          .map((item) => ({
+            id: item.id,
+            name: item.name,
+            description: item.description,
+            arrowsPerTarget: item.arrowsPerTarget,
+            arrowsMode: item.arrowsMode,
+            stopAfterScoringHit: item.stopAfterScoringHit,
+            spotCountingEnabled: item.spotCountingEnabled,
+            scoreOverrides: item.scoreOverrides || [],
+          })),
+        additionalRules: {
+          categories: activeCategories.map((item) => ({
+            id: item.id,
+            code: item.code,
+            name: item.name,
+            description: item.description,
+            criteria: item.criteria,
+          })),
+          rulesetType: ruleset.type,
+          rulesetDescription: ruleset.description,
+          sourceUrl: ruleset.sourceUrl,
+          sourceLanguage: ruleset.sourceLanguage,
+          effectiveFrom: ruleset.effectiveFrom,
+          effectiveTo: ruleset.effectiveTo,
+        },
+      },
+    };
+
+    const updatedSnapshots = [...snapshots, snapshot];
+    saveSnapshots(updatedSnapshots);
+
+    saveCourses(
+      courses.map((item) =>
+        item.id === course.id
+          ? {
+              ...item,
+              rulesetId: ruleset.id,
+              rulesetVersion: ruleset.version,
+              rulesetSnapshotId: snapshot.id,
+              updatedAt: now,
+            }
+          : item
+      )
+    );
+
+    window.alert("Instantané historique créé et associé au parcours.");
+  }
+
+  function createCourse(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!courseName.trim()) return;
+
+    const count = targetCount ? Number(targetCount) : undefined;
+    if (count !== undefined && (!Number.isInteger(count) || count < 1)) return;
+
+    const now = new Date().toISOString();
+    const item: ActivityCourse = {
       id: crypto.randomUUID(),
       activityId,
       name: courseName.trim(),
       description: courseDescription.trim() || undefined,
       order: courses.length + 1,
-      targetCount: courseTargetCount
-        ? Number(courseTargetCount)
-        : undefined,
-      createdAt: new Date().toISOString(),
+      targetCount: count,
+      createdAt: now,
     };
 
-    const updatedCourses = [...courses, newCourse];
-    saveCourses(updatedCourses);
-    setSelectedCourseId(newCourse.id);
-
+    saveCourses([...courses, item]);
+    setSelectedCourseId(item.id);
     setCourseName("");
     setCourseDescription("");
-    setCourseTargetCount("");
-    setShowCourseForm(false);
+    setTargetCount("");
   }
 
-  function handleCreateTargetType(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
+  function updateCourse(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!editingCourseId || !editingCourseName.trim()) return;
 
-    const name = newTargetTypeName.trim();
-
-    if (!name) {
-      return;
-    }
-
-    const newTargetType: TargetType = {
-      id: crypto.randomUUID(),
-      name,
-    };
-
-    const updatedTypes = [...targetTypes, newTargetType];
-
-    localStorage.setItem(
-      TARGET_TYPES_KEY,
-      JSON.stringify(updatedTypes)
+    saveCourses(
+      courses.map((item) =>
+        item.id === editingCourseId
+          ? {
+              ...item,
+              name: editingCourseName.trim(),
+              description: editingCourseDescription.trim() || undefined,
+              updatedAt: new Date().toISOString(),
+            }
+          : item
+      )
     );
-
-    setTargetTypes(updatedTypes);
-    setTargetTypeId(newTargetType.id);
-    setNewTargetTypeName("");
-    setShowTargetTypeForm(false);
+    setEditingCourseId("");
   }
 
-  function handleCreateTarget(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function deleteCourse(id: string) {
+    if (!window.confirm("Supprimer ce parcours et ses cibles ? Les instantanés historiques seront conservés.")) return;
 
-    if (!selectedCourseId || !targetNumber.trim() || !targetTypeId) {
-      return;
-    }
+    const updatedCourses = courses
+      .filter((item) => item.id !== id)
+      .map((item, index) => ({ ...item, order: index + 1 }));
+
+    saveCourses(updatedCourses);
+    saveTargets(targets.filter((item) => item.courseId !== id));
+
+    if (selectedCourseId === id) setSelectedCourseId(updatedCourses[0]?.id || "");
+  }
+
+  function createTargetType() {
+    if (!newTargetTypeName.trim()) return;
+    const updated = [
+      ...targetTypes,
+      {
+        id: crypto.randomUUID(),
+        name: newTargetTypeName.trim(),
+        category: "other" as const,
+        isActive: true,
+      },
+    ];
+    localStorage.setItem(KEYS.targetTypes, JSON.stringify(updated));
+    setTargetTypes(updated);
+    setTargetTypeId(updated[updated.length - 1].id);
+    setNewTargetTypeName("");
+  }
+
+  function createTarget(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedCourseId || !targetNumber.trim() || !targetTypeId) return;
 
     const count = Number(componentCount);
+    if (isComposite && (!Number.isInteger(count) || count < 2)) return;
 
-    if (isComposite && (!Number.isInteger(count) || count < 2)) {
-      return;
-    }
-
-    const newTarget: ActivityTarget = {
+    const item: ActivityTarget = {
       id: crypto.randomUUID(),
       activityId,
       courseId: selectedCourseId,
@@ -249,84 +486,64 @@ export default function ActivityCoursesPage() {
       createdAt: new Date().toISOString(),
     };
 
-    saveTargets([...targets, newTarget]);
-
+    saveTargets([...targets, item]);
     setTargetNumber("");
     setIsComposite(false);
-    setCompositeType("herd");
     setComponentCount("2");
-    setShowTargetForm(false);
   }
 
-  function handleDeleteCourse(courseId: string) {
-    const courseTargets = targets.filter(
-      (target) => target.courseId === courseId
-    );
+  function startEditTarget(item: ActivityTarget) {
+    setEditingTargetId(item.id);
+    setEditingTargetNumber(item.number);
+    setEditingTargetTypeId(item.targetTypeId);
+    setEditingIsComposite(Boolean(item.isComposite));
+    setEditingCompositeType(item.compositeType || "herd");
+    setEditingComponentCount(String(item.componentCount || 2));
+  }
 
-    if (
-      !window.confirm(
-        courseTargets.length > 0
-          ? "Ce parcours contient des cibles. Supprimer le parcours supprimera également ces cibles. Continuer ?"
-          : "Supprimer ce parcours ?"
+  function updateTarget(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingTargetId || !editingTargetNumber.trim() || !editingTargetTypeId) return;
+
+    const count = Number(editingComponentCount);
+    if (editingIsComposite && (!Number.isInteger(count) || count < 2)) return;
+
+    saveTargets(
+      targets.map((item) =>
+        item.id === editingTargetId
+          ? {
+              ...item,
+              number: editingTargetNumber.trim(),
+              targetTypeId: editingTargetTypeId,
+              isComposite: editingIsComposite,
+              compositeType: editingIsComposite ? editingCompositeType : undefined,
+              componentCount: editingIsComposite ? count : undefined,
+              updatedAt: new Date().toISOString(),
+            }
+          : item
       )
-    ) {
-      return;
-    }
-
-    const updatedCourses = courses
-      .filter((course) => course.id !== courseId)
-      .map((course, index) => ({ ...course, order: index + 1 }));
-
-    const updatedTargets = targets.filter(
-      (target) => target.courseId !== courseId
     );
-
-    saveCourses(updatedCourses);
-    saveTargets(updatedTargets);
-
-    if (selectedCourseId === courseId) {
-      setSelectedCourseId(updatedCourses[0]?.id || "");
-    }
+    setEditingTargetId("");
   }
 
-  function handleDeleteTarget(targetId: string) {
-    if (!window.confirm("Supprimer cette cible ?")) {
-      return;
-    }
-
-    saveTargets(targets.filter((target) => target.id !== targetId));
-  }
-
-  function getTargetTypeName(id: string) {
-    return targetTypes.find((type) => type.id === id)?.name || "Type inconnu";
+  function deleteTarget(id: string) {
+    if (!window.confirm("Supprimer cette cible ?")) return;
+    saveTargets(targets.filter((item) => item.id !== id));
   }
 
   const courseTargets = selectedCourse
     ? targets
-        .filter((target) => target.courseId === selectedCourse.id)
-        .sort((a, b) =>
-          a.number.localeCompare(b.number, undefined, { numeric: true })
-        )
+        .filter((item) => item.courseId === selectedCourse.id)
+        .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }))
     : [];
 
-  if (!isLoaded) {
-    return (
-      <main className="mx-auto max-w-5xl p-6">
-        <p className="text-gray-600">Chargement...</p>
-      </main>
-    );
-  }
+  if (!loaded) return <main className="p-6">Chargement...</main>;
 
   if (!activity) {
     return (
-      <main className="mx-auto max-w-5xl p-6">
-        <p className="text-gray-700">Activité introuvable.</p>
-        <Link
-          href="/activites"
-          className="mt-4 inline-block text-blue-700 hover:underline"
-        >
-          Retour aux activités
-        </Link>
+      <main className="p-6">
+        <p>Activité introuvable.</p>
+        <Link href="/activites" className="text-blue-700">Retour aux activités</Link>
       </main>
     );
   }
@@ -334,404 +551,165 @@ export default function ActivityCoursesPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-6">
       <div>
-        <Link
-          href={`/activites/${activityId}`}
-          className="text-sm text-blue-700 hover:underline"
-        >
+        <Link href={`/activites/${activityId}`} className="text-sm text-blue-700">
           ← Retour à l’activité
         </Link>
-
-        <h1 className="mt-3 text-2xl font-bold text-gray-900">
-          Parcours et cibles
-        </h1>
-
-        <p className="mt-1 text-gray-600">{activity.title}</p>
+        <h1 className="mt-3 text-2xl font-bold">Parcours et cibles</h1>
+        <p className="text-gray-600">{activity.title}</p>
       </div>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              Parcours de l’activité
-            </h2>
-            <p className="mt-1 text-sm text-gray-600">
-              Une activité peut comporter un ou plusieurs parcours.
-            </p>
-          </div>
+      <section className="space-y-4 rounded-xl border bg-white p-5">
+        <h2 className="text-lg font-semibold">Parcours de l’activité</h2>
 
-          <button
-            type="button"
-            onClick={() => setShowCourseForm(!showCourseForm)}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-          >
-            {showCourseForm ? "Fermer" : "Ajouter un parcours"}
-          </button>
-        </div>
+        <form onSubmit={createCourse} className="grid gap-3 sm:grid-cols-2">
+          <input required value={courseName} onChange={(e) => setCourseName(e.target.value)} placeholder="Nom du parcours" className="rounded-lg border p-2" />
+          <input type="number" min="1" value={targetCount} onChange={(e) => setTargetCount(e.target.value)} placeholder="Nombre prévisionnel de cibles" className="rounded-lg border p-2" />
+          <textarea value={courseDescription} onChange={(e) => setCourseDescription(e.target.value)} placeholder="Description" className="rounded-lg border p-2 sm:col-span-2" />
+          <button className="rounded-lg bg-blue-700 px-4 py-2 text-white sm:col-span-2">Ajouter le parcours</button>
+        </form>
 
-        {showCourseForm && (
-          <form
-            onSubmit={handleCreateCourse}
-            className="mt-5 space-y-4 rounded-lg bg-gray-50 p-4"
-          >
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                Nom du parcours *
-              </label>
-              <input
-                required
-                value={courseName}
-                onChange={(event) => setCourseName(event.target.value)}
-                placeholder="Ex. Parcours 1"
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
-              />
-            </div>
+        {courses.map((item) => {
+          const snapshot = getSnapshot(item);
+          return (
+            <div key={item.id} className={`rounded-lg border p-3 ${selectedCourseId === item.id ? "border-blue-500 bg-blue-50" : ""}`}>
+              {editingCourseId === item.id ? (
+                <form onSubmit={updateCourse} className="space-y-2">
+                  <input value={editingCourseName} onChange={(e) => setEditingCourseName(e.target.value)} className="w-full rounded border p-2" />
+                  <input value={editingCourseDescription} onChange={(e) => setEditingCourseDescription(e.target.value)} className="w-full rounded border p-2" />
+                  <button className="rounded bg-blue-700 px-3 py-2 text-white">Enregistrer</button>
+                  <button type="button" onClick={() => setEditingCourseId("")} className="ml-2 border px-3 py-2">Annuler</button>
+                </form>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button onClick={() => setSelectedCourseId(item.id)} className="text-left font-semibold">
+                      {item.order}. {item.name} · {targets.filter((target) => target.courseId === item.id).length} cible(s)
+                    </button>
+                    <div className="flex gap-3 text-sm">
+                      <button onClick={() => { setEditingCourseId(item.id); setEditingCourseName(item.name); setEditingCourseDescription(item.description || ""); }} className="text-blue-700">Modifier</button>
+                      <button onClick={() => deleteCourse(item.id)} className="text-red-700">Supprimer</button>
+                    </div>
+                  </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                Description
-              </label>
-              <textarea
-                value={courseDescription}
-                onChange={(event) =>
-                  setCourseDescription(event.target.value)
-                }
-                rows={2}
-                placeholder="Description ou particularités du parcours"
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                Nombre prévisionnel de cibles
-              </label>
-              <input
-                type="number"
-                min="1"
-                value={courseTargetCount}
-                onChange={(event) =>
-                  setCourseTargetCount(event.target.value)
-                }
-                placeholder="Facultatif"
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-              >
-                Enregistrer le parcours
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowCourseForm(false)}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm"
-              >
-                Annuler
-              </button>
-            </div>
-          </form>
-        )}
-
-        {courses.length === 0 ? (
-          <p className="mt-5 rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
-            Aucun parcours n’a encore été créé pour cette activité.
-          </p>
-        ) : (
-          <div className="mt-5 space-y-2">
-            {courses.map((course) => {
-              const numberOfTargets = targets.filter(
-                (target) => target.courseId === course.id
-              ).length;
-
-              return (
-                <div
-                  key={course.id}
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 ${
-                    selectedCourseId === course.id
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-200"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCourseId(course.id)}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <span className="font-medium text-gray-900">
-                      {course.order}. {course.name}
-                    </span>
-                    <span className="mt-1 block text-sm text-gray-600">
-                      {numberOfTargets} cible(s)
-                      {course.targetCount
-                        ? ` / ${course.targetCount} prévue(s)`
-                        : ""}
-                    </span>
-                    {course.description && (
-                      <span className="mt-1 block text-sm text-gray-500">
-                        {course.description}
-                      </span>
+                  <div className="mt-3 rounded-lg border bg-white p-3">
+                    <h3 className="font-medium">Règlement sportif du parcours</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <select
+                        value={rulesetSelections[item.id] || ""}
+                        onChange={(e) => setRulesetSelections((old) => ({ ...old, [item.id]: e.target.value }))}
+                        className="min-w-0 flex-1 rounded border p-2"
+                      >
+                        <option value="">Choisir un règlement actif</option>
+                        {rulesets.filter((r) => r.status === "active" || r.id === item.rulesetId).map((r) => (
+                          <option key={r.id} value={r.id}>{r.name} — v{r.version}</option>
+                        ))}
+                      </select>
+                      <button
+                        disabled={rulesets.find((r) => r.id === rulesetSelections[item.id])?.status !== "active"}
+                        onClick={() => associateRuleset(item)}
+                        className="rounded bg-blue-700 px-3 py-2 text-white disabled:opacity-40"
+                      >
+                        {snapshot ? "Créer un nouvel instantané" : "Associer"}
+                      </button>
+                    </div>
+                    {snapshot && (
+                      <p className="mt-2 text-sm text-green-800">
+                        {snapshot.rulesetName} — v{snapshot.rulesetVersion} · {snapshot.configuration.scoringRules.length} règles · {snapshot.configuration.shootingFormats?.length || 0} format(s) de tir.
+                      </p>
                     )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCourse(course.id)}
-                    className="text-sm text-red-700 hover:underline"
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                    {item.rulesetSnapshotId && !snapshot && (
+                      <p className="mt-2 text-sm text-amber-700">Instantané historique introuvable.</p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
       </section>
 
       {selectedCourse && (
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                Cibles du parcours : {selectedCourse.name}
-              </h2>
-              <p className="mt-1 text-sm text-gray-600">
-                Chaque cible possède un numéro et un type. Elle peut aussi être
-                composée de plusieurs éléments physiques.
-              </p>
+        <section className="space-y-4 rounded-xl border bg-white p-5">
+          <h2 className="text-lg font-semibold">Cibles du parcours : {selectedCourse.name}</h2>
+
+          <form onSubmit={createTarget} className="space-y-3 rounded-lg bg-gray-50 p-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input required value={targetNumber} onChange={(e) => setTargetNumber(e.target.value)} placeholder="Numéro de cible" className="rounded border p-2" />
+              <select required value={targetTypeId} onChange={(e) => setTargetTypeId(e.target.value)} className="rounded border p-2">
+                <option value="">Type de cible</option>
+                {targetTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowTargetForm(!showTargetForm)}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-            >
-              {showTargetForm ? "Fermer" : "Ajouter une cible"}
-            </button>
-          </div>
+            <div className="flex flex-wrap gap-2">
+              <input value={newTargetTypeName} onChange={(e) => setNewTargetTypeName(e.target.value)} placeholder="Nouveau type de cible" className="min-w-0 flex-1 rounded border p-2" />
+              <button type="button" onClick={createTargetType} className="rounded border px-3 py-2">Créer le type</button>
+            </div>
 
-          {showTargetForm && (
-            <form
-              onSubmit={handleCreateTarget}
-              className="mt-5 space-y-4 rounded-lg bg-gray-50 p-4"
-            >
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Numéro de la cible *
-                </label>
-                <input
-                  required
-                  value={targetNumber}
-                  onChange={(event) => setTargetNumber(event.target.value)}
-                  placeholder="Ex. 1, 2, 3..."
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
-                />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={isComposite} onChange={(e) => setIsComposite(e.target.checked)} />
+              Cible composée de plusieurs éléments physiques
+            </label>
+
+            {isComposite && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select value={compositeType} onChange={(e) => setCompositeType(e.target.value as CompositeTargetType)} className="rounded border p-2">
+                  <option value="herd">Troupeau 3D</option>
+                  <option value="field">Field</option>
+                  <option value="hunter">Hunter</option>
+                  <option value="other">Autre</option>
+                </select>
+                <input type="number" min="2" value={componentCount} onChange={(e) => setComponentCount(e.target.value)} className="rounded border p-2" />
               </div>
+            )}
 
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Type de cible *
-                </label>
+            <button className="rounded bg-blue-700 px-4 py-2 text-white">Ajouter la cible</button>
+          </form>
 
-                {targetTypes.length > 0 ? (
-                  <select
-                    required
-                    value={targetTypeId}
-                    onChange={(event) => setTargetTypeId(event.target.value)}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
-                  >
-                    <option value="">Choisir un type</option>
-                    {targetTypes.map((type) => (
-                      <option key={type.id} value={type.id}>
-                        {type.name}
-                      </option>
-                    ))}
-                  </select>
+          <div className="space-y-2">
+            {courseTargets.map((item) => (
+              <div key={item.id} className="rounded-lg border p-3">
+                {editingTargetId === item.id ? (
+                  <form onSubmit={updateTarget} className="space-y-2">
+                    <input value={editingTargetNumber} onChange={(e) => setEditingTargetNumber(e.target.value)} className="w-full rounded border p-2" />
+                    <select value={editingTargetTypeId} onChange={(e) => setEditingTargetTypeId(e.target.value)} className="w-full rounded border p-2">
+                      {targetTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                    </select>
+                    <label className="flex gap-2 text-sm"><input type="checkbox" checked={editingIsComposite} onChange={(e) => setEditingIsComposite(e.target.checked)} />Cible composite</label>
+                    {editingIsComposite && (
+                      <>
+                        <select value={editingCompositeType} onChange={(e) => setEditingCompositeType(e.target.value as CompositeTargetType)} className="w-full rounded border p-2">
+                          <option value="herd">Troupeau 3D</option><option value="field">Field</option><option value="hunter">Hunter</option><option value="other">Autre</option>
+                        </select>
+                        <input type="number" min="2" value={editingComponentCount} onChange={(e) => setEditingComponentCount(e.target.value)} className="w-full rounded border p-2" />
+                      </>
+                    )}
+                    <button className="rounded bg-blue-700 px-3 py-2 text-white">Enregistrer</button>
+                    <button type="button" onClick={() => setEditingTargetId("")} className="ml-2 border px-3 py-2">Annuler</button>
+                  </form>
                 ) : (
-                  <p className="text-sm text-gray-600">
-                    Aucun type de cible n’est encore défini.
-                  </p>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setShowTargetTypeForm(!showTargetTypeForm)}
-                  className="mt-2 text-sm text-blue-700 hover:underline"
-                >
-                  {showTargetTypeForm
-                    ? "Fermer"
-                    : "Créer un nouveau type de cible"}
-                </button>
-              </div>
-
-              {showTargetTypeForm && (
-                <div className="rounded-lg border border-gray-200 bg-white p-3">
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Nom du type de cible
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      value={newTargetTypeName}
-                      onChange={(event) =>
-                        setNewTargetTypeName(event.target.value)
-                      }
-                      placeholder="Ex. Cible 3D"
-                      className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const name = newTargetTypeName.trim();
-                        if (!name) return;
-
-                        const newType = {
-                          id: crypto.randomUUID(),
-                          name,
-                        };
-
-                        const updatedTypes = [...targetTypes, newType];
-                        localStorage.setItem(
-                          TARGET_TYPES_KEY,
-                          JSON.stringify(updatedTypes)
-                        );
-                        setTargetTypes(updatedTypes);
-                        setTargetTypeId(newType.id);
-                        setNewTargetTypeName("");
-                        setShowTargetTypeForm(false);
-                      }}
-                      className="rounded-lg bg-gray-800 px-3 py-2 text-sm text-white hover:bg-gray-900"
-                    >
-                      Ajouter le type
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="rounded-lg border border-gray-200 bg-white p-3">
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-800">
-                  <input
-                    type="checkbox"
-                    checked={isComposite}
-                    onChange={(event) => setIsComposite(event.target.checked)}
-                    className="h-4 w-4"
-                  />
-                  Cette cible est composée de plusieurs éléments physiques
-                </label>
-
-                {isComposite && (
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <label className="mb-1 block text-sm text-gray-700">
-                        Type de composition
-                      </label>
-                      <select
-                        value={compositeType}
-                        onChange={(event) =>
-                          setCompositeType(
-                            event.target.value as CompositeTargetType
-                          )
-                        }
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2"
-                      >
-                        <option value="herd">Troupeau 3D</option>
-                        <option value="field">Field</option>
-                        <option value="hunter">Hunter</option>
-                        <option value="other">Autre</option>
-                      </select>
+                      <p className="font-semibold">Cible {item.number}</p>
+                      <p className="text-sm text-gray-600">
+                        {targetTypes.find((type) => type.id === item.targetTypeId)?.name || "Type inconnu"}
+                        {item.isComposite ? ` · ${compositeLabels[item.compositeType || "other"]} · ${item.componentCount} éléments` : " · Cible simple"}
+                      </p>
                     </div>
-
-                    <div>
-                      <label className="mb-1 block text-sm text-gray-700">
-                        Nombre d’éléments physiques
-                      </label>
-                      <input
-                        type="number"
-                        min="2"
-                        step="1"
-                        required={isComposite}
-                        value={componentCount}
-                        onChange={(event) =>
-                          setComponentCount(event.target.value)
-                        }
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2"
-                      />
+                    <div className="flex gap-3 text-sm">
+                      <button onClick={() => startEditTarget(item)} className="text-blue-700">Modifier</button>
+                      <button onClick={() => deleteTarget(item.id)} className="text-red-700">Supprimer</button>
                     </div>
                   </div>
                 )}
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="submit"
-                  disabled={!targetTypes.some((type) => type.id === targetTypeId)}
-                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Enregistrer la cible
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowTargetForm(false)}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm"
-                >
-                  Annuler
-                </button>
-              </div>
-            </form>
-          )}
-
-          {courseTargets.length === 0 ? (
-            <p className="mt-5 rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
-              Aucune cible n’a encore été ajoutée à ce parcours.
-            </p>
-          ) : (
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 text-gray-600">
-                    <th className="px-3 py-2">Numéro</th>
-                    <th className="px-3 py-2">Type de cible</th>
-                    <th className="px-3 py-2">Composition</th>
-                    <th className="px-3 py-2">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {courseTargets.map((target) => (
-                    <tr key={target.id} className="border-b border-gray-100">
-                      <td className="px-3 py-3 font-medium text-gray-900">
-                        {target.number}
-                      </td>
-                      <td className="px-3 py-3 text-gray-700">
-                        {getTargetTypeName(target.targetTypeId)}
-                      </td>
-                      <td className="px-3 py-3 text-gray-700">
-                        {target.isComposite
-                          ? `${compositeLabels[target.compositeType || "other"]} — ${target.componentCount} éléments`
-                          : "Cible simple"}
-                      </td>
-                      <td className="px-3 py-3">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTarget(target.id)}
-                          className="text-red-700 hover:underline"
-                        >
-                          Supprimer
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+            ))}
+          </div>
         </section>
       )}
 
       <p className="text-xs text-gray-500">
-        Les parcours et les cibles sont actuellement enregistrés dans le
-        stockage local de ce navigateur. La synchronisation avec une base de
-        données sera réalisée ultérieurement.
+        Les parcours, les cibles et les instantanés sont enregistrés dans le stockage local de ce navigateur.
       </p>
     </main>
   );

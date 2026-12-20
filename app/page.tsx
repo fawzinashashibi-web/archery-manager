@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 
 const stats = [
@@ -12,6 +13,10 @@ const menu = [
   { label: "Archers", href: "/archers" },
   { label: "Organisations", href: "/organisations" },
   { label: "Activités", href: "/activites" },
+  {
+    label: "Entraînement",
+    href: "/entrainement/nouvelle-feuille",
+  },
   { label: "Résultats et classements", href: "/activites" },
   { label: "Statistiques", href: "/activites" },
 ];

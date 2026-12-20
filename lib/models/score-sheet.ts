@@ -1,3 +1,4 @@
+
 export type ScoreSheetStatus =
   | "in_progress"
   | "completed"
@@ -7,28 +8,52 @@ export type ScoreSheetStatus =
   | "disputed"
   | "corrected";
 
+/**
+ * Identité déclarée de l'archer.
+ *
+ * Utilisée notamment lorsqu'une feuille est créée pour un visiteur
+ * qui ne possède pas encore de profil dans la base.
+ *
+ * Elle peut également servir de photographie de l'identité au moment
+ * de la création de la feuille.
+ */
+export type ScoreSheetArcherIdentity = {
+  firstName: string;
+  lastName: string;
+  birthDate?: string;
+};
+
 export type ScoreSheet = {
   id: string;
 
-  // Activité à laquelle appartient la fiche.
+  // Activité concernée
   activityId: string;
 
-  // Archer concerné par les scores.
-  archerProfileId: string;
+  // Parcours auquel correspond cette feuille
+  courseId: string;
 
-  // Renseignés uniquement en cas d'entraînement ou de compétition en peloton.
+  // Archer concerné, si la feuille est rattachée à un profil existant
+  archerProfileId?: string;
+
+  // Identité déclarée ou conservée sur la feuille
+  // À renseigner obligatoirement pour une feuille temporaire
+  archerIdentity?: ScoreSheetArcherIdentity;
+
+  // Participation de l'archer à l'activité, si elle existe
   activityParticipantId?: string;
+
+  // Peloton éventuel
   pelotonId?: string;
 
+  // État de la feuille
   status: ScoreSheetStatus;
 
-  // Personne ayant saisi les scores.
+  // Personne ayant enregistré les scores
   recordedByPersonId?: string;
 
+  // Dates de suivi
   createdAt: string;
   updatedAt?: string;
-
-  // Dates utilisées principalement en compétition.
   submittedAt?: string;
   verifiedAt?: string;
   validatedAt?: string;

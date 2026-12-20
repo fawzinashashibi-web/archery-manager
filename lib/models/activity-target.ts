@@ -3,16 +3,18 @@ export type ActivityTarget = {
 
   activityId: string;
 
-  // Numéro ou identifiant de la cible dans l'activité.
+  // Numéro de la cible dans le parcours.
   number: string;
 
-  // Type de cible : animal 3D, blason papier, etc.
+  // Type de cible pour une cible simple ou valeur historique.
+  // Pour une cible composée, les composants définissent
+  // individuellement leurs propres types.
   targetTypeId: string;
 
   // Parcours ou série auquel appartient la cible.
   courseId?: string;
 
-  // Configuration de la cible et de ses zones de score.
+  // Configuration générale de la cible numérotée.
   targetConfigurationId?: string;
 
   createdAt: string;
