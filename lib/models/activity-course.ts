@@ -19,8 +19,13 @@ export type ActivityCourse = {
   // Instantané immuable du règlement associé à ce parcours.
   rulesetSnapshotId?: string;
 
+  // Instantané immuable de la configuration complète du parcours.
+  configurationSnapshotId?: string;
+
   // Format de tir utilisé sur ce parcours.
   shootingFormatId?: string;
+
+  scoringCategoryId?: string;
 
   createdAt: string;
   updatedAt?: string;

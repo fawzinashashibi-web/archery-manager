@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --import tsx --test tests/shooting-configuration.test.mjs tests/indexed-db-upgrade.test.ts tests/lot3-services.test.ts"
   },
   "dependencies": {
     "next": "16.5.2",
@@ -20,7 +21,9 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
+    "fake-indexeddb": "^6.2.9",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }

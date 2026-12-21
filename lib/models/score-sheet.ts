@@ -25,6 +25,7 @@ type ScoreSheetBase = {
 
   // Références de calcul figées pour cette feuille.
   rulesetSnapshotId?: string;
+  courseSnapshotId?: string;
   shootingFormatId?: string;
   scoringCategoryId?: string;
 

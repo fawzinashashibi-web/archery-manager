@@ -6,12 +6,12 @@ import {
 } from "@/lib/data/database-schema";
 
 export const APP_DATABASE_NAME = "archery-manager-local";
-export const APP_DATABASE_VERSION = 1;
+export const APP_DATABASE_VERSION = 2;
 
 let databasePromise: Promise<IDBDatabase> | null = null;
 let activeDatabase: IDBDatabase | null = null;
 
-function createOrUpgradeStores(database: IDBDatabase, transaction: IDBTransaction) {
+export function createOrUpgradeStores(database: IDBDatabase, transaction: IDBTransaction): void {
   for (const storeName of APP_STORE_NAMES) {
     const keyPath = APP_STORE_KEY_PATHS[storeName] ?? "id";
     const store = database.objectStoreNames.contains(storeName)

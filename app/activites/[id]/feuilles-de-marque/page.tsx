@@ -4,48 +4,10 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-
-type Activity = {
-  id: string;
-  title: string;
-  type: string;
-};
-
-type ActivityCourse = {
-  id: string;
-  activityId: string;
-  name: string;
-  order: number;
-  targetCount?: number;
-};
-
-type ActivityTarget = {
-  id: string;
-  activityId: string;
-  courseId: string;
-  number: string;
-  targetTypeId: string;
-};
-
-type ActivityParticipantStatus =
-  | "registered"
-  | "present"
-  | "withdrawn"
-  | "completed";
-
-type ActivityParticipant = {
-  id: string;
-  activityId: string;
-  archerProfileId: string;
-  status: ActivityParticipantStatus;
-};
-
-type SavedArcher = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  recordStatus?: "complete" | "provisional";
-};
+import type { Activity, ActivityCourse, ActivityParticipant, ActivityTarget } from "@/lib/models";
+import type { AvailableArcher } from "@/lib/data/activity-service";
+import { getActivity, getActivityParticipants, listAvailableArchers } from "@/lib/data/activity-service";
+import { getActivityCourseData } from "@/lib/data/course-service";
 
 type ScoreSheetStatus =
   | "in_progress"
@@ -62,6 +24,8 @@ type ScoreSheet = {
   courseId: string;
   archerProfileId: string;
   activityParticipantId?: string;
+  rulesetSnapshotId?: string;
+  courseSnapshotId?: string;
   pelotonId?: string;
   status: ScoreSheetStatus;
   recordedByPersonId?: string;
@@ -72,11 +36,6 @@ type ScoreSheet = {
   validatedAt?: string;
 };
 
-const ACTIVITIES_KEY = "archery-manager-activities";
-const COURSES_KEY = "archery-manager-activity-courses";
-const TARGETS_KEY = "archery-manager-activity-targets";
-const PARTICIPANTS_KEY = "archery-manager-activity-participants";
-const ARCHERS_KEY = "archers";
 const SCORE_SHEETS_KEY = "archery-manager-score-sheets";
 
 function getStatusLabel(status: ScoreSheetStatus) {
@@ -125,61 +84,33 @@ function ActivityScoreSheetsContent() {
   const [courses, setCourses] = useState<ActivityCourse[]>([]);
   const [targets, setTargets] = useState<ActivityTarget[]>([]);
   const [participants, setParticipants] = useState<ActivityParticipant[]>([]);
-  const [archers, setArchers] = useState<SavedArcher[]>([]);
+  const [archers, setArchers] = useState<AvailableArcher[]>([]);
   const [scoreSheets, setScoreSheets] = useState<ScoreSheet[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const savedActivities = JSON.parse(
-      localStorage.getItem(ACTIVITIES_KEY) || "[]"
-    ) as Activity[];
-
-    const savedCourses = JSON.parse(
-      localStorage.getItem(COURSES_KEY) || "[]"
-    ) as ActivityCourse[];
-
-    const savedTargets = JSON.parse(
-      localStorage.getItem(TARGETS_KEY) || "[]"
-    ) as ActivityTarget[];
-
-    const savedParticipants = JSON.parse(
-      localStorage.getItem(PARTICIPANTS_KEY) || "[]"
-    ) as ActivityParticipant[];
-
-    const savedArchers = JSON.parse(
-      localStorage.getItem(ARCHERS_KEY) || "[]"
-    ) as SavedArcher[];
-
-    const savedScoreSheets = JSON.parse(
-      localStorage.getItem(SCORE_SHEETS_KEY) || "[]"
-    ) as ScoreSheet[];
-
-    const currentActivity =
-      savedActivities.find((item) => item.id === activityId) || null;
-
-    const activityCourses = savedCourses
-      .filter((course) => course.activityId === activityId)
-      .sort((a, b) => a.order - b.order);
-
-    setActivity(currentActivity);
-    setCourses(activityCourses);
-    setTargets(
-      savedTargets.filter((target) => target.activityId === activityId)
-    );
-    setParticipants(
-      savedParticipants.filter(
-        (participant) => participant.activityId === activityId
-      )
-    );
-    setArchers(savedArchers);
-    setScoreSheets(savedScoreSheets);
-
-    if (activityCourses.length > 0) {
-      setSelectedCourseId(activityCourses[0].id);
+    let active = true;
+    async function load() {
+      try {
+        const [currentActivity, courseData, savedParticipants, savedArchers] = await Promise.all([
+          getActivity(activityId), getActivityCourseData(activityId), getActivityParticipants(activityId), listAvailableArchers(),
+        ]);
+        const savedScoreSheets = JSON.parse(localStorage.getItem(SCORE_SHEETS_KEY) || "[]") as ScoreSheet[];
+        if (!active) return;
+        setActivity(currentActivity ?? null);
+        setCourses(courseData.courses);
+        setTargets(courseData.targets);
+        setParticipants(savedParticipants);
+        setArchers(savedArchers);
+        setScoreSheets(savedScoreSheets);
+        if (courseData.courses.length > 0) setSelectedCourseId(courseData.courses[0].id);
+      } catch (reason) {
+        if (active) console.error("Impossible de charger les feuilles de marque.", reason);
+      } finally { if (active) setIsLoaded(true); }
     }
-
-    setIsLoaded(true);
+    void load();
+    return () => { active = false; };
   }, [activityId]);
 
   const selectedCourse = useMemo(
@@ -200,7 +131,8 @@ function ActivityScoreSheetsContent() {
   const eligibleParticipants = useMemo(
     () =>
       participants.filter(
-        (participant) => participant.status !== "withdrawn"
+        (participant): participant is Extract<ActivityParticipant, { archerProfileId: string }> =>
+          participant.status !== "withdrawn" && typeof participant.archerProfileId === "string"
       ),
     [participants]
   );
@@ -265,8 +197,10 @@ function ActivityScoreSheetsContent() {
         id: crypto.randomUUID(),
         activityId,
         courseId: selectedCourse.id,
-        archerProfileId: participant.archerProfileId,
+        archerProfileId: participant.archerProfileId!,
         activityParticipantId: participant.id,
+        rulesetSnapshotId: selectedCourse.rulesetSnapshotId,
+        courseSnapshotId: selectedCourse.configurationSnapshotId,
         status: "in_progress",
         createdAt: now,
       }));
@@ -314,12 +248,12 @@ function ActivityScoreSheetsContent() {
           href={`/activites/${activityId}`}
           className="text-sm text-blue-700 hover:underline"
         >
-          ← Retour à l'activité
+          ← Retour à l&apos;activité
         </Link>
 
         <header className="mt-5 rounded-xl bg-white p-5 shadow-sm md:p-7">
           <p className="text-sm font-medium uppercase tracking-wide text-blue-700">
-            Gestion de l'activité
+            Gestion de l&apos;activité
           </p>
 
           <h1 className="mt-2 text-2xl font-bold md:text-3xl">
@@ -332,7 +266,7 @@ function ActivityScoreSheetsContent() {
         {courses.length === 0 ? (
           <section className="mt-6 rounded-xl bg-white p-6 shadow-sm">
             <p className="text-gray-700">
-              Aucun parcours n'a encore été créé pour cette activité.
+              Aucun parcours n&apos;a encore été créé pour cette activité.
             </p>
 
             <Link
@@ -394,7 +328,7 @@ function ActivityScoreSheetsContent() {
 
               <div className="mt-5 border-t border-gray-100 pt-5">
                 <p className="text-sm text-gray-600">
-                  Chaque participant doit disposer d'une feuille individuelle
+                  Chaque participant doit disposer d&apos;une feuille individuelle
                   pour ce parcours.
                 </p>
 
@@ -409,7 +343,7 @@ function ActivityScoreSheetsContent() {
 
                 {missingSheetsCount === 0 && (
                   <p className="mt-2 text-sm text-green-700">
-                    Tous les participants disposent déjà d'une feuille pour
+                    Tous les participants disposent déjà d&apos;une feuille pour
                     ce parcours.
                   </p>
                 )}
@@ -423,7 +357,7 @@ function ActivityScoreSheetsContent() {
 
               {eligibleParticipants.length === 0 ? (
                 <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-gray-600">
-                  Aucun participant n'est actuellement inscrit à cette
+                  Aucun participant n&apos;est actuellement inscrit à cette
                   activité.
                 </p>
               ) : (

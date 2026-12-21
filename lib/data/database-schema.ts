@@ -1,6 +1,7 @@
 import type {
   Activity,
   ActivityCourse,
+  ActivityCourseSnapshot,
   ActivityParticipant,
   ActivityRulesetSnapshot,
   ActivityTarget,
@@ -59,6 +60,7 @@ export type AppStoreMap = {
   activities: Activity;
   activityParticipants: ActivityParticipant;
   activityCourses: ActivityCourse;
+  activityCourseSnapshots: ActivityCourseSnapshot;
   activityTargets: ActivityTarget;
   activityTargetComponents: ActivityTargetComponent;
   activityTargetPositions: ActivityTargetPosition;
@@ -111,6 +113,7 @@ export const APP_STORE_NAMES = [
   "activities",
   "activityParticipants",
   "activityCourses",
+  "activityCourseSnapshots",
   "activityTargets",
   "activityTargetComponents",
   "activityTargetPositions",
@@ -165,6 +168,11 @@ export const APP_STORE_INDEXES: Partial<Record<AppStoreName, readonly StoreIndex
   activityCourses: [
     { name: "activityId", keyPath: "activityId" },
     { name: "order", keyPath: "order" },
+  ],
+  activityCourseSnapshots: [
+    { name: "courseId", keyPath: "courseId" },
+    { name: "activityId", keyPath: "activityId" },
+    { name: "capturedAt", keyPath: "capturedAt" },
   ],
   activityTargets: [
     { name: "activityId", keyPath: "activityId" },

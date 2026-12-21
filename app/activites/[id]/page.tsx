@@ -205,14 +205,14 @@ function ActivityDetailContent() {
             <Link href={`/activites/${activityId}/participants`} className="mt-4 inline-block text-sm font-semibold text-amber-800 underline">Gérer les participants →</Link>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-            <h2 className="text-lg font-semibold text-slate-700">Parcours et cibles</h2>
-            <p className="mt-2 text-sm text-slate-600">Le raccordement à la nouvelle base IndexedDB sera réalisé dans le lot fonctionnel suivant. Les anciennes pages ne sont pas encore reliées à cette séance.</p>
-            <span className="mt-4 inline-block text-xs font-medium text-slate-500">À venir dans la V1</span>
+            <h2 className="text-lg font-semibold">Parcours et cibles</h2>
+            <p className="mt-2 text-sm text-slate-600">Configurez les parcours, leurs cibles simples ou composées, les positions de tir et les instantanés historiques.</p>
+            <Link href={`/activites/${activityId}/parcours`} className="mt-4 inline-block text-sm font-semibold text-blue-800 underline">Configurer les parcours →</Link>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-            <h2 className="text-lg font-semibold text-slate-700">Feuilles de marque</h2>
-            <p className="mt-2 text-sm text-slate-600">La création et la saisie des feuilles seront raccordées à IndexedDB après la configuration des parcours et formats.</p>
-            <span className="mt-4 inline-block text-xs font-medium text-slate-500">À venir dans la V1</span>
+          <div className="rounded-xl border border-blue-200 bg-white p-5">
+            <h2 className="text-lg font-semibold">Feuilles de marque</h2>
+            <p className="mt-2 text-sm text-slate-600">Consultez les feuilles déjà créées pour cette activité. La saisie des flèches et le calcul final restent dans le lot 4.</p>
+            <Link href={`/activites/${activityId}/feuilles-de-marque`} className="mt-4 inline-block text-sm font-semibold text-blue-800 underline">Ouvrir les feuilles →</Link>
           </div>
         </section>
       </div>

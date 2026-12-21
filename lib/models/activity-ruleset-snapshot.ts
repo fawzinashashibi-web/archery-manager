@@ -60,6 +60,28 @@ export type ActivityRulesetSnapshot = {
       isSpot?: boolean;
     }>;
 
+    targetTypes?: Array<{
+      id: string;
+      code: string;
+      name: string;
+      description?: string;
+      category: "3d" | "paper" | "other";
+    }>;
+
+    targetConfigurations?: Array<{
+      id: string;
+      targetTypeId: string;
+      code: string;
+      name: string;
+      description?: string;
+      imageUrl?: string;
+      imageAssetId?: string;
+      width?: number;
+      height?: number;
+      dimensionUnit?: "mm" | "cm" | "m" | "inch";
+      properties?: Record<string, unknown>;
+    }>;
+
     // Les formats sont copiés pour que le calcul historique ne dépende pas
     // d'une modification ultérieure du règlement de référence.
     shootingFormats?: ShootingFormatSnapshot[];

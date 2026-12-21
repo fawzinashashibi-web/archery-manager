@@ -4,35 +4,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-type Activity = {
-  id: string;
-  title: string;
-  type: string;
-  status?: string;
-};
-
-type ActivityCourse = {
-  id: string;
-  activityId: string;
-  name: string;
-  order: number;
-};
-
-type SavedArcher = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  birthDate?: string;
-  recordStatus?: "complete" | "provisional";
-};
-
-type ActivityParticipant = {
-  id: string;
-  activityId: string;
-  archerProfileId: string;
-  status: string;
-};
+import type { Activity, ActivityCourse, ActivityParticipant } from "@/lib/models";
+import type { AvailableArcher } from "@/lib/data/activity-service";
+import { getActivityParticipants, listActivities, listAvailableArchers } from "@/lib/data/activity-service";
+import { listActivityCourses } from "@/lib/data/course-service";
 
 type ScoreSheetStatus =
   | "in_progress"
@@ -54,16 +29,14 @@ type ScoreSheet = {
     birthDate?: string;
   };
   activityParticipantId?: string;
+  rulesetSnapshotId?: string;
+  courseSnapshotId?: string;
   status: ScoreSheetStatus;
   createdAt: string;
   updatedAt?: string;
 };
 
 const STORAGE_KEYS = {
-  activities: "archery-manager-activities",
-  courses: "archery-manager-activity-courses",
-  archers: "archers",
-  participants: "archery-manager-activity-participants",
   scoreSheets: "archery-manager-score-sheets",
 };
 
@@ -85,7 +58,7 @@ export default function NewTrainingScoreSheetPage() {
 
   const [activities, setActivities] = useState<Activity[]>([]);
   const [courses, setCourses] = useState<ActivityCourse[]>([]);
-  const [archers, setArchers] = useState<SavedArcher[]>([]);
+  const [archers, setArchers] = useState<AvailableArcher[]>([]);
   const [participants, setParticipants] = useState<ActivityParticipant[]>([]);
   const [scoreSheets, setScoreSheets] = useState<ScoreSheet[]>([]);
 
@@ -107,46 +80,25 @@ export default function NewTrainingScoreSheetPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    try {
-      const storedActivities = JSON.parse(
-        localStorage.getItem(STORAGE_KEYS.activities) || "[]"
-      ) as Activity[];
-
-      const storedCourses = JSON.parse(
-        localStorage.getItem(STORAGE_KEYS.courses) || "[]"
-      ) as ActivityCourse[];
-
-      const storedArchers = JSON.parse(
-        localStorage.getItem(STORAGE_KEYS.archers) || "[]"
-      ) as SavedArcher[];
-
-      const storedParticipants = JSON.parse(
-        localStorage.getItem(STORAGE_KEYS.participants) || "[]"
-      ) as ActivityParticipant[];
-
-      const storedScoreSheets = JSON.parse(
-        localStorage.getItem(STORAGE_KEYS.scoreSheets) || "[]"
-      ) as ScoreSheet[];
-
-      setActivities(
-        storedActivities.filter(
-          (activity) =>
-            activity.type === "individual_training" ||
-            activity.type === "collective_training" ||
-            activity.type === "open_training"
-        )
-      );
-
-      setCourses(storedCourses);
-      setArchers(storedArchers);
-      setParticipants(storedParticipants);
-      setScoreSheets(storedScoreSheets);
-    } catch (error) {
-      console.error("Erreur de chargement des données :", error);
-      setMessage("Impossible de charger les données enregistrées.");
-    } finally {
-      setIsLoaded(true);
+    let active = true;
+    async function load() {
+      try {
+        const [storedActivities, storedCourses, storedArchers] = await Promise.all([
+          listActivities(), listActivityCourses(), listAvailableArchers(),
+        ]);
+        const trainingActivities = storedActivities.filter((activity) =>
+          activity.type === "individual_training" || activity.type === "collective_training" || activity.type === "open_training"
+        );
+        const storedParticipants = (await Promise.all(trainingActivities.map((activity) => getActivityParticipants(activity.id)))).flat();
+        const storedScoreSheets = JSON.parse(localStorage.getItem(STORAGE_KEYS.scoreSheets) || "[]") as ScoreSheet[];
+        if (!active) return;
+        setActivities(trainingActivities); setCourses(storedCourses); setArchers(storedArchers); setParticipants(storedParticipants); setScoreSheets(storedScoreSheets);
+      } catch (error) {
+        if (active) { console.error("Erreur de chargement des données :", error); setMessage("Impossible de charger les données enregistrées."); }
+      } finally { if (active) setIsLoaded(true); }
     }
+    void load();
+    return () => { active = false; };
   }, []);
 
   const availableCourses = useMemo(() => {
@@ -287,6 +239,8 @@ export default function NewTrainingScoreSheetPage() {
       archerProfileId: selectedProfileId,
       archerIdentity,
       activityParticipantId: matchingParticipant?.id,
+      rulesetSnapshotId: courses.find((item) => item.id === courseId)?.rulesetSnapshotId,
+      courseSnapshotId: courses.find((item) => item.id === courseId)?.configurationSnapshotId,
       status: "in_progress",
       createdAt: new Date().toISOString(),
     };
@@ -361,7 +315,7 @@ export default function NewTrainingScoreSheetPage() {
         {trainingScoreSheets.length === 0 ? (
           <div className="mt-5 rounded-lg bg-gray-50 p-5 text-center">
             <p className="text-sm text-gray-600">
-              Aucune feuille de marque n'a encore été créée pour un entraînement.
+              Aucune feuille de marque n&apos;a encore été créée pour un entraînement.
             </p>
             <button
               type="button"
@@ -469,7 +423,7 @@ export default function NewTrainingScoreSheetPage() {
 
               {activities.length === 0 && (
                 <p className="mt-2 text-sm text-amber-700">
-                  Aucun entraînement n'est actuellement enregistré.
+                  Aucun entraînement n&apos;est actuellement enregistré.
                   <Link
                     href="/activites/nouvelle"
                     className="ml-1 font-medium underline"
@@ -500,8 +454,8 @@ export default function NewTrainingScoreSheetPage() {
 
               {activityId && availableCourses.length === 0 && (
                 <p className="mt-2 text-sm text-amber-700">
-                  Aucun parcours n'est défini pour cet entraînement.
-                  Vous devez d'abord créer un parcours.
+                  Aucun parcours n&apos;est défini pour cet entraînement.
+                  Vous devez d&apos;abord créer un parcours.
                 </p>
               )}
             </section>
@@ -605,8 +559,8 @@ export default function NewTrainingScoreSheetPage() {
 
                   {archers.length === 0 && (
                     <p className="text-sm text-gray-500">
-                      Aucun archer n'est enregistré dans la base.
-                      Vous pouvez choisir l'option visiteur.
+                      Aucun archer n&apos;est enregistré dans la base.
+                      Vous pouvez choisir l&apos;option visiteur.
                     </p>
                   )}
                 </div>
@@ -655,7 +609,7 @@ export default function NewTrainingScoreSheetPage() {
                   </label>
 
                   <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                    Cette feuille sera temporaire. Aucun profil d'archer,
+                    Cette feuille sera temporaire. Aucun profil d&apos;archer,
                     aucune adhésion et aucune licence ne seront créés.
                   </p>
                 </div>

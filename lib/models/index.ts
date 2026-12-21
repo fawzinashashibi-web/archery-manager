@@ -10,6 +10,7 @@ export type { Group } from "./group";
 export type { Activity, ActivityType, ActivityStatus } from "./activity";
 export type { ActivityParticipant, ActivityParticipantStatus, ActivityParticipantVisitorIdentity, ActivityParticipantIdentitySnapshot } from "./activity-participant";
 export type { ActivityCourse } from "./activity-course";
+export type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityTargetComponentSnapshot } from "./activity-course-snapshot";
 export type { ActivityTarget, ActivityTargetKind, ActivityTargetCompositeType } from "./activity-target";
 export type { ActivityTargetComponent } from "./activity-target-component";
 export type { ActivityTargetPosition } from "./activity-target-position";

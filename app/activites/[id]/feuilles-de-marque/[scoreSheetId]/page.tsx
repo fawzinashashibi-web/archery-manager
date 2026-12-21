@@ -4,23 +4,13 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { Activity, ActivityCourse, ActivityParticipant, ActivityRulesetSnapshot, TargetType } from "@/lib/models";
+import type { AvailableArcher } from "@/lib/data/activity-service";
+import { getActivity, getActivityParticipants, listAvailableArchers } from "@/lib/data/activity-service";
+import { getActivityCourseData } from "@/lib/data/course-service";
+import { getRulesetData } from "@/lib/data/ruleset-service";
 
-type Activity = {
-  id: string;
-  title: string;
-  type: string;
-};
-
-type ActivityCourse = {
-  id: string;
-  activityId: string;
-  name: string;
-  rulesetId?: string;
-  rulesetVersion?: string;
-  rulesetSnapshotId?: string;
-};
-
-type ActivityTarget = {
+type ScoreTargetView = {
   id: string;
   activityId: string;
   courseId: string;
@@ -29,29 +19,6 @@ type ActivityTarget = {
   isComposite?: boolean;
   compositeType?: string;
   componentCount?: number;
-};
-
-type TargetType = {
-  id: string;
-  name: string;
-};
-
-type ActivityParticipant = {
-  id: string;
-  activityId: string;
-  archerProfileId: string;
-  status: string;
-  declaredCategoryId?: string;
-  confirmedCategoryId?: string;
-};
-
-type SavedArcher = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  birthDate?: string;
-  memberships?: unknown[];
-  licenses?: unknown[];
 };
 
 type SnapshotScoringRule = {
@@ -71,7 +38,7 @@ type SnapshotTargetZone = {
   isSpot?: boolean;
 };
 
-type ShootingFormat = {
+type ShootingFormatView = {
   id: string;
   name: string;
   description?: string;
@@ -86,21 +53,7 @@ type ShootingFormat = {
   }>;
 };
 
-type ActivityRulesetSnapshot = {
-  id: string;
-  courseId: string;
-  rulesetId: string;
-  rulesetName: string;
-  rulesetVersion: string;
-  federationId?: string;
-  capturedAt: string;
-  configuration: {
-    scoringRules: SnapshotScoringRule[];
-    targetZones: SnapshotTargetZone[];
-    shootingFormats?: ShootingFormat[];
-    additionalRules?: Record<string, unknown>;
-  };
-};
+type RulesetSnapshotView = Omit<ActivityRulesetSnapshot, "configuration"> & { configuration: { scoringRules: SnapshotScoringRule[]; targetZones: SnapshotTargetZone[]; shootingFormats?: ShootingFormatView[]; additionalRules?: Record<string, unknown> } };
 
 type ScoreSheetStatus =
   | "in_progress"
@@ -137,6 +90,8 @@ type ScoreSheet = {
   activityParticipantId?: string;
   pelotonId?: string;
   status: ScoreSheetStatus;
+  rulesetSnapshotId?: string;
+  courseSnapshotId?: string;
   recordedByPersonId?: string;
   createdAt: string;
   updatedAt?: string;
@@ -149,14 +104,7 @@ type ScoreSheet = {
 };
 
 const KEYS = {
-  activities: "archery-manager-activities",
-  courses: "archery-manager-activity-courses",
-  targets: "archery-manager-activity-targets",
-  targetTypes: "archery-manager-target-types",
-  participants: "archery-manager-activity-participants",
-  archers: "archers",
   scoreSheets: "archery-manager-score-sheets",
-  snapshots: "archery-manager-activity-ruleset-snapshots",
 };
 
 function read<T>(key: string): T[] {
@@ -194,67 +142,48 @@ function IndividualScoreSheetContent() {
   const [activity, setActivity] = useState<Activity | null>(null);
   const [course, setCourse] = useState<ActivityCourse | null>(null);
   const [sheet, setSheet] = useState<ScoreSheet | null>(null);
-  const [archer, setArcher] = useState<SavedArcher | null>(null);
+  const [archer, setArcher] = useState<AvailableArcher | null>(null);
   const [participant, setParticipant] = useState<ActivityParticipant | null>(null);
-  const [targets, setTargets] = useState<ActivityTarget[]>([]);
+  const [targets, setTargets] = useState<ScoreTargetView[]>([]);
   const [targetTypes, setTargetTypes] = useState<TargetType[]>([]);
-  const [snapshot, setSnapshot] = useState<ActivityRulesetSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<RulesetSnapshotView | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const activities = read<Activity>(KEYS.activities);
-    const courses = read<ActivityCourse>(KEYS.courses);
-    const allTargets = read<ActivityTarget>(KEYS.targets);
-    const allTypes = read<TargetType>(KEYS.targetTypes);
-    const participants = read<ActivityParticipant>(KEYS.participants);
-    const archers = read<SavedArcher>(KEYS.archers);
-    const sheets = read<ScoreSheet>(KEYS.scoreSheets);
-    const snapshots = read<ActivityRulesetSnapshot>(KEYS.snapshots);
-
-    const currentActivity = activities.find((item) => item.id === activityId) || null;
-    const currentSheet = sheets.find(
-      (item) => item.id === scoreSheetId && item.activityId === activityId
-    ) || null;
-
-    const currentCourse = currentSheet
-      ? courses.find((item) => item.id === currentSheet.courseId) || null
-      : null;
-
-    const currentArcher = currentSheet?.archerProfileId
-      ? archers.find((item) => item.id === currentSheet.archerProfileId) || null
-      : null;
-
-    const currentParticipant = currentSheet?.activityParticipantId
-      ? participants.find(
-          (item) => item.id === currentSheet.activityParticipantId
-        ) || null
-      : null;
-
-    const courseTargets = currentCourse
-      ? allTargets
-          .filter((item) => item.activityId === activityId && item.courseId === currentCourse.id)
-          .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }))
-      : [];
-
-    let currentSnapshot: ActivityRulesetSnapshot | null = null;
-    if (currentCourse?.rulesetSnapshotId) {
-      currentSnapshot = snapshots.find((item) => item.id === currentCourse.rulesetSnapshotId) || null;
+    let active = true;
+    async function load() {
+      try {
+        const [currentActivity, courseData, participants, archers, referenceData] = await Promise.all([
+          getActivity(activityId), getActivityCourseData(activityId), getActivityParticipants(activityId), listAvailableArchers(), getRulesetData(),
+        ]);
+        const sheets = read<ScoreSheet>(KEYS.scoreSheets);
+        const currentSheet = sheets.find((item) => item.id === scoreSheetId && item.activityId === activityId) || null;
+        const currentCourse = currentSheet ? courseData.courses.find((item) => item.id === currentSheet.courseId) ?? null : null;
+        const currentArcher = currentSheet?.archerProfileId ? archers.find((item) => item.id === currentSheet.archerProfileId) ?? null : null;
+        const currentParticipant = currentSheet?.activityParticipantId ? participants.find((item) => item.id === currentSheet.activityParticipantId) ?? null : null;
+        const selectedCourseSnapshot = currentCourse ? courseData.snapshots.find((item) => item.id === currentSheet?.courseSnapshotId) ?? courseData.snapshots.find((item) => item.id === currentCourse.configurationSnapshotId) : undefined;
+        const canonicalSnapshot = currentCourse ? courseData.rulesetSnapshots.find((item) => item.id === currentSheet?.rulesetSnapshotId) ?? courseData.rulesetSnapshots.find((item) => item.id === currentCourse.rulesetSnapshotId) ?? selectedCourseSnapshot?.rulesetSnapshot ?? null : null;
+        const courseTargets: ScoreTargetView[] = selectedCourseSnapshot ? selectedCourseSnapshot.targets.map(({ target, components }) => ({ id: target.id, activityId: target.activityId, courseId: target.courseId, number: target.number, targetTypeId: target.kind === "simple" ? target.targetTypeId : target.targetTypeId ?? components[0]?.component.targetTypeId ?? "", isComposite: target.kind === "composite", compositeType: target.kind === "composite" ? target.compositeType : undefined, componentCount: target.kind === "composite" ? components.length : undefined })).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true })) : currentCourse ? courseData.targets.filter((item) => item.courseId === currentCourse.id).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true })).map((target) => {
+          const components = courseData.components.filter((item) => item.activityTargetId === target.id).sort((a, b) => a.order - b.order);
+          return { id: target.id, activityId: target.activityId, courseId: target.courseId, number: target.number, targetTypeId: target.kind === "simple" ? target.targetTypeId : target.targetTypeId ?? components[0]?.targetTypeId ?? "", isComposite: target.kind === "composite", compositeType: target.kind === "composite" ? target.compositeType : undefined, componentCount: target.kind === "composite" ? components.length : undefined };
+        }) : [];
+        const snapshotView: RulesetSnapshotView | null = canonicalSnapshot ? {
+          ...canonicalSnapshot,
+          configuration: {
+            scoringRules: canonicalSnapshot.configuration.scoringRules,
+            targetZones: canonicalSnapshot.configuration.targetZones,
+            shootingFormats: canonicalSnapshot.configuration.shootingFormats?.map((format) => ({ id: format.id, name: format.name, description: format.description, arrowsPerTarget: format.arrowsPerShootingUnit, arrowsMode: format.arrowsMode ?? "fixed", stopAfterScoringHit: format.stopAfterScoringHit, spotCountingEnabled: format.spotCounting.enabled, scoreOverrides: format.arrowScoringOverrides ?? [] })),
+            additionalRules: { ...canonicalSnapshot.configuration.additionalRules, categories: canonicalSnapshot.configuration.categories ?? [] },
+          },
+        } : null;
+        if (!active) return;
+        setActivity(currentActivity ?? null); setSheet(currentSheet); setCourse(currentCourse); setArcher(currentArcher); setParticipant(currentParticipant); setTargets(courseTargets); setTargetTypes(referenceData.targetTypes); setSnapshot(snapshotView); setLoaded(true);
+      } catch (reason) {
+        if (active) { console.error("Impossible de charger cette feuille de marque.", reason); setLoaded(true); }
+      }
     }
-    if (!currentSnapshot && currentCourse) {
-      currentSnapshot = snapshots
-        .filter((item) => item.courseId === currentCourse.id)
-        .sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime())[0] || null;
-    }
-
-    setActivity(currentActivity);
-    setSheet(currentSheet);
-    setCourse(currentCourse);
-    setArcher(currentArcher);
-    setParticipant(currentParticipant);
-    setTargets(courseTargets);
-    setTargetTypes(allTypes);
-    setSnapshot(currentSnapshot);
-    setLoaded(true);
+    void load();
+    return () => { active = false; };
   }, [activityId, scoreSheetId]);
 
   const isCompetition =
@@ -291,20 +220,8 @@ function IndividualScoreSheetContent() {
   const [categoryChoice, setCategoryChoice] = useState("");
   const [formatChoice, setFormatChoice] = useState("");
 
-  useEffect(() => {
-    if (sheet?.scoringCategoryId) setCategoryChoice(sheet.scoringCategoryId);
-    if (sheet?.shootingFormatId) setFormatChoice(sheet.shootingFormatId);
-  }, [sheet?.id, sheet?.scoringCategoryId, sheet?.shootingFormatId]);
-
   function getTypeName(id: string) {
     return targetTypes.find((item) => item.id === id)?.name || "Type inconnu";
-  }
-
-  function getZoneName(targetTypeId: string, zoneId?: string) {
-    if (!zoneId) return "Non renseignée";
-    return snapshot?.configuration.targetZones.find(
-      (item) => item.targetTypeId === targetTypeId && item.code === zoneId
-    )?.name || zoneId;
   }
 
   function saveSheet(updated: ScoreSheet) {
@@ -355,7 +272,7 @@ function IndividualScoreSheetContent() {
   }
 
   function setShot(
-    target: ActivityTarget,
+    target: ScoreTargetView,
     componentIndex: number,
     shotNumber: number,
     value: string
@@ -408,7 +325,7 @@ function IndividualScoreSheetContent() {
   }
 
   function setSpot(
-    target: ActivityTarget,
+    target: ScoreTargetView,
     componentIndex: number,
     shotNumber: number,
     checked: boolean
@@ -473,7 +390,7 @@ function IndividualScoreSheetContent() {
     });
   }
 
-  function targetScore(target: ActivityTarget) {
+  function targetScore(target: ScoreTargetView) {
     const count = target.isComposite ? target.componentCount || 1 : 1;
     let total = 0;
     for (let component = 0; component < count; component += 1) {
@@ -494,7 +411,7 @@ function IndividualScoreSheetContent() {
     return total;
   }
 
-  function targetSpots(target: ActivityTarget) {
+  function targetSpots(target: ScoreTargetView) {
     return getEntries().filter(
       (item) => item.targetId === target.id && item.spot
     ).length;
