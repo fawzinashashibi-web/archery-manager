@@ -9,6 +9,9 @@ export type ScoreSheetStatus =
   | "disputed"
   | "corrected";
 
+/** Rôle d'une saisie indépendante. L'official result est un autre modèle. */
+export type ScoreSheetMarkingRole = "single" | "marker" | "countermarker";
+
 /** Identité figée sur la feuille, notamment pour un visiteur sans profil. */
 export type ScoreSheetArcherIdentity = {
   firstName: string;
@@ -22,6 +25,24 @@ type ScoreSheetBase = {
   activityId: string;
   courseId: string;
   activityParticipantId?: string;
+
+  /** Saisies de flèches indépendantes ; jamais le résultat officiel consolidé. */
+  kind?: "entry";
+  markingRole?: ScoreSheetMarkingRole;
+  counterpartScoreSheetId?: string;
+  /** Append-only revision lineage for a jointly corrected dispute round. */
+  revisionOfScoreSheetId?: string;
+  /** Stable initial sheet for this marker's revision chain. */
+  revisionRootScoreSheetId?: string;
+  /** Immediate preceding revision; absent where legacy history cannot prove it. */
+  previousRevisionScoreSheetId?: string;
+  correctionRoundId?: string;
+  resolutionDisputeId?: string;
+  revisionNumber?: number;
+  /** Clé unique assignée par le service aux nouvelles feuilles. */
+  entryKey?: string;
+  scoreTotal?: number;
+  spotCount?: number;
 
   // Références de calcul figées pour cette feuille.
   rulesetSnapshotId?: string;
@@ -47,6 +68,8 @@ type ScoreSheetBase = {
   submittedAt?: string;
   verifiedAt?: string;
   validatedAt?: string;
+  submittedByPersonId?: string;
+  receivedAt?: string;
 };
 
 /**

@@ -1,0 +1,447 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot } from "@/lib/models";
+import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
+import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
+import { saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
+import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
+import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
+import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
+import { getAllRecords } from "@/lib/data/repository";
+import { associateRulesetWithCourse } from "@/lib/data/course-service";
+import { hasCompleteScoringRuleValidity } from "@/lib/models/activity-ruleset-snapshot";
+
+const localValues = new Map<string, string>();
+const localStorageMock = {
+  getItem: (key: string) => localValues.get(key) ?? null,
+  setItem: (key: string, value: string) => { localValues.set(key, value); },
+  removeItem: (key: string) => { localValues.delete(key); },
+  clear: () => { localValues.clear(); },
+  key: (index: number) => [...localValues.keys()][index] ?? null,
+  get length() { return localValues.size; },
+};
+Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: localStorageMock } });
+
+async function resetDatabase(): Promise<void> {
+  closeAppDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(APP_DATABASE_NAME);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("test database delete blocked"));
+  });
+  localValues.clear();
+  await openAppDatabase();
+}
+
+async function seed(components = [{ id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" }]) {
+  const activity: Activity = { id: "activity-1", title: "Test", type: "competition", status: "planned", startsAt: "2026-01-01T00:00:00.000Z", scoringEnabled: true, createdAt: "2026-01-01T00:00:00.000Z" };
+  const course: ActivityCourse = { id: "course-1", activityId: activity.id, name: "Parcours", order: 1, configurationSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", createdAt: activity.createdAt };
+  const participant: ActivityParticipant = { id: "participant-1", activityId: activity.id, visitorIdentity: { firstName: "Zoé", lastName: "Visiteur" }, identitySnapshot: { firstName: "Zoé", lastName: "Visiteur" }, status: "present", createdAt: activity.createdAt };
+  const rulesetSnapshot: ActivityRulesetSnapshot = {
+    id: "rules-snapshot-1", courseId: course.id, rulesetId: "ruleset-1", rulesetName: "Test", rulesetVersion: "1", capturedAt: activity.createdAt, createdAt: activity.createdAt,
+    configuration: { categories: [{ id: "category-1", code: "C1", name: "Catégorie" }], scoringRules: [], targetZones: [{ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone", order: 1 }], targetTypes: [{ id: "type-1", code: "T1", name: "Cible", category: "3d" }], shootingFormats: [{ id: "format-1", name: "Format", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "sum", spotCounting: { enabled: true } }] },
+  };
+  const courseSnapshot: ActivityCourseSnapshot = {
+    id: "course-snapshot-1", activityId: activity.id, courseId: course.id, capturedAt: activity.createdAt, createdAt: activity.createdAt,
+    course, rulesetSnapshot,
+    targets: [{ target: { id: "target-1", activityId: activity.id, courseId: course.id, number: "1", kind: "composite", createdAt: activity.createdAt }, components: components.map((component) => ({ component })), positions: [], componentPositions: [], shootingConfigurations: [] }],
+  };
+  await withAppTransaction(["activities", "activityCourses", "activityParticipants", "activityCourseSnapshots", "activityRulesetSnapshots"], "readwrite", async (tx) => {
+    await Promise.all([
+      requestToPromise(tx.objectStore("activities").add(activity)),
+      requestToPromise(tx.objectStore("activityCourses").add(course)),
+      requestToPromise(tx.objectStore("activityParticipants").add(participant)),
+      requestToPromise(tx.objectStore("activityCourseSnapshots").add(courseSnapshot)),
+      requestToPromise(tx.objectStore("activityRulesetSnapshots").add(rulesetSnapshot)),
+    ]);
+  });
+  return { activity, course, participant, courseSnapshot };
+}
+
+test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, migration et concurrence", async (t) => {
+  await t.test("saisies indépendantes visiteur, tirs, réception concurrente, corrections et contestation append-only", async () => {
+    await resetDatabase();
+    await seed();
+    const input = { activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" };
+    const [marker, countermarker] = await createDoubleMarkedScoreSheets(input);
+    assert.equal(marker.archerProfileId, undefined);
+    assert.equal(marker.archerIdentity?.lastName, "Visiteur");
+    assert.equal(marker.counterpartScoreSheetId, countermarker.id);
+    await saveShotRecord({ id: "marker-shot", scoreSheetId: marker.id, shotNumber: 1, targetId: "target-1", targetComponentId: "component-1", hitZoneId: "zone-1", result: "hit", isSpot: true });
+    await saveShotRecord({ id: "marker-shot", scoreSheetId: marker.id, shotNumber: 1, targetId: "target-1", targetComponentId: "component-1", hitZoneId: "zone-1", result: "hit", isSpot: true, notes: "Confirmé" });
+    await saveShotRecord({ id: "marker-not-shot", scoreSheetId: marker.id, shotNumber: 2, result: "not_shot" });
+    assert.equal((await listShotRecords(marker.id)).length, 2);
+    await setScoreSheetEntryStatus(marker.id, "incomplete");
+    await setScoreSheetEntryStatus(marker.id, "in_progress");
+    await saveScoreSheetSummary(marker.id, { scoreTotal: 10, spotCount: 1 });
+    await saveScoreSheetSummary(countermarker.id, { scoreTotal: 10, spotCount: 1 });
+    await setScoreSheetEntryStatus(marker.id, "completed");
+    await setScoreSheetEntryStatus(countermarker.id, "completed");
+    const submissions = await Promise.all([
+      submitScoreSheet(marker.id, { scoreTotal: 10, spotCount: 1 }, "organizer-1", "request-marker"),
+      submitScoreSheet(countermarker.id, { scoreTotal: 10, spotCount: 1 }, "organizer-2", "request-countermarker"),
+    ]);
+    assert.deepEqual(submissions.map((item) => item.status).sort(), ["received", "repeat"]);
+    assert.equal((await getAllRecords("officialScores")).length, 1);
+    assert.equal((await getAllRecords("scoreSheetReceipts")).length, 2);
+    const official = (await getAllRecords("officialScores"))[0];
+    await validateOfficialScore(official.id, "organizer-1");
+    const correctionResult = await applyOfficialScoreCorrection({ officialScoreId: official.id, officialScore: 8, spotCount: 0, reason: "Décision organisateur documentée", correctedByPersonId: "organizer-1" });
+    assert.equal(correctionResult.corrections.length, 2);
+    assert.equal((await listScoreCorrections(official.id)).length, 2);
+    const dispute = await createScoreDispute({ officialScoreId: official.id, shotRecordId: "marker-shot", filedByPersonId: "archer-1", reason: "Zone contestée" });
+    await updateScoreDispute({ id: dispute.id, status: "under_review", actorPersonId: "organizer-1" });
+    await applyOfficialScoreCorrection({ officialScoreId: official.id, officialScore: 7, spotCount: 0, reason: "Décision organisateur", correctedByPersonId: "organizer-1" });
+    const validated = await validateOfficialScore(official.id, "organizer-1");
+    assert.equal(validated.status, "validated");
+    assert.equal((await listScoreDisputeEvents(dispute.id)).length, 3);
+  });
+
+  await t.test("création avec profil et prévention transactionnelle du doublon participant/parcours", async () => {
+    await resetDatabase(); await seed();
+    const profileParticipant: ActivityParticipant = { id: "participant-archer", activityId: "activity-1", archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Alex", lastName: "Archer" }, status: "present", createdAt: "2026-01-01T00:00:00.000Z" };
+    await withAppTransaction(["activityParticipants"], "readwrite", (tx) => requestToPromise(tx.objectStore("activityParticipants").add(profileParticipant)));
+    const input = { activityId: "activity-1", courseId: "course-1", activityParticipantId: profileParticipant.id, courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" };
+    const sheet = await createScoreSheet(input);
+    assert.equal(sheet.archerProfileId, "archer-profile-1");
+    assert.equal(sheet.archerIdentity?.lastName, "Archer");
+    await assert.rejects(createScoreSheet(input), /existe déjà/);
+  });
+
+  await t.test("divergence score ou spots bloque la première réception", async () => {
+    await resetDatabase(); await seed();
+    const [marker, countermarker] = await createDoubleMarkedScoreSheets({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
+    await saveScoreSheetSummary(marker.id, { scoreTotal: 10, spotCount: 0 });
+    await saveScoreSheetSummary(countermarker.id, { scoreTotal: 10, spotCount: 1 });
+    await setScoreSheetEntryStatus(marker.id, "completed");
+    await setScoreSheetEntryStatus(countermarker.id, "completed");
+    assert.equal((await submitScoreSheet(marker.id, { scoreTotal: 10, spotCount: 0 }, "organizer-1")).status, "received");
+    assert.equal((await getAllRecords("officialScores")).length, 1);
+    assert.equal((await getAllRecords("scoreSheets")).find((item) => item.id === marker.id)?.status, "submitted");
+    assert.equal((await submitScoreSheet(countermarker.id, { scoreTotal: 10, spotCount: 1 }, "organizer-1")).status, "divergent");
+
+    await resetDatabase(); await seed();
+    const [marker2, countermarker2] = await createDoubleMarkedScoreSheets({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
+    await saveScoreSheetSummary(marker2.id, { scoreTotal: 10, spotCount: 0 });
+    await saveScoreSheetSummary(countermarker2.id, { scoreTotal: 9, spotCount: 0 });
+    await setScoreSheetEntryStatus(marker2.id, "completed");
+    await setScoreSheetEntryStatus(countermarker2.id, "completed");
+    assert.equal((await submitScoreSheet(marker2.id, { scoreTotal: 10, spotCount: 0 }, "organizer-1")).status, "received");
+    assert.equal((await submitScoreSheet(countermarker2.id, { scoreTotal: 9, spotCount: 0 }, "organizer-1")).status, "divergent");
+  });
+
+  await t.test("une réception divergente ultérieure conserve la première réception", async () => {
+    await resetDatabase(); await seed();
+    const [marker, countermarker] = await createDoubleMarkedScoreSheets({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
+    await saveScoreSheetSummary(marker.id, { scoreTotal: 10, spotCount: 1 });
+    await saveScoreSheetSummary(countermarker.id, { scoreTotal: 10, spotCount: 1 });
+    await setScoreSheetEntryStatus(marker.id, "completed");
+    await setScoreSheetEntryStatus(countermarker.id, "completed");
+    const first = await submitScoreSheet(marker.id, { scoreTotal: 10, spotCount: 1 }, "organizer-1", "first-reception");
+    assert.equal(first.status, "received");
+    // Simule une ancienne instance écrivant encore dans le magasin après réception.
+    await withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
+      const store = tx.objectStore("scoreSheets");
+      const current = await requestToPromise(store.get(countermarker.id)) as import("@/lib/models").ScoreSheet;
+      await requestToPromise(store.put({ ...current, scoreTotal: 12 }));
+    });
+    const second = await submitScoreSheet(countermarker.id, { scoreTotal: 12, spotCount: 1 }, "organizer-1", "second-reception");
+    assert.equal(second.status, "divergent");
+    assert.equal((await getAllRecords("officialScores")).length, 1);
+    assert.equal((await getAllRecords("officialScores"))[0].sportingScore, 10);
+    assert.deepEqual((await getAllRecords("scoreSheetReceipts")).map((receipt) => receipt.disposition).sort(), ["divergent", "first_received"]);
+    assert.equal((await getAllRecords("scoreSheets")).length, 2);
+    await assert.rejects(validateOfficialScore((await getAllRecords("officialScores"))[0].id, "organizer-1"), /procédure de résolution/);
+    const receipts = await getAllRecords("scoreSheetReceipts");
+    const dispute = (await getAllRecords("competitionScoreDisputes"))[0];
+    const [resolutionRace, closureRace] = await Promise.allSettled([
+      resolveScoreSheetDivergence({ officialScoreId: receipts[0].officialScoreId, selectedReceiptId: receipts.find((receipt) => receipt.disposition === "first_received")!.id, reason: "La première réception est confirmée", resolvedByPersonId: "organizer-1" }),
+      updateScoreDispute({ id: dispute.id, status: "resolved", actorPersonId: "organizer-1", decision: "Clôture concurrente" }),
+    ]);
+    assert.equal(resolutionRace.status, "fulfilled");
+    assert.equal(closureRace.status, "rejected");
+    const resolution = (resolutionRace as PromiseFulfilledResult<Awaited<ReturnType<typeof resolveScoreSheetDivergence>>>).value;
+    assert.equal(resolution.officialScore.sportingScore, 10);
+    assert.equal((await validateOfficialScore(resolution.officialScore.id, "organizer-1")).status, "validated");
+    assert.equal((await getAllRecords("scoreSheetReceiptResolutions")).length, 1);
+  });
+
+  await t.test("migration actuelle LocalStorage conserve les données et résout un componentIndex non ambigu", async () => {
+    await resetDatabase(); await seed();
+    const raw = JSON.stringify([{ id: "legacy-sheet", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", status: "completed", scoreEntries: [{ id: "legacy-shot", targetId: "target-1", componentIndex: 0, shotNumber: 1, result: "hit", spot: true, updatedAt: "2026-01-02T00:00:00.000Z" }, { id: "legacy-shot-2", targetId: "target-1", shotNumber: 2, result: "miss" }] }]);
+    localValues.set("archery-manager-score-sheets", raw);
+    const result = await migrateLegacyScoreSheets();
+    assert.equal(result.status, "imported");
+    assert.equal(result.importedSheets, 1);
+    assert.equal(result.importedShots, 2);
+    const shot = (await getAllRecords("shotRecords"))[0];
+    assert.equal(shot.targetComponentId, "component-1");
+    assert.equal(shot.isSpot, true);
+    assert.equal(shot.componentIndex, 0);
+    assert.equal((await getAllRecords("scoreSheets"))[0].courseSnapshotId, "course-snapshot-1");
+    assert.equal(localStorageMock.getItem("archery-manager-score-sheets"), raw);
+    assert.equal((await migrateLegacyScoreSheets()).status, "already_migrated");
+  });
+
+  await t.test("une nouvelle version de la clé LocalStorage est relue sans écraser les feuilles déjà importées", async () => {
+    await resetDatabase(); await seed();
+    await withAppTransaction(["activityParticipants"], "readwrite", (tx) => requestToPromise(tx.objectStore("activityParticipants").add({ id: "participant-2", activityId: "activity-1", visitorIdentity: { firstName: "Autre", lastName: "Copie" }, identitySnapshot: { firstName: "Autre", lastName: "Copie" }, status: "present", createdAt: "2026-01-01T00:00:00.000Z" })));
+    const first = JSON.stringify([{ id: "legacy-first", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", archerIdentity: { firstName: "Ancien", lastName: "Nom" }, scoreEntries: [] }]);
+    localValues.set("archery-manager-score-sheets", first);
+    const firstResult = await migrateLegacyScoreSheets();
+    assert.equal(firstResult.status, "imported");
+    const changed = JSON.stringify([
+      { id: "legacy-first", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", archerIdentity: { firstName: "Modifié", lastName: "Nom" }, scoreEntries: [] },
+      { id: "legacy-second", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-2", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", archerIdentity: { firstName: "Autre", lastName: "Copie" }, scoreEntries: [] },
+    ]);
+    localValues.set("archery-manager-score-sheets", changed);
+    const result = await migrateLegacyScoreSheets();
+    assert.equal(result.status, "incomplete");
+    assert.equal(result.conflictingSheets, 1);
+    assert.equal(result.importedSheets, 1);
+    const records = await getAllRecords("scoreSheets");
+    assert.equal(records.length, 2);
+    assert.equal(records.find((item) => item.id === "legacy-first")?.archerIdentity?.firstName, "Ancien");
+    assert.equal(localStorageMock.getItem("archery-manager-score-sheets"), changed);
+  });
+
+  await t.test("componentIndex ambigu est préservé et ne valide pas le marqueur de migration", async () => {
+    await resetDatabase();
+    await seed([
+      { id: "component-a", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+      { id: "component-b", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+    ]);
+    localValues.set("archery-manager-score-sheets", JSON.stringify([{ id: "ambiguous-sheet", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", scoreEntries: [{ id: "ambiguous-shot", targetId: "target-1", componentIndex: 0, shotNumber: 1, result: "hit" }] }]));
+    const result = await migrateLegacyScoreSheets();
+    assert.equal(result.status, "incomplete");
+    assert.equal(result.unresolvedShots, 1);
+    const shot = await getAllRecords("shotRecords").then((records) => records[0]);
+    assert.equal(shot.componentIndex, 0);
+    assert.equal(shot.targetComponentId, undefined);
+    assert.equal((await migrateLegacyScoreSheets()).status, "incomplete", "re-run is safe and does not claim completion");
+    assert.equal(localStorageMock.getItem("archery-manager-score-sheets") !== null, true);
+  });
+
+  await t.test("reprise: un composant devenu résoluble complète uniquement le champ manquant", async () => {
+    await resetDatabase();
+    await seed([
+      { id: "component-a", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+      { id: "component-b", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+    ]);
+    const raw = JSON.stringify([{ id: "retry-sheet", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", scoreEntries: [{ id: "retry-shot", targetId: "target-1", componentIndex: 0, shotNumber: 1, result: "hit", notes: "source" }] }]);
+    localValues.set("archery-manager-score-sheets", raw);
+    assert.equal((await migrateLegacyScoreSheets()).status, "incomplete");
+    await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+      const store = tx.objectStore("activityCourseSnapshots");
+      const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+      const target = snapshot.targets[0];
+      await requestToPromise(store.put({ ...snapshot, targets: [{ ...target, components: [target.components[0]] }] }));
+    });
+    assert.equal((await migrateLegacyScoreSheets()).status, "imported");
+    const shot = (await getAllRecords("shotRecords"))[0];
+    assert.equal(shot.targetComponentId, "component-a");
+    assert.equal(shot.componentIndex, 0);
+    assert.equal(shot.notes, "source");
+    assert.equal((await migrateLegacyScoreSheets()).status, "already_migrated");
+  });
+
+  await t.test("collision de tir: une feuille différente ne remplace jamais le tir IndexedDB", async () => {
+    await resetDatabase(); await seed();
+    const source = JSON.stringify([{ id: "collision-sheet", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", scoreEntries: [{ id: "collision-shot", targetId: "target-1", shotNumber: 1, result: "hit" }] }]);
+    localValues.set("archery-manager-score-sheets", source);
+    await withAppTransaction(["shotRecords"], "readwrite", (tx) => requestToPromise(tx.objectStore("shotRecords").add({ id: "collision-shot", scoreSheetId: "another-sheet", shotNumber: 1, targetId: "target-1", result: "miss", isSpot: false, createdAt: "2026-01-01T00:00:00.000Z" })));
+    const result = await migrateLegacyScoreSheets();
+    assert.equal(result.status, "incomplete");
+    assert.equal(result.conflictingShots, 1);
+    assert.equal((await getAllRecords("shotRecords"))[0].result, "miss");
+    assert.equal((await getAllRecords("metadata")).some((record) => record.key === "score-sheets-local-storage-to-indexeddb-v1"), false);
+  });
+});
+
+test("lot 4 Ensemble A bis: snapshots de règlement conservent les dates de validité", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["rulesets", "rulesetCategories", "targetTypes", "targetZones", "scoringRules"], "readwrite", async (tx) => {
+    await Promise.all([
+      requestToPromise(tx.objectStore("rulesets").add({ id: "ruleset-1", name: "Règlement", type: "official", status: "active", version: "1", createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("rulesetCategories").add({ id: "category-1", rulesetId: "ruleset-1", code: "C1", name: "Catégorie", isActive: true, createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("targetTypes").add({ id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("targetZones").add({ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone", order: 1, createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("scoringRules").add({ id: "rule-1", rulesetId: "ruleset-1", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-1", points: 11, effectiveFrom: "2025-01-01", effectiveTo: "2026-12-31", createdAt: "2026-01-01T00:00:00.000Z" })),
+    ]);
+  });
+  const snapshot = await associateRulesetWithCourse("course-1", "ruleset-1", "category-1");
+  assert.equal(hasCompleteScoringRuleValidity(snapshot), true);
+  assert.equal(snapshot.configuration.scoringRules[0].effectiveFrom, "2025-01-01");
+  assert.equal(snapshot.configuration.scoringRules[0].effectiveTo, "2026-12-31");
+  await withAppTransaction(["scoringRules", "activityRulesetSnapshots"], "readwrite", async (tx) => {
+    const source = await requestToPromise(tx.objectStore("scoringRules").get("rule-1")) as Record<string, unknown>;
+    await requestToPromise(tx.objectStore("scoringRules").put({ ...source, effectiveFrom: undefined, effectiveTo: undefined }));
+  });
+  const persisted = (await getAllRecords("activityRulesetSnapshots")).find((item) => item.id === snapshot.id)!;
+  assert.equal(persisted.configuration.scoringRules[0].effectiveFrom, "2025-01-01");
+  assert.equal(persisted.configuration.scoringRules[0].effectiveTo, "2026-12-31");
+  assert.equal(hasCompleteScoringRuleValidity({ ...persisted, scoringRuleValidity: undefined }), false);
+  assert.equal(hasCompleteScoringRuleValidity({ ...persisted, scoringRuleValidity: "unknown_legacy" }), false);
+});
+
+test("lot 4 Ensemble A bis: requestId atomique et contestations multiples", async () => {
+  await resetDatabase(); await seed();
+  const input = { activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" };
+  const [first, second] = await createDoubleMarkedScoreSheets({ ...input, markerPersonId: "actor", countermarkerPersonId: "actor-2" });
+  await Promise.all([first, second].map(async (sheet) => { await saveScoreSheetSummary(sheet.id, { scoreTotal: 7, spotCount: 1 }); await setScoreSheetEntryStatus(sheet.id, "completed"); }));
+  const concurrent = await Promise.all([
+    submitScoreSheet(first.id, { scoreTotal: 7, spotCount: 1 }, "organizer", "same-request", "actor"),
+    submitScoreSheet(first.id, { scoreTotal: 7, spotCount: 1 }, "organizer", "same-request", "actor"),
+  ]);
+  assert.deepEqual(concurrent.map((item) => item.status).sort(), ["received", "repeat"]);
+  assert.equal((await getAllRecords("scoreSheetReceipts")).length, 1);
+  await assert.rejects(submitScoreSheet(first.id, { scoreTotal: 7, spotCount: 1 }, "someone-else", "same-request", "actor"), /Collision de requestId/);
+  await assert.rejects(submitScoreSheet(first.id, { scoreTotal: 8, spotCount: 1 }, "organizer", "same-request", "actor"), /Collision de requestId/);
+  await assert.rejects(submitScoreSheet(second.id, { scoreTotal: 7, spotCount: 1 }, "organizer", "same-request", "actor"), /Collision de requestId/);
+  const official = (await getAllRecords("officialScores"))[0];
+  await validateOfficialScore(official.id, "organizer");
+  const a = await createScoreDispute({ officialScoreId: official.id, filedByPersonId: "archer", reason: "Premier litige" });
+  await createScoreDispute({ officialScoreId: official.id, filedByPersonId: "archer", reason: "Second litige" });
+  const originalSheetsBeforeDecision = await getAllRecords("scoreSheets");
+  await updateScoreDispute({ id: a.id, status: "under_review", actorPersonId: "organizer" });
+  await assert.rejects(updateScoreDispute({ id: a.id, status: "resolved", actorPersonId: "organizer", decision: "Trop tôt" }), /après validation/);
+  await assert.rejects(applyOfficialScoreCorrection({ officialScoreId: official.id, officialScore: 6, reason: " ", correctedByPersonId: "organizer" }), /motif/);
+  await applyOfficialScoreCorrection({ officialScoreId: official.id, officialScore: 6, spotCount: 0, reason: "Décision commune", correctedByPersonId: "organizer" });
+  assert.equal((await getAllRecords("officialScores"))[0].status, "disputed", "la proposition n'est pas encore validée");
+  assert.equal((await getAllRecords("competitionScoreDisputes")).filter((item) => item.officialScoreId === official.id && item.status !== "resolved" && item.status !== "rejected" && item.status !== "withdrawn").length, 2);
+  const [validatedRace, closureRace] = await Promise.allSettled([
+    validateOfficialScore(official.id, "organizer"),
+    updateScoreDispute({ id: a.id, status: "resolved", actorPersonId: "organizer", decision: "Tentative concurrente" }),
+  ]);
+  assert.equal(validatedRace.status, "fulfilled");
+  assert.equal(closureRace.status, "rejected");
+  assert.equal((await getAllRecords("officialScores"))[0].status, "validated");
+  assert.equal((await getAllRecords("competitionScoreDisputes")).filter((item) => item.officialScoreId === official.id && item.status === "resolved").length, 2);
+  assert.deepEqual(await getAllRecords("scoreSheets"), originalSheetsBeforeDecision, "la décision de l'organisateur ne touche pas aux fiches sources");
+  assert.ok((await listScoreWorkflowNotifications("actor")).some((item) => item.type === "organizer_decision" && item.payload.reason === "Décision commune"));
+  assert.ok((await listScoreWorkflowNotifications("actor-2")).some((item) => item.type === "organizer_decision" && item.payload.reason === "Décision commune"));
+  await createScoreDispute({ officialScoreId: official.id, filedByPersonId: "archer", reason: "Litige avec divergence" });
+  await withAppTransaction(["scoreSheetReceipts"], "readwrite", (tx) => requestToPromise(tx.objectStore("scoreSheetReceipts").add({ id: "pending-divergence", requestId: "pending-request", officialScoreId: official.id, scoreSheetId: first.id, receivedByPersonId: "organizer", sportingScore: 8, spotCount: 1, disposition: "divergent", receivedAt: new Date().toISOString() })));
+  const receipt = (await getAllRecords("scoreSheetReceipts")).find((item) => item.id === "pending-divergence")!;
+  await resolveScoreSheetDivergence({ officialScoreId: official.id, selectedReceiptId: receipt.id, reason: "Divergence traitée séparément", resolvedByPersonId: "organizer" });
+  assert.equal((await getAllRecords("officialScores"))[0].status, "disputed", "la résolution de réception ne clôt pas une contestation ouverte");
+  await validateOfficialScore(official.id, "organizer");
+  assert.equal((await getAllRecords("officialScores"))[0].status, "validated");
+});
+
+test("lot 4 Ensemble A bis: création concurrente de la même paire reste atomique", async () => {
+  await resetDatabase(); await seed();
+  const input = { activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" };
+  const results = await Promise.allSettled([createDoubleMarkedScoreSheets(input), createDoubleMarkedScoreSheets(input)]);
+  assert.equal(results.filter((item) => item.status === "fulfilled").length, 1);
+  assert.equal(results.filter((item) => item.status === "rejected").length, 1);
+  assert.equal((await getAllRecords("scoreSheets")).length, 2);
+});
+
+test("lot 4 Ensemble A ter: nouvelle ronde conjointe append-only, concordance puis validation organisateur", async () => {
+  await resetDatabase(); await seed();
+  const [marker, countermarker] = await createDoubleMarkedScoreSheets({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", markerPersonId: "marker-person", countermarkerPersonId: "counter-person" });
+  await saveShotRecord({ id: "original-marker-shot", scoreSheetId: marker.id, shotNumber: 1, result: "not_shot", isSpot: false }, "marker-person");
+  await saveScoreSheetSummary(marker.id, { scoreTotal: 10, spotCount: 1 }); await saveScoreSheetSummary(countermarker.id, { scoreTotal: 9, spotCount: 0 });
+  await setScoreSheetEntryStatus(marker.id, "completed"); await setScoreSheetEntryStatus(countermarker.id, "completed");
+  assert.equal((await submitScoreSheet(marker.id, { scoreTotal: 10, spotCount: 1 }, "organizer", "initial-marker", "marker-person")).status, "received");
+  assert.equal((await submitScoreSheet(countermarker.id, { scoreTotal: 9, spotCount: 0 }, "organizer", "initial-counter", "counter-person")).status, "divergent");
+  assert.ok((await listScoreWorkflowNotifications("marker-person")).some((item) => item.type === "divergence_opened"));
+  assert.ok((await listScoreWorkflowNotifications("counter-person")).some((item) => item.type === "divergence_opened"));
+  const dispute = (await getAllRecords("competitionScoreDisputes"))[0];
+  const [revisedMarker, revisedCountermarker] = await createDisputeRevisionPair({ officialScoreId: (await getAllRecords("officialScores"))[0].id, disputeId: dispute.id, correctionRoundId: "round-1" });
+  const clonedShot = (await listShotRecords(revisedMarker.id))[0];
+  assert.ok(clonedShot && clonedShot.id !== "original-marker-shot");
+  await assert.rejects(saveScoreSheetSummary(revisedMarker.id, { scoreTotal: 12, spotCount: 2 }, "counter-person"), /responsable/);
+  await saveShotRecord({ ...clonedShot, notes: "révisé" }, "marker-person");
+  assert.equal((await listShotRecords(marker.id))[0].notes, undefined, "la fiche initiale reste inchangée");
+  await saveScoreSheetSummary(revisedMarker.id, { scoreTotal: 12, spotCount: 2 }, "marker-person");
+  await saveScoreSheetSummary(revisedCountermarker.id, { scoreTotal: 12, spotCount: 2 }, "counter-person");
+  await setScoreSheetEntryStatus(revisedMarker.id, "completed", "marker-person");
+  await setScoreSheetEntryStatus(revisedCountermarker.id, "completed", "counter-person");
+  await assert.rejects(saveScoreSheetSummary(revisedMarker.id, { scoreTotal: 12, spotCount: 2 }, "counter-person"), /responsable/);
+  const revisedReceipts = await Promise.all([
+    submitScoreSheet(revisedMarker.id, { scoreTotal: 12, spotCount: 2 }, "organizer", "revision-marker", "marker-person"),
+    submitScoreSheet(revisedCountermarker.id, { scoreTotal: 12, spotCount: 2 }, "organizer", "revision-counter", "counter-person"),
+  ]);
+  assert.ok(revisedReceipts.some((item) => item.status === "pending_validation"));
+  assert.ok((await listScoreWorkflowNotifications("marker-person")).some((item) => item.type === "revision_requested"));
+  assert.ok((await listScoreWorkflowNotifications("counter-person")).some((item) => item.type === "revision_received"));
+  assert.equal((await getAllRecords("officialScores"))[0].status, "disputed");
+  assert.equal((await getAllRecords("competitionScoreDisputes"))[0].status, "open");
+  assert.equal((await getAllRecords("scoreSheets")).length, 4);
+  assert.equal((await getAllRecords("scoreSheetReceipts")).length, 4, "les réceptions originales et corrigées restent chacune historisées");
+  assert.equal((await getAllRecords("officialScores")).length, 1);
+  const final = await validateOfficialScore((await getAllRecords("officialScores"))[0].id, "organizer");
+  assert.equal(final.status, "validated"); assert.equal(final.officialScore, 12); assert.equal(final.spotCount, 2);
+  assert.equal(final.sportingScore, 10, "le score initial reste identifiable");
+  assert.equal((await getAllRecords("competitionScoreDisputes"))[0].status, "resolved");
+  assert.equal((await getAllRecords("scoreSheetReceiptResolutions")).length, 1);
+  assert.ok((await listScoreWorkflowNotifications("marker-person")).some((item) => item.type === "final_validated"));
+  assert.ok((await listScoreWorkflowNotifications("counter-person")).some((item) => item.type === "final_validated"));
+});
+
+test("lot 4 Ensemble A ter: incompatibilité historique rejette sans écrire de reçu", async () => {
+  for (const mismatch of ["courseSnapshotId", "rulesetSnapshotId", "shootingFormatId", "scoringCategoryId", "role", "counterpart", "officialSources", "officialActivity", "officialParticipant", "officialCourse", "officialFormat", "officialCategory"] as const) {
+    await resetDatabase(); await seed();
+    const [marker, countermarker] = await createDoubleMarkedScoreSheets({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
+    await saveScoreSheetSummary(marker.id, { scoreTotal: 10, spotCount: 1 }); await saveScoreSheetSummary(countermarker.id, { scoreTotal: 10, spotCount: 1 });
+    await setScoreSheetEntryStatus(marker.id, "completed"); await setScoreSheetEntryStatus(countermarker.id, "completed");
+    await submitScoreSheet(marker.id, { scoreTotal: 10, spotCount: 1 }, "organizer", `first-${mismatch}`);
+    await withAppTransaction(["scoreSheets", "officialScores"], "readwrite", async (tx) => {
+      const store = tx.objectStore("scoreSheets");
+      const sheet = await requestToPromise(store.get(countermarker.id)) as import("@/lib/models").ScoreSheet;
+      if (mismatch === "courseSnapshotId") await requestToPromise(store.put({ ...sheet, courseSnapshotId: "other-course-snapshot" }));
+      if (mismatch === "rulesetSnapshotId") await requestToPromise(store.put({ ...sheet, rulesetSnapshotId: "other-rules-snapshot" }));
+      if (mismatch === "shootingFormatId") await requestToPromise(store.put({ ...sheet, shootingFormatId: "other-format" }));
+      if (mismatch === "scoringCategoryId") await requestToPromise(store.put({ ...sheet, scoringCategoryId: "other-category" }));
+      if (mismatch === "role") await requestToPromise(store.put({ ...sheet, markingRole: "marker" }));
+      if (mismatch === "counterpart") await requestToPromise(store.put({ ...sheet, counterpartScoreSheetId: "wrong-sheet" }));
+      if (mismatch === "officialSources") {
+        const official = (await requestToPromise(tx.objectStore("officialScores").getAll()) as import("@/lib/models").OfficialScore[])[0];
+        await requestToPromise(tx.objectStore("officialScores").put({ ...official, sourceScoreSheetIds: ["alien-marker", "alien-countermarker"] }));
+      }
+      if (mismatch.startsWith("official")) {
+        const official = (await requestToPromise(tx.objectStore("officialScores").getAll()) as import("@/lib/models").OfficialScore[])[0];
+        if (mismatch === "officialActivity") await requestToPromise(tx.objectStore("officialScores").put({ ...official, activityId: "other-activity" }));
+        if (mismatch === "officialParticipant") await requestToPromise(tx.objectStore("officialScores").put({ ...official, activityParticipantId: "other-participant" }));
+        if (mismatch === "officialCourse") await requestToPromise(tx.objectStore("officialScores").put({ ...official, courseId: "other-course" }));
+        if (mismatch === "officialFormat") await requestToPromise(tx.objectStore("officialScores").put({ ...official, shootingFormatId: "other-format" }));
+        if (mismatch === "officialCategory") await requestToPromise(tx.objectStore("officialScores").put({ ...official, scoringCategoryId: "other-category" }));
+      }
+    });
+    const before = { sheets: await getAllRecords("scoreSheets"), receipts: await getAllRecords("scoreSheetReceipts"), officials: await getAllRecords("officialScores") };
+    await assert.rejects(submitScoreSheet(countermarker.id, { scoreTotal: 10, spotCount: 1 }, "organizer", `second-${mismatch}`));
+    assert.deepEqual({ sheets: await getAllRecords("scoreSheets"), receipts: await getAllRecords("scoreSheetReceipts"), officials: await getAllRecords("officialScores") }, before, `${mismatch} rejection is atomic`);
+  }
+});
+
+test("lot 4 Ensemble A ter: les nouvelles fiches restent en divergence si elles diffèrent ou si une seule est reçue", async () => {
+  for (const revisedValues of [[10, 1, 10, 2], [10, 1, 11, 1]] as const) {
+    await resetDatabase(); await seed();
+    const [marker, countermarker] = await createDoubleMarkedScoreSheets({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", markerPersonId: "m", countermarkerPersonId: "c" });
+    await saveScoreSheetSummary(marker.id, { scoreTotal: 7, spotCount: 0 }); await saveScoreSheetSummary(countermarker.id, { scoreTotal: 8, spotCount: 0 });
+    await setScoreSheetEntryStatus(marker.id, "completed"); await setScoreSheetEntryStatus(countermarker.id, "completed");
+    await submitScoreSheet(marker.id, { scoreTotal: 7, spotCount: 0 }, "organizer", "base-m", "m");
+    await submitScoreSheet(countermarker.id, { scoreTotal: 8, spotCount: 0 }, "organizer", "base-c", "c");
+    const official = (await getAllRecords("officialScores"))[0]; const dispute = (await getAllRecords("competitionScoreDisputes"))[0];
+    const [r1, r2] = await createDisputeRevisionPair({ officialScoreId: official.id, disputeId: dispute.id, correctionRoundId: `round-${revisedValues[0]}-${revisedValues[2]}` });
+    await saveScoreSheetSummary(r1.id, { scoreTotal: revisedValues[0], spotCount: revisedValues[1] }, "m");
+    await saveScoreSheetSummary(r2.id, { scoreTotal: revisedValues[2], spotCount: revisedValues[3] }, "c");
+    await setScoreSheetEntryStatus(r1.id, "completed", "m"); await setScoreSheetEntryStatus(r2.id, "completed", "c");
+    assert.equal((await submitScoreSheet(r1.id, { scoreTotal: revisedValues[0], spotCount: revisedValues[1] }, "organizer", "rev-m", "m")).status, "revision_received");
+    await assert.rejects(validateOfficialScore(official.id, "organizer"), /procédure de résolution/);
+    assert.equal((await getAllRecords("officialScores"))[0].status, "disputed");
+    assert.equal((await getAllRecords("officialScores"))[0].pendingResolution, undefined);
+    assert.equal((await getAllRecords("competitionScoreDisputes")).find((item) => item.id === dispute.id)?.status, "open");
+    assert.equal((await submitScoreSheet(r2.id, { scoreTotal: revisedValues[2], spotCount: revisedValues[3] }, "organizer", "rev-c", "c")).status, "divergent");
+    assert.equal((await getAllRecords("officialScores"))[0].status, "disputed");
+    assert.equal((await getAllRecords("officialScores"))[0].pendingResolution, undefined);
+    const nextRound = await createDisputeRevisionPair({ officialScoreId: official.id, disputeId: dispute.id, correctionRoundId: `retry-${revisedValues[0]}-${revisedValues[2]}` });
+    assert.equal(nextRound[0].revisionNumber, 2);
+    assert.equal(nextRound[1].revisionNumber, 2);
+  }
+});

@@ -8,8 +8,14 @@ export type CompetitionScoreDisputeStatus =
 export type CompetitionScoreDispute = {
   id: string;
 
+  /** Une contestation vise le résultat officiel consolidé. */
+  officialScoreId: string;
+  previousOfficialStatus?: "received" | "verified" | "validated" | "corrected" | "disputed";
+  resolutionMethod?: "joint_marker_revision" | "organizer_correction";
+  correctionRoundId?: string;
+
   // Feuille de score faisant l'objet de la contestation.
-  scoreSheetId: string;
+  scoreSheetId?: string;
 
   // Flèche concernée, si la contestation porte sur un tir précis.
   shotRecordId?: string;
@@ -38,4 +44,15 @@ export type CompetitionScoreDispute = {
 
   createdAt: string;
   updatedAt?: string;
+};
+
+export type CompetitionScoreDisputeEvent = {
+  id: string;
+  disputeId: string;
+  officialScoreId: string;
+  fromStatus?: CompetitionScoreDisputeStatus;
+  toStatus: CompetitionScoreDisputeStatus;
+  actorPersonId: string;
+  note?: string;
+  occurredAt: string;
 };

@@ -202,7 +202,7 @@ function legacyRulesetSnapshot(value: unknown, now: string): ActivityRulesetSnap
     if (!record(raw)) return [];
     const categoryId = text(raw.categoryId); const targetTypeId = text(raw.targetTypeId); const points = Number(raw.points);
     if (!categoryId || !targetTypeId || !Number.isFinite(points)) return [];
-    return [{ id: text(raw.id), categoryId, targetTypeId, targetZoneId: text(raw.targetZoneId), shotNumber: Number.isInteger(Number(raw.shotNumber)) ? Number(raw.shotNumber) : undefined, result: raw.result === "miss" ? "miss" as const : "hit" as const, points }];
+    return [{ id: text(raw.id), categoryId, targetTypeId, targetZoneId: text(raw.targetZoneId), shotNumber: Number.isInteger(Number(raw.shotNumber)) ? Number(raw.shotNumber) : undefined, result: raw.result === "miss" ? "miss" as const : "hit" as const, points, effectiveFrom: text(raw.effectiveFrom), effectiveTo: text(raw.effectiveTo) }];
   });
   const targetZones = legacyArray(configuration.targetZones).flatMap((raw) => {
     if (!record(raw)) return [];
@@ -233,7 +233,7 @@ function legacyRulesetSnapshot(value: unknown, now: string): ActivityRulesetSnap
     const categoryId = text(raw.id); const code = text(raw.code); const name = text(raw.name);
     return categoryId && code && name ? [{ id: categoryId, code, name, description: text(raw.description), criteria: record(raw.criteria) ? raw.criteria : undefined }] : [];
   });
-  return { id, courseId, rulesetId, rulesetName: text(value.rulesetName) ?? "Règlement historique", rulesetVersion: text(value.rulesetVersion) ?? "1", federationId: text(value.federationId), capturedAt: text(value.capturedAt) ?? now, createdAt: text(value.createdAt) ?? now, configuration: { categories, scoringRules, targetZones, targetTypes, targetConfigurations, shootingFormats, additionalRules } };
+  return { id, courseId, rulesetId, rulesetName: text(value.rulesetName) ?? "Règlement historique", rulesetVersion: text(value.rulesetVersion) ?? "1", federationId: text(value.federationId), capturedAt: text(value.capturedAt) ?? now, scoringRuleValidity: value.scoringRuleValidity === "complete" ? "complete" : "unknown_legacy", createdAt: text(value.createdAt) ?? now, configuration: { categories, scoringRules, targetZones, targetTypes, targetConfigurations, shootingFormats, additionalRules } };
 }
 
 /** Captures the browser's legacy data, then imports it once without deleting source keys. */
@@ -751,10 +751,10 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
     const now = new Date().toISOString();
     const snapshot: ActivityRulesetSnapshot = {
       id: crypto.randomUUID(), courseId, rulesetId, rulesetName: ruleset.name,
-      rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: now, createdAt: now,
+      rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: now, scoringRuleValidity: "complete", createdAt: now,
       configuration: {
         categories: activeCategories.map(({ id, code, name, description, criteria }) => ({ id, code, name, description, criteria })),
-        scoringRules: applicableRules.map((item) => ({ id: item.id, categoryId: item.categoryId, targetTypeId: item.targetTypeId, targetZoneId: item.targetZoneId, result: "hit", points: item.points })),
+        scoringRules: applicableRules.map((item) => ({ id: item.id, categoryId: item.categoryId, targetTypeId: item.targetTypeId, targetZoneId: item.targetZoneId, result: "hit", points: item.points, effectiveFrom: item.effectiveFrom, effectiveTo: item.effectiveTo })),
         targetZones: targetZones.filter((item) => usedTypeIds.has(item.targetTypeId)).map(({ id, targetTypeId, code, name, description, order, isSpot }) => ({ id, targetTypeId, code, name, description, order, isSpot })),
         targetTypes: targetTypes.filter((item) => usedTypeIds.has(item.id)).map(({ id, code, name, description, category }) => ({ id, code, name, description, category })),
         targetConfigurations: targetConfigurations.filter((item) => usedTypeIds.has(item.targetTypeId)).map(({ id, targetTypeId, code, name, description, imageUrl, imageAssetId, width, height, dimensionUnit, properties }) => ({ id, targetTypeId, code, name, description, imageUrl, imageAssetId, width, height, dimensionUnit, properties })),

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test tests/shooting-configuration.test.mjs tests/indexed-db-upgrade.test.ts tests/lot3-services.test.ts"
+    "test": "node --import tsx --test tests/shooting-configuration.test.mjs tests/indexed-db-upgrade.test.ts tests/lot3-services.test.ts tests/lot4-services.test.ts tests/lot4-upgrade.test.ts"
   },
   "dependencies": {
     "next": "16.5.2",

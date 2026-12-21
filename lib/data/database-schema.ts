@@ -19,14 +19,25 @@ import type {
   Group,
   License,
   MediaAsset,
+  Peloton,
+  PelotonAssignment,
+  PelotonRoleAssignment,
+  ManualPelotonScoreSheet,
   Membership,
   Organization,
   OrganizationFederationAffiliation,
+  OfficialScore,
   Person,
   Ruleset,
   RulesetCategory,
   RulesetEquipmentRule,
   ScoreSheet,
+  ScoreSheetReceipt,
+  ScoreSheetReceiptResolution,
+  ScoreWorkflowNotification,
+  CompetitionScoreCorrection,
+  CompetitionScoreDispute,
+  CompetitionScoreDisputeEvent,
   ScoringRule,
   ShootingFormat,
   ShotRecord,
@@ -69,6 +80,17 @@ export type AppStoreMap = {
   activityRulesetSnapshots: ActivityRulesetSnapshot;
   scoreSheets: ScoreSheet;
   shotRecords: ShotRecord;
+  officialScores: OfficialScore;
+  scoreSheetReceipts: ScoreSheetReceipt;
+  scoreSheetReceiptResolutions: ScoreSheetReceiptResolution;
+  scoreWorkflowNotifications: ScoreWorkflowNotification;
+  pelotons: Peloton;
+  pelotonAssignments: PelotonAssignment;
+  pelotonRoleAssignments: PelotonRoleAssignment;
+  manualPelotonScoreSheets: ManualPelotonScoreSheet;
+  competitionScoreCorrections: CompetitionScoreCorrection;
+  competitionScoreDisputes: CompetitionScoreDispute;
+  competitionScoreDisputeEvents: CompetitionScoreDisputeEvent;
 
   people: Person;
   archerProfiles: ArcherProfile;
@@ -122,6 +144,17 @@ export const APP_STORE_NAMES = [
   "activityRulesetSnapshots",
   "scoreSheets",
   "shotRecords",
+  "officialScores",
+  "scoreSheetReceipts",
+  "scoreSheetReceiptResolutions",
+  "scoreWorkflowNotifications",
+  "pelotons",
+  "pelotonAssignments",
+  "pelotonRoleAssignments",
+  "manualPelotonScoreSheets",
+  "competitionScoreCorrections",
+  "competitionScoreDisputes",
+  "competitionScoreDisputeEvents",
   "people",
   "archerProfiles",
   "organizations",
@@ -204,12 +237,77 @@ export const APP_STORE_INDEXES: Partial<Record<AppStoreName, readonly StoreIndex
     { name: "archerProfileId", keyPath: "archerProfileId" },
     { name: "activityParticipantId", keyPath: "activityParticipantId" },
     { name: "status", keyPath: "status" },
+    { name: "recordedByPersonId", keyPath: "recordedByPersonId" },
+    { name: "markingRole", keyPath: "markingRole" },
+    { name: "entryKey", keyPath: "entryKey", options: { unique: true } },
+    { name: "correctionRoundId", keyPath: "correctionRoundId" },
   ],
   shotRecords: [
     { name: "scoreSheetId", keyPath: "scoreSheetId" },
     { name: "targetId", keyPath: "targetId" },
     { name: "targetComponentId", keyPath: "targetComponentId" },
     { name: "targetPositionId", keyPath: "targetPositionId" },
+  ],
+  officialScores: [
+    { name: "participantCourseKey", keyPath: "participantCourseKey", options: { unique: true } },
+    { name: "activityId", keyPath: "activityId" },
+    { name: "courseId", keyPath: "courseId" },
+    { name: "activityParticipantId", keyPath: "activityParticipantId" },
+    { name: "status", keyPath: "status" },
+  ],
+  scoreSheetReceipts: [
+    { name: "requestId", keyPath: "requestId", options: { unique: true } },
+    { name: "officialScoreId", keyPath: "officialScoreId" },
+    { name: "scoreSheetId", keyPath: "scoreSheetId" },
+    { name: "receivedAt", keyPath: "receivedAt" },
+  ],
+  scoreSheetReceiptResolutions: [
+    { name: "officialScoreId", keyPath: "officialScoreId" },
+    { name: "selectedReceiptId", keyPath: "selectedReceiptId" },
+    { name: "resolvedAt", keyPath: "resolvedAt" },
+  ],
+  scoreWorkflowNotifications: [
+    { name: "officialScoreId", keyPath: "officialScoreId" },
+    { name: "recipientPersonId", keyPath: "recipientPersonId" },
+    { name: "createdAt", keyPath: "createdAt" },
+  ],
+  pelotons: [
+    { name: "activityId", keyPath: "activityId" },
+    { name: "status", keyPath: "status" },
+  ],
+  pelotonAssignments: [
+    { name: "activityId", keyPath: "activityId" },
+    { name: "pelotonId", keyPath: "pelotonId" },
+    { name: "activityParticipantId", keyPath: "activityParticipantId" },
+    { name: "activeParticipant", keyPath: ["activityParticipantId", "leftAt"], options: { unique: true } },
+  ],
+  pelotonRoleAssignments: [
+    { name: "pelotonId", keyPath: "pelotonId" },
+    { name: "activityParticipantId", keyPath: "activityParticipantId" },
+    { name: "role", keyPath: "role" },
+  ],
+  manualPelotonScoreSheets: [
+    { name: "entryKey", keyPath: "entryKey", options: { unique: true } },
+    { name: "activityId", keyPath: "activityId" },
+    { name: "pelotonId", keyPath: "pelotonId" },
+    { name: "courseId", keyPath: "courseId" },
+    { name: "status", keyPath: "status" },
+  ],
+  competitionScoreCorrections: [
+    { name: "officialScoreId", keyPath: "officialScoreId" },
+    { name: "scoreSheetId", keyPath: "scoreSheetId" },
+    { name: "shotRecordId", keyPath: "shotRecordId" },
+    { name: "correctedAt", keyPath: "correctedAt" },
+  ],
+  competitionScoreDisputes: [
+    { name: "officialScoreId", keyPath: "officialScoreId" },
+    { name: "status", keyPath: "status" },
+    { name: "filedAt", keyPath: "filedAt" },
+  ],
+  competitionScoreDisputeEvents: [
+    { name: "disputeId", keyPath: "disputeId" },
+    { name: "officialScoreId", keyPath: "officialScoreId" },
+    { name: "occurredAt", keyPath: "occurredAt" },
   ],
   people: [
     { name: "firstName", keyPath: "firstName" },

@@ -16,6 +16,9 @@ export type Peloton = {
 
   status: PelotonStatus;
 
+  /** Competition score entry method for this peloton. Missing on legacy rows. */
+  scoreEntryMode?: "digital_double" | "manual_paper";
+
   createdAt: string;
   updatedAt?: string;
 };

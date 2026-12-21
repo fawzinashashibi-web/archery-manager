@@ -22,6 +22,21 @@ export type ShootingFormatSnapshot = {
   additionalRules?: Record<string, unknown>;
 };
 
+export type ScoringRuleSnapshot = {
+  id?: string;
+  categoryId: string;
+  targetTypeId: string;
+  targetZoneId?: string;
+  shotNumber?: number;
+  result: "hit" | "miss";
+  points: number;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+};
+
+/** Old snapshots without this marker have unknown rule validity periods. */
+export type ScoringRuleValidityStatus = "complete" | "unknown_legacy";
+
 export type ActivityRulesetSnapshot = {
   id: string;
   courseId: string;
@@ -30,6 +45,9 @@ export type ActivityRulesetSnapshot = {
   rulesetVersion: string;
   federationId?: string;
   capturedAt: string;
+
+  /** Missing on historical rows means validity periods cannot be guaranteed. */
+  scoringRuleValidity?: ScoringRuleValidityStatus;
 
   configuration: {
     categories?: Array<{
@@ -40,15 +58,7 @@ export type ActivityRulesetSnapshot = {
       criteria?: Record<string, unknown>;
     }>;
 
-    scoringRules: Array<{
-      id?: string;
-      categoryId: string;
-      targetTypeId: string;
-      targetZoneId?: string;
-      shotNumber?: number;
-      result: "hit" | "miss";
-      points: number;
-    }>;
+    scoringRules: ScoringRuleSnapshot[];
 
     targetZones: Array<{
       id?: string;
@@ -91,3 +101,8 @@ export type ActivityRulesetSnapshot = {
 
   createdAt: string;
 };
+
+/** Returns false for snapshots created before rule validity dates were captured. */
+export function hasCompleteScoringRuleValidity(snapshot: ActivityRulesetSnapshot): boolean {
+  return snapshot.scoringRuleValidity === "complete";
+}

@@ -1,0 +1,82 @@
+import type { ActivityCourseSnapshot, ScoreSheet, ShotRecord, ShotResult } from "@/lib/models";
+import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
+
+export type SaveShotRecordInput = Omit<ShotRecord, "createdAt" | "updatedAt">;
+
+async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: SaveShotRecordInput): Promise<void> {
+  if (shot.scoreSheetId !== sheet.id) throw new Error("Le tir ne correspond pas à la feuille.");
+  if (!Number.isInteger(shot.shotNumber) || shot.shotNumber < 1) throw new Error("Le numéro de flèche doit être un entier positif.");
+  if (shot.result === "not_shot" && shot.hitZoneId) throw new Error("Une flèche non tirée ne peut pas avoir de zone d'impact.");
+  if (shot.result === "miss" && shot.hitZoneId) throw new Error("Une flèche manquée ne peut pas avoir de zone touchée.");
+  if (shot.isSpot && shot.result !== "hit") throw new Error("Un spot doit correspondre à un impact.");
+  if (!shot.targetId && (shot.targetComponentId || shot.targetPositionId)) throw new Error("Composant et position exigent une cible.");
+  if (!shot.targetId) return;
+  const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId!)) as ActivityCourseSnapshot | undefined;
+  const target = snapshot?.targets.find((item) => item.target.id === shot.targetId);
+  if (!target) throw new Error("La cible n'existe pas dans l'instantané figé de la feuille.");
+  if (shot.targetComponentId && !target.components.some((item) => item.component.id === shot.targetComponentId)) throw new Error("Le composant ne correspond pas à la cible de l'instantané.");
+  if (shot.targetPositionId && !target.positions.some((item) => item.id === shot.targetPositionId)) throw new Error("La position ne correspond pas à la cible de l'instantané.");
+  if (shot.hitZoneId) {
+    const typeId = shot.targetComponentId
+      ? target.components.find((item) => item.component.id === shot.targetComponentId)?.component.targetTypeId
+      : target.target.targetTypeId;
+    const validZone = snapshot?.rulesetSnapshot?.configuration.targetZones?.some((zone) => zone.id === shot.hitZoneId && (!typeId || zone.targetTypeId === typeId));
+    if (!validZone) throw new Error("La zone ne correspond pas au type de cible de l'instantané.");
+  }
+}
+
+function validateResult(result: ShotResult): void {
+  if (result !== "hit" && result !== "miss" && result !== "not_shot") throw new Error("Résultat de flèche invalide.");
+}
+
+export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?: string): Promise<ShotRecord> {
+  validateResult(input.result);
+  return withAppTransaction(["scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
+    const sheets = tx.objectStore("scoreSheets");
+    const sheet = await requestToPromise(sheets.get(input.scoreSheetId)) as ScoreSheet | undefined;
+    if (!sheet) throw new Error("Feuille de saisie introuvable.");
+    if (sheet.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== sheet.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
+    if (sheet.status !== "in_progress" && sheet.status !== "incomplete") throw new Error("Les tirs d'une feuille soumise ne peuvent plus être modifiés.");
+    await validateReferences(tx, sheet, input);
+    const store = tx.objectStore("shotRecords");
+    const existing = await requestToPromise(store.index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+    const duplicate = existing.find((shot) => shot.shotNumber === input.shotNumber && shot.id !== input.id);
+    if (duplicate) throw new Error("Ce numéro de flèche existe déjà sur la feuille.");
+    const previous = await requestToPromise(store.get(input.id)) as ShotRecord | undefined;
+    if (previous && previous.scoreSheetId !== sheet.id) throw new Error("Un tir ne peut pas être déplacé entre deux feuilles.");
+    const now = new Date().toISOString();
+    const record: ShotRecord = { ...input, createdAt: previous?.createdAt ?? now, updatedAt: previous ? now : undefined };
+    await requestToPromise(store.put(record));
+    const updatedSheet: ScoreSheet = { ...sheet, updatedAt: now };
+    delete updatedSheet.scoreTotal;
+    delete updatedSheet.spotCount;
+    await requestToPromise(sheets.put(updatedSheet));
+    return record;
+  });
+}
+
+export async function getShotRecord(id: string): Promise<ShotRecord | undefined> {
+  return withAppTransaction(["shotRecords"], "readonly", (tx) => requestToPromise(tx.objectStore("shotRecords").get(id)) as Promise<ShotRecord | undefined>);
+}
+
+export async function listShotRecords(scoreSheetId: string): Promise<ShotRecord[]> {
+  return withAppTransaction(["shotRecords"], "readonly", async (tx) => {
+    const records = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(scoreSheetId)) as ShotRecord[];
+    return records.sort((a, b) => a.shotNumber - b.shotNumber);
+  });
+}
+
+export async function deleteShotRecord(id: string): Promise<void> {
+  return withAppTransaction(["scoreSheets", "shotRecords"], "readwrite", async (tx) => {
+    const store = tx.objectStore("shotRecords");
+    const shot = await requestToPromise(store.get(id)) as ShotRecord | undefined;
+    if (!shot) return;
+    const sheet = await requestToPromise(tx.objectStore("scoreSheets").get(shot.scoreSheetId)) as ScoreSheet | undefined;
+    if (!sheet || (sheet.status !== "in_progress" && sheet.status !== "incomplete")) throw new Error("Les tirs d'une feuille soumise ne peuvent plus être supprimés.");
+    await requestToPromise(store.delete(id));
+    const updatedSheet: ScoreSheet = { ...sheet, updatedAt: new Date().toISOString() };
+    delete updatedSheet.scoreTotal;
+    delete updatedSheet.spotCount;
+    await requestToPromise(tx.objectStore("scoreSheets").put(updatedSheet));
+  });
+}

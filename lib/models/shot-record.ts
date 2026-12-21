@@ -1,4 +1,4 @@
-export type ShotResult = "hit" | "miss" | "not_shot" | "penalty";
+export type ShotResult = "hit" | "miss" | "not_shot";
 
 export type ShotRecord = {
   id: string;
@@ -10,7 +10,7 @@ export type ShotRecord = {
   shotNumber: number;
 
   // Cible numérotée et éléments physiques concernés.
-  targetId: string;
+  targetId?: string;
   targetComponentId?: string;
   targetPositionId?: string;
 
@@ -22,7 +22,7 @@ export type ShotRecord = {
   // Marquage du spot distinct du score de la zone.
   isSpot?: boolean;
 
-  /** @deprecated Index de composant utilisé par les anciennes feuilles locales. */
+  /** @deprecated Compatibilité d'import uniquement ; les nouveaux tirs utilisent targetComponentId. */
   componentIndex?: number;
 
   notes?: string;

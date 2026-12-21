@@ -1,16 +1,23 @@
 export type CompetitionScoreCorrectionField =
+  | "officialScore"
+  | "spotCount"
   | "hitZoneId"
   | "result"
-  | "targetId";
+  | "targetId"
+  | "targetComponentId"
+  | "targetPositionId";
 
 export type CompetitionScoreCorrection = {
   id: string;
 
+  /** Résultat officiel distinct des feuilles de saisie indépendantes. */
+  officialScoreId: string;
+
   // Feuille de score concernée.
-  scoreSheetId: string;
+  scoreSheetId?: string;
 
   // Flèche concernée.
-  shotRecordId: string;
+  shotRecordId?: string;
 
   // Champ corrigé.
   field: CompetitionScoreCorrectionField;
@@ -19,6 +26,13 @@ export type CompetitionScoreCorrection = {
   // null permet de représenter une valeur absente.
   previousValue: string | null;
   newValue: string | null;
+
+  /** Valeurs de résultat conservées explicitement pour audit métier. */
+  previousSportingScore?: number;
+  previousOfficialScore?: number;
+  newOfficialScore?: number;
+  previousSpotCount?: number;
+  newSpotCount?: number;
 
   // Justification obligatoire de la correction.
   reason: string;
