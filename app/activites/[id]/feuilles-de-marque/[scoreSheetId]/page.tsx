@@ -288,7 +288,7 @@ function IndividualScoreSheetContent() {
 
   const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) =>
     resolveArrowPoints({
-      format,
+      format: format ?? undefined,
       rules: scoringRules.filter((rule) => (rule as SnapshotRule & { result?: string }).result !== "miss"),
       categoryId,
       targetTypeId: lane.targetTypeId,
