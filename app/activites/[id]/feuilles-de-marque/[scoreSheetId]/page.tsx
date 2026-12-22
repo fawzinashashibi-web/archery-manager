@@ -279,7 +279,8 @@ function IndividualScoreSheetContent() {
     const candidates = zones
       .filter((zone) => zone.targetTypeId === lane.targetTypeId)
       .map((zone) => pointsForZone(lane, shotNumber, zone.id));
-    return candidates.length > 0 && pointsForZone(lane, shotNumber, zoneId) === Math.max(...candidates);
+    const maximum = candidates.length ? Math.max(...candidates) : 0;
+    return maximum > 0 && pointsForZone(lane, shotNumber, zoneId) === maximum;
   }, [pointsForZone, zones]);
 
   const totals = useMemo(() => {
