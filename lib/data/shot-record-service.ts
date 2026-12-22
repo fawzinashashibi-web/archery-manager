@@ -87,11 +87,12 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const shootingUnitIndex = shootingUnits.indexOf(shootingUnit);
   const arrowsAllowed = unitArrowLimits[shootingUnitIndex] ?? 0;
   const totalArrowsAllowed = unitArrowLimits.reduce((total, limit) => total + limit, 0);
-  if (selectedFormat?.arrowsMode === "fixed" && totalArrowsAllowed !== selectedFormat.arrowsPerShootingUnit) {
-    throw new Error(`La répartition doit prévoir exactement ${selectedFormat.arrowsPerShootingUnit} flèche(s) pour ce format.`);
+  const maxTotalArrows = selectedFormat?.additionalRules?.maxTotalArrows;
+  if (typeof maxTotalArrows === "number" && selectedFormat?.arrowsMode === "fixed" && totalArrowsAllowed !== maxTotalArrows) {
+    throw new Error(`La répartition doit prévoir exactement ${maxTotalArrows} flèche(s) pour ce format.`);
   }
-  if (selectedFormat?.arrowsMode === "up_to" && totalArrowsAllowed > selectedFormat.arrowsPerShootingUnit) {
-    throw new Error(`La répartition dépasse le maximum de ${selectedFormat.arrowsPerShootingUnit} flèche(s) du format.`);
+  if (typeof maxTotalArrows === "number" && selectedFormat?.arrowsMode === "up_to" && totalArrowsAllowed > maxTotalArrows) {
+    throw new Error(`La répartition dépasse le maximum de ${maxTotalArrows} flèche(s) du format.`);
   }
   const scoringShotNumber = resolveSequenceArrowNumber(
     unitArrowLimits.map((arrowsAllowed) => ({ arrowsAllowed })),
