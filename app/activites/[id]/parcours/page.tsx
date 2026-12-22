@@ -42,6 +42,7 @@ function ActivityCoursesContent() {
   const [targetKind, setTargetKind] = useState<"simple" | "composite">("simple");
   const [targetName, setTargetName] = useState("");
   const [compositeComponentCount, setCompositeComponentCount] = useState("2");
+  const [compositeComponentNames, setCompositeComponentNames] = useState<string[]>(["", ""]);
 
   const [courseFederationId, setCourseFederationId] = useState("");
   const [courseRulesetId, setCourseRulesetId] = useState("");
@@ -146,21 +147,31 @@ function ActivityCoursesContent() {
       ...(targetKind === "simple" ? { kind: "simple" as const, targetTypeId: defaultTargetTypeId } : { kind: "composite" as const, compositeType: "other" as const }),
     };
     void run(async () => {
-      if (value.kind === "composite" && !targetEdit) {
+      if (value.kind === "composite") {
         const count = Math.max(1, Math.min(20, Number(compositeComponentCount) || 1));
-        const components: ActivityTargetComponent[] = Array.from({ length: count }, (_, index) => ({
-          id: newId(), activityTargetId: value.id, order: index + 1, targetTypeId: defaultTargetTypeId,
-          name: `Composant ${index + 1}`, createdAt: stamp(), updatedAt: stamp(),
-        }));
-        await saveActivityTargetWithComponents(value, components);
+        const existing = targetEdit ? data.components.filter((item) => item.activityTargetId === targetEdit.id).sort((a, b) => a.order - b.order) : [];
+        const components: ActivityTargetComponent[] = Array.from({ length: count }, (_, index) => {
+          const previous = existing[index];
+          return {
+            ...(previous ?? {}),
+            id: previous?.id ?? newId(), activityTargetId: value.id, order: index + 1,
+            targetTypeId: previous?.targetTypeId ?? defaultTargetTypeId,
+            name: compositeComponentNames[index]?.trim() ?? "",
+            createdAt: previous?.createdAt ?? stamp(), updatedAt: stamp(),
+          };
+        });
+        if (components.some((item) => !item.name)) throw new Error("Donnez un nom à chaque composant de la cible.");
+        await saveActivityTargetWithComponents(value as Extract<ActivityTarget, { kind: "composite" }>, components);
       } else {
         await saveActivityTarget(value);
       }
-    }, targetEdit ? "Cible modifiée." : "Cible ajoutée.").then(() => { setTargetEdit(null); setTargetName(""); setCompositeComponentCount("2"); });
+    }, targetEdit ? "Cible modifiée." : "Cible ajoutée.").then(() => { setTargetEdit(null); setTargetName(""); setCompositeComponentCount("2"); setCompositeComponentNames(["", ""]); });
   }
   function startTargetEdit(target: ActivityTarget) {
     setTargetEdit(target); setTargetName(target.name ?? ""); setTargetKind(target.kind);
-    setCompositeComponentCount(String(data.components.filter((item) => item.activityTargetId === target.id).length || 1));
+    const existingComponents = data.components.filter((item) => item.activityTargetId === target.id).sort((a, b) => a.order - b.order);
+    setCompositeComponentCount(String(existingComponents.length || 1));
+    setCompositeComponentNames(existingComponents.map((item) => item.name ?? ""));
   }
   async function uploadComponentPhoto(file: File | undefined, component: ActivityTargetComponent) {
     if (!file) return;
@@ -200,7 +211,7 @@ function ActivityCoursesContent() {
 
           <section className="space-y-4 rounded-xl border bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold">Cibles · {course.name}</h2><p className="text-sm text-slate-600">{course.targetMode === "open" ? `${targets.length} cible(s) créée(s) à ce jour.` : `${targets.length} / ${course.targetCount ?? 0} cible(s) renseignée(s).`} Les numéros sont attribués automatiquement.</p></div></div>
             {targetEdit || (course.targetMode !== "open" && targets.length < (course.targetCount ?? Number.POSITIVE_INFINITY)) ? (
-              <form onSubmit={submitTarget} className="grid gap-2 rounded-lg bg-slate-50 p-3 md:grid-cols-[minmax(0,1fr)_12rem_10rem_auto]"><Input required aria-label="Nom ou identifiant de la cible" placeholder="Nom ou identifiant (ex. Lynx grimpant)" value={targetName} onChange={(e) => setTargetName(e.target.value)} /><Select value={targetKind} disabled={Boolean(targetEdit)} onChange={(e) => setTargetKind(e.target.value as "simple" | "composite")}><option value="simple">Cible simple</option><option value="composite">Cible composée</option></Select>{targetKind === "composite" && <Input required type="number" min="1" max="20" aria-label="Nombre de composants" placeholder="Nombre de composants" value={compositeComponentCount} disabled={Boolean(targetEdit)} onChange={(e) => setCompositeComponentCount(e.target.value)} />}<Button disabled={saving} className="bg-blue-700 text-white">{targetEdit ? "Enregistrer la cible" : "Ajouter la cible"}</Button>{targetEdit && <Button type="button" onClick={() => { setTargetEdit(null); setTargetName(""); }}>Annuler</Button>}</form>
+              <form onSubmit={submitTarget} className="space-y-3 rounded-lg bg-slate-50 p-3"><div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_12rem_10rem_auto]"><Input required aria-label="Nom ou identifiant de la cible" placeholder="Nom ou identifiant (ex. Lynx grimpant)" value={targetName} onChange={(e) => setTargetName(e.target.value)} /><Select value={targetKind} disabled={Boolean(targetEdit)} onChange={(e) => { const kind = e.target.value as "simple" | "composite"; setTargetKind(kind); if (kind === "composite" && compositeComponentNames.length === 0) setCompositeComponentNames(["", ""]); }}><option value="simple">Cible simple</option><option value="composite">Cible composée</option></Select>{targetKind === "composite" && <Input required type="number" min="1" max="20" aria-label="Nombre de composants" placeholder="Nombre de composants" value={compositeComponentCount} onChange={(e) => { const count = Math.max(1, Math.min(20, Number(e.target.value) || 1)); setCompositeComponentCount(e.target.value); setCompositeComponentNames((names) => Array.from({ length: count }, (_, index) => names[index] ?? "")); }} />}</div>{targetKind === "composite" && <div className="grid gap-2 sm:grid-cols-2">{Array.from({ length: Math.max(1, Math.min(20, Number(compositeComponentCount) || 1)) }, (_, index) => <label key={index} className="space-y-1 text-sm font-medium">Nom du composant {index + 1}<Input required aria-label={`Nom du composant ${index + 1}`} placeholder={index === 0 ? "Ex. Tête" : "Ex. Corps"} value={compositeComponentNames[index] ?? ""} onChange={(e) => setCompositeComponentNames((names) => names.map((name, itemIndex) => itemIndex === index ? e.target.value : name))} /></label>)}</div>}<div className="flex flex-wrap gap-2"><Button disabled={saving} className="bg-blue-700 text-white">{targetEdit ? "Enregistrer la cible" : "Ajouter la cible"}</Button>{targetEdit && <Button type="button" onClick={() => { setTargetEdit(null); setTargetName(""); setCompositeComponentNames(["", ""]); setCompositeComponentCount("2"); }}>Annuler</Button>}</div></form>
             ) : course.targetMode === "open" ? (
               <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">En entraînement libre, les cibles sont créées depuis la feuille de marque au moment du passage à la cible suivante.</p>
             ) : (
