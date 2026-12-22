@@ -247,6 +247,27 @@ test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, mig
     assert.equal((await migrateLegacyScoreSheets()).status, "already_migrated");
   });
 
+  await t.test("migration: ne reprend jamais le format ou la catégorie du parcours mutable", async () => {
+    await resetDatabase(); await seed();
+    await withAppTransaction(["activityCourses"], "readwrite", async (tx) => {
+      const store = tx.objectStore("activityCourses");
+      const course = await requestToPromise(store.get("course-1")) as ActivityCourse;
+      await requestToPromise(store.put({ ...course, shootingFormatId: "format-1", scoringCategoryId: "category-1" }));
+    });
+    const raw = JSON.stringify([{
+      id: "legacy-without-historical-format", activityId: "activity-1", courseId: "course-1",
+      activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1",
+      rulesetSnapshotId: "rules-snapshot-1", scoreEntries: [],
+    }]);
+    localValues.set("archery-manager-score-sheets", raw);
+    const result = await migrateLegacyScoreSheets();
+    assert.equal(result.status, "incomplete");
+    assert.equal(result.unresolvedSheets, 1);
+    assert.match(result.issues.join(" "), /format ou catégorie absent du snapshot historique/);
+    assert.equal((await getAllRecords("scoreSheets")).length, 0);
+    assert.equal((await getAllRecords("metadata")).some((record) => record.key === "score-sheets-local-storage-to-indexeddb-v1"), false);
+  });
+
   await t.test("collision de tir: une feuille différente ne remplace jamais le tir IndexedDB", async () => {
     await resetDatabase(); await seed();
     const source = JSON.stringify([{ id: "collision-sheet", activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1", scoreEntries: [{ id: "collision-shot", targetId: "target-1", shotNumber: 1, result: "hit" }] }]);
