@@ -443,6 +443,10 @@ function IndividualScoreSheetContent() {
             <div className="rounded border p-3"><p className="text-xs text-gray-500">Nom</p><p className="font-semibold">{lastName}</p></div>
             <div className="rounded border p-3"><p className="text-xs text-gray-500">Parcours</p><p className="font-semibold">{courseSnapshot.course.name}</p></div>
             <div className="rounded border p-3"><p className="text-xs text-gray-500">Catégorie</p><p className="font-semibold">{categories.find((item) => item.id === categoryId)?.name ?? "Non renseignée"}</p></div>
+            {isCompetition && sheet.competitionRegistrationSnapshot && <>
+              <div className="rounded border p-3"><p className="text-xs text-gray-500">Club d&apos;inscription</p><p className="font-semibold">{sheet.competitionRegistrationSnapshot.organizationName}</p></div>
+              <div className="rounded border p-3"><p className="text-xs text-gray-500">N° de licence</p><p className="font-semibold">{sheet.competitionRegistrationSnapshot.licenseNumber}</p></div>
+            </>}
           </div>
         </section>
 
