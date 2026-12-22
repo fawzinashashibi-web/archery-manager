@@ -175,7 +175,7 @@ export async function createDisputeRevisionPair(input: { officialScoreId: string
       counterpartScoreSheetId: undefined, revisionOfScoreSheetId: source.revisionOfScoreSheetId ?? source.id,
       revisionRootScoreSheetId: source.revisionRootScoreSheetId ?? source.revisionOfScoreSheetId ?? source.id,
       previousRevisionScoreSheetId: source.id, correctionRoundId: input.correctionRoundId, resolutionDisputeId: dispute.id,
-      revisionNumber, status: "in_progress", scoreTotal: undefined, spotCount: undefined,
+      revisionNumber, status: "in_progress", scoreTotal: undefined, spotCount: undefined, targetsShot: undefined, arrowsShot: undefined,
       submittedAt: undefined, receivedAt: undefined, createdAt: new Date().toISOString(), updatedAt: undefined,
     })) as [ScoreSheet, ScoreSheet];
     round[0].counterpartScoreSheetId = round[1].id; round[1].counterpartScoreSheetId = round[0].id;
