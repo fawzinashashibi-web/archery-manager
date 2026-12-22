@@ -19,6 +19,7 @@ import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataR
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
+import { calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
@@ -1773,4 +1774,13 @@ test("V1 : une cible composée crée une voie de score par composant sans positi
   assert.equal(lanes.length, 2);
   assert.deepEqual(lanes.map((lane) => lane.componentId), ["component-a", "component-b"]);
   assert.deepEqual(lanes.map((lane) => lane.positionId), [undefined, undefined]);
+});
+
+test("V1 : une cible créée compte même si aucune flèche n'est renseignée", async () => {
+  await resetDatabase();
+  const { courseSnapshot } = await seed();
+  const summary = calculateTrainingScoreSummary(courseSnapshot, "format-1", "category-1", []);
+  assert.equal(summary.scoreTotal, 0);
+  assert.equal(summary.targetsShot, 1);
+  assert.equal(summary.arrowsShot, 0);
 });
