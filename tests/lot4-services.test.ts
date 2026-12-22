@@ -1493,3 +1493,52 @@ test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initiali
   }, before);
 });
 
+test("V1 : deux positions d'un même composant constituent deux unités de tir distinctes en Two-shoot", async () => {
+  await resetDatabase();
+  await seed();
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    const target = snapshot.targets[0];
+    target.positions = [
+      { id: "position-a", activityTargetId: "target-1", order: 1, code: "A", createdAt: "2026-01-01T00:00:00.000Z" },
+      { id: "position-b", activityTargetId: "target-1", order: 2, code: "B", createdAt: "2026-01-01T00:00:00.000Z" },
+    ];
+    target.componentPositions = [
+      { id: "component-position-a", targetComponentId: "component-1", targetPositionId: "position-a", order: 1, createdAt: "2026-01-01T00:00:00.000Z" },
+      { id: "component-position-b", targetComponentId: "component-1", targetPositionId: "position-b", order: 2, createdAt: "2026-01-01T00:00:00.000Z" },
+    ];
+    const format = snapshot.rulesetSnapshot!.configuration.shootingFormats![0];
+    format.arrowsPerShootingUnit = 2;
+    format.stopAfterScoringHit = false;
+    format.scoreAggregation = "sum";
+    format.additionalRules = {
+      maxComponents: 2,
+      maxShootingUnits: 2,
+      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
+    };
+    await requestToPromise(store.put(snapshot));
+  });
+
+  await saveShotRecord({
+    id: "two-shoot-position-a", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-1", targetPositionId: "position-a",
+    result: "hit", hitZoneId: "zone-1",
+  });
+  await saveShotRecord({
+    id: "two-shoot-position-b", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-1", targetPositionId: "position-b",
+    result: "hit", hitZoneId: "zone-1",
+  });
+  await assert.rejects(saveShotRecord({
+    id: "two-shoot-extra-arrow-position-a", scoreSheetId: sheet.id, shotNumber: 2,
+    targetId: "target-1", targetComponentId: "component-1", targetPositionId: "position-a",
+    result: "hit", hitZoneId: "zone-1",
+  }), /maximum 1 flèche/);
+});
+
