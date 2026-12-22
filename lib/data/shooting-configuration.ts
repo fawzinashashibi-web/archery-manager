@@ -1,6 +1,6 @@
 import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, ActivityTargetShootingConfiguration, ShootingFormat } from "@/lib/models";
 
-/** Resolves the arrow quota for one scoring component in the target sequence. */
+/** Resolves the arrow quota for one scoring component in the target's scoring sequence. */
 type ShootingFormatMetadata = {
   code?: string;
   name?: string;
@@ -36,7 +36,7 @@ export function resolveShootingUnitArrowLimit(
   return format.arrowsPerShootingUnit;
 }
 
-/** Converts a lane-local arrow number into its rank in the target-wide shooting sequence. */
+/** Converts a component-local arrow number into its rank in the target-wide scoring sequence. */
 export function resolveSequenceArrowNumber(
   units: readonly { arrowsAllowed: number }[],
   unitIndex: number,
