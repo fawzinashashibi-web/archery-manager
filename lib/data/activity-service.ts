@@ -6,6 +6,9 @@ import type {
   License,
   Membership,
   Organization,
+  OfficialScore,
+  ManualPelotonScoreSheet,
+  ScoreSheet,
   ActivityParticipantStatus,
   ActivityParticipantVisitorIdentity,
   ActivityStatus,
@@ -645,7 +648,7 @@ export async function getCompetitionRegistrationOptions(
 ): Promise<CompetitionRegistrationOption[]> {
   await ensureActivityDataReady();
   return withAppTransaction(
-    ["activities", "activityParticipants", "memberships", "licenses", "organizations"],
+    ["activities", "activityParticipants", "memberships", "licenses", "organizations", "scoreSheets", "officialScores", "manualPelotonScoreSheets"],
     "readonly",
     async (transaction) => {
       const [activity, participant] = await Promise.all([
@@ -777,6 +780,50 @@ export async function updateCompetitionParticipantRegistration(
         updatedAt: now,
       };
       await requestToPromise(transaction.objectStore("activityParticipants").put(updated));
+
+      // Une correction avant le départ doit aussi actualiser les en-têtes déjà générés.
+      const frozenSnapshot = { ...snapshot };
+      const scoreSheets = await requestToPromise(
+        transaction.objectStore("scoreSheets").index("activityParticipantId").getAll(participant.id),
+      ) as ScoreSheet[];
+      for (const sheet of scoreSheets) {
+        if (sheet.activityId === activityId) {
+          await requestToPromise(transaction.objectStore("scoreSheets").put({
+            ...sheet,
+            competitionRegistrationSnapshot: frozenSnapshot,
+            updatedAt: now,
+          }));
+        }
+      }
+
+      const officialScores = await requestToPromise(
+        transaction.objectStore("officialScores").index("activityId").getAll(activityId),
+      ) as OfficialScore[];
+      for (const official of officialScores) {
+        if (official.activityParticipantId === participantId) {
+          await requestToPromise(transaction.objectStore("officialScores").put({
+            ...official,
+            competitionRegistrationSnapshot: frozenSnapshot,
+            updatedAt: now,
+          }));
+        }
+      }
+
+      const manualSheets = await requestToPromise(
+        transaction.objectStore("manualPelotonScoreSheets").index("activityId").getAll(activityId),
+      ) as ManualPelotonScoreSheet[];
+      for (const manualSheet of manualSheets) {
+        const hasParticipant = manualSheet.rows.some((row) => row.activityParticipantId === participantId);
+        if (hasParticipant) {
+          await requestToPromise(transaction.objectStore("manualPelotonScoreSheets").put({
+            ...manualSheet,
+            rows: manualSheet.rows.map((row) => row.activityParticipantId === participantId
+              ? { ...row, competitionRegistrationSnapshot: frozenSnapshot }
+              : row),
+            updatedAt: now,
+          }));
+        }
+      }
       return updated;
     },
   );
