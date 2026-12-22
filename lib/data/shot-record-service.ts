@@ -58,16 +58,25 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error("Cette position n'est pas associée au composant sélectionné.");
   }
   if (shot.targetPositionId && target.components.length > 0 && !shot.targetComponentId) throw new Error("Une position de cible composée exige un composant physique.");
-  const shootingUnits: Array<{ componentId?: string; positionId?: string }> = target.target.kind === "simple"
-    ? (target.positions.length
-      ? target.positions.slice().sort((a, b) => a.order - b.order).map((position) => ({ componentId: undefined, positionId: position.id }))
-      : [{ componentId: undefined, positionId: undefined }])
-    : target.components.slice().sort((a, b) => a.component.order - b.component.order).flatMap(({ component }) => {
+  const shootingUnits: Array<{ componentId?: string; positionId?: string }> = [];
+  if (target.target.kind === "simple") {
+    const positions = target.positions.slice().sort((a, b) => a.order - b.order);
+    if (positions.length) {
+      for (const position of positions) shootingUnits.push({ positionId: position.id });
+    } else {
+      shootingUnits.push({});
+    }
+  } else {
+    const components = target.components.slice().sort((a, b) => a.component.order - b.component.order);
+    for (const { component } of components) {
       const links = target.componentPositions.filter((item) => item.targetComponentId === component.id).sort((a, b) => a.order - b.order);
-      return links.length
-        ? links.map((link) => ({ componentId: component.id, positionId: link.targetPositionId }))
-        : [{ componentId: component.id, positionId: undefined }];
-    });
+      if (links.length) {
+        for (const link of links) shootingUnits.push({ componentId: component.id, positionId: link.targetPositionId });
+      } else {
+        shootingUnits.push({ componentId: component.id });
+      }
+    }
+  }
   if (selectedFormat && shootingUnits.length > resolveMaximumShootingUnits(selectedFormat)) {
     throw new Error(`Ce format autorise au maximum ${resolveMaximumShootingUnits(selectedFormat)} unité(s) de tir par cible.`);
   }
