@@ -343,6 +343,16 @@ function IndividualScoreSheetContent() {
     if (!sheet || !editable) return;
     const previous = shotFor(lane, number);
     if (!previous || previous.result !== "hit" || !previous.hitZoneId) return;
+    const anotherSpotOnComponent = shots.some((shot) =>
+      shot.id !== previous.id &&
+      shot.isSpot &&
+      shot.targetId === lane.targetId &&
+      (shot.targetComponentId ?? "") === (lane.componentId ?? "")
+    );
+    if (checked && anotherSpotOnComponent) {
+      setError("Un seul spot peut être validé par composant.");
+      return;
+    }
     if (checked && !isMaximumScoringZone(lane, number, previous.hitZoneId)) {
       setError("Un spot ne peut être attribué qu'à une flèche ayant obtenu le score maximal.");
       return;
@@ -497,7 +507,7 @@ function IndividualScoreSheetContent() {
                             </select>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "Non tirée" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
-                              {entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
+                              {entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || shots.some((shot) => shot.id !== entry.id && shot.isSpot && shot.targetId === lane.targetId && (shot.targetComponentId ?? "") === (lane.componentId ?? "")) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
                             </div>
                           </div>
                         );
