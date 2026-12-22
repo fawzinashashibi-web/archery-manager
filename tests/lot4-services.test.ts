@@ -10,7 +10,7 @@ import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/c
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
-import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, saveTargetShootingConfiguration } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getActivityCourseData, saveActivityTarget, saveTargetShootingConfiguration, validateActivityCourseTargets } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
@@ -1817,4 +1817,66 @@ test("V1 parcours à nombre défini : le nombre de cibles est respecté avant la
     number: "2", name: "Renard", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
   }), /déjà les 1 cibles prévues/);
+});
+
+
+test("V1 parcours : chaque parcours conserve ses propres cibles et sa validation est explicite", async () => {
+  await resetDatabase();
+  const { activity } = await seed();
+  await withAppTransaction(["activityCourses", "targetTypes"], "readwrite", async (tx) => {
+    const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
+    await requestToPromise(tx.objectStore("activityCourses").put({
+      ...course,
+      targetMode: "fixed",
+      targetCount: 1,
+      rulesetId: "ruleset-1",
+      shootingFormatId: "format-1",
+    }));
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: activity.createdAt,
+    }));
+  });
+
+  await assert.rejects(
+    validateActivityCourseTargets("course-1"),
+    /exactement 1 cibles avant validation/,
+    "un parcours incomplet ne peut pas être validé",
+  );
+
+  const firstTarget: import("@/lib/models").ActivityTarget = {
+    id: "course-1-target-1", activityId: activity.id, courseId: "course-1",
+    number: "1", name: "Cible du premier parcours", kind: "simple", targetTypeId: "type-1",
+    createdAt: activity.createdAt,
+  };
+  await saveActivityTarget(firstTarget);
+  const validated = await validateActivityCourseTargets("course-1");
+  assert.ok(validated.targetsValidatedAt, "la validation explicite est datée");
+
+  const secondCourse = await createActivityCourse({
+    activityId: activity.id, name: "Deuxième parcours", targetMode: "fixed", targetCount: 1,
+  });
+  let data = await getActivityCourseData(activity.id);
+  assert.deepEqual(
+    data.targets.filter((target) => target.courseId === secondCourse.id),
+    [],
+    "un nouveau parcours démarre sans reprendre les cibles du précédent",
+  );
+  assert.deepEqual(
+    data.targets.filter((target) => target.courseId === "course-1").map((target) => target.id),
+    [firstTarget.id],
+    "les cibles existantes restent attachées au premier parcours",
+  );
+
+  await saveActivityTarget({
+    ...firstTarget, id: "course-2-target-1", courseId: secondCourse.id,
+    name: "Cible du deuxième parcours",
+  });
+  data = await getActivityCourseData(activity.id);
+  assert.deepEqual(data.targets.filter((target) => target.courseId === "course-1").map((target) => target.id), [firstTarget.id]);
+  assert.deepEqual(data.targets.filter((target) => target.courseId === secondCourse.id).map((target) => target.id), ["course-2-target-1"]);
+
+  const edited = await saveActivityTarget({ ...firstTarget, name: "Cible modifiée" });
+  assert.equal(edited.name, "Cible modifiée");
+  const persistedCourse = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1")!;
+  assert.equal(persistedCourse.targetsValidatedAt, undefined, "modifier une cible invalide la validation du parcours");
 });
