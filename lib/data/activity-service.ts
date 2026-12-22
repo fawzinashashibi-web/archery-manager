@@ -891,7 +891,15 @@ export async function updateActivityParticipantStatus(
   status: ActivityParticipantStatus,
 ): Promise<ActivityParticipant> {
   await ensureActivityDataReady();
-  return withAppTransaction(["activityParticipants"], "readwrite", async (transaction) => {
+  return withAppTransaction(["activities", "activityParticipants"], "readwrite", async (transaction) => {
+    const activity = await requestToPromise(transaction.objectStore("activities").get(activityId)) as Activity | undefined;
+    if (!activity || activity.id !== activityId) throw new Error("Entraînement introuvable.");
+    if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) {
+      throw new Error("Le statut de participation ne peut être modifié que pour un entraînement.");
+    }
+    if (activity.status === "completed" || activity.status === "cancelled") {
+      throw new Error("Cet entraînement est clôturé ; les statuts des participants sont verrouillés.");
+    }
     const store = transaction.objectStore("activityParticipants");
     const current = await requestToPromise(store.get(participantId)) as ActivityParticipant | undefined;
     if (!current || current.activityId !== activityId) {
