@@ -32,7 +32,7 @@ export function resolveMaximumShootingUnits(format: Pick<ShootingFormat, "arrows
   const configured = format.additionalRules?.maxShootingUnits;
   return typeof configured === "number" && Number.isInteger(configured) && configured > 0
     ? configured
-    : format.arrowsPerShootingUnit;
+    : Number.MAX_SAFE_INTEGER;
 }
 
 /** Selects only the format explicitly frozen on a score sheet; never guesses from array order. */
