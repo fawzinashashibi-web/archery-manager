@@ -154,7 +154,7 @@ function ActivityCoursesContent() {
     void run(() => reorderActivityTargets(course.id, ordered), "Ordre des cibles mis à jour.");
   }
   function removeCourse(item: ActivityCourse) {
-    if (window.confirm(`Supprimer « ${item.name} » et sa configuration active ? Les snapshots historiques seront conservés.`)) void run(() => deleteActivityCourse(item.id), "Parcours supprimé.", "");
+    if (window.confirm(`Supprimer « ${item.name} » ? Les feuilles de marque déjà créées conserveront leurs informations.`)) void run(() => deleteActivityCourse(item.id), "Parcours supprimé.", "");
   }
 
   if (loading) return <main className="mx-auto max-w-6xl p-6"><p>Chargement des parcours…</p></main>;
