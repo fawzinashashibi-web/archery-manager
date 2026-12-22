@@ -691,6 +691,49 @@ export async function addVisitorToActivity(
   });
 }
 
+/**
+ * Supprime les données temporaires d'un visiteur après la clôture d'un
+ * entraînement collectif. Les fiches et tirs des autres participants restent
+ * inchangés. À appeler après avoir transmis la feuille si le visiteur l'a
+ * demandée.
+ */
+export async function deleteVisitorParticipationData(
+  activityId: string,
+  participantId: string,
+): Promise<void> {
+  await ensureActivityDataReady();
+  return withAppTransaction(
+    ["activities", "activityParticipants", "scoreSheets", "shotRecords"],
+    "readwrite",
+    async (transaction) => {
+      const activity = await requestToPromise(
+        transaction.objectStore("activities").get(activityId),
+      ) as Activity | undefined;
+      if (!activity || activity.id !== activityId) throw new Error("Entraînement introuvable.");
+      if (activity.type !== "collective_training" || activity.status !== "completed") {
+        throw new Error("Les données d'un visiteur ne peuvent être supprimées qu'après la clôture d'un entraînement collectif.");
+      }
+      const participants = transaction.objectStore("activityParticipants");
+      const participant = await requestToPromise(participants.get(participantId)) as ActivityParticipant | undefined;
+      if (!participant || participant.activityId !== activityId) throw new Error("Visiteur introuvable dans cet entraînement.");
+      if (participant.archerProfileId || !participant.visitorIdentity) {
+        throw new Error("Cette opération est réservée aux visiteurs sans fiche permanente.");
+      }
+      const sheets = await requestToPromise(
+        transaction.objectStore("scoreSheets").index("activityParticipantId").getAll(participantId),
+      ) as ScoreSheet[];
+      const shotStore = transaction.objectStore("shotRecords");
+      const sheetStore = transaction.objectStore("scoreSheets");
+      for (const sheet of sheets) {
+        const shots = await requestToPromise(shotStore.index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+        for (const shot of shots) await requestToPromise(shotStore.delete(shot.id));
+        await requestToPromise(sheetStore.delete(sheet.id));
+      }
+      await requestToPromise(participants.delete(participantId));
+    },
+  );
+}
+
 export type CompetitionRegistrationOption = {
   organizationId: string;
   organizationName: string;
