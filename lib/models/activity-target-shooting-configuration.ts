@@ -7,8 +7,8 @@ export type ActivityTargetShootingConfiguration = {
   // Format de tir utilisé : Animal Round, Two Shoot, Field, etc.
   shootingFormatId: string;
 
-  // Nombre de flèches autorisées pour cette cible.
-  // Si absent, la règle du format de tir s'applique.
+  // Nombre de flèches autorisées par unité de tir de cette cible.
+  // Une unité correspond à un composant-position ; si absent, la répartition du format s'applique.
   arrowsAllowed?: number;
 
   // Autorise une adaptation de la règle d'arrêt du format.
