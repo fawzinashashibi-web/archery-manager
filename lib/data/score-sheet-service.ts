@@ -45,7 +45,7 @@ function validateSnapshots(course: ActivityCourse, courseSnapshot: ActivityCours
 }
 
 function assertOfficialReferences(official: OfficialScore, sheet: ScoreSheet, counterpart?: ScoreSheet): void {
-  if (official.activityId !== sheet.activityId || official.activityParticipantId !== sheet.activityParticipantId || official.courseId !== sheet.courseId || official.courseSnapshotId !== sheet.courseSnapshotId || official.rulesetSnapshotId !== sheet.rulesetSnapshotId || official.shootingFormatId !== sheet.shootingFormatId || official.scoringCategoryId !== sheet.scoringCategoryId || official.archerProfileId !== sheet.archerProfileId || JSON.stringify(official.archerIdentity) !== JSON.stringify(sheet.archerIdentity)) throw new Error("La réception ne correspond pas aux références historiques du résultat officiel.");
+  if (official.activityId !== sheet.activityId || official.activityParticipantId !== sheet.activityParticipantId || official.courseId !== sheet.courseId || official.courseSnapshotId !== sheet.courseSnapshotId || official.rulesetSnapshotId !== sheet.rulesetSnapshotId || official.shootingFormatId !== sheet.shootingFormatId || official.scoringCategoryId !== sheet.scoringCategoryId || official.archerProfileId !== sheet.archerProfileId || JSON.stringify(official.archerIdentity) !== JSON.stringify(sheet.archerIdentity) || JSON.stringify(official.competitionRegistrationSnapshot ?? null) !== JSON.stringify(sheet.competitionRegistrationSnapshot ?? null)) throw new Error("La réception ne correspond pas aux références historiques du résultat officiel.");
   if (counterpart && (JSON.stringify(counterpart.competitionRegistrationSnapshot ?? null) !== JSON.stringify(sheet.competitionRegistrationSnapshot ?? null) || counterpart.activityId !== sheet.activityId || counterpart.activityParticipantId !== sheet.activityParticipantId || counterpart.courseId !== sheet.courseId || counterpart.courseSnapshotId !== sheet.courseSnapshotId || counterpart.rulesetSnapshotId !== sheet.rulesetSnapshotId || counterpart.shootingFormatId !== sheet.shootingFormatId || counterpart.scoringCategoryId !== sheet.scoringCategoryId || counterpart.archerProfileId !== sheet.archerProfileId || JSON.stringify(counterpart.archerIdentity) !== JSON.stringify(sheet.archerIdentity) || counterpart.counterpartScoreSheetId !== sheet.id || sheet.counterpartScoreSheetId !== counterpart.id || counterpart.markingRole === sheet.markingRole || !["marker", "countermarker"].includes(sheet.markingRole ?? "") || !["marker", "countermarker"].includes(counterpart.markingRole ?? ""))) throw new Error("Les deux fiches sources ne partagent pas les mêmes références historiques ou leurs rôles sont incohérents.");
   const expectedSourceIds = counterpart
     ? [sheet.revisionOfScoreSheetId ?? sheet.id, counterpart.revisionOfScoreSheetId ?? counterpart.id].sort()
@@ -103,6 +103,10 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
     if (participant.status === "withdrawn") throw new Error("Un participant retiré ne peut pas recevoir une nouvelle feuille.");
     validateSnapshots(course, courseSnapshot, rulesetSnapshot, input);
     const identity = identityFor(participant);
+    const isCompetition = activity.type === "competition" || activity.type === "friendly_competition";
+    if (isCompetition && !participant.competitionRegistrationSnapshot) {
+      throw new Error("Les informations de club et de licence doivent être confirmées par l'organisateur avant la création de la feuille de compétition.");
+    }
     const result: ScoreSheet[] = [];
     const now = new Date().toISOString();
     for (const role of roles) {
@@ -115,6 +119,9 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
         id: crypto.randomUUID(), kind: "entry", markingRole: role, entryKey: key,
         activityId: activity.id, courseId: course.id, activityParticipantId: participant.id,
         ...(participant.archerProfileId ? { archerProfileId: participant.archerProfileId } : {}), archerIdentity: identity,
+        ...(isCompetition && participant.competitionRegistrationSnapshot
+          ? { competitionRegistrationSnapshot: { ...participant.competitionRegistrationSnapshot } }
+          : {}),
         ...(activity.type === "competition" || activity.type === "friendly_competition"
           ? participant.competitionRegistrationSnapshot
             ? { competitionRegistrationSnapshot: { ...participant.competitionRegistrationSnapshot } }
@@ -442,6 +449,7 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
       official = {
         id: crypto.randomUUID(), participantCourseKey: key, activityId: sheet.activityId, courseId: sheet.courseId,
         activityParticipantId: sheet.activityParticipantId, archerProfileId: sheet.archerProfileId, archerIdentity: identity,
+        competitionRegistrationSnapshot: sheet.competitionRegistrationSnapshot ? { ...sheet.competitionRegistrationSnapshot } : undefined,
         courseSnapshotId: sheet.courseSnapshotId, rulesetSnapshotId: sheet.rulesetSnapshotId,
         shootingFormatId: sheet.shootingFormatId, scoringCategoryId: sheet.scoringCategoryId,
         sourceScoreSheetIds: sheet.counterpartScoreSheetId ? [sheet.id, sheet.counterpartScoreSheetId] : [sheet.id],
