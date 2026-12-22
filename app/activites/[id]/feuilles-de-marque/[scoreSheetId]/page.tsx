@@ -242,7 +242,8 @@ function IndividualScoreSheetContent() {
     return scoringRules.find((rule) =>
       rule.categoryId === categoryId &&
       rule.targetTypeId === lane.targetTypeId &&
-      rule.targetZoneId === shot.hitZoneId
+      rule.targetZoneId === shot.hitZoneId &&
+      (rule.shotNumber === undefined || rule.shotNumber === shot.shotNumber)
     )?.points ?? 0;
   }, [categoryId, format, scoringRules]);
 
@@ -386,7 +387,7 @@ function IndividualScoreSheetContent() {
           <div>
             <h1 className="text-xl font-bold">{title}</h1>
             <p className="text-sm text-gray-600">{activity.title}</p>
-            <p className="text-xs text-gray-500">Date : {formatDate(activity.scheduledAt)}</p>
+            <p className="text-xs text-gray-500">Date : {formatDate(activity.startsAt)}</p>
           </div>
         </header>
 
