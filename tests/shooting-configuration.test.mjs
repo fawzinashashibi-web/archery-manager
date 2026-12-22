@@ -127,5 +127,6 @@ test("arrow quotas are distributed across component-position shooting units", ()
   const positions = [{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }];
   assert.equal(resolveSequenceArrowNumber(positions, 0, 1), 1);
   assert.equal(resolveSequenceArrowNumber(positions, 1, 1), 2, "the second position is the second arrow in the target sequence");
+  assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }, { arrowsAllowed: 1 }], 2, 1), 3, "the third Animal Round position receives the third-arrow scale");
   assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 2 }], 0, 2), 2, "two arrows on one unit retain their local sequence rank");
 });
