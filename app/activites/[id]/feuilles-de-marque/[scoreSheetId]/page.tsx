@@ -13,7 +13,7 @@ import type {
   TargetType,
 } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { getActivityCourseData } from "@/lib/data/course-service";
+import { getActivityCourseData, saveActivityTarget } from "@/lib/data/course-service";
 import {
   getScoreSheet,
   saveScoreSheetSummary,
@@ -429,6 +429,41 @@ function IndividualScoreSheetContent() {
     }
   }
 
+  async function addNextOpenTarget() {
+    if (!sheet || !courseSnapshot || !editable || courseSnapshot.course.targetMode !== "open") return;
+    setSaving(true);
+    setError("");
+    try {
+      const orderedTargets = courseSnapshot.targets.slice().sort((a, b) =>
+        a.target.number.localeCompare(b.target.number, undefined, { numeric: true }),
+      );
+      const last = orderedTargets[orderedTargets.length - 1];
+      const nextNumber = String(orderedTargets.reduce((maximum, item) =>
+        Math.max(maximum, Number(item.target.number) || 0), 0) + 1);
+      const targetTypeId = last?.target.kind === "simple"
+        ? last.target.targetTypeId
+        : last?.components[0]?.component.targetTypeId
+          ?? rulesetSnapshot?.configuration.scoringRules[0]?.targetTypeId
+          ?? targetTypes[0]?.id;
+      if (!targetTypeId) throw new Error("Aucun type de référence n'est disponible pour créer la cible suivante.");
+      await saveActivityTarget({
+        id: crypto.randomUUID(),
+        activityId,
+        courseId: sheet.courseId,
+        number: nextNumber,
+        name: `Cible ${nextNumber}`,
+        kind: "simple",
+        targetTypeId,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      window.location.reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de créer la cible suivante.");
+      setSaving(false);
+    }
+  }
+
   async function completeSheet() {
     if (!sheet || !window.confirm("Marquer cette feuille comme terminée ?")) return;
     setSaving(true);
@@ -460,8 +495,9 @@ function IndividualScoreSheetContent() {
       <div className="flex flex-wrap justify-between gap-3 print:hidden">
         <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">← Retour aux feuilles de marque</Link>
         <div className="flex gap-2">
+          {isTraining && editable && courseSnapshot.course.targetMode === "open" && activity.status !== "completed" && <button type="button" onClick={() => void addNextOpenTarget()} disabled={saving} className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">Passer à la cible suivante</button>}
           {(!isTraining || activity.status === "completed") && <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>}
-          {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving || (activity.type === "collective_training" && courseSnapshot.course.targetMode === "open" && !courseSnapshot.course.targetCountValidatedAt)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
+          {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
         </div>
       </div>
 
