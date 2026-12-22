@@ -12,7 +12,7 @@ import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
 import { completeTrainingActivity } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity } from "@/lib/models/activity-ruleset-snapshot";
-import { calculateTargetScore } from "@/lib/data/target-score-calculation";
+import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
@@ -76,6 +76,17 @@ test("V1 score cible : first_hit retient la première flèche touchante, pas la 
 
   assert.equal(calculateTargetScore("first_hit", [{ lane, shots }], pointsFor), 14);
   assert.equal(calculateTargetScore("sum", [{ lane, shots }], pointsFor), 34);
+  assert.equal(calculateTargetLaneScore("first_hit", [{ lane, shots }], lane, pointsFor), 14);
+  assert.equal(calculateTargetLaneScore("sum", [{ lane, shots }], lane, pointsFor), 34);
+
+  const otherLane = { id: "component-2" };
+  const targetLanes = [
+    { lane, shots },
+    { lane: otherLane, shots: [{ ...shots[0], id: "other-miss", targetComponentId: "component-2" }, { ...shots[1], id: "other-hit", targetComponentId: "component-2", shotNumber: 2, hitZoneId: "zone-kill" }] },
+  ];
+  assert.equal(calculateTargetScore("first_hit", targetLanes, pointsFor), 14);
+  assert.equal(calculateTargetLaneScore("first_hit", targetLanes, lane, pointsFor), 14);
+  assert.equal(calculateTargetLaneScore("first_hit", targetLanes, otherLane, pointsFor), 0);
 });
 
 test("V1 entraînement : la clôture est idempotente et refuse les compétitions", async () => {
