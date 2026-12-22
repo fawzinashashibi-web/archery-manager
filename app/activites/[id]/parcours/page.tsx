@@ -215,14 +215,14 @@ function ActivityCoursesContent() {
             ) : course.targetMode === "open" ? (
               <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">En entraînement libre, les cibles sont créées depuis la feuille de marque au moment du passage à la cible suivante.</p>
             ) : (
-              <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">Les {course.targetCount} cibles prévues ont toutes été renseignées.</p>
+              <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{targets.length > (course.targetCount ?? 0) ? `Le parcours contient ${targets.length - (course.targetCount ?? 0)} cible(s) de trop. Supprimez les cibles excédentaires avant de le valider.` : `Les ${course.targetCount} cibles prévues ont toutes été renseignées.`}</p>
             )}
             {course.targetMode !== "open" && course.targetCount !== undefined && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
                 <div className="text-sm">
                   {course.targetsValidatedAt
                     ? <p className="font-medium text-green-800">Parcours validé le {new Date(course.targetsValidatedAt).toLocaleString("fr-FR")}.</p>
-                    : <p className="text-slate-700">{targets.length === course.targetCount ? "Toutes les cibles sont renseignées. Vous pouvez valider le parcours." : `Il reste ${Math.max(0, course.targetCount - targets.length)} cible(s) à renseigner avant validation.`}</p>}
+                    : <p className="text-slate-700">{targets.length === course.targetCount ? "Toutes les cibles sont renseignées. Vous pouvez valider le parcours." : targets.length > course.targetCount ? `Il y a ${targets.length - course.targetCount} cible(s) de trop pour ce parcours.` : `Il reste ${course.targetCount - targets.length} cible(s) à renseigner avant validation.`}</p>}
                 </div>
                 <Button type="button" disabled={saving || targets.length !== course.targetCount || !course.rulesetSnapshotId || !course.scoringCategoryId || Boolean(course.targetsValidatedAt)} className="bg-blue-700 text-white" onClick={() => void run(() => validateActivityCourseTargets(course.id), "Parcours validé. Il est prêt à être utilisé.")}>Valider le parcours</Button>
               </div>
