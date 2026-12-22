@@ -403,10 +403,13 @@ async function withCourseMutation<T>(courseId: string, operation: (tx: IDBTransa
   return withAppTransaction(COURSE_MUTATION_STORES, "readwrite", async (tx) => {
     const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
     if (!course) throw new Error("Parcours introuvable.");
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (activity?.type === "collective_training" && (activity.status === "completed" || activity.status === "cancelled")) {
+      throw new Error("Le parcours commun est verrouillé après la clôture de l'entraînement.");
+    }
     const result = await operation(tx, course);
     const snapshot = await captureCourseSnapshot(tx, courseId);
-    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
-    if (activity?.type === "collective_training" && activity.status !== "completed" && activity.status !== "cancelled") {
+    if (activity?.type === "collective_training") {
       const sheets = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
       const now = new Date().toISOString();
       for (const sheet of sheets) {
@@ -567,10 +570,6 @@ export async function deleteActivityCourse(courseId: string): Promise<void> {
 
 export async function saveActivityTarget(target: ActivityTarget): Promise<ActivityTarget> {
   return withCourseMutation(target.courseId, async (tx, course) => {
-    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
-    if (activity?.type === "collective_training" && (activity.status === "completed" || activity.status === "cancelled")) {
-      throw new Error("Le parcours commun est verrouillé après la clôture de l'entraînement.");
-    }
     const existing = await requestToPromise(tx.objectStore("activityTargets").get(target.id)) as ActivityTarget | undefined;
     if (existing && (existing.courseId !== target.courseId || existing.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours; créez une nouvelle cible afin de conserver les historiques.");
     if (target.activityId !== course.activityId) throw new Error("La cible et son parcours doivent appartenir à la même activité.");
