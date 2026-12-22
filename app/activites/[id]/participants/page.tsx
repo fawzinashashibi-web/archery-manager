@@ -84,7 +84,8 @@ function ActivityParticipantsContent() {
   }
 
   useEffect(() => {
-    setCurrentTime(Date.now());
+    const timeoutId = window.setTimeout(() => setCurrentTime(Date.now()), 0);
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   useEffect(() => {
