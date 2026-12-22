@@ -199,6 +199,46 @@ test("V1 compétition : club et licence sont figés sur la feuille et verrouill�
   assert.equal((await getAllRecords("scoreSheets"))[0].competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
 });
 
+test("V1 entraînement : le service recalcule score, spots, cibles et flèches depuis les tirs enregistrés", async () => {
+  await resetDatabase();
+  const { activity } = await seed();
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+  });
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await saveShotRecord({
+    id: "training-miss", scoreSheetId: sheet.id, targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 1, result: "miss",
+  });
+  await saveShotRecord({
+    id: "training-hit-spot", scoreSheetId: sheet.id, targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 2, result: "hit",
+    hitZoneId: "zone-spot", isSpot: true,
+  });
+
+  const savedSummary = await saveScoreSheetSummary(sheet.id, {
+    scoreTotal: 10, spotCount: 1, targetsShot: 1, arrowsShot: 2,
+  });
+  assert.equal(savedSummary.scoreTotal, 10);
+  assert.equal(savedSummary.spotCount, 1);
+  assert.equal(savedSummary.targetsShot, 1);
+  assert.equal(savedSummary.arrowsShot, 2);
+  await assert.rejects(
+    saveScoreSheetSummary(sheet.id, { scoreTotal: 999, spotCount: 1 }),
+    /ne correspond pas aux flèches enregistrées/,
+  );
+
+  const completed = await setScoreSheetEntryStatus(sheet.id, "completed");
+  assert.equal(completed.scoreTotal, 10);
+  assert.equal(completed.spotCount, 1);
+  assert.equal(completed.targetsShot, 1);
+  assert.equal(completed.arrowsShot, 2);
+});
+
 test("V1 entraînement : le bilan retient une seule feuille simple par participant et parcours", () => {
   const makeSheet = (id: string, createdAt: string, overrides: Partial<ScoreSheet> = {}): ScoreSheet => ({
     id,
