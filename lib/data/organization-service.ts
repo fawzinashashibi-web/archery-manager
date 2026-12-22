@@ -140,7 +140,7 @@ export async function updateOrganization(organization: Organization): Promise<Or
   await ensureOrganizationDataReady();
   const name = organization.name.trim();
   const countryCode = organization.countryCode.trim().toUpperCase();
-  if (!name || countryCode.length !== 2) throw new Error("Le nom et un code pays ISO à deux lettres sont obligatoires.");
+  if (!name || !/^[A-Z]{2}$/.test(countryCode)) throw new Error("Le nom et un code pays ISO à deux lettres sont obligatoires.");
   const updated: Organization = { ...organization, name, countryCode, updatedAt: new Date().toISOString() };
   await withAppTransaction(["organizations"], "readwrite", async (tx) => {
     const store = tx.objectStore("organizations");
