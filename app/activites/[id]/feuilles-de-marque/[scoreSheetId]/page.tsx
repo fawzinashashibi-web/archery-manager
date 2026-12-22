@@ -19,6 +19,7 @@ import {
   saveScoreSheetSummary,
   setScoreSheetEntryStatus,
 } from "@/lib/data/score-sheet-service";
+import { setScoreSheetTargetValidated } from "@/lib/data/score-sheet-target-validation-service";
 import {
   deleteShotRecord,
   listShotRecords,
@@ -414,6 +415,19 @@ function IndividualScoreSheetContent() {
     return () => window.clearTimeout(timer);
   }, [summarySheetId, summarySheetStatus, isTraining, activity?.scoringEnabled, totals.score, totals.spotCount]);
 
+  async function validateTarget(targetId: string) {
+    if (!sheet || !editable || sheet.validatedTargetIds?.includes(targetId)) return;
+    setSaving(true);
+    setError("");
+    try {
+      setSheet(await setScoreSheetTargetValidated(sheet.id, targetId, true));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de valider cette cible.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function completeSheet() {
     if (!sheet || !window.confirm("Marquer cette feuille comme terminée ?")) return;
     setSaving(true);
@@ -509,15 +523,24 @@ function IndividualScoreSheetContent() {
             <p className="text-sm text-gray-600">{targets.length} cible(s) · Chaque modification est enregistrée dans IndexedDB.</p>
           </div>
           {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n&apos;est présent dans l&apos;instantané. La saisie est désactivée.</p>}
-          {targets.map((target) => {
+          {(() => {
+            let cumulativeScore = 0;
+            return targets.map((target) => {
             const targetLanes = target.lanes.map((lane) => ({ lane, shots: laneShots(lane) }));
             const targetPoints = calculateTargetScore(target.scoreAggregation, targetLanes, pointsFor);
+            cumulativeScore += targetPoints;
+            const targetValidated = sheet.validatedTargetIds?.includes(target.id) ?? false;
             const targetSpots = targetLanes.reduce((sum, item) => sum + item.shots.filter((shot) => shot.isSpot).length, 0);
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
                   <div><h3 className="font-bold">Cible {target.number}</h3><p className="text-sm text-gray-600">{target.name} · {target.componentCount} composant(s) de comptabilisation</p></div>
-                  <p className="font-semibold">{targetPoints} points · {targetSpots} spot(s)</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-sm font-semibold">Cible : {targetPoints} pt · Cumul : {cumulativeScore} pt · {targetSpots} spot(s)</p>
+                    {targetValidated ? <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800" aria-label={`Cible ${target.number} validée`}>✓ Validée</span>
+                      : editable ? <button type="button" onClick={() => void validateTarget(target.id)} disabled={saving} className="rounded-lg border border-emerald-700 px-3 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Valider</button>
+                        : <span className="text-xs text-gray-500">Non validée</span>}
+                  </div>
                 </div>
                 {target.lanes.map((lane) => {
                   const entries = laneShots(lane);
@@ -552,7 +575,8 @@ function IndividualScoreSheetContent() {
                 })}
               </div>
             );
-          })}
+          });
+          })()}
         </section>
 
         <section className="rounded-lg border-2 border-gray-800 p-4">
