@@ -256,7 +256,7 @@ function IndividualScoreSheetContent() {
     if (!selected) return null;
     return {
       id: selected.id,
-      code: selected.code,
+      code: selected.code ?? "",
       name: selected.name,
       description: selected.description,
       arrowsPerShootingUnit: selected.arrowsPerShootingUnit,
