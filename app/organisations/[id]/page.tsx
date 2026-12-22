@@ -82,9 +82,15 @@ function OrganizationDetail() {
       const previous = await getOrganization(organization.id);
       const saved = await updateOrganization(organization);
       setOrganization(saved);
-      setMessage("Informations de l'organisation et logo enregistrés.");
       if (previous?.logoMediaAssetId && previous.logoMediaAssetId !== saved.logoMediaAssetId) {
-        await deleteMediaAssetIfUnreferenced(previous.logoMediaAssetId);
+        try {
+          await deleteMediaAssetIfUnreferenced(previous.logoMediaAssetId);
+          setMessage("Informations de l'organisation et logo enregistrés.");
+        } catch {
+          setMessage("Organisation enregistrée. L'ancien fichier image n'a pas pu être nettoyé automatiquement.");
+        }
+      } else {
+        setMessage("Informations de l'organisation et logo enregistrés.");
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible d'enregistrer l'organisation.");
