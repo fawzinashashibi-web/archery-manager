@@ -92,6 +92,7 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
       requestToPromise(rulesetSnapshots.get(input.rulesetSnapshotId)) as Promise<ActivityRulesetSnapshot | undefined>,
     ]);
     if (!activity || !course || !participant || !courseSnapshot || !rulesetSnapshot) throw new Error("Activité, parcours, participant ou instantané introuvable.");
+    if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     if (participant.activityId !== activity.id || activity.id !== input.activityId) throw new Error("Le participant n'appartient pas à cette activité.");
     if (participant.status === "withdrawn") throw new Error("Un participant retiré ne peut pas recevoir une nouvelle feuille.");
     validateSnapshots(course, courseSnapshot, rulesetSnapshot, input);
@@ -250,6 +251,7 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
       if (activity.type !== "individual_training" && activity.type !== "collective_training" && activity.type !== "open_training") {
         throw new Error("La création groupée de feuilles est réservée aux entraînements.");
       }
+      if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cet entraînement.");
       const courseSnapshotId = course.configurationSnapshotId;
       if (!courseSnapshotId) throw new Error("Le parcours ne possède pas d'instantané de configuration.");
       const courseSnapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(courseSnapshotId)) as ActivityCourseSnapshot | undefined;
@@ -298,6 +300,7 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
     const sheet = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!sheet) throw new Error("Feuille de saisie introuvable.");
     const activity = await requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Activity | undefined;
+    if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     const editableTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type) && sheet.markingRole === "single");
     if (sheet.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== sheet.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (sheet.status !== "in_progress" && sheet.status !== "incomplete" && !(editableTraining && sheet.status === "completed")) throw new Error("La feuille n'est plus modifiable.");
@@ -309,10 +312,12 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
 
 /** Pause/reprise locale et clôture de la saisie avant soumission. */
 export async function setScoreSheetEntryStatus(id: string, status: "in_progress" | "incomplete" | "completed", actorPersonId?: string): Promise<ScoreSheet> {
-  return withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "scoreSheets"], "readwrite", async (tx) => {
     const store = tx.objectStore("scoreSheets");
     const current = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!current) throw new Error("Feuille de saisie introuvable.");
+    const activity = await requestToPromise(tx.objectStore("activities").get(current.activityId)) as Activity | undefined;
+    if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     if (current.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== current.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
