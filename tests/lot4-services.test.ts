@@ -117,7 +117,7 @@ test("V1 entraînement : les feuilles restent créables et modifiables après la
 });
 
 
-test("V1 entraînement : les spots respectent les zones et limites du règlement figé", async () => {
+test("V1 entraînement : les spots sont comptés même si le format ne les prévoit pas", async () => {
   await resetDatabase();
   await seed();
   const sheet = await createScoreSheet({
@@ -145,11 +145,12 @@ test("V1 entraînement : les spots respectent les zones et limites du règlement
     targetId: "target-1", targetComponentId: "component-1",
     result: "hit", hitZoneId: "zone-spot", isSpot: true,
   });
-  await assert.rejects(saveShotRecord({
+  await saveShotRecord({
     id: "second-spot", scoreSheetId: sheet.id, shotNumber: 2,
     targetId: "target-1", targetComponentId: "component-1",
     result: "hit", hitZoneId: "zone-spot", isSpot: true,
-  }), /au maximum 1 spot/);
+  });
+  assert.equal((await listShotRecords(sheet.id)).filter((shot) => shot.isSpot).length, 2);
 });
 
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
@@ -209,6 +210,12 @@ test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, mig
     await seed();
     const input = { activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" };
     const [marker, countermarker] = await createDoubleMarkedScoreSheets(input);
+    await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+      const store = tx.objectStore("activityCourseSnapshots");
+      const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+      snapshot.rulesetSnapshot!.configuration.targetZones[0].isSpot = true;
+      await requestToPromise(store.put(snapshot));
+    });
     assert.equal(marker.archerProfileId, undefined);
     assert.equal(marker.archerIdentity?.lastName, "Visiteur");
     assert.equal(marker.counterpartScoreSheetId, countermarker.id);
