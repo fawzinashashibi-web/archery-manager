@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = await fs.readFile(new URL("../lib/data/shooting-configuration.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { resolveShootingConfiguration, resolveArrowPoints, resolveShootingUnitArrowLimit, resolveMaximumShootingUnits, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
+const { resolveShootingConfiguration, resolveArrowPoints, resolveShootingUnitArrowLimit, resolveMaximumShootingUnits, resolveSequenceArrowNumber, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
 test("component-position values override target, format, and ruleset defaults", () => {
   const resolved = resolveShootingConfiguration({
@@ -79,6 +79,12 @@ test("FFTA Two-shoot applies the distinct first- and second-arrow scale", () => 
   assert.equal(score(2, "kill"), 15);
   assert.equal(score(2, "vital-kill"), 15);
   assert.equal(score(2, "wounded"), 10);
+  const twoPositions = [{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }];
+  const firstPositionArrow = resolveSequenceArrowNumber(twoPositions, 0, 1);
+  const secondPositionArrow = resolveSequenceArrowNumber(twoPositions, 1, 1);
+  assert.equal(score(firstPositionArrow, "kill"), 20);
+  assert.equal(score(secondPositionArrow, "kill"), 15);
+  assert.equal(score(secondPositionArrow, "wounded"), 10);
 });
 
 test("FFTL Two-shoot retains its fixed 10/8/5 scale on both arrows", () => {
@@ -118,4 +124,8 @@ test("arrow quotas are distributed across component-position shooting units", ()
   assert.equal(resolveShootingUnitArrowLimit(twoShoot, 1), 2);
   assert.equal(resolveShootingUnitArrowLimit(twoShoot, 2), 1);
   assert.equal(resolveShootingUnitArrowLimit(twoShoot, 2, 2), 2, "an explicit unit-level override is preserved");
+  const positions = [{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }];
+  assert.equal(resolveSequenceArrowNumber(positions, 0, 1), 1);
+  assert.equal(resolveSequenceArrowNumber(positions, 1, 1), 2, "the second position is the second arrow in the target sequence");
+  assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 2 }], 0, 2), 2, "two arrows on one unit retain their local sequence rank");
 });
