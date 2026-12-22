@@ -1540,5 +1540,17 @@ test("V1 : deux positions d'un même composant constituent deux unités de tir d
     targetId: "target-1", targetComponentId: "component-1", targetPositionId: "position-a",
     result: "hit", hitZoneId: "zone-1",
   }), /maximum 1 flèche/);
+  await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    snapshot.targets[0].positions.push({ id: "position-c", activityTargetId: "target-1", order: 3, code: "C", createdAt: "2026-01-01T00:00:00.000Z" });
+    snapshot.targets[0].componentPositions.push({ id: "component-position-c", targetComponentId: "component-1", targetPositionId: "position-c", order: 3, createdAt: "2026-01-01T00:00:00.000Z" });
+    await requestToPromise(store.put(snapshot));
+  });
+  await assert.rejects(saveShotRecord({
+    id: "two-shoot-third-position", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-1", targetPositionId: "position-c",
+    result: "hit", hitZoneId: "zone-1",
+  }), /maximum 2 unité/);
 });
 
