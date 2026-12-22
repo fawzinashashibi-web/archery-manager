@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Ruleset, RulesetCategory, ScoringRule, ShootingFormat, ShootingScoreOverride, TargetConfiguration, TargetType, TargetZone } from "@/lib/models";
 import { getRulesetData, saveRuleset, deleteRuleset, saveRulesetCategory, deleteRulesetCategory, saveScoringRule, deleteScoringRule, saveTargetType, deleteTargetType, saveTargetConfiguration, deleteTargetConfiguration, saveTargetZone, deleteTargetZone, saveShootingFormat, deleteShootingFormat } from "@/lib/data/ruleset-service";
-import { createMediaObjectUrl, importImageFile } from "@/lib/data/media-service";
+import { createMediaObjectUrl, deleteUnreferencedMediaAssets, importImageFile } from "@/lib/data/media-service";
 import type { RulesetData } from "@/lib/data/ruleset-service";
 
 type Tab = "rulesets" | "categories" | "targets" | "zones" | "formats";
@@ -149,6 +149,7 @@ export default function RulesetsPage() {
       </section>}
 
       {tab === "targets" && <section className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4"><p className="text-sm text-slate-600">Les photos locales sont conservées dans IndexedDB et intégrées aux instantanés des parcours.</p><Button type="button" disabled={saving} onClick={() => void run(async () => { await deleteUnreferencedMediaAssets(); }, "Photos non référencées nettoyées.")}>Nettoyer les photos orphelines</Button></div>
         <div className="grid gap-5 lg:grid-cols-2">
           <form className="space-y-3 rounded-xl border bg-white p-5" onSubmit={(event) => submit(event, typeForm, saveTargetType, () => setTypeForm(initialType()), "Type de cible enregistré.")}><h2 className="text-xl font-semibold">{typeForm.id ? "Modifier le type" : "Créer un type de cible"}</h2><Input required placeholder="Code" value={typeForm.code} onChange={(e) => setTypeForm({ ...typeForm, code: e.target.value })} /><Input required placeholder="Nom" value={typeForm.name} onChange={(e) => setTypeForm({ ...typeForm, name: e.target.value })} /><Select value={typeForm.category} onChange={(e) => setTypeForm({ ...typeForm, category: e.target.value as TargetType["category"] })}><option value="3d">3D</option><option value="paper">Papier</option><option value="other">Autre</option></Select><Input placeholder="Description" value={typeForm.description ?? ""} onChange={(e) => setTypeForm({ ...typeForm, description: e.target.value || undefined })} /><label className="flex items-center gap-2"><input type="checkbox" checked={typeForm.isActive} onChange={(e) => setTypeForm({ ...typeForm, isActive: e.target.checked })} />Actif</label><Button type="submit" disabled={saving} className="bg-blue-700 text-white">Enregistrer le type</Button></form>
           <div className="space-y-2">{data.targetTypes.map((item) => <article key={item.id} className="flex items-center justify-between gap-3 rounded-xl border bg-white p-3"><div><b>{item.name}</b><p className="text-xs text-slate-500">{item.code} · {item.category}</p></div><div className="flex gap-2"><Button type="button" onClick={() => editType(item)}>Modifier</Button><Button type="button" onClick={() => void run(() => deleteTargetType(item.id), "Type supprimé.")}>Supprimer</Button></div></article>)}</div>
