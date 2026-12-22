@@ -27,7 +27,7 @@ import {
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
-import { getRecordByKey } from "@/lib/data/repository";
+import { getOrganization } from "@/lib/data/organization-service";
 
 type SnapshotRule = {
   categoryId: string;
@@ -196,7 +196,7 @@ function IndividualScoreSheetContent() {
         ]);
         if (!active) return;
         if (currentActivity?.organizationId) {
-          const organization = await getRecordByKey("organizations", currentActivity.organizationId);
+          const organization = await getOrganization(currentActivity.organizationId);
           if (organization?.logoMediaAssetId) {
             const logo = await createMediaObjectUrl(organization.logoMediaAssetId);
             if (!active) {
