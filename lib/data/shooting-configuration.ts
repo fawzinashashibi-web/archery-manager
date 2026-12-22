@@ -22,6 +22,12 @@ export function resolveShootingConfiguration(input: {
 }): ResolvedShootingConfiguration {
   const { targetConfiguration, componentPosition, format, rulesetSnapshot } = input;
   const ruleSpotCounting = rulesValue<{ enabled?: boolean; maxPerComponent?: number }>(rulesetSnapshot, "spotCounting");
+  const configuredAggregation = targetConfiguration?.scoreAggregation
+    ?? format?.scoreAggregation
+    ?? rulesValue<unknown>(rulesetSnapshot, "scoreAggregation");
+  // Seules la somme et la première flèche touchée sont prises en charge.
+  // Les anciennes valeurs (highest/custom) sont normalisées vers sum.
+  const scoreAggregation: "sum" | "first_hit" = configuredAggregation === "first_hit" ? "first_hit" : "sum";
   return {
     arrowsAllowed: componentPosition?.arrowsAllowed
       ?? targetConfiguration?.arrowsAllowed
@@ -30,9 +36,7 @@ export function resolveShootingConfiguration(input: {
     stopAfterScoringHit: targetConfiguration?.stopAfterScoringHit
       ?? format?.stopAfterScoringHit
       ?? rulesValue<boolean>(rulesetSnapshot, "stopAfterScoringHit"),
-    scoreAggregation: targetConfiguration?.scoreAggregation
-      ?? format?.scoreAggregation
-      ?? rulesValue<ResolvedShootingConfiguration["scoreAggregation"]>(rulesetSnapshot, "scoreAggregation"),
+    scoreAggregation,
     spotCounting: targetConfiguration?.spotCounting?.enabled !== undefined || targetConfiguration?.spotCounting?.maxPerComponent !== undefined
       ? { enabled: targetConfiguration.spotCounting.enabled ?? format?.spotCounting.enabled ?? ruleSpotCounting?.enabled ?? false, maxPerComponent: targetConfiguration.spotCounting.maxPerComponent ?? format?.spotCounting.maxPerComponent ?? ruleSpotCounting?.maxPerComponent }
       : format
