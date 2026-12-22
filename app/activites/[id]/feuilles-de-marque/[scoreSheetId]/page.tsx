@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { hasCompleteScoringRuleValidity } from "@/lib/models";
 import type {
   Activity,
   ActivityCourseSnapshot,
@@ -450,9 +451,11 @@ function IndividualScoreSheetContent() {
               <div><p className="text-xs text-gray-500">Règlement</p><p className="font-semibold">{rulesetSnapshot.rulesetName}</p></div>
               <div><p className="text-xs text-gray-500">Version</p><p className="font-semibold">{rulesetSnapshot.rulesetVersion}</p></div>
               <div><p className="text-xs text-gray-500">Instantané</p><p className="font-semibold">{formatDate(rulesetSnapshot.capturedAt)}</p></div>
+              <div><p className="text-xs text-gray-500">Date de référence du barème</p><p className="font-semibold">{rulesetSnapshot.activityDate ?? "Inconnue (instantané historique)"}</p></div>
               <div><p className="text-xs text-gray-500">Format de tir</p><p className="font-semibold">{format?.name ?? "Non renseigné"}</p></div>
             </div>
           ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
+          {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n'ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
           {format && <p className="mt-3 text-sm text-gray-600">{format.arrowsPerShootingUnit} flèche(s) par unité · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>}
         </section>
 
