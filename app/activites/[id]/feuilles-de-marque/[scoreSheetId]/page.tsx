@@ -517,7 +517,7 @@ function IndividualScoreSheetContent() {
           ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
           {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n&apos;ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
           {rulesetDateMismatch && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La date de l&apos;activité a changé depuis l&apos;association du règlement. Cette feuille conserve son ancien instantané ; réassociez le règlement au parcours avant de créer de nouvelles feuilles.</p>}
-          {format && <div className="mt-3 space-y-1 text-sm text-gray-600"><p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants et positions · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>{format.description && <p>{format.description}</p>}</div>}
+          {format && <div className="mt-3 space-y-1 text-sm text-gray-600"><p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de la séquence · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>{format.description && <p>{format.description}</p>}</div>}
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
