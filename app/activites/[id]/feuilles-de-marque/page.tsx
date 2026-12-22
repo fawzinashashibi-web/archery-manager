@@ -144,7 +144,7 @@ function ActivityScoreSheetsContent() {
 
   async function validateSharedOpenTargetCount() {
     if (!selectedCourse || selectedCourse.targetMode !== "open" || !activity || activity.status !== "completed" || isValidatingCourseCount || courseTargets.length === 0) return;
-    if (!window.confirm(`Valider les ${courseTargets.length} cibles communes de ce parcours Open ? Les fiches individuelles conserveront leur propre nombre de cibles effectivement tirées.`)) return;
+    if (!window.confirm(`Valider les ${courseTargets.length} cibles communes de ce parcours Open ? Ce nombre sera appliqué à toutes les feuilles du groupe.`)) return;
     setIsValidatingCourseCount(true);
     setError("");
     try {
@@ -228,7 +228,7 @@ function ActivityScoreSheetsContent() {
                   </button>
                   {isTraining && (
                     <div className="mt-5 rounded-lg border border-indigo-200 bg-indigo-50 p-4">
-                      <p className="text-sm text-indigo-950">{selectedCourse?.targetMode === "open" ? "En parcours Open collectif, chaque fiche est validée séparément sur le nombre de cibles effectivement renseignées pour cet archer. Un archer ayant quitté le peloton plus tôt conserve donc son propre total." : "Vous pouvez valider chaque fiche individuellement ou valider en une seule opération toutes les fiches encore en cours ou incomplètes de ce parcours."}</p>
+                      <p className="text-sm text-indigo-950">{selectedCourse?.targetMode === "open" ? "En parcours Open collectif, le parcours est partagé : le marqueur valide une seule fois le nombre final de cibles, identique pour toutes les feuilles du groupe." : "Vous pouvez valider chaque fiche individuellement ou valider en une seule opération toutes les fiches encore en cours ou incomplètes de ce parcours."}</p>
                       {selectedCourse?.targetMode === "open" && activity.status === "completed" && (
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           {selectedCourse.targetCountValidatedAt
@@ -236,7 +236,7 @@ function ActivityScoreSheetsContent() {
                             : <button type="button" onClick={() => void validateSharedOpenTargetCount()} disabled={isValidatingCourseCount || courseTargets.length === 0} className="rounded-lg border border-indigo-400 px-3 py-2 text-sm font-semibold text-indigo-900 disabled:opacity-50">{isValidatingCourseCount ? "Validation du parcours..." : `Valider les ${courseTargets.length} cibles communes`}</button>}
                         </div>
                       )}
-                      <button type="button" onClick={() => void validateAllSheets()} disabled={isValidating || Boolean(validatingSheetId) || activity.scoringEnabled === false || !visibleSheets.some((sheet) => sheet.status === "in_progress" || sheet.status === "incomplete")} className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">{isValidating ? "Validation en cours..." : "Valider toutes les fiches en attente"}</button>
+                      <button type="button" onClick={() => void validateAllSheets()} disabled={isValidating || Boolean(validatingSheetId) || activity.scoringEnabled === false || (activity.type === "collective_training" && selectedCourse?.targetMode === "open" && !selectedCourse.targetCountValidatedAt) || !visibleSheets.some((sheet) => sheet.status === "in_progress" || sheet.status === "incomplete")} className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">{isValidating ? "Validation en cours..." : "Valider toutes les fiches en attente"}</button>
                     </div>
                   )}
                   {activity.scoringEnabled === false && <p className="mt-2 text-sm text-amber-800">La saisie des scores est désactivée pour cette activité. Les feuilles existantes restent consultables, mais aucune nouvelle feuille ne peut être créée.</p>}
@@ -267,13 +267,13 @@ function ActivityScoreSheetsContent() {
                           {sheet ? (
                             <>
                               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium">{statusLabel(sheet.status)}</span>
-                              {selectedCourse?.targetMode === "open" && sheet.status === "completed" && <span className="text-xs text-indigo-700">{sheet.validatedTargetCount ?? 0} cible(s) validée(s)</span>}
+                              {selectedCourse?.targetMode === "open" && selectedCourse.targetCountValidatedAt && <span className="text-xs text-indigo-700">{selectedCourse.validatedTargetCount ?? courseTargets.length} cible(s) communes validées</span>}
                               <div className="min-w-32 text-sm text-slate-700">
                                 <p className="font-semibold">{sheet.scoreTotal === undefined ? "Score non calculé" : `${sheet.scoreTotal} points`}</p>
                                 <p className="text-xs text-slate-500">{sheet.spotCount === undefined ? "Spots non calculés" : `${sheet.spotCount} spot(s)`}</p>
                               </div>
                               <Link href={`/activites/${activityId}/feuilles-de-marque/${sheet.id}`} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">Ouvrir la feuille</Link>
-                              {isTraining && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button type="button" onClick={() => void validateOneSheet(sheet)} disabled={Boolean(validatingSheetId) || isValidating || activity.scoringEnabled === false} className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-800 disabled:opacity-50">{validatingSheetId === sheet.id ? "Validation..." : "Valider cette fiche"}</button>}
+                              {isTraining && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button type="button" onClick={() => void validateOneSheet(sheet)} disabled={Boolean(validatingSheetId) || isValidating || activity.scoringEnabled === false || (activity.type === "collective_training" && selectedCourse?.targetMode === "open" && !selectedCourse.targetCountValidatedAt)} className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-800 disabled:opacity-50">{validatingSheetId === sheet.id ? "Validation..." : "Valider cette fiche"}</button>}
                             </>
                           ) : <span className="text-sm text-gray-500">Feuille non créée</span>}
                         </div>
