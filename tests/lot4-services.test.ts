@@ -250,7 +250,7 @@ test("V1 entraînement : le service recalcule score, spots, cibles et flèches d
 test("V1 Two-shoot FFTA : le barème de la deuxième flèche suit le rang global entre composants", async () => {
   await resetDatabase();
   const { activity } = await seed();
-  await withAppTransaction(["activities", "activityCourseSnapshots"], "readwrite", async (tx) => {
+  await withAppTransaction(["activities", "activityCourseSnapshots", "activityRulesetSnapshots"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
     const store = tx.objectStore("activityCourseSnapshots");
     const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
@@ -279,6 +279,7 @@ test("V1 Two-shoot FFTA : le barème de la deuxième flèche suit le rang global
     format.arrowScoringOverrides = [{ shotNumber: 2, targetZoneId: "zone-1", points: 15 }];
     snapshot.rulesetSnapshot!.configuration.scoringRules.find((rule) => rule.targetZoneId === "zone-1")!.points = 20;
     await requestToPromise(store.put(snapshot));
+    await requestToPromise(tx.objectStore("activityRulesetSnapshots").put(snapshot.rulesetSnapshot!));
   });
   const sheet = await createScoreSheet({
     activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
