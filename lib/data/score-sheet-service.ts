@@ -266,7 +266,7 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
         requestToPromise(tx.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
         requestToPromise(tx.objectStore("activityCourses").get(courseId)) as Promise<ActivityCourse | undefined>,
       ]);
-      if (!activity) throw new Error("Activité introuvable.");
+      if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
       if (activity.type !== "individual_training" && activity.type !== "collective_training" && activity.type !== "open_training") {
         throw new Error("La création groupée de feuilles est réservée aux entraînements.");
       }
