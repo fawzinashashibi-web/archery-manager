@@ -29,6 +29,12 @@ async function readLegacyArray(key: "organizations" | "organizationFederationAff
   }
   return readCapturedLegacyValue<unknown[]>(key, []);
 }
+function localCalendarDate(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -172,7 +178,7 @@ export async function addOrganizationAffiliation(organizationId: string, federat
   });
   return affiliation;
 }
-export async function endOrganizationAffiliation(affiliationId: string, endDate = new Date().toISOString().slice(0, 10)): Promise<OrganizationFederationAffiliation> {
+export async function endOrganizationAffiliation(affiliationId: string, endDate = localCalendarDate()): Promise<OrganizationFederationAffiliation> {
   await ensureOrganizationDataReady();
   if (!isCalendarDate(endDate)) throw new Error("La date de fin est invalide.");
   return withAppTransaction(["organizationFederationAffiliations"], "readwrite", async (tx) => {
