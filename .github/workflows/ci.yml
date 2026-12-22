@@ -41,9 +41,16 @@ jobs:
           'app/activites/[id]/feuilles-de-marque/[scoreSheetId]/page.tsx'
           'app/activites/[id]/feuilles-de-marque/page.tsx'
           'app/activites/[id]/page.tsx'
+          'app/activites/[id]/parcours/page.tsx'
+          app/activites/nouvelle/page.tsx
+          app/organisations/page.tsx
+          app/organisations/nouvelle/page.tsx
+          'app/organisations/[id]/page.tsx'
           app/layout.tsx
           app/reglements/page.tsx
           lib/data/activity-service.ts
+          lib/data/media-service.ts
+          lib/data/organization-service.ts
           lib/data/course-service.ts
           lib/data/ruleset-service.ts
           lib/data/score-sheet-migration.ts
