@@ -312,7 +312,8 @@ function IndividualScoreSheetContent() {
       score += calculateTargetScore(target.scoreAggregation, target.lanes.map((lane) => ({ lane, shots: laneShots(lane) })), pointsFor);
     }
     const arrowsActuallyShot = shots.filter((shot) => shot.result !== "not_shot");
-    const targetsShot = new Set(arrowsActuallyShot.filter((shot) => shot.targetId).map((shot) => shot.targetId)).size;
+    // Une cible est comptabilisée dès qu'elle appartient au parcours, même si aucune flèche n'a encore été saisie.
+    const targetsShot = targets.length;
     return { score, spotCount, targetsShot, arrowsShot: arrowsActuallyShot.length };
   }, [targets, laneShots, pointsFor]);
 
@@ -417,7 +418,7 @@ function IndividualScoreSheetContent() {
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [summarySheetId, summarySheetStatus, isTraining, activity?.scoringEnabled, totals.score, totals.spotCount]);
+  }, [summarySheetId, summarySheetStatus, isTraining, activity?.scoringEnabled, totals.score, totals.spotCount, totals.targetsShot, totals.arrowsShot]);
 
   async function validateTarget(targetId: string) {
     if (!sheet || !editable || sheet.validatedTargetIds?.includes(targetId)) return;
@@ -642,7 +643,7 @@ function IndividualScoreSheetContent() {
 
         <section className="rounded-lg border-2 border-gray-800 p-4">
           <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-bold">TOTAL</h2><p className="text-2xl font-bold">{totals.score} points</p></div>
-          <div className="mt-2 grid gap-2 text-right text-sm sm:grid-cols-3"><p>{totals.targetsShot} cible(s) tirée(s)</p><p>{totals.arrowsShot} flèche(s) tirée(s)</p><p className="font-semibold">{totals.spotCount} spot(s)</p></div>
+          <div className="mt-2 grid gap-2 text-right text-sm sm:grid-cols-3"><p>{totals.targetsShot} cible(s) au parcours</p><p>{totals.arrowsShot} flèche(s) tirée(s)</p><p className="font-semibold">{totals.spotCount} spot(s)</p></div>
           <p className="mt-2 text-xs text-gray-500">Les flèches non renseignées restent distinctes des flèches manquées (0 point). Les spots sont comptés séparément et n&apos;ajoutent aucun point.</p>
         </section>
       </article>
