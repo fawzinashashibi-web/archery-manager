@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = await fs.readFile(new URL("../lib/data/shooting-configuration.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { resolveShootingConfiguration } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
+const { resolveShootingConfiguration, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
 test("component-position values override target, format, and ruleset defaults", () => {
   const resolved = resolveShootingConfiguration({
@@ -47,4 +47,12 @@ test("first-hit aggregation is preserved as the Animal Round scoring mode", () =
     format: { id: "f", rulesetId: "r", code: "AR", name: "Animal Round", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "first_hit", spotCounting: { enabled: false }, isActive: true, createdAt: "now" },
   });
   assert.equal(resolved.scoreAggregation, "first_hit");
+});
+
+
+test("a score sheet selects only its exact frozen shooting format", () => {
+  const formats = [{ id: "format-a", name: "Somme" }, { id: "format-b", name: "Animal Round" }];
+  assert.equal(selectShootingFormat(formats, "format-b"), formats[1]);
+  assert.equal(selectShootingFormat(formats, "missing-format"), undefined, "a missing reference must not fall back to another format");
+  assert.equal(selectShootingFormat(formats), undefined, "an absent reference must remain unresolved");
 });
