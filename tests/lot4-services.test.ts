@@ -12,7 +12,7 @@ import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
-import { addArcherToActivity, completeTrainingActivity, createTrainingActivity, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
+import { addArcherToActivity, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
@@ -1198,4 +1198,8 @@ test("V1 participants : la réinscription d'un archer retiré actualise son heur
   assert.equal(restored.status, "present");
   assert.notEqual(restored.arrivedAt, previousArrival);
   assert.ok(restored.arrivedAt);
+  const firstReturnArrival = restored.arrivedAt;
+  await updateActivityParticipantStatus("activity-1", restored.id, "withdrawn");
+  const presentAgain = await updateActivityParticipantStatus("activity-1", restored.id, "present");
+  assert.notEqual(presentAgain.arrivedAt, firstReturnArrival, "un retour à l'état présent reçoit une nouvelle heure d'arrivée");
 });
