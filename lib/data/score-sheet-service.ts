@@ -30,7 +30,9 @@ function entryKey(input: CreateScoreSheetInput, role: ScoreSheetMarkingRole): st
   return `${input.activityId}:${input.courseId}:${input.activityParticipantId}:${role}`;
 }
 
-function validateSnapshots(course: ActivityCourse, courseSnapshot: ActivityCourseSnapshot, rulesetSnapshot: ActivityRulesetSnapshot, input: CreateScoreSheetInput): void {
+type SnapshotValidationInput = Pick<CreateScoreSheetInput, "activityId" | "courseId" | "shootingFormatId" | "scoringCategoryId">;
+
+function validateSnapshots(course: ActivityCourse, courseSnapshot: ActivityCourseSnapshot, rulesetSnapshot: ActivityRulesetSnapshot, input: SnapshotValidationInput): void {
   if (course.activityId !== input.activityId || course.id !== input.courseId) throw new Error("Le parcours n'appartient pas à cette activité.");
   if (courseSnapshot.courseId !== course.id || courseSnapshot.activityId !== input.activityId) throw new Error("L'instantané de parcours ne correspond pas à l'activité et au parcours.");
   if (rulesetSnapshot.courseId !== course.id) throw new Error("L'instantané de règlement ne correspond pas au parcours.");
