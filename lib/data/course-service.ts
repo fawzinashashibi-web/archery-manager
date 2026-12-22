@@ -539,6 +539,8 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
     if (!changes.name.trim()) throw new Error("Le nom du parcours est obligatoire.");
     if (changes.targetCount !== undefined && (!Number.isInteger(changes.targetCount) || changes.targetCount < 1)) throw new Error("Le nombre de cibles doit être un entier positif.");
     const targetMode = changes.targetMode ?? current.targetMode ?? "fixed";
+    const existingTargets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(current.id)) as ActivityTarget[];
+    if (targetMode === "fixed" && changes.targetCount !== undefined && existingTargets.length > changes.targetCount) throw new Error("Le nombre de cibles ne peut pas être inférieur au nombre de cibles déjà renseignées.");
     const updated = { ...current, name: changes.name.trim(), description: text(changes.description), targetMode, targetCount: targetMode === "fixed" ? changes.targetCount : undefined, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: new Date().toISOString() };
     await requestToPromise(tx.objectStore("activityCourses").put(updated));
     return updated;
@@ -608,6 +610,7 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
     }
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(course.id)) as ActivityTarget[];
     if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
+    if (!existing && course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) throw new Error(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
     const now = new Date().toISOString();
     await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: target.number.trim(), updatedAt: now }));
     if (course.targetMode === "open" && course.targetCountValidatedAt) {
@@ -626,6 +629,7 @@ export async function saveActivityTargetWithComponents(
     if (target.activityId !== course.activityId || !target.number.trim()) throw new Error("La cible et son parcours doivent être cohérents.");
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(course.id)) as ActivityTarget[];
     if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
+    if (course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) throw new Error(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
     const orders = new Set<number>();
     for (const component of components) {
       if (component.activityTargetId !== target.id || !Number.isInteger(component.order) || component.order < 1 || orders.has(component.order)) {
