@@ -2044,3 +2044,54 @@ test("V1 entraînement individuel à nombre fixe : une fiche vierge suit les cib
   savedSheet = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
   assert.equal(savedSheet.courseSnapshotId, frozenSnapshotId, "un parcours déjà commencé conserve son instantané historique");
 });
+
+
+test("V1 parcours individuel : la duplication copie les cibles et composants sans partager leurs identifiants", async () => {
+  await resetDatabase();
+  const { activity, course } = await seed();
+  const target = {
+    id: "duplicate-source-target",
+    activityId: activity.id,
+    courseId: course.id,
+    number: "1",
+    name: "Cible source",
+    kind: "composite" as const,
+    compositeType: "other" as const,
+    createdAt: activity.createdAt,
+  };
+  const components = [
+    { id: "duplicate-source-component-1", activityTargetId: target.id, order: 1, targetTypeId: "type-1", name: "Composant gauche", createdAt: activity.createdAt },
+    { id: "duplicate-source-component-2", activityTargetId: target.id, order: 2, targetTypeId: "type-1", name: "Composant droit", createdAt: activity.createdAt },
+  ];
+  await withAppTransaction(
+    ["activities", "activityTargets", "activityTargetComponents"],
+    "readwrite",
+    async (tx) => {
+      await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+      await requestToPromise(tx.objectStore("activityTargets").put(target));
+      for (const component of components) {
+        await requestToPromise(tx.objectStore("activityTargetComponents").put(component));
+      }
+    },
+  );
+
+  const copy = await duplicateCourse(course.id, "Parcours indépendant");
+  const data = await getActivityCourseData(activity.id);
+  const copiedTarget = data.targets.find((item) => item.courseId === copy.id);
+  assert.ok(copiedTarget);
+  assert.notEqual(copiedTarget.id, target.id);
+  assert.equal(copiedTarget.number, target.number);
+  assert.equal(copiedTarget.name, target.name);
+
+  const copiedComponents = data.components
+    .filter((item) => item.activityTargetId === copiedTarget.id)
+    .sort((a, b) => a.order - b.order);
+  assert.equal(copiedComponents.length, 2);
+  assert.ok(copiedComponents.every((item, index) => item.id !== components[index].id));
+  assert.deepEqual(copiedComponents.map((item) => item.name), ["Composant gauche", "Composant droit"]);
+
+  await saveActivityTarget({ ...target, name: "Cible source modifiée" });
+  const refreshed = await getActivityCourseData(activity.id);
+  assert.equal(refreshed.targets.find((item) => item.id === target.id)?.name, "Cible source modifiée");
+  assert.equal(refreshed.targets.find((item) => item.id === copiedTarget.id)?.name, "Cible source");
+});
