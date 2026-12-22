@@ -231,7 +231,10 @@ function IndividualScoreSheetContent() {
   const zones = (rulesetSnapshot?.configuration.targetZones ?? []).filter(
     (zone): zone is typeof zone & { id: string } => typeof zone.id === "string" && zone.id.length > 0,
   ) as SnapshotZone[];
-  const scoringRules = (rulesetSnapshot?.configuration.scoringRules ?? []) as SnapshotRule[];
+  const scoringRules = useMemo(
+    () => (rulesetSnapshot?.configuration.scoringRules ?? []) as SnapshotRule[],
+    [rulesetSnapshot],
+  );
   const targets = useMemo(
     () => courseSnapshot ? makeTargets(courseSnapshot, targetTypes, format) : [],
     [courseSnapshot, targetTypes, format],
@@ -278,7 +281,7 @@ function IndividualScoreSheetContent() {
         : laneScores.reduce((sum, value) => sum + value, 0);
     }
     return { score, spotCount };
-  }, [targets, laneShots, pointsFor, format?.scoreAggregation]);
+  }, [targets, laneShots, pointsFor]);
 
   async function persistShot(lane: Lane, number: number, value: string) {
     if (!sheet || sheet.status !== "in_progress" && sheet.status !== "incomplete") return;
@@ -362,15 +365,18 @@ function IndividualScoreSheetContent() {
     }
   }
 
+  const summarySheetId = sheet?.id;
+  const summarySheetStatus = sheet?.status;
+
   useEffect(() => {
-    if (!sheet || (sheet.status !== "in_progress" && sheet.status !== "incomplete")) return;
+    if (!summarySheetId || (summarySheetStatus !== "in_progress" && summarySheetStatus !== "incomplete")) return;
     const timer = window.setTimeout(() => {
-      void saveScoreSheetSummary(sheet.id, { scoreTotal: totals.score, spotCount: totals.spotCount }).then(setSheet).catch((reason) => {
+      void saveScoreSheetSummary(summarySheetId, { scoreTotal: totals.score, spotCount: totals.spotCount }).then(setSheet).catch((reason) => {
         setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le total.");
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [sheet?.id, sheet?.status, totals.score, totals.spotCount]);
+  }, [summarySheetId, summarySheetStatus, totals.score, totals.spotCount]);
 
   async function completeSheet() {
     if (!sheet || !window.confirm("Marquer cette feuille comme terminée ?")) return;
@@ -390,7 +396,7 @@ function IndividualScoreSheetContent() {
   if (!loaded) return <main className="p-6">Chargement de la feuille…</main>;
   if (error && !sheet) return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Erreur de chargement</h1><p>{error}</p><Link className="text-blue-700" href={`/activites/${activityId}/feuilles-de-marque`}>Retour aux feuilles</Link></main>;
   if (!activity || !sheet || !courseSnapshot) {
-    return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Feuille de marque introuvable</h1><p className="text-gray-600">La fiche ou l'un de ses instantanés historiques est absent.</p><Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-blue-700">Retour aux feuilles de marque</Link></main>;
+    return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Feuille de marque introuvable</h1><p className="text-gray-600">La fiche ou l&apos;un de ses instantanés historiques est absent.</p><Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-blue-700">Retour aux feuilles de marque</Link></main>;
   }
 
   const editable = sheet.status === "in_progress" || sheet.status === "incomplete";
@@ -451,7 +457,7 @@ function IndividualScoreSheetContent() {
             <h2 className="text-lg font-bold">Feuille de marque</h2>
             <p className="text-sm text-gray-600">{targets.length} cible(s) · Chaque modification est enregistrée dans IndexedDB.</p>
           </div>
-          {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n'est présent dans l'instantané. La saisie est désactivée.</p>}
+          {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n&apos;est présent dans l&apos;instantané. La saisie est désactivée.</p>}
           {targets.map((target) => {
             const laneScores = target.lanes.map((lane) => laneShots(lane).reduce((laneSum, shot) => laneSum + pointsFor(lane, shot), 0));
             const targetPoints = target.scoreAggregation === "highest"
@@ -503,7 +509,7 @@ function IndividualScoreSheetContent() {
         <section className="rounded-lg border-2 border-gray-800 p-4">
           <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-bold">TOTAL</h2><p className="text-2xl font-bold">{totals.score} points</p></div>
           {format?.spotCounting.enabled && <p className="mt-2 text-right font-semibold">{totals.spotCount} spot(s)</p>}
-          <p className="mt-2 text-xs text-gray-500">Les flèches non renseignées restent distinctes des flèches manquées (0 point). Les spots sont comptés séparément et n'ajoutent aucun point.</p>
+          <p className="mt-2 text-xs text-gray-500">Les flèches non renseignées restent distinctes des flèches manquées (0 point). Les spots sont comptés séparément et n&apos;ajoutent aucun point.</p>
         </section>
       </article>
     </main>
