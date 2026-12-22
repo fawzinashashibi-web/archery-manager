@@ -16,7 +16,7 @@ test("component-position values override target, format, and ruleset defaults", 
   });
   assert.equal(resolved.arrowsAllowed, 2);
   assert.equal(resolved.stopAfterScoringHit, true);
-  assert.equal(resolved.scoreAggregation, "highest");
+  assert.equal(resolved.scoreAggregation, "sum", "legacy unsupported values normalize to sum");
   assert.equal(resolved.spotCounting.enabled, true);
   assert.equal(resolved.spotCounting.maxPerComponent, 5, "a partial local override keeps the inherited per-component maximum");
 });
@@ -37,6 +37,14 @@ test("ruleset defaults remain available as the final fallback", () => {
   });
   assert.equal(resolved.arrowsAllowed, 6);
   assert.equal(resolved.stopAfterScoringHit, true);
-  assert.equal(resolved.scoreAggregation, "custom");
+  assert.equal(resolved.scoreAggregation, "sum", "legacy unsupported values normalize to sum");
   assert.deepEqual(resolved.spotCounting, { enabled: true, maxPerComponent: 2 });
+});
+
+
+test("first-hit aggregation is preserved as the Animal Round scoring mode", () => {
+  const resolved = resolveShootingConfiguration({
+    format: { id: "f", rulesetId: "r", code: "AR", name: "Animal Round", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "first_hit", spotCounting: { enabled: false }, isActive: true, createdAt: "now" },
+  });
+  assert.equal(resolved.scoreAggregation, "first_hit");
 });
