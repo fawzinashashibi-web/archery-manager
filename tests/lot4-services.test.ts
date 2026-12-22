@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, ShotRecord } from "@/lib/models";
+import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, ScoreSheet, ShotRecord } from "@/lib/models";
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
@@ -10,6 +10,7 @@ import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
+import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { completeTrainingActivity } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
@@ -62,6 +63,30 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   return { activity, course, participant, courseSnapshot };
 }
 
+
+test("V1 entraînement : le bilan retient une seule feuille simple par participant et parcours", () => {
+  const makeSheet = (id: string, createdAt: string, overrides: Partial<ScoreSheet> = {}): ScoreSheet => ({
+    id,
+    activityId: "activity-1",
+    courseId: "course-1",
+    activityParticipantId: "participant-1",
+    archerIdentity: { firstName: "Alex", lastName: "Archer" },
+    markingRole: "single",
+    status: "in_progress",
+    createdAt,
+    ...overrides,
+  });
+  const selected = selectCanonicalTrainingScoreSheets([
+    makeSheet("older", "2026-01-01T10:00:00.000Z"),
+    makeSheet("newer", "2026-01-01T11:00:00.000Z", { scoreTotal: 42, updatedAt: "2026-01-01T12:00:00.000Z" }),
+    makeSheet("marker", "2026-01-01T13:00:00.000Z", { markingRole: "marker" }),
+    makeSheet("revision", "2026-01-01T14:00:00.000Z", { revisionOfScoreSheetId: "base-sheet" }),
+    makeSheet("second-participant", "2026-01-01T09:00:00.000Z", { activityParticipantId: "participant-2" }),
+  ]);
+  assert.equal(selected.sheets.length, 2);
+  assert.equal(selected.duplicateCount, 1);
+  assert.equal(selected.sheets.find((sheet) => sheet.activityParticipantId === "participant-1")?.id, "newer");
+});
 
 test("V1 score cible : first_hit retient la première flèche touchante, pas la mieux notée", () => {
   const lane = { id: "component-1" };
