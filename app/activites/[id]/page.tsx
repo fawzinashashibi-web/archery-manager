@@ -36,6 +36,7 @@ function ActivityDetailContent() {
   const activityId = params.id;
   const [activity, setActivity] = useState<Activity | null>(null);
   const [participantCount, setParticipantCount] = useState(0);
+  const [activeParticipantIds, setActiveParticipantIds] = useState<string[]>([]);
   const [presentCount, setPresentCount] = useState(0);
   const [courseCount, setCourseCount] = useState(0);
   const [scoreSheets, setScoreSheets] = useState<ScoreSheet[]>([]);
@@ -67,7 +68,9 @@ function ActivityDetailContent() {
           return;
         }
         setActivity(foundActivity);
-        setParticipantCount(participants.filter((item) => item.status !== "withdrawn").length);
+        const activeParticipants = participants.filter((item) => item.status !== "withdrawn");
+        setParticipantCount(activeParticipants.length);
+        setActiveParticipantIds(activeParticipants.map((item) => item.id));
         setPresentCount(participants.filter((item) => item.status === "present").length);
         setCourseCount(courseData.courses.length);
         const sheetsByCourse = await Promise.all(courseData.courses.map((course) => listScoreSheetsForCourse(activityId, course.id)));
@@ -92,7 +95,10 @@ function ActivityDetailContent() {
 
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
   const canEditTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
-  const trainingSheetSelection = useMemo(() => selectCanonicalTrainingScoreSheets(scoreSheets), [scoreSheets]);
+  const trainingSheetSelection = useMemo(
+    () => selectCanonicalTrainingScoreSheets(scoreSheets, activeParticipantIds),
+    [scoreSheets, activeParticipantIds],
+  );
   const reportSheets = isTraining ? trainingSheetSelection.sheets : scoreSheets;
   const completedSheets = reportSheets.filter((sheet) => ["completed", "submitted", "verified", "validated", "corrected"].includes(sheet.status));
   const incompleteSheets = reportSheets.filter((sheet) => sheet.status === "incomplete");
