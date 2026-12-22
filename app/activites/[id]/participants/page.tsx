@@ -7,6 +7,7 @@ import type { Activity, ActivityParticipant, ActivityParticipantStatus } from "@
 import {
   addArcherToActivity,
   addVisitorToActivity,
+  deleteVisitorParticipationData,
   getCompetitionRegistrationOptions,
   updateCompetitionParticipantRegistration,
   type CompetitionRegistrationOption,
@@ -218,6 +219,26 @@ function ActivityParticipantsContent() {
     }
   }
 
+  async function handleDeleteVisitor(participant: ActivityParticipant) {
+    const identity = getParticipantIdentity(participant, archers);
+    const displayName = identity ? identity.firstName + " " + identity.lastName : "ce visiteur";
+    if (!window.confirm(
+      "Supprimer les données temporaires de " + displayName + " ? Vérifiez d'abord que sa feuille de marque lui a été transmise s'il l'a demandée. Cette action supprime définitivement sa participation, sa feuille et ses tirs.",
+    )) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      await deleteVisitorParticipationData(activityId, participant.id);
+      await reload();
+      setMessage("Les données temporaires de " + displayName + " ont été supprimées.");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Impossible de supprimer les données du visiteur.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (loading) {
     return <main className="mx-auto max-w-5xl p-6"><p className="text-sm text-slate-500">Chargement des participants…</p></main>;
   }
@@ -304,6 +325,12 @@ function ActivityParticipantsContent() {
                         <select aria-label={`Statut de ${identity?.firstName ?? "ce participant"}`} value={participant.status} disabled={saving || activity.status === "completed" || activity.status === "cancelled"} onChange={(event) => void handleStatusChange(participant, event.target.value as ActivityParticipantStatus)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                           <option value="registered">À venir</option><option value="present">Présent</option><option value="withdrawn">Retirer de la séance</option><option value="completed">Participation terminée</option>
                         </select>
+                      )}
+                      {isVisitor && isCollectiveTraining && activity.status === "completed" && (
+                        <>
+                          <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm font-medium text-blue-700 underline">Consulter les feuilles avant transmission</Link>
+                          <button type="button" disabled={saving} onClick={() => void handleDeleteVisitor(participant)} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Supprimer les données du visiteur</button>
+                        </>
                       )}
                     </div>
                   </div>
