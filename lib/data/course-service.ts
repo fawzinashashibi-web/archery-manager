@@ -541,7 +541,7 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
     const targetMode = changes.targetMode ?? current.targetMode ?? "fixed";
     const existingTargets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(current.id)) as ActivityTarget[];
     if (targetMode === "fixed" && changes.targetCount !== undefined && existingTargets.length > changes.targetCount) throw new Error("Le nombre de cibles ne peut pas être inférieur au nombre de cibles déjà renseignées.");
-    const updated = { ...current, name: changes.name.trim(), description: text(changes.description), targetMode, targetCount: targetMode === "fixed" ? changes.targetCount : undefined, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: new Date().toISOString() };
+    const updated = { ...current, name: changes.name.trim(), description: text(changes.description), targetMode, targetCount: targetMode === "fixed" ? changes.targetCount : undefined, validatedTargetCount: undefined, targetCountValidatedAt: undefined, targetsValidatedAt: undefined, updatedAt: new Date().toISOString() };
     await requestToPromise(tx.objectStore("activityCourses").put(updated));
     return updated;
   });
@@ -987,7 +987,7 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
         }
       }
     }
-    const updated = { ...course, rulesetId, rulesetVersion: ruleset.version, rulesetSnapshotId: snapshot.id, scoringCategoryId, shootingFormatId: selectedFormat?.id, updatedAt: now };
+    const updated = { ...course, rulesetId, rulesetVersion: ruleset.version, rulesetSnapshotId: snapshot.id, scoringCategoryId, shootingFormatId: selectedFormat?.id, targetsValidatedAt: undefined, updatedAt: now };
     await requestToPromise(tx.objectStore("activityCourses").put(updated));
     await captureCourseSnapshot(tx, courseId);
     return snapshot;
