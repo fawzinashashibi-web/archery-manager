@@ -18,8 +18,7 @@ import { addArcherToActivity, deleteVisitorParticipationData, completeTrainingAc
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
-import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
-import { calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
+import { buildTrainingScoringLanes, calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
