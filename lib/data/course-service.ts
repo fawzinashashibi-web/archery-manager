@@ -150,7 +150,8 @@ function legacyShootingFormat(value: unknown, now: string): ShootingFormat | und
     arrowsPerShootingUnit: Number(value.arrowsPerShootingUnit ?? value.arrowsPerTarget) || 1,
     arrowsMode: value.arrowsMode === "up_to" ? "up_to" : "fixed",
     stopAfterScoringHit: value.stopAfterScoringHit === true,
-    // Les anciennes valeurs highest/custom ne correspondent à aucune règle prise en charge : retour à la somme.\n    scoreAggregation: value.scoreAggregation === "first_hit" ? "first_hit" : "sum",
+    // Les anciennes valeurs highest/custom ne correspondent à aucune règle prise en charge : retour à la somme.
+    scoreAggregation: value.scoreAggregation === "first_hit" ? "first_hit" : "sum",
     spotCounting: {
       enabled: rawSpot ? rawSpot.enabled === true : value.spotCountingEnabled === true,
       maxPerComponent: rawSpot && Number.isInteger(Number(rawSpot.maxPerComponent)) ? Number(rawSpot.maxPerComponent) : undefined,
