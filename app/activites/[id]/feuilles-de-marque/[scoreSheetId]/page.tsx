@@ -323,7 +323,7 @@ function IndividualScoreSheetContent() {
   }
 
   async function toggleSpot(lane: Lane, number: number, checked: boolean) {
-    if (!sheet) return;
+    if (!sheet || !editable) return;
     const previous = shotFor(lane, number);
     if (!previous || previous.result !== "hit" || !previous.hitZoneId) return;
     const zone = zones.find((item) => item.id === previous.hitZoneId);
