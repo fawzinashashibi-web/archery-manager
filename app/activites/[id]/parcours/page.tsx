@@ -109,7 +109,7 @@ function ActivityCoursesContent() {
   const availableFormats = references.shootingFormats.filter((format) => {
     if (!format.isActive && format.id !== course?.shootingFormatId) return false;
     const owner = references.rulesets.find((item) => item.id === format.rulesetId);
-    if (!owner || (owner.status !== "active" && owner.id !== course.rulesetId)) return false;
+    if (!owner || (owner.status !== "active" && owner.id !== course?.rulesetId)) return false;
     return courseFederationId === "amical" ? !owner.federationId : Boolean(courseFederationId && owner.federationId === courseFederationId);
   });
   const selectedFormat = references.shootingFormats.find((item) => item.id === courseFormatId);
