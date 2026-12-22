@@ -233,11 +233,11 @@ function ActivityParticipantsContent() {
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
       <div className="mx-auto max-w-5xl">
-        <Link href={`/activites/${activityId}`} className="text-sm text-slate-500 hover:text-slate-900">← Retour à l&apos;entraînement</Link>
+        <Link href={`/activites/${activityId}`} className="text-sm text-slate-500 hover:text-slate-900">← Retour à l&apos;activité</Link>
         <div className="mt-5">
           <h1 className="text-3xl font-bold">Participants</h1>
           <p className="mt-2 text-slate-500">{activity.title}</p>
-          <p className="mt-1 text-xs text-slate-500">{activity.type === "individual_training" ? "Séance individuelle" : activity.type === "collective_training" ? "Séance collective" : "Activité historique"}</p>
+          <p className="mt-1 text-xs text-slate-500">{activity.type === "individual_training" ? "Séance individuelle" : activity.type === "collective_training" ? "Séance collective" : activity.type === "competition" ? "Compétition officielle" : activity.type === "friendly_competition" ? "Compétition amicale" : "Activité historique"}</p>
         </div>
 
         {error && <div role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}
@@ -278,7 +278,7 @@ function ActivityParticipantsContent() {
                         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                           <p className="text-xs font-semibold text-slate-700">Club et licence déclarés à l&apos;inscription</p>
                           {participant.competitionRegistrationSnapshot && <p className="mt-1 text-sm">{participant.competitionRegistrationSnapshot.organizationName} · Licence {participant.competitionRegistrationSnapshot.licenseNumber}</p>}
-                          {canEditCompetitionRegistration ? (
+                          {canEditCompetitionRegistration && participant.status !== "withdrawn" ? (
                             <div className="mt-2 flex flex-wrap gap-2">
                               <select aria-label={`Club d'inscription de ${identity?.firstName ?? "l'archer"}`} value={registrationDrafts[participant.id]?.organizationId ?? ""} onChange={(event) => setRegistrationDrafts((current) => ({ ...current, [participant.id]: { organizationId: event.target.value, licenseNumber: "" } }))} className="min-w-48 rounded border border-slate-300 bg-white px-2 py-2 text-sm">
                                 <option value="">Choisir le club</option>
