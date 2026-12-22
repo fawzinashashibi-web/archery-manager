@@ -133,6 +133,38 @@ test("V1 entraînement : la clôture est idempotente et refuse les compétitions
 });
 
 
+test("V1 entraînement : désactiver la saisie bloque création, modification et clôture des feuilles", async () => {
+  await resetDatabase();
+  await seed();
+  const sheet = await createScoreSheet({
+    activityId: "activity-1",
+    courseId: "course-1",
+    activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1",
+    rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+  });
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", scoringEnabled: false }));
+  });
+
+  await assert.rejects(createMissingTrainingScoreSheets("activity-1", "course-1"), /saisie des scores est désactivée/);
+  await assert.rejects(saveShotRecord({
+    id: "disabled-shot",
+    scoreSheetId: sheet.id,
+    shotNumber: 1,
+    targetId: "target-1",
+    targetComponentId: "component-1",
+    result: "hit",
+    hitZoneId: "zone-1",
+    isSpot: false,
+  }), /saisie des scores est désactivée/);
+  await assert.rejects(saveScoreSheetSummary(sheet.id, { scoreTotal: 10, spotCount: 0 }), /saisie des scores est désactivée/);
+  await assert.rejects(setScoreSheetEntryStatus(sheet.id, "completed"), /saisie des scores est désactivée/);
+});
+
 test("V1 entraînement : les feuilles restent créables et modifiables après la clôture", async () => {
   await resetDatabase();
   await seed();
