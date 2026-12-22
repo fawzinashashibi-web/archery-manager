@@ -4,7 +4,7 @@ import test from "node:test";
 import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, ScoreSheet, ShotRecord } from "@/lib/models";
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
-import { saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
+import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
@@ -1127,6 +1127,11 @@ test("V1 parcours Open collectif : toutes les feuilles partagent les mêmes cibl
   assert.equal(saved.find((sheet) => sheet.id === "withdrawn-sheet")?.status, "in_progress", "une fiche d'un participant retiré n'est pas validée en bloc");
   assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, undefined);
   assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, undefined);
+
+  await saveShotRecord({ id: "early-shot-2", scoreSheetId: early.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+  assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, undefined);
+  await deleteShotRecord("early-shot-2");
+  assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, undefined);
 });
 
 test("V1 rapport entraînement : les fiches des participants retirés ne masquent pas les fiches manquantes", () => {
