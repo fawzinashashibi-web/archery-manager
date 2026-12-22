@@ -756,7 +756,7 @@ export async function saveTargetShootingConfiguration(configuration: ActivityTar
     const existing = await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").get(configuration.id)) as ActivityTargetShootingConfiguration | undefined;
     if (existing && existing.activityTargetId !== configuration.activityTargetId) throw new Error("Une configuration de tir existante ne peut pas être déplacée vers une autre cible.");
     const format = await requestToPromise(tx.objectStore("shootingFormats").get(configuration.shootingFormatId)) as ShootingFormat | undefined;
-    if (!format) throw new Error("Le format de tir choisi n'existe pas.");
+    if (!format || !format.isActive) throw new Error("Le format de tir choisi n'existe pas ou n'est plus actif.");
     if (course.rulesetId && format.rulesetId !== course.rulesetId) throw new Error("Le format de tir doit appartenir au règlement associé au parcours.");
     const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
     if (activity?.type === "collective_training") {
