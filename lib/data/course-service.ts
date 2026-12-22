@@ -560,8 +560,8 @@ export async function validateActivityCourseTargets(courseId: string): Promise<A
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
     if (targets.length !== course.targetCount) throw new Error(`Le parcours doit contenir exactement ${course.targetCount} cibles avant validation (actuellement ${targets.length}).`);
     const numbers = targets.map((target) => target.number.trim());
-    if (targets.some((target) => !target.name.trim() || !target.number.trim()) || new Set(numbers.map((value) => value.toLocaleLowerCase())).size !== numbers.length) {
-      throw new Error("Chaque cible doit avoir un nom et un numéro distinct avant validation.");
+    if (targets.some((target) => !target.number.trim()) || new Set(numbers.map((value) => value.toLocaleLowerCase())).size !== numbers.length) {
+      throw new Error("Chaque cible doit avoir un numéro distinct avant validation.");
     }
     const allComponents = await all<ActivityTargetComponent>(tx, "activityTargetComponents");
     for (const target of targets) {
@@ -627,7 +627,6 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
     if (existing && (existing.courseId !== target.courseId || existing.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours; créez une nouvelle cible afin de conserver les historiques.");
     if (target.activityId !== course.activityId) throw new Error("La cible et son parcours doivent appartenir à la même activité.");
     if (!target.number.trim()) throw new Error("Le numéro de cible est obligatoire.");
-    if (!target.name.trim()) throw new Error("Le nom de la cible est obligatoire.");
     const typeId = target.targetTypeId;
     if (target.kind === "simple" && !typeId) throw new Error("Une cible simple doit avoir un type.");
     if (typeId) {
@@ -657,7 +656,7 @@ export async function saveActivityTargetWithComponents(
   components: ActivityTargetComponent[],
 ): Promise<ActivityTarget> {
   if (components.length < 1 || components.length > 20) throw new Error("Une cible composée doit contenir entre 1 et 20 composants.");
-  if (!target.name.trim() || !target.number.trim()) throw new Error("Le nom et le numéro de la cible sont obligatoires.");
+  if (!target.number.trim()) throw new Error("Le numéro de la cible est obligatoire.");
   if (components.some((component) => !component.name?.trim())) throw new Error("Chaque composant de la cible doit avoir un nom.");
   const sortedOrders = components.map((component) => component.order).sort((a, b) => a - b);
   if (sortedOrders.some((order, index) => order !== index + 1)) throw new Error("Les composants doivent être ordonnés sans interruption à partir de 1.");
