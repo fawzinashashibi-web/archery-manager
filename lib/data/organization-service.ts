@@ -72,7 +72,7 @@ function normalizeAffiliation(value: unknown): OrganizationFederationAffiliation
 export async function ensureOrganizationDataReady(): Promise<void> {
   if (typeof window === "undefined") throw new Error("Les organisations sont accessibles uniquement depuis le navigateur.");
   if (readinessPromise) return readinessPromise;
-  readinessPromise = (async () => {
+  const current = (async () => {
     await captureLegacyLocalStorageOnce();
     const [legacyOrganizations, legacyAffiliations] = await Promise.all([
       readLegacyArray("organizations"),
@@ -107,11 +107,13 @@ export async function ensureOrganizationDataReady(): Promise<void> {
       }
       await requestToPromise(metadata.put({ key: ORGANIZATION_MIGRATION_KEY, value: { migratedAt: new Date().toISOString() }, updatedAt: new Date().toISOString() }));
     });
-  })().catch((error: unknown) => {
-    readinessPromise = null;
-    throw error;
-  });
-  return readinessPromise;
+  })();
+  readinessPromise = current;
+  try {
+    await current;
+  } finally {
+    if (readinessPromise === current) readinessPromise = null;
+  }
 }
 
 export async function listOrganizations(): Promise<Organization[]> {
