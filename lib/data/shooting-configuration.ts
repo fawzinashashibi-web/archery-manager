@@ -6,6 +6,28 @@ export function selectShootingFormat<T extends { id: string }>(formats: readonly
   return formats.find((format) => format.id === shootingFormatId);
 }
 
+export function resolveArrowPoints(input: {
+  format?: Pick<ShootingFormat, "arrowScoringOverrides">;
+  rules: readonly { categoryId: string; targetTypeId: string; targetZoneId?: string; points: number; shotNumber?: number }[];
+  categoryId: string;
+  targetTypeId: string;
+  targetZoneId: string;
+  shotNumber: number;
+}): number {
+  const override = input.format?.arrowScoringOverrides?.find((item) =>
+    item.shotNumber === input.shotNumber && item.targetZoneId === input.targetZoneId
+  );
+  if (override) return override.points;
+  const matching = input.rules.filter((rule) =>
+    rule.categoryId === input.categoryId &&
+    rule.targetTypeId === input.targetTypeId &&
+    rule.targetZoneId === input.targetZoneId
+  );
+  return matching.find((rule) => rule.shotNumber === input.shotNumber)?.points
+    ?? matching.find((rule) => rule.shotNumber === undefined)?.points
+    ?? 0;
+}
+
 export type ResolvedShootingConfiguration = {
   arrowsAllowed?: number;
   stopAfterScoringHit?: boolean;
