@@ -12,6 +12,7 @@ import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { addArcherToActivity, completeTrainingActivity, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
+import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 
@@ -1079,4 +1080,40 @@ test("V1 rapport entraînement : les fiches des participants retirés ne masquen
   assert.equal(selection.sheets.length, 2);
   assert.deepEqual(selection.sheets.map((sheet) => sheet.id).sort(), ["sheet-active-1", "sheet-active-2"]);
   assert.equal(selection.duplicateCount, 0);
+});
+
+
+test("V1 organisations : migration IndexedDB, création, modification et historique des affiliations", async () => {
+  await resetDatabase();
+  localValues.set("organizations", JSON.stringify([
+    { id: "org-vincennes", name: "Compagnie personnalisée", countryCode: "FR", organizationType: "compagnie_arc", isActive: true, createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "org-custom", name: "Club historique", countryCode: "FR", organizationType: "club", isActive: true, createdAt: "2026-01-02T00:00:00.000Z" },
+  ]));
+  localValues.set("organizationFederationAffiliations", JSON.stringify([
+    { id: "aff-legacy", organizationId: "org-custom", federationId: "fed-fftl", startDate: "2024-09-01", status: "active", createdAt: "2024-09-01T00:00:00.000Z" },
+  ]));
+
+  await ensureOrganizationDataReady();
+  const migrated = await getOrganization("org-vincennes");
+  assert.equal(migrated?.name, "Compagnie personnalisée", "les données locales personnalisées priment sur la référence de démonstration");
+  assert.ok((await getOrganization("org-saint-mande")), "les organisations de référence sont initialisées");
+  assert.equal((await listOrganizationAffiliations("org-custom")).length, 1);
+
+  const created = await createOrganization({
+    name: "Nouvelle compagnie", countryCode: "fr", organizationType: "compagnie_arc", isActive: true,
+  });
+  assert.equal(created.countryCode, "FR");
+  assert.equal((await listOrganizations()).some((item) => item.id === created.id), true);
+
+  const changed = await updateOrganization({ ...created, city: "Longjumeau", shortName: "Nouvelle" });
+  assert.equal((await getOrganization(created.id))?.city, "Longjumeau");
+  assert.equal(changed.shortName, "Nouvelle");
+
+  const affiliation = await addOrganizationAffiliation(created.id, "fed-fftl", "2026-01-15");
+  await assert.rejects(addOrganizationAffiliation(created.id, "fed-fftl", "2026-02-01"), /déjà active/);
+  await assert.rejects(endOrganizationAffiliation(affiliation.id, "2026-01-14"), /ne peut pas précéder/);
+  const ended = await endOrganizationAffiliation(affiliation.id, "2026-02-01");
+  assert.equal(ended.status, "ended");
+  assert.equal(ended.endDate, "2026-02-01");
+  assert.equal((await listOrganizationAffiliations(created.id))[0].status, "ended");
 });
