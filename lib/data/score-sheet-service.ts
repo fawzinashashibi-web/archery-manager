@@ -204,6 +204,65 @@ export async function listScoreSheetsForCourse(activityId: string, courseId: str
   });
 }
 
+/**
+ * Creates the missing individual sheets for every active participant in a training course.
+ * Visitors are included: their frozen identity is stored on the sheet without creating a profile.
+ * The format and category are taken only from the immutable course/ruleset snapshots.
+ */
+export async function createMissingTrainingScoreSheets(activityId: string, courseId: string): Promise<ScoreSheet[]> {
+  return withAppTransaction(
+    ["activities", "activityCourses", "activityParticipants", "activityCourseSnapshots", "activityRulesetSnapshots", "scoreSheets"],
+    "readwrite",
+    async (tx) => {
+      const [activity, course] = await Promise.all([
+        requestToPromise(tx.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
+        requestToPromise(tx.objectStore("activityCourses").get(courseId)) as Promise<ActivityCourse | undefined>,
+      ]);
+      if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
+      if (activity.type !== "individual_training" && activity.type !== "collective_training" && activity.type !== "open_training") {
+        throw new Error("La création groupée de feuilles est réservée aux entraînements.");
+      }
+      const courseSnapshotId = course.configurationSnapshotId;
+      if (!courseSnapshotId) throw new Error("Le parcours ne possède pas d'instantané de configuration.");
+      const courseSnapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(courseSnapshotId)) as ActivityCourseSnapshot | undefined;
+      if (!courseSnapshot || courseSnapshot.activityId !== activityId || courseSnapshot.courseId !== courseId) throw new Error("L'instantané du parcours est absent ou incohérent.");
+      const rulesetSnapshotId = course.rulesetSnapshotId ?? courseSnapshot.rulesetSnapshot?.id;
+      if (!rulesetSnapshotId) throw new Error("Le parcours ne possède pas d'instantané de règlement.");
+      const rulesetSnapshot = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get(rulesetSnapshotId)) as ActivityRulesetSnapshot | undefined;
+      if (!rulesetSnapshot || rulesetSnapshot.courseId !== courseId || courseSnapshot.rulesetSnapshot?.id !== rulesetSnapshot.id) throw new Error("L'instantané du règlement est absent ou incohérent.");
+      const formats = rulesetSnapshot.configuration.shootingFormats ?? [];
+      const categories = rulesetSnapshot.configuration.categories ?? [];
+      const shootingFormatId = courseSnapshot.course.shootingFormatId ?? (formats.length === 1 ? formats[0].id : undefined);
+      const scoringCategoryId = courseSnapshot.course.scoringCategoryId ?? (categories.length === 1 ? categories[0].id : undefined);
+      if (!shootingFormatId || !scoringCategoryId) throw new Error("Le parcours doit définir un format de tir et une catégorie sans ambiguïté dans ses instantanés.");
+      const inputBase = { activityId, courseId, courseSnapshotId, rulesetSnapshotId, shootingFormatId, scoringCategoryId };
+      validateSnapshots(course, courseSnapshot, rulesetSnapshot, inputBase);
+      const participants = await requestToPromise(tx.objectStore("activityParticipants").index("activityId").getAll(activityId)) as ActivityParticipant[];
+      const sheetsStore = tx.objectStore("scoreSheets");
+      const existing = await requestToPromise(sheetsStore.index("courseId").getAll(courseId)) as ScoreSheet[];
+      const existingParticipants = new Set(existing.filter((sheet) => sheet.activityId === activityId && (sheet.markingRole ?? "single") === "single").map((sheet) => sheet.activityParticipantId).filter((id): id is string => Boolean(id)));
+      const created: ScoreSheet[] = [];
+      const now = new Date().toISOString();
+      for (const participant of participants) {
+        if (participant.status === "withdrawn" || existingParticipants.has(participant.id)) continue;
+        const identity = identityFor(participant);
+        const input = { ...inputBase, activityParticipantId: participant.id };
+        const key = entryKey(input, "single");
+        const sheet: ScoreSheet = {
+          id: crypto.randomUUID(), kind: "entry", markingRole: "single", entryKey: key,
+          activityId, courseId, activityParticipantId: participant.id,
+          ...(participant.archerProfileId ? { archerProfileId: participant.archerProfileId } : {}),
+          archerIdentity: identity, courseSnapshotId, rulesetSnapshotId, shootingFormatId, scoringCategoryId,
+          status: "in_progress", createdAt: now,
+        };
+        await requestToPromise(sheetsStore.add(sheet));
+        created.push(sheet);
+      }
+      return created;
+    },
+  );
+}
+
 export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, actorPersonId?: string): Promise<ScoreSheet> {
   validateSummary(summary);
   return withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
