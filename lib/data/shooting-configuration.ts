@@ -3,9 +3,19 @@ import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, Activity
 /** Resolves the arrow quota for one component-position shooting unit. */
 type ShootingFormatMetadata = {
   code?: string;
+  name?: string;
   arrowsPerShootingUnit: number;
   additionalRules?: Record<string, unknown>;
 };
+
+function isAnimalRoundFormat(format: ShootingFormatMetadata): boolean {
+  return format.code === "IFAA_ANIMAL_ROUND" || format.name === "IFAA Animal Round" || format.name === "Animal Round";
+}
+
+function isTwoShootFormat(format: ShootingFormatMetadata): boolean {
+  return format.code === "TWO_SHOOT" || format.code === "TWO_SHOOT_FFTL" || format.code === "TWO_SHOOT_FFTA"
+    || format.name?.startsWith("Two-shoot") === true;
+}
 
 export function resolveShootingUnitArrowLimit(
   format: ShootingFormatMetadata | undefined,
@@ -21,8 +31,8 @@ export function resolveShootingUnitArrowLimit(
     if (typeof configured === "number" && Number.isInteger(configured) && configured > 0) return configured;
   }
   // Compatibility with immutable snapshots created before distribution metadata was added.
-  if (format.code === "IFAA_ANIMAL_ROUND") return unitCount <= 1 ? 3 : 1;
-  if (format.code === "TWO_SHOOT" || format.code === "TWO_SHOOT_FFTL" || format.code === "TWO_SHOOT_FFTA") return unitCount <= 1 ? 2 : 1;
+  if (isAnimalRoundFormat(format)) return unitCount <= 1 ? 3 : 1;
+  if (isTwoShootFormat(format)) return unitCount <= 1 ? 2 : 1;
   return format.arrowsPerShootingUnit;
 }
 
@@ -40,16 +50,16 @@ export function resolveSequenceArrowNumber(
 export function resolveMaximumShootingUnits(format: ShootingFormatMetadata): number {
   const configured = format.additionalRules?.maxShootingUnits;
   if (typeof configured === "number" && Number.isInteger(configured) && configured > 0) return configured;
-  if (format.code === "IFAA_ANIMAL_ROUND") return 3;
-  if (format.code === "TWO_SHOOT" || format.code === "TWO_SHOOT_FFTL" || format.code === "TWO_SHOOT_FFTA") return 2;
+  if (isAnimalRoundFormat(format)) return 3;
+  if (isTwoShootFormat(format)) return 2;
   return Number.MAX_SAFE_INTEGER;
 }
 
 export function resolveMaximumTotalArrows(format: ShootingFormatMetadata): number | undefined {
   const configured = format.additionalRules?.maxTotalArrows;
   if (typeof configured === "number" && Number.isInteger(configured) && configured > 0) return configured;
-  if (format.code === "IFAA_ANIMAL_ROUND") return 3;
-  if (format.code === "TWO_SHOOT" || format.code === "TWO_SHOOT_FFTL" || format.code === "TWO_SHOOT_FFTA") return 2;
+  if (isAnimalRoundFormat(format)) return 3;
+  if (isTwoShootFormat(format)) return 2;
   return undefined;
 }
 
