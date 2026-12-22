@@ -223,6 +223,30 @@ test("V1 entraînement : le bilan retient une seule feuille simple par participa
   assert.equal(selected.sheets.find((sheet) => sheet.activityParticipantId === "participant-1")?.id, "newer");
 });
 
+test("V1 Animal Round : le premier impact marquant compte entre tous les composants", () => {
+  const firstComponent = { id: "component-1" };
+  const secondComponent = { id: "component-2" };
+  const thirdComponent = { id: "component-3" };
+  const lanes = [
+    { lane: firstComponent, shots: [
+      { id: "arrow-1", scoreSheetId: "sheet-1", targetId: "target-1", targetComponentId: "component-1", shotNumber: 1, result: "miss", createdAt: "2026-01-01T00:00:00.000Z" },
+    ] },
+    { lane: secondComponent, shots: [
+      { id: "arrow-2", scoreSheetId: "sheet-1", targetId: "target-1", targetComponentId: "component-2", shotNumber: 1, result: "hit", hitZoneId: "zone-wounded", createdAt: "2026-01-01T00:00:01.000Z" },
+    ] },
+    { lane: thirdComponent, shots: [
+      { id: "arrow-3", scoreSheetId: "sheet-1", targetId: "target-1", targetComponentId: "component-3", shotNumber: 1, result: "hit", hitZoneId: "zone-kill", createdAt: "2026-01-01T00:00:02.000Z" },
+    ] },
+  ] as const;
+  const pointsByZone: Record<string, number> = { "zone-wounded": 14, "zone-kill": 20 };
+  const pointsFor = (_lane: typeof firstComponent, shot: ShotRecord) =>
+    shot.result === "hit" && shot.hitZoneId ? pointsByZone[shot.hitZoneId] ?? 0 : 0;
+
+  assert.equal(calculateTargetScore("first_hit", lanes, pointsFor), 14);
+  assert.equal(calculateTargetLaneScore("first_hit", lanes, secondComponent, pointsFor), 14);
+  assert.equal(calculateTargetLaneScore("first_hit", lanes, thirdComponent, pointsFor), 0);
+});
+
 test("V1 score cible : first_hit retient la première flèche touchante, pas la mieux notée", () => {
   const lane = { id: "component-1" };
   const shots: ShotRecord[] = [
