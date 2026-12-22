@@ -1,5 +1,11 @@
 import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, ActivityTargetShootingConfiguration, ShootingFormat } from "@/lib/models";
 
+/** Selects only the format explicitly frozen on a score sheet; never guesses from array order. */
+export function selectShootingFormat<T extends { id: string }>(formats: readonly T[], shootingFormatId?: string): T | undefined {
+  if (!shootingFormatId) return undefined;
+  return formats.find((format) => format.id === shootingFormatId);
+}
+
 export type ResolvedShootingConfiguration = {
   arrowsAllowed?: number;
   stopAfterScoringHit?: boolean;
