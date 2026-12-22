@@ -330,22 +330,59 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
 
 /** Pause/reprise locale et clôture de la saisie avant soumission. */
 export async function setScoreSheetEntryStatus(id: string, status: "in_progress" | "incomplete" | "completed", actorPersonId?: string): Promise<ScoreSheet> {
-  return withAppTransaction(["activities", "scoreSheets"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords"], "readwrite", async (tx) => {
     const store = tx.objectStore("scoreSheets");
     const current = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!current) throw new Error("Feuille de saisie introuvable.");
-    const activity = await requestToPromise(tx.objectStore("activities").get(current.activityId)) as Activity | undefined;
+    const [activity, course] = await Promise.all([
+      requestToPromise(tx.objectStore("activities").get(current.activityId)) as Promise<Activity | undefined>,
+      requestToPromise(tx.objectStore("activityCourses").get(current.courseId)) as Promise<ActivityCourse | undefined>,
+    ]);
     if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     if (current.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== current.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
-    const updated: ScoreSheet = {
-      ...current, status, updatedAt: now,
+    const updated: ScoreSheet = { ...current, status, updatedAt: now,
       ...(status === "incomplete" ? { incompleteAt: now } : {}),
       ...(status === "completed" ? { completedAt: now } : {}),
     };
+    if (status === "completed" && course?.targetMode === "open") {
+      const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(current.id)) as ShotRecord[];
+      updated.validatedTargetCount = new Set(shots.map((shot) => shot.targetId)).size;
+    } else if (status !== "completed") {
+      delete updated.validatedTargetCount;
+    }
     await requestToPromise(store.put(updated));
     return updated;
+  });
+}
+
+/** Valide en une opération toutes les feuilles individuelles encore ouvertes d’un parcours d’entraînement. */
+export async function completeTrainingScoreSheets(activityId: string, courseId: string): Promise<ScoreSheet[]> {
+  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords"], "readwrite", async (tx) => {
+    const [activity, course] = await Promise.all([
+      requestToPromise(tx.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
+      requestToPromise(tx.objectStore("activityCourses").get(courseId)) as Promise<ActivityCourse | undefined>,
+    ]);
+    if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
+    if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) throw new Error("La validation groupée est réservée aux entraînements.");
+    if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cet entraînement.");
+    const allSheets = (await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[])
+      .filter((sheet) => sheet.activityId === activityId);
+    const canonical = selectCanonicalTrainingScoreSheets(allSheets).sheets;
+    const pending = canonical.filter((sheet) => sheet.status === "in_progress" || sheet.status === "incomplete");
+    const now = new Date().toISOString();
+    const completed: ScoreSheet[] = [];
+    for (const sheet of pending) {
+      const updated: ScoreSheet = { ...sheet, status: "completed", completedAt: now, updatedAt: now };
+      if (course.targetMode === "open") {
+        const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+        updated.validatedTargetCount = new Set(shots.map((shot) => shot.targetId)).size;
+      }
+      await requestToPromise(tx.objectStore("scoreSheets").put(updated));
+      completed.push(updated);
+    }
+    return completed;
   });
 }
 
