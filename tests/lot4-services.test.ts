@@ -1100,6 +1100,9 @@ test("V1 organisations : migration IndexedDB, création, modification et histori
   assert.ok((await getOrganization("org-saint-mande")), "les organisations de référence sont initialisées");
   assert.equal((await listOrganizationAffiliations("org-custom")).length, 1);
 
+  await assert.rejects(createOrganization({
+    name: "Code pays invalide", countryCode: "12", organizationType: "club", isActive: true,
+  }), /code pays ISO/);
   const created = await createOrganization({
     name: "Nouvelle compagnie", countryCode: "fr", organizationType: "compagnie_arc", isActive: true,
   });
@@ -1117,6 +1120,9 @@ test("V1 organisations : migration IndexedDB, création, modification et histori
   assert.equal(ended.status, "ended");
   assert.equal(ended.endDate, "2026-02-01");
   assert.equal((await listOrganizationAffiliations(created.id))[0].status, "ended");
+  const inactive = await updateOrganization({ ...changed, isActive: false });
+  await assert.rejects(addOrganizationAffiliation(inactive.id, "fed-ffta", "2026-03-01"), /organisation inactive/);
+  await assert.rejects(updateOrganization({ ...inactive, countryCode: "12" }), /code pays ISO/);
 });
 
 
