@@ -542,7 +542,7 @@ function IndividualScoreSheetContent() {
                             </select>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "Non tirée" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
-                              {entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || shots.some((shot) => shot.id !== entry.id && shot.isSpot && shot.targetId === lane.targetId && (shot.targetComponentId ?? "") === (lane.componentId ?? "")) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
+                              {entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
                             </div>
                           </div>
                         );
