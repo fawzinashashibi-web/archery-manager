@@ -201,6 +201,10 @@ function ActivityScoreSheetsContent() {
                           {sheet ? (
                             <>
                               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium">{statusLabel(sheet.status)}</span>
+                              <div className="min-w-32 text-sm text-slate-700">
+                                <p className="font-semibold">{sheet.scoreTotal === undefined ? "Score non calculé" : `${sheet.scoreTotal} points`}</p>
+                                <p className="text-xs text-slate-500">{sheet.spotCount === undefined ? "Spots non calculés" : `${sheet.spotCount} spot(s)`}</p>
+                              </div>
                               <Link href={`/activites/${activityId}/feuilles-de-marque/${sheet.id}`} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">Ouvrir la feuille</Link>
                             </>
                           ) : <span className="text-sm text-gray-500">Feuille non créée</span>}
