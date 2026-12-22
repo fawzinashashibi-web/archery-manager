@@ -80,6 +80,42 @@ test("V1 entraînement : la clôture est idempotente et refuse les compétitions
   await assert.rejects(completeTrainingActivity("activity-1"), /Seul un entraînement/);
 });
 
+
+test("V1 entraînement : les feuilles restent créables et modifiables après la clôture", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activities");
+    const activity = await requestToPromise(store.get("activity-1")) as Activity;
+    await requestToPromise(store.put({ ...activity, type: "collective_training", status: "in_progress" }));
+  });
+
+  await completeTrainingActivity("activity-1");
+  const [sheet] = await createMissingTrainingScoreSheets("activity-1", "course-1");
+  assert.ok(sheet, "une feuille manquante peut être créée après la clôture");
+
+  const shot = {
+    id: "after-closure-shot",
+    scoreSheetId: sheet.id,
+    shotNumber: 1,
+    result: "hit" as const,
+    isSpot: false,
+    targetId: "target-1",
+    targetComponentId: "component-1",
+    hitZoneId: "zone-1",
+  };
+  await saveShotRecord(shot);
+  await setScoreSheetEntryStatus(sheet.id, "completed");
+  await saveShotRecord({ ...shot, notes: "Correction après clôture" });
+  await saveScoreSheetSummary(sheet.id, { scoreTotal: 12, spotCount: 1 });
+
+  const savedSheet = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
+  assert.equal(savedSheet.status, "completed");
+  assert.equal(savedSheet.scoreTotal, 12);
+  assert.equal(savedSheet.spotCount, 1);
+  assert.equal((await listShotRecords(sheet.id))[0].notes, "Correction après clôture");
+});
+
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
   await resetDatabase();
   await seed();
