@@ -42,7 +42,7 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   const participant: ActivityParticipant = { id: "participant-1", activityId: activity.id, visitorIdentity: { firstName: "Zoé", lastName: "Visiteur" }, identitySnapshot: { firstName: "Zoé", lastName: "Visiteur" }, status: "present", createdAt: activity.createdAt };
   const rulesetSnapshot: ActivityRulesetSnapshot = {
     id: "rules-snapshot-1", courseId: course.id, rulesetId: "ruleset-1", rulesetName: "Test", rulesetVersion: "1", capturedAt: activity.createdAt, createdAt: activity.createdAt,
-    configuration: { categories: [{ id: "category-1", code: "C1", name: "Catégorie" }], scoringRules: [], targetZones: [{ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone", order: 1 }], targetTypes: [{ id: "type-1", code: "T1", name: "Cible", category: "3d" }], shootingFormats: [{ id: "format-1", name: "Format", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "sum", spotCounting: { enabled: true } }] },
+    configuration: { categories: [{ id: "category-1", code: "C1", name: "Catégorie" }], scoringRules: [{ id: "rule-max", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-1", result: "hit", points: 10 }, { id: "rule-max-spot", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-spot", result: "hit", points: 10 }, { id: "rule-injured", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-injured", result: "hit", points: 5 }], targetZones: [{ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone maximale", order: 1 }, { id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot maximal", order: 2, isSpot: true }, { id: "zone-injured", targetTypeId: "type-1", code: "BL", name: "Blessé", order: 3 }], targetTypes: [{ id: "type-1", code: "T1", name: "Cible", category: "3d" }], shootingFormats: [{ id: "format-1", name: "Format", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "sum", spotCounting: { enabled: false } }] },
   };
   const courseSnapshot: ActivityCourseSnapshot = {
     id: "course-snapshot-1", activityId: activity.id, courseId: course.id, capturedAt: activity.createdAt, createdAt: activity.createdAt,
@@ -128,9 +128,6 @@ test("V1 entraînement : les spots sont comptés même si le format ne les prév
   await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
     const store = tx.objectStore("activityCourseSnapshots");
     const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
-    snapshot.rulesetSnapshot!.configuration.targetZones.push({
-      id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot", order: 2, isSpot: true, createdAt: "2026-01-01T00:00:00.000Z",
-    });
     snapshot.rulesetSnapshot!.configuration.shootingFormats[0].spotCounting.enabled = false;
     await requestToPromise(store.put(snapshot));
   });
@@ -145,6 +142,16 @@ test("V1 entraînement : les spots sont comptés même si le format ne les prév
     targetId: "target-1", targetComponentId: "component-1",
     result: "hit", hitZoneId: "zone-spot", isSpot: true,
   });
+  await assert.rejects(saveShotRecord({
+    id: "injured-spot", scoreSheetId: sheet.id, shotNumber: 3,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-injured", isSpot: true,
+  }), /score maximal/);
+  await assert.rejects(saveShotRecord({
+    id: "miss-spot", scoreSheetId: sheet.id, shotNumber: 3,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "miss", isSpot: true,
+  }), /spot doit correspondre à un impact/);
   assert.equal((await listShotRecords(sheet.id)).filter((shot) => shot.isSpot).length, 2);
 });
 
