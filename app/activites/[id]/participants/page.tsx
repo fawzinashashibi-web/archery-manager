@@ -130,7 +130,8 @@ function ActivityParticipantsContent() {
   const isCollectiveTraining = activity?.type === "collective_training";
   const isCompetition = activity?.type === "competition" || activity?.type === "friendly_competition";
   const canEditCompetitionRegistration = Boolean(isCompetition && activity && !["in_progress", "completed", "cancelled"].includes(activity.status) && Number.isFinite(new Date(activity.startsAt).getTime()) && Date.now() < new Date(activity.startsAt).getTime());
-  const canEditParticipants = isCollectiveTraining && activity?.status !== "completed" && activity?.status !== "cancelled";
+  const canEditParticipants = (isCollectiveTraining && activity?.status !== "completed" && activity?.status !== "cancelled")
+    || (isCompetition && canEditCompetitionRegistration);
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
 
   async function handleAddArcher(archer: AvailableArcher) {
@@ -141,7 +142,9 @@ function ActivityParticipantsContent() {
       await addArcherToActivity(activityId, archer.id);
       await reload();
       setSearch("");
-      setMessage(`${archer.firstName} ${archer.lastName} a été ajouté à l'entraînement.`);
+      setMessage(isCompetition
+        ? `${archer.firstName} ${archer.lastName} a été inscrit à la compétition. Déclarez maintenant le club et la licence utilisés pour cette inscription.`
+        : `${archer.firstName} ${archer.lastName} a été ajouté à l'entraînement.`);
     } catch (addError) {
       setError(addError instanceof Error ? addError.message : "Impossible d'ajouter cet archer.");
     } finally {
@@ -311,10 +314,10 @@ function ActivityParticipantsContent() {
         </section>
 
         {canEditParticipants && (
-          <div className="mt-7 grid gap-6 lg:grid-cols-2">
+          <div className={isCompetition ? "mt-7" : "mt-7 grid gap-6 lg:grid-cols-2"}>
             <section className="rounded-xl bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-semibold">Ajouter un archer enregistré</h2>
-              <p className="mt-1 text-sm text-slate-500">Choisissez un archer présent dans l&apos;annuaire. Sa fiche personnelle ne sera pas modifiée.</p>
+              <h2 className="text-lg font-semibold">{isCompetition ? "Inscrire un compétiteur" : "Ajouter un archer enregistré"}</h2>
+              <p className="mt-1 text-sm text-slate-500">{isCompetition ? "Sélectionnez un archer de l'annuaire. Après son ajout, choisissez le club et le numéro de licence qu'il déclare pour cette compétition." : "Choisissez un archer présent dans l'annuaire. Sa fiche personnelle ne sera pas modifiée."}</p>
               <label htmlFor="archer-search" className="sr-only">Rechercher un archer</label>
               <input id="archer-search" value={search} onChange={(event) => setSearch(event.target.value)} className="mt-4 w-full rounded-lg border border-slate-300 p-3" placeholder="Rechercher par nom ou adresse e-mail…" />
               {availableArchers.length > 0 ? (
@@ -329,7 +332,7 @@ function ActivityParticipantsContent() {
               ) : <p className="mt-4 text-sm text-slate-500">Aucun archer disponible ne correspond à cette recherche.</p>}
             </section>
 
-            <section className="rounded-xl bg-white p-6 shadow-sm">
+            {isCollectiveTraining && <section className="rounded-xl bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div><h2 className="text-lg font-semibold">Ajouter un visiteur</h2><p className="mt-1 text-sm text-slate-500">Aucune fiche permanente, affiliation ou licence n&apos;est créée.</p></div>
                 <button type="button" onClick={() => setShowVisitorForm((current) => !current)} className="text-sm font-medium text-amber-800 underline">{showVisitorForm ? "Fermer" : "+ Nouveau visiteur"}</button>
@@ -346,7 +349,7 @@ function ActivityParticipantsContent() {
                   <div className="flex justify-end"><button type="submit" disabled={saving} className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{saving ? "Enregistrement…" : "Ajouter le visiteur"}</button></div>
                 </form>
               )}
-            </section>
+            </section>}
           </div>
         )}
       </div>
