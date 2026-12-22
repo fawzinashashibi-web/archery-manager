@@ -23,6 +23,7 @@ import { ensureActivityDataReady, getActivity } from "@/lib/data/activity-servic
 import { getAllRecords, getRecordByKey, getRecordsByIndex } from "@/lib/data/repository";
 import type { AppStoreName } from "@/lib/data/database-schema";
 import { getLocalCalendarDate, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
+import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 
 const COURSE_MIGRATION_KEY = "lot3-course-configuration-v1";
 const COURSE_STORES: AppStoreName[] = [
@@ -322,6 +323,7 @@ export async function ensureCourseDataReady(): Promise<void> {
       }
       await requestToPromise(metadata.put({ key: COURSE_MIGRATION_KEY, value: { importedAt: now }, updatedAt: now }));
     });
+    await ensureTrainingReferenceDataSeeded();
   })().catch((error: unknown) => {
     readinessPromise = null;
     throw error;
