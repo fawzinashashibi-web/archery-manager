@@ -18,6 +18,7 @@ import type {
 } from "@/lib/models";
 import { readCapturedLegacyValue } from "@/lib/data/legacy-migration";
 import { getLocalCalendarDate } from "@/lib/models";
+import { getOrganization } from "@/lib/data/organization-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import {
   getAllRecords,
@@ -70,6 +71,7 @@ export type AvailableArcher = {
 export type CreateTrainingActivityInput = {
   title: string;
   type: TrainingActivityType;
+  organizationId?: string;
   description?: string;
   location?: string;
   startsAt: string;
@@ -439,6 +441,12 @@ export async function createTrainingActivity(
   await ensureActivityDataReady();
   validateTrainingInput(input);
 
+  const organizationId = optionalString(input.organizationId);
+  if (organizationId) {
+    const organization = await getOrganization(organizationId);
+    if (!organization || !organization.isActive) throw new Error("L'organisation sélectionnée est introuvable ou inactive.");
+  }
+
   let individualArcher: AvailableArcher | undefined;
   if (input.type === "individual_training") {
     const archers = await listAvailableArchers();
@@ -453,6 +461,7 @@ export async function createTrainingActivity(
     id: crypto.randomUUID(),
     title: input.title.trim(),
     type: input.type,
+    organizationId,
     status: "planned",
     description: optionalString(input.description),
     location: optionalString(input.location),
