@@ -122,11 +122,6 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
         ...(isCompetition && participant.competitionRegistrationSnapshot
           ? { competitionRegistrationSnapshot: { ...participant.competitionRegistrationSnapshot } }
           : {}),
-        ...(activity.type === "competition" || activity.type === "friendly_competition"
-          ? participant.competitionRegistrationSnapshot
-            ? { competitionRegistrationSnapshot: { ...participant.competitionRegistrationSnapshot } }
-            : {}
-          : {}),
         courseSnapshotId: courseSnapshot.id, rulesetSnapshotId: rulesetSnapshot.id,
         shootingFormatId: input.shootingFormatId, scoringCategoryId: input.scoringCategoryId,
         status: "in_progress", recordedByPersonId: role === "marker" ? input.markerPersonId : role === "countermarker" ? input.countermarkerPersonId : input.recordedByPersonId,
