@@ -961,7 +961,7 @@ test("V1 entraînement Open : validation du nombre partagé de cibles et invalid
   await seed();
   await withAppTransaction(["activities", "activityCourses", "targetTypes"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
-    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "completed" }));
     const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
     await requestToPromise(tx.objectStore("targetTypes").put({
