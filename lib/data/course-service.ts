@@ -117,6 +117,7 @@ function asTarget(value: unknown, course: ActivityCourse, now: string): Activity
     activityId: course.activityId,
     courseId: course.id,
     number,
+    name: text(value.name),
     targetConfigurationId: text(value.targetConfigurationId),
     createdAt: text(value.createdAt) ?? now,
     updatedAt: text(value.updatedAt),
