@@ -1985,3 +1985,50 @@ test("V1 entraînement individuel : quatre parcours produisent quatre fiches ind
     }
   }
 });
+
+test("V1 entraînement individuel à nombre fixe : une fiche vierge suit les cibles ajoutées puis fige son parcours dès le premier tir", async () => {
+  await resetDatabase();
+  const { activity, course, participant } = await seed();
+  await withAppTransaction(["activities", "activityCourses", "targetTypes"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+    await requestToPromise(tx.objectStore("activityCourses").put({
+      ...course, targetMode: "fixed", targetCount: 4, rulesetId: "ruleset-1",
+      shootingFormatId: "format-1", scoringCategoryId: "category-1",
+    }));
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible de test", category: "3d", createdAt: activity.createdAt,
+    }));
+  });
+  const sheet = await createScoreSheet({
+    activityId: activity.id, courseId: course.id, activityParticipantId: participant.id,
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+
+  for (let number = 2; number <= 4; number++) {
+    await saveActivityTarget({
+      id: `individual-target-${number}`, activityId: activity.id, courseId: course.id,
+      number: String(number), name: `Cible ${number}`, kind: "simple", targetTypeId: "type-1",
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  let savedSheet = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
+  let currentCourse = (await getAllRecords("activityCourses")).find((item) => item.id === course.id)!;
+  assert.equal(savedSheet.courseSnapshotId, currentCourse.configurationSnapshotId);
+  let snapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === savedSheet.courseSnapshotId)!;
+  assert.equal(snapshot.targets.length, 4, "la fiche vierge doit intégrer les quatre cibles du parcours individuel");
+
+  await saveShotRecord({
+    id: "individual-first-shot", scoreSheetId: sheet.id, targetId: "target-1",
+    shotNumber: 1, result: "miss",
+  });
+  const frozenSnapshotId = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!.courseSnapshotId;
+  await saveActivityTarget({
+    id: "individual-target-4", activityId: activity.id, courseId: course.id,
+    number: "4", name: "Cible 4 renommée", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
+  savedSheet = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
+  assert.equal(savedSheet.courseSnapshotId, frozenSnapshotId, "un parcours déjà commencé conserve son instantané historique");
+});
