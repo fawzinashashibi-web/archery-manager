@@ -275,7 +275,7 @@ function ActivityDetailContent() {
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Manquantes estimées</p><p className="mt-1 text-2xl font-bold">{missingSheets}</p></div>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-              <p className="text-sm text-slate-700">Total enregistré : <strong>{totalRecordedScore} points</strong> · <strong>{totalRecordedSpots} spots</strong> · <strong>{totalRecordedTargets} cibles tirées</strong> · <strong>{totalRecordedArrows} flèches tirées</strong> (cumul des fiches)</p>
+              <p className="text-sm text-slate-700">Total enregistré : <strong>{totalRecordedScore} points</strong> · <strong>{totalRecordedSpots} spots</strong> · <strong>{totalRecordedTargets} cibles au parcours</strong> · <strong>{totalRecordedArrows} flèches tirées</strong> (cumul des fiches)</p>
               <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm font-semibold text-blue-800 underline">Consulter et modifier les feuilles →</Link>
             </div>
             {trainingSheetSelection.duplicateCount > 0 && <p className="mt-3 text-sm text-amber-800">{trainingSheetSelection.duplicateCount} feuille(s) supplémentaire(s) détectée(s) : une seule feuille par participant et par parcours est retenue dans ce bilan.</p>}
