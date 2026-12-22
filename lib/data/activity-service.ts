@@ -509,6 +509,26 @@ export async function updateTrainingActivity(
     if (current.type !== "individual_training" && current.type !== "collective_training") {
       throw new Error("Cette activité n'est pas modifiable dans la V1 des entraînements.");
     }
+    const now = new Date().toISOString();
+    if (current.status === "cancelled" && input.status !== "cancelled") {
+      throw new Error("Un entraînement annulé ne peut pas être réouvert.");
+    }
+    if (current.status === "completed" && input.status === "cancelled") {
+      throw new Error("Un entraînement terminé doit d'abord être réouvert avant de pouvoir être annulé.");
+    }
+    let closureHistory = [...(current.closureHistory ?? [])];
+    if (current.status !== "completed" && input.status === "completed") {
+      closureHistory.push({ completedAt: now });
+    } else if (current.status === "completed" && input.status !== "completed") {
+      const openClosureIndex = closureHistory.map((item) => item.reopenedAt ? -1 : 1).lastIndexOf(1);
+      if (openClosureIndex >= 0) {
+        closureHistory[openClosureIndex] = { ...closureHistory[openClosureIndex], reopenedAt: now };
+      } else {
+        // Ancienne activité déjà terminée avant l'introduction de l'historique :
+        // la date de clôture reste inconnue plutôt que d'être inventée.
+        closureHistory.push({ reopenedAt: now });
+      }
+    }
     const updated: Activity = {
       ...current,
       title: input.title.trim(),
@@ -518,7 +538,8 @@ export async function updateTrainingActivity(
       endsAt: input.endsAt ? new Date(input.endsAt).toISOString() : undefined,
       status: input.status,
       scoringEnabled: input.scoringEnabled,
-      updatedAt: new Date().toISOString(),
+      closureHistory,
+      updatedAt: now,
     };
     await requestToPromise(store.put(updated));
     return updated;
@@ -536,7 +557,13 @@ export async function completeTrainingActivity(activityId: string): Promise<Acti
     }
     if (current.status === "cancelled") throw new Error("Un entraînement annulé ne peut pas être clôturé.");
     if (current.status === "completed") return current;
-    const updated: Activity = { ...current, status: "completed", updatedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const updated: Activity = {
+      ...current,
+      status: "completed",
+      closureHistory: [...(current.closureHistory ?? []), { completedAt: now }],
+      updatedAt: now,
+    };
     await requestToPromise(store.put(updated));
     return updated;
   });
