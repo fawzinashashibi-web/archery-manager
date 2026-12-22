@@ -112,6 +112,17 @@ export function hasCompleteScoringRuleValidity(snapshot: ActivityRulesetSnapshot
   return snapshot.scoringRuleValidity === "complete" && Boolean(snapshot.activityDate);
 }
 
+/** Returns the local calendar date represented by an activity ISO timestamp. */
+export function getLocalCalendarDate(dateTime: string): string | undefined {
+  const date = new Date(dateTime);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
 /** Inclusive date-only validity check. Missing bounds mean an open interval. */
 export function isDateWithinValidityPeriod(
   date: string,
