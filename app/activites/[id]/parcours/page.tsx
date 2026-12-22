@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Activity, ActivityCourse, ActivityTarget, ActivityTargetComponent } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveActivityTargetWithComponents, saveTargetComponent, updateActivityCourse } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveActivityTargetWithComponents, saveTargetComponent, updateActivityCourse, validateActivityCourseTargets } from "@/lib/data/course-service";
 import { getRulesetData } from "@/lib/data/ruleset-service";
 import { createMediaObjectUrl, importImageFile } from "@/lib/data/media-service";
 import type { ActivityCourseData } from "@/lib/data/course-service";
@@ -116,13 +116,13 @@ function ActivityCoursesContent() {
 
   async function run(action: () => Promise<unknown>, success: string, keep = selectedCourseId) {
     setSaving(true); setError(""); setNotice("");
-    try { await action(); await reload(keep); setNotice(success); }
+    try { const result = await action(); await reload(typeof result === "string" ? result : keep); setNotice(success); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "L'opération a échoué."); }
     finally { setSaving(false); }
   }
   function createCourse(event: FormEvent) {
     event.preventDefault();
-    void run(async () => { const created = await createActivityCourse({ activityId, name: courseName, description: courseDescription || undefined, targetCount: courseTargetMode === "fixed" && courseTargetCount ? Number(courseTargetCount) : undefined, targetMode: courseTargetMode }); setCourseName(""); setCourseDescription(""); setCourseTargetCount(""); setCourseTargetMode("fixed"); setSelectedCourseId(created.id); }, "Parcours créé.", selectedCourseId);
+    void run(async () => { const created = await createActivityCourse({ activityId, name: courseName, description: courseDescription || undefined, targetCount: courseTargetMode === "fixed" && courseTargetCount ? Number(courseTargetCount) : undefined, targetMode: courseTargetMode }); setCourseName(""); setCourseDescription(""); setCourseTargetCount(""); setCourseTargetMode("fixed"); setTargetEdit(null); setTargetName(""); setCompositeComponentCount("2"); setCompositeComponentNames(["", ""]); return created.id; }, "Parcours créé.");
   }
   function saveCourse(event: FormEvent) {
     event.preventDefault(); if (!courseEdit) return;
@@ -202,7 +202,7 @@ function ActivityCoursesContent() {
         <aside className="space-y-4 rounded-xl border bg-white p-4">
           <h2 className="text-lg font-semibold">Parcours ({data.courses.length})</h2>
           {activity.type === "collective_training" && data.courses.length > 0 ? <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Un entraînement collectif utilise un seul parcours commun. Modifiez le parcours existant pour adapter ses cibles.</p> : <form onSubmit={createCourse} className="space-y-2"><Input required placeholder="Nom du parcours" value={courseName} onChange={(e) => setCourseName(e.target.value)} /><Input placeholder="Description" value={courseDescription} onChange={(e) => setCourseDescription(e.target.value)} /><Select aria-label="Mode du parcours" value={courseTargetMode} onChange={(e) => setCourseTargetMode(e.target.value as "fixed" | "open")}><option value="fixed">Nombre de cibles défini</option><option value="open">Entraînement libre</option></Select>{courseTargetMode === "fixed" && <Input required type="number" min="1" placeholder="Nombre de cibles" value={courseTargetCount} onChange={(e) => setCourseTargetCount(e.target.value)} />}<Button disabled={saving} className="w-full bg-blue-700 text-white">Ajouter un parcours</Button></form>}
-          <ol className="space-y-2">{data.courses.map((item, index) => <li key={item.id} className={`rounded-lg border p-3 ${item.id === selectedCourseId ? "border-blue-500 bg-blue-50" : ""}`}><button type="button" className="w-full text-left font-semibold" onClick={() => { setSelectedCourseId(item.id); const ruleset = references.rulesets.find((entry) => entry.id === item.rulesetId); setCourseFederationId(ruleset ? ruleset.federationId ?? "amical" : ""); setCourseRulesetId(item.rulesetId ?? ""); setCourseCategoryId(item.scoringCategoryId ?? ""); setCourseFormatId(item.shootingFormatId ?? ""); }}>{item.order}. {item.name}</button><p className="text-xs text-slate-600">{data.targets.filter((target) => target.courseId === item.id).length} cible(s) · {item.targetMode === "open" ? "entraînement libre" : "nombre défini"}</p><div className="mt-2 flex flex-wrap gap-1"><Button type="button" disabled={index === 0 || saving} aria-label="Monter le parcours" onClick={() => void run(() => reorderActivityCourses(activityId, data.courses.map((row) => row.id).filter((id) => id !== item.id).slice(0, index).concat(item.id, data.courses.map((row) => row.id).filter((id) => id !== item.id).slice(index))), "Ordre mis à jour.")}>↑</Button><Button type="button" disabled={index === data.courses.length - 1 || saving} aria-label="Descendre le parcours" onClick={() => { const ids = data.courses.map((row) => row.id); [ids[index], ids[index + 1]] = [ids[index + 1], ids[index]]; void run(() => reorderActivityCourses(activityId, ids), "Ordre mis à jour."); }}>↓</Button><Button type="button" onClick={() => setCourseEdit(item)}>Modifier</Button><Button type="button" disabled={activity.type === "collective_training"} onClick={() => void run(() => duplicateCourse(item.id), "Parcours dupliqué.")}>Dupliquer</Button><Button type="button" className="text-red-700" onClick={() => removeCourse(item)}>Supprimer</Button></div></li>)}</ol>
+          <ol className="space-y-2">{data.courses.map((item, index) => <li key={item.id} className={`rounded-lg border p-3 ${item.id === selectedCourseId ? "border-blue-500 bg-blue-50" : ""}`}><button type="button" className="w-full text-left font-semibold" onClick={() => { setSelectedCourseId(item.id); setTargetEdit(null); setTargetName(""); setCompositeComponentCount("2"); setCompositeComponentNames(["", ""]); setError(""); const ruleset = references.rulesets.find((entry) => entry.id === item.rulesetId); setCourseFederationId(ruleset ? ruleset.federationId ?? "amical" : ""); setCourseRulesetId(item.rulesetId ?? ""); setCourseCategoryId(item.scoringCategoryId ?? ""); setCourseFormatId(item.shootingFormatId ?? ""); }}>{item.order}. {item.name}</button><p className="text-xs text-slate-600">{data.targets.filter((target) => target.courseId === item.id).length} cible(s) · {item.targetMode === "open" ? "entraînement libre" : "nombre défini"}</p><div className="mt-2 flex flex-wrap gap-1"><Button type="button" disabled={index === 0 || saving} aria-label="Monter le parcours" onClick={() => void run(() => reorderActivityCourses(activityId, data.courses.map((row) => row.id).filter((id) => id !== item.id).slice(0, index).concat(item.id, data.courses.map((row) => row.id).filter((id) => id !== item.id).slice(index))), "Ordre mis à jour.")}>↑</Button><Button type="button" disabled={index === data.courses.length - 1 || saving} aria-label="Descendre le parcours" onClick={() => { const ids = data.courses.map((row) => row.id); [ids[index], ids[index + 1]] = [ids[index + 1], ids[index]]; void run(() => reorderActivityCourses(activityId, ids), "Ordre mis à jour."); }}>↓</Button><Button type="button" onClick={() => setCourseEdit(item)}>Modifier</Button><Button type="button" disabled={activity.type === "collective_training"} onClick={() => void run(() => duplicateCourse(item.id), "Parcours dupliqué.")}>Dupliquer</Button><Button type="button" className="text-red-700" onClick={() => removeCourse(item)}>Supprimer</Button></div></li>)}</ol>
         </aside>
 
         {!course ? <div className="rounded-xl border border-dashed p-8 text-slate-600">Créez ou sélectionnez un parcours pour configurer ses cibles.</div> : <div className="space-y-5">
@@ -216,6 +216,16 @@ function ActivityCoursesContent() {
               <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">En entraînement libre, les cibles sont créées depuis la feuille de marque au moment du passage à la cible suivante.</p>
             ) : (
               <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">Les {course.targetCount} cibles prévues ont toutes été renseignées.</p>
+            )}
+            {course.targetMode !== "open" && course.targetCount !== undefined && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                <div className="text-sm">
+                  {course.targetsValidatedAt
+                    ? <p className="font-medium text-green-800">Parcours validé le {new Date(course.targetsValidatedAt).toLocaleString("fr-FR")}.</p>
+                    : <p className="text-slate-700">{targets.length === course.targetCount ? "Toutes les cibles sont renseignées. Vous pouvez valider le parcours." : `Il reste ${Math.max(0, course.targetCount - targets.length)} cible(s) à renseigner avant validation.`}</p>}
+                </div>
+                <Button type="button" disabled={saving || targets.length !== course.targetCount || !course.rulesetSnapshotId || Boolean(course.targetsValidatedAt)} className="bg-blue-700 text-white" onClick={() => void run(() => validateActivityCourseTargets(course.id), "Parcours validé. Il est prêt à être utilisé.")}>Valider le parcours</Button>
+              </div>
             )}
             <div className="space-y-4">{targets.map((target, targetIndex) => {
               const components = data.components.filter((item) => item.activityTargetId === target.id).sort((a, b) => a.order - b.order);
