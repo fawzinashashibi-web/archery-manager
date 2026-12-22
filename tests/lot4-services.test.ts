@@ -1044,3 +1044,27 @@ test("V1 parcours Open collectif : validation individuelle puis collective avec 
   editedEarly = (await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)!;
   assert.equal(editedEarly.validatedTargetCount, 1, "le nombre personnel diminue après suppression d'une saisie");
 });
+
+
+test("V1 rapport entraînement : les fiches des participants retirés ne masquent pas les fiches manquantes", () => {
+  const makeSheet = (id: string, activityParticipantId: string): ScoreSheet => ({
+    id,
+    activityId: "activity-report",
+    courseId: "course-report",
+    activityParticipantId,
+    markingRole: "single",
+    status: "completed",
+    createdAt: "2026-12-22T10:00:00.000Z",
+    updatedAt: "2026-12-22T10:00:00.000Z",
+  } as ScoreSheet);
+
+  const selection = selectCanonicalTrainingScoreSheets([
+    makeSheet("sheet-active-1", "participant-active-1"),
+    makeSheet("sheet-active-2", "participant-active-2"),
+    makeSheet("sheet-withdrawn", "participant-withdrawn"),
+  ], ["participant-active-1", "participant-active-2"]);
+
+  assert.equal(selection.sheets.length, 2);
+  assert.deepEqual(selection.sheets.map((sheet) => sheet.id).sort(), ["sheet-active-1", "sheet-active-2"]);
+  assert.equal(selection.duplicateCount, 0);
+});
