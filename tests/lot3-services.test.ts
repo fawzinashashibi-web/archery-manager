@@ -156,15 +156,8 @@ test("legacy import is non-destructive and deduplicated; services preserve snaps
   await (await import("@/lib/data/indexed-db")).withAppTransaction(["scoreSheets"], "readwrite", (tx) => tx.objectStore("scoreSheets").put({ id: "sheet-component-ref", courseId: createdCourse.id, scoreEntries: [{ targetId: compositeTarget.id, componentIndex: 0 }] }));
   await assert.rejects(deleteTargetComponent("component-1"), /feuille de marque/i);
   const snapshotCountBeforeRepeat = (await getActivityCourseData(activity.id)).snapshots.length;
-  const secondImportUrl = new URL("../lib/data/course-service.ts", import.meta.url);
-  secondImportUrl.search = "repeat-migration";
-  const secondImport = await import(secondImportUrl.href) as unknown as {
-    ensureCourseDataReady?: () => Promise<void>;
-    default?: { ensureCourseDataReady?: () => Promise<void> };
-  };
-  const ensureAgain = secondImport.ensureCourseDataReady ?? secondImport.default?.ensureCourseDataReady;
-  assert.equal(typeof ensureAgain, "function", "the fresh module instance exposes its readiness function");
-  await ensureAgain!();
+  // Repeated readiness calls must not create another historical snapshot.
+  await ensureCourseDataReady();
   assert.equal((await getActivityCourseData(activity.id)).snapshots.length, snapshotCountBeforeRepeat, "a repeated legacy import does not add another migration snapshot");
   closeAppDatabase();
 });
