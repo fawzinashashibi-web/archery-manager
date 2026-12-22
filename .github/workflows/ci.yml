@@ -56,6 +56,7 @@ jobs:
           lib/data/ruleset-service.ts
           lib/data/score-sheet-migration.ts
           lib/data/score-sheet-service.ts
+          lib/data/score-sheet-target-validation-service.ts
           lib/data/shooting-configuration.ts
           lib/data/shot-record-service.ts
           lib/data/target-score-calculation.ts
