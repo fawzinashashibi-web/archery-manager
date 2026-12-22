@@ -45,9 +45,6 @@ function ActivityParticipantsContent() {
   const [showVisitorForm, setShowVisitorForm] = useState(false);
   const [visitorFirstName, setVisitorFirstName] = useState("");
   const [visitorLastName, setVisitorLastName] = useState("");
-  const [visitorBirthDate, setVisitorBirthDate] = useState("");
-  const [visitorEmail, setVisitorEmail] = useState("");
-  const [visitorPhone, setVisitorPhone] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -162,16 +159,10 @@ function ActivityParticipantsContent() {
       await addVisitorToActivity(activityId, {
         firstName: visitorFirstName,
         lastName: visitorLastName,
-        birthDate: visitorBirthDate || undefined,
-        email: visitorEmail || undefined,
-        phone: visitorPhone || undefined,
       });
       await reload();
       setVisitorFirstName("");
       setVisitorLastName("");
-      setVisitorBirthDate("");
-      setVisitorEmail("");
-      setVisitorPhone("");
       setShowVisitorForm(false);
       setMessage("Le visiteur a été ajouté à cette séance. Aucune fiche permanente n'a été créée.");
     } catch (addError) {
@@ -361,7 +352,7 @@ function ActivityParticipantsContent() {
 
             {isCollectiveTraining && <section className="rounded-xl bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><h2 className="text-lg font-semibold">Ajouter un visiteur</h2><p className="mt-1 text-sm text-slate-500">Aucune fiche permanente, affiliation ou licence n&apos;est créée.</p></div>
+                <div><h2 className="text-lg font-semibold">Ajouter un visiteur</h2><p className="mt-1 text-sm text-slate-500">Prénom et nom uniquement : aucune fiche permanente, affiliation ou licence n&apos;est créée.</p></div>
                 <button type="button" onClick={() => setShowVisitorForm((current) => !current)} className="text-sm font-medium text-amber-800 underline">{showVisitorForm ? "Fermer" : "+ Nouveau visiteur"}</button>
               </div>
               {showVisitorForm && (
@@ -369,9 +360,7 @@ function ActivityParticipantsContent() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div><label htmlFor="visitor-first" className="mb-1 block text-sm font-medium">Prénom *</label><input id="visitor-first" value={visitorFirstName} onChange={(event) => setVisitorFirstName(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" /></div>
                     <div><label htmlFor="visitor-last" className="mb-1 block text-sm font-medium">Nom *</label><input id="visitor-last" value={visitorLastName} onChange={(event) => setVisitorLastName(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" /></div>
-                    <div><label htmlFor="visitor-birth" className="mb-1 block text-sm font-medium">Date de naissance</label><input id="visitor-birth" type="date" value={visitorBirthDate} onChange={(event) => setVisitorBirthDate(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></div>
-                    <div><label htmlFor="visitor-email" className="mb-1 block text-sm font-medium">E-mail</label><input id="visitor-email" type="email" value={visitorEmail} onChange={(event) => setVisitorEmail(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></div>
-                    <div className="sm:col-span-2"><label htmlFor="visitor-phone" className="mb-1 block text-sm font-medium">Téléphone</label><input id="visitor-phone" type="tel" value={visitorPhone} onChange={(event) => setVisitorPhone(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></div>
+
                   </div>
                   <div className="flex justify-end"><button type="submit" disabled={saving} className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{saving ? "Enregistrement…" : "Ajouter le visiteur"}</button></div>
                 </form>
