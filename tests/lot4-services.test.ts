@@ -1916,7 +1916,7 @@ test("V1 entraînement individuel : quatre parcours produisent quatre fiches ind
   const baseTargets = makeTargets(course.id, "course-1");
   const baseRulesetSnapshot = (await getAllRecords("activityRulesetSnapshots")).find((item) => item.id === "rules-snapshot-1")!;
   await withAppTransaction(
-    ["activities", "activityCourses", "activityCourseSnapshots", "activityRulesetSnapshots"],
+    ["activities", "activityCourses", "activityCourseSnapshots", "activityRulesetSnapshots", "activityTargets", "activityTargetComponents"],
     "readwrite",
     async (tx) => {
       await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
@@ -1925,6 +1925,12 @@ test("V1 entraînement individuel : quatre parcours produisent quatre fiches ind
       await requestToPromise(tx.objectStore("activityCourseSnapshots").put({
         ...courseSnapshot, course: updatedCourse, targets: baseTargets,
       }));
+      for (const item of baseTargets) {
+        await requestToPromise(tx.objectStore("activityTargets").put(item.target));
+        for (const component of item.components) {
+          await requestToPromise(tx.objectStore("activityTargetComponents").put(component.component));
+        }
+      }
     },
   );
 
