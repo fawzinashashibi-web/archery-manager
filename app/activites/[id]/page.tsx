@@ -123,6 +123,8 @@ function ActivityDetailContent() {
   const missingSheets = Math.max(0, participantCount * courseCount - trainingSheetSelection.sheets.length);
   const totalRecordedScore = reportSheets.reduce((total, sheet) => total + (sheet.scoreTotal ?? 0), 0);
   const totalRecordedSpots = reportSheets.reduce((total, sheet) => total + (sheet.spotCount ?? 0), 0);
+  const totalRecordedTargets = reportSheets.reduce((total, sheet) => total + (sheet.targetsShot ?? 0), 0);
+  const totalRecordedArrows = reportSheets.reduce((total, sheet) => total + (sheet.arrowsShot ?? 0), 0);
   const formattedStart = useMemo(() => {
     if (!activity) return "";
     const date = new Date(activity.startsAt);
@@ -273,7 +275,7 @@ function ActivityDetailContent() {
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Manquantes estimées</p><p className="mt-1 text-2xl font-bold">{missingSheets}</p></div>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-              <p className="text-sm text-slate-700">Total enregistré : <strong>{totalRecordedScore} points</strong> · <strong>{totalRecordedSpots} spots</strong></p>
+              <p className="text-sm text-slate-700">Total enregistré : <strong>{totalRecordedScore} points</strong> · <strong>{totalRecordedSpots} spots</strong> · <strong>{totalRecordedTargets} cibles tirées</strong> · <strong>{totalRecordedArrows} flèches tirées</strong> (cumul des fiches)</p>
               <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm font-semibold text-blue-800 underline">Consulter et modifier les feuilles →</Link>
             </div>
             {trainingSheetSelection.duplicateCount > 0 && <p className="mt-3 text-sm text-amber-800">{trainingSheetSelection.duplicateCount} feuille(s) supplémentaire(s) détectée(s) : une seule feuille par participant et par parcours est retenue dans ce bilan.</p>}
