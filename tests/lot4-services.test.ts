@@ -9,7 +9,7 @@ import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/c
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
-import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, saveTargetShootingConfiguration, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
 import { addArcherToActivity, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
@@ -1248,4 +1248,38 @@ test("V1 entraînement collectif : un seul parcours commun, sans création ni du
   }), /un seul parcours commun/);
   await assert.rejects(duplicateCourse(course.id), /un seul parcours commun/);
   assert.equal((await getAllRecords("activityCourses")).filter((item) => item.activityId === activity.id).length, 1);
+});
+
+
+test("V1 entraînement collectif : toutes les cibles utilisent le format unique du parcours", async () => {
+  await resetDatabase();
+  await seed();
+  const createdAt = "2026-01-01T00:00:00.000Z";
+  await withAppTransaction(["activities", "activityCourses", "activityTargets", "shootingFormats"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, shootingFormatId: "format-1" }));
+    await requestToPromise(tx.objectStore("activityTargets").put({
+      id: "target-1", activityId: "activity-1", courseId: "course-1", number: "1",
+      kind: "simple", targetTypeId: "type-1", createdAt,
+    }));
+    for (const id of ["format-1", "format-2"]) {
+      await requestToPromise(tx.objectStore("shootingFormats").put({
+        id, rulesetId: "ruleset-1", code: id, name: id, arrowsPerShootingUnit: 3,
+        stopAfterScoringHit: false, scoreAggregation: "sum", spotCounting: { enabled: false },
+        isActive: true, createdAt,
+      }));
+    }
+  });
+  const base = {
+    activityTargetId: "target-1", arrowsAllowed: 3, createdAt,
+  };
+  await assert.rejects(saveTargetShootingConfiguration({
+    ...base, id: "wrong-format", shootingFormatId: "format-2",
+  }), /format de tir unique/);
+  await saveTargetShootingConfiguration({
+    ...base, id: "matching-format", shootingFormatId: "format-1",
+  });
+  assert.equal((await getAllRecords("activityTargetShootingConfigurations")).length, 1);
 });
