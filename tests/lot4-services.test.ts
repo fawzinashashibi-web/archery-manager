@@ -387,7 +387,7 @@ test("V1 entraînement : les feuilles restent créables et modifiables après la
 });
 
 
-test("V1 : un spot exige le score maximal de la flèche et reste limité à un par composant", async () => {
+test("V1 : chaque spot exige le score maximal de la flèche, sans quota par composant", async () => {
   await resetDatabase();
   await seed([
     { id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
@@ -420,11 +420,11 @@ test("V1 : un spot exige le score maximal de la flèche et reste limité à un p
     targetId: "target-1", targetComponentId: "component-1",
     result: "hit", hitZoneId: "zone-1", isSpot: true,
   });
-  await assert.rejects(saveShotRecord({
+  await saveShotRecord({
     id: "second-spot-same-component", scoreSheetId: sheet.id, shotNumber: 2,
     targetId: "target-1", targetComponentId: "component-1",
     result: "hit", hitZoneId: "zone-spot", isSpot: true,
-  }), /Un seul spot/);
+  });
   await assert.rejects(saveShotRecord({
     id: "injured-spot", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-2",
@@ -448,7 +448,7 @@ test("V1 : un spot exige le score maximal de la flèche et reste limité à un p
     id: "spot-without-component", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", result: "hit", hitZoneId: "zone-1", isSpot: true,
   }), /composant physique/);
-  assert.equal((await listShotRecords(sheet.id)).filter((shot) => shot.isSpot).length, 2);
+  assert.equal((await listShotRecords(sheet.id)).filter((shot) => shot.isSpot).length, 3);
 });
 test("V1 visiteur : suppression après clôture limitée à ses données temporaires", async () => {
   await resetDatabase();
