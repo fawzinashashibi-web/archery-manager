@@ -234,7 +234,7 @@ function legacyRulesetSnapshot(value: unknown, now: string): ActivityRulesetSnap
   const categories = categoriesRaw.flatMap((raw) => {
     if (!record(raw)) return [];
     const categoryId = text(raw.id); const code = text(raw.code); const name = text(raw.name);
-    return categoryId && code && name ? [{ id: categoryId, code, name, description: text(raw.description), criteria: record(raw.criteria) ? raw.criteria : undefined }] : [];
+    return categoryId && code && name ? [{ id: categoryId, code, name, description: text(raw.description), criteria: record(raw.criteria) ? raw.criteria : undefined, effectiveFrom: text(raw.effectiveFrom), effectiveTo: text(raw.effectiveTo) }] : [];
   });
   return { id, courseId, rulesetId, rulesetName: text(value.rulesetName) ?? "Règlement historique", rulesetVersion: text(value.rulesetVersion) ?? "1", federationId: text(value.federationId), capturedAt: text(value.capturedAt) ?? now, activityDate: text(value.activityDate), scoringRuleValidity: value.scoringRuleValidity === "complete" && text(value.activityDate) ? "complete" : "unknown_legacy", createdAt: text(value.createdAt) ?? now, configuration: { categories, scoringRules, targetZones, targetTypes, targetConfigurations, shootingFormats, additionalRules } };
 }
