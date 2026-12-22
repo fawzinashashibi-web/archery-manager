@@ -67,7 +67,6 @@ export default function RulesetsPage() {
   useEffect(() => {
     let active = true;
     const revokers: Array<() => void> = [];
-    setMediaUrls({});
     void Promise.all(data.targetConfigurations.filter((item) => item.imageAssetId).map(async (item) => {
       const result = await createMediaObjectUrl(item.imageAssetId!);
       if (!result) return [item.id, ""] as const;
