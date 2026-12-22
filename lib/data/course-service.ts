@@ -440,7 +440,7 @@ export async function listActivityCourses(): Promise<ActivityCourse[]> {
   return getAllRecords("activityCourses");
 }
 
-export async function createActivityCourse(input: Pick<ActivityCourse, "activityId" | "name"> & Partial<Pick<ActivityCourse, "description" | "targetCount">>): Promise<ActivityCourse> {
+export async function createActivityCourse(input: Pick<ActivityCourse, "activityId" | "name"> & Partial<Pick<ActivityCourse, "description" | "targetCount" | "targetMode">>): Promise<ActivityCourse> {
   await ensureCourseDataReady();
   const activity = await getActivity(input.activityId);
   if (!activity) throw new Error("L'activité liée à ce parcours n'existe pas.");
@@ -448,7 +448,8 @@ export async function createActivityCourse(input: Pick<ActivityCourse, "activity
   if (input.targetCount !== undefined && (!Number.isInteger(input.targetCount) || input.targetCount < 1)) throw new Error("Le nombre de cibles doit être un entier positif.");
   const courses = await getRecordsByIndex("activityCourses", "activityId", input.activityId);
   const now = new Date().toISOString();
-  const course: ActivityCourse = { id: crypto.randomUUID(), activityId: input.activityId, name: input.name.trim(), description: text(input.description), order: courses.length + 1, targetCount: input.targetCount, createdAt: now, updatedAt: now };
+  const targetMode = input.targetMode === "open" ? "open" : "fixed";
+  const course: ActivityCourse = { id: crypto.randomUUID(), activityId: input.activityId, name: input.name.trim(), description: text(input.description), order: courses.length + 1, targetMode, targetCount: targetMode === "fixed" ? input.targetCount : undefined, createdAt: now, updatedAt: now };
   await withAppTransaction([...SNAPSHOT_READ_STORES, "activityCourseSnapshots"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("activityCourses").add(course));
     await captureCourseSnapshot(tx, course.id);
@@ -456,12 +457,39 @@ export async function createActivityCourse(input: Pick<ActivityCourse, "activity
   return getActivityCourse(course.id) as Promise<ActivityCourse>;
 }
 
-export async function updateActivityCourse(courseId: string, changes: Pick<ActivityCourse, "name" | "description" | "targetCount">): Promise<ActivityCourse> {
+export async function updateActivityCourse(courseId: string, changes: Pick<ActivityCourse, "name" | "description" | "targetCount"> & { targetMode?: ActivityCourse["targetMode"] }): Promise<ActivityCourse> {
   return withCourseMutation(courseId, async (tx, current) => {
     if (!changes.name.trim()) throw new Error("Le nom du parcours est obligatoire.");
     if (changes.targetCount !== undefined && (!Number.isInteger(changes.targetCount) || changes.targetCount < 1)) throw new Error("Le nombre de cibles doit être un entier positif.");
-    const updated = { ...current, name: changes.name.trim(), description: text(changes.description), targetCount: changes.targetCount, updatedAt: new Date().toISOString() };
+    const targetMode = changes.targetMode ?? current.targetMode ?? "fixed";
+    const updated = { ...current, name: changes.name.trim(), description: text(changes.description), targetMode, targetCount: targetMode === "fixed" ? changes.targetCount : undefined, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: new Date().toISOString() };
     await requestToPromise(tx.objectStore("activityCourses").put(updated));
+    return updated;
+  });
+}
+
+
+/**
+ * Confirme le nombre final de cibles réellement tirées pour un parcours Open.
+ * Les cibles étant rattachées au parcours commun, ce total est identique sur
+ * toutes les fiches des participants de l'entraînement collectif.
+ */
+export async function validateOpenCourseTargetCount(courseId: string): Promise<ActivityCourse> {
+  await ensureCourseDataReady();
+  return withAppTransaction(["activities", "activityCourses", "activityTargets", "activityCourseSnapshots"], "readwrite", async (tx) => {
+    const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
+    if (!course) throw new Error("Parcours introuvable.");
+    if (course.targetMode !== "open") throw new Error("Seul un parcours Open nécessite une validation du nombre final de cibles.");
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (!activity || !["individual_training", "collective_training", "open_training"].includes(activity.type)) {
+      throw new Error("La validation du nombre de cibles Open est réservée aux entraînements.");
+    }
+    const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
+    if (targets.length < 1) throw new Error("Ajoutez au moins une cible avant de valider le parcours Open.");
+    const now = new Date().toISOString();
+    const updated: ActivityCourse = { ...course, validatedTargetCount: targets.length, targetCountValidatedAt: now, updatedAt: now };
+    await requestToPromise(tx.objectStore("activityCourses").put(updated));
+    await captureCourseSnapshot(tx, courseId);
     return updated;
   });
 }
@@ -524,7 +552,11 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
     }
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(course.id)) as ActivityTarget[];
     if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
-    await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: target.number.trim(), updatedAt: new Date().toISOString() }));
+    const now = new Date().toISOString();
+    await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: target.number.trim(), updatedAt: now }));
+    if (course.targetMode === "open" && course.targetCountValidatedAt) {
+      await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: now }));
+    }
     return target;
   });
 }
