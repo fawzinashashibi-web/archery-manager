@@ -100,11 +100,11 @@ test("FFTL Two-shoot retains its fixed 10/8/5 scale on both arrows", () => {
   }
 });
 
-test("arrow quotas are distributed across component-position shooting units", () => {
+test("arrow quotas are distributed across scoring components", () => {
   const animalRound = {
     arrowsPerShootingUnit: 3,
     additionalRules: {
-      maxShootingUnits: 3,
+      maxComponents: 3,
       shootingUnitArrowDistribution: { singleUnit: 3, multipleUnits: 1 },
     },
   };
@@ -116,7 +116,7 @@ test("arrow quotas are distributed across component-position shooting units", ()
   const twoShoot = {
     arrowsPerShootingUnit: 2,
     additionalRules: {
-      maxShootingUnits: 2,
+      maxComponents: 2,
       shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
     },
   };
@@ -124,10 +124,10 @@ test("arrow quotas are distributed across component-position shooting units", ()
   assert.equal(resolveShootingUnitArrowLimit(twoShoot, 1), 2);
   assert.equal(resolveShootingUnitArrowLimit(twoShoot, 2), 1);
   assert.equal(resolveShootingUnitArrowLimit(twoShoot, 2, 2), 2, "an explicit unit-level override is preserved");
-  const positions = [{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }];
-  assert.equal(resolveSequenceArrowNumber(positions, 0, 1), 1);
-  assert.equal(resolveSequenceArrowNumber(positions, 1, 1), 2, "the second position is the second arrow in the target sequence");
-  assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }, { arrowsAllowed: 1 }], 2, 1), 3, "the third Animal Round position receives the third-arrow scale");
+  const components = [{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }];
+  assert.equal(resolveSequenceArrowNumber(components, 0, 1), 1);
+  assert.equal(resolveSequenceArrowNumber(components, 1, 1), 2, "the second component is the second arrow in the target sequence");
+  assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }, { arrowsAllowed: 1 }], 2, 1), 3, "the third Animal Round component receives the third-arrow scale");
   assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 2 }], 0, 2), 2, "two arrows on one unit retain their local sequence rank");
 });
 
