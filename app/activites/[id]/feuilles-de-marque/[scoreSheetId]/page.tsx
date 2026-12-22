@@ -25,6 +25,7 @@ import {
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
+import { selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import { getRecordByKey } from "@/lib/data/repository";
 
@@ -240,7 +241,7 @@ function IndividualScoreSheetContent() {
 
   const format = useMemo<FormatView | null>(() => {
     const formats = rulesetSnapshot?.configuration.shootingFormats ?? [];
-    const selected = formats.find((item) => item.id === sheet?.shootingFormatId) ?? formats[0];
+    const selected = selectShootingFormat(formats, sheet?.shootingFormatId);
     if (!selected) return null;
     return {
       id: selected.id,
