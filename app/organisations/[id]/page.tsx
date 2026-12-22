@@ -5,6 +5,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { federations, organizations as referenceOrganizations } from "@/lib/data/references";
+import { createMediaObjectUrl, importImageFile } from "@/lib/data/media-service";
+import { putRecord } from "@/lib/data/repository";
 
 type Organization = {
   id: string;
@@ -15,6 +17,7 @@ type Organization = {
   organizationType: string;
   legalStatus?: string;
   description?: string;
+  logoMediaAssetId?: string;
   isActive: boolean;
   createdAt: string;
 };
@@ -41,6 +44,7 @@ function OrganizationDetail() {
     new Date().toISOString().slice(0, 10)
   );
   const [message, setMessage] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
 
   useEffect(() => {
     const savedOrganizations = JSON.parse(
@@ -69,17 +73,56 @@ function OrganizationDetail() {
     );
   }, [id]);
 
-  function saveOrganization() {
+  useEffect(() => {
+    let active = true;
+    let revoke: (() => void) | undefined;
+    if (!organization?.logoMediaAssetId) {
+      setLogoUrl("");
+      return;
+    }
+    void createMediaObjectUrl(organization.logoMediaAssetId).then((resource) => {
+      if (!active) {
+        resource?.revoke();
+        return;
+      }
+      setLogoUrl(resource?.url ?? "");
+      revoke = resource?.revoke;
+    }).catch(() => {
+      if (active) setLogoUrl("");
+    });
+    return () => {
+      active = false;
+      revoke?.();
+    };
+  }, [organization?.logoMediaAssetId]);
+
+  async function handleLogoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const asset = await importImageFile(file);
+      setOrganization((current) => current ? { ...current, logoMediaAssetId: asset.id } : current);
+      setMessage("Logo chargé. Enregistrez les modifications pour l'associer à l'organisation.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Impossible de charger le logo.");
+    }
+  }
+
+  async function saveOrganization() {
     if (!organization) return;
-
-    const saved = JSON.parse(localStorage.getItem("organizations") || "[]");
-    const updated = saved.filter(
-      (item: Organization) => item.id !== organization.id
-    );
-
-    updated.push(organization);
-    localStorage.setItem("organizations", JSON.stringify(updated));
-    setMessage("Informations de l'organisation enregistrées.");
+    try {
+      const saved = JSON.parse(localStorage.getItem("organizations") || "[]");
+      const updated = saved.filter(
+        (item: Organization) => item.id !== organization.id
+      );
+      updated.push(organization);
+      localStorage.setItem("organizations", JSON.stringify(updated));
+      await putRecord("organizations", organization);
+      setMessage("Informations de l'organisation et logo enregistrés.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Impossible d'enregistrer l'organisation.");
+    }
   }
 
   function addAffiliation() {
@@ -196,6 +239,14 @@ function OrganizationDetail() {
                 value={organization.countryCode}
                 onChange={(e) => setOrganization({...organization, countryCode: e.target.value.toUpperCase()})} />
             </label>
+          </div>
+
+          <div className="mt-5 rounded-lg border border-slate-200 p-4">
+            <label htmlFor="organization-logo" className="block text-sm font-medium">Logo de l'organisation</label>
+            <p className="mt-1 text-xs text-slate-500">Image JPEG, PNG, WebP ou GIF — 10 Mo maximum. Elle apparaîtra en haut à gauche des feuilles de marque.</p>
+            <input id="organization-logo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void handleLogoChange(event)} className="mt-3 block w-full text-sm" />
+            {logoUrl && <img src={logoUrl} alt={organization.name} className="mt-4 h-20 w-20 rounded border object-contain p-1" />}
+            {organization.logoMediaAssetId && <button type="button" onClick={() => setOrganization((current) => current ? { ...current, logoMediaAssetId: undefined } : current)} className="mt-3 text-sm text-red-700 underline">Retirer le logo</button>}
           </div>
 
           <label className="mt-4 flex items-center gap-2 text-sm">
