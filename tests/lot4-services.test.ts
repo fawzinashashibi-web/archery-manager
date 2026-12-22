@@ -1193,7 +1193,7 @@ test("V1 entraînement libre : le parcours commun est verrouillé après clôtur
 
   await saveActivityTarget({
     id: "target-1", activityId: "activity-1", courseId: "course-1",
-    number: "1", kind: "simple", targetTypeId: "type-1",
+    number: "1", name: "Cible 1", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
   });
   await withAppTransaction(["activities"], "readwrite", async (tx) => {
@@ -1203,7 +1203,7 @@ test("V1 entraînement libre : le parcours commun est verrouillé après clôtur
 
   await assert.rejects(saveActivityTarget({
     id: "target-2", activityId: "activity-1", courseId: "course-1",
-    number: "2", kind: "simple", targetTypeId: "type-1",
+    number: "2", name: "Cible 2", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
   }), /verrouillé après la clôture/);
   const updatedCourse = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1");
@@ -1239,7 +1239,7 @@ test("V1 entraînement libre collectif : les cibles ajoutées sont partagées sa
 
   await saveActivityTarget({
     id: "target-1", activityId: "activity-1", courseId: "course-1",
-    number: "1", kind: "simple", targetTypeId: "type-1",
+    number: "1", name: "Cible 1", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
   });
   const sheets = await createMissingTrainingScoreSheets("activity-1", "course-1");
@@ -1261,7 +1261,7 @@ test("V1 entraînement libre collectif : les cibles ajoutées sont partagées sa
   // L'ajout d'une cible au parcours Open actualise l'instantané commun de toutes les feuilles existantes.
   await saveActivityTarget({
     id: "target-2", activityId: "activity-1", courseId: "course-1",
-    number: "2", kind: "simple", targetTypeId: "type-1",
+    number: "2", name: "Cible 2", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
   });
   let course = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1")!;
