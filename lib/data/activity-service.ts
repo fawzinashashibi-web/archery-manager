@@ -768,11 +768,13 @@ export async function updateCompetitionParticipantRegistration(
       const now = new Date().toISOString();
       const snapshot: CompetitionRegistrationSnapshot = {
         organizationId: organization.id,
-        organizationName: organization.name,
+        organizationName: participant.competitionRegistrationSnapshot?.organizationId === organization.id
+          ? participant.competitionRegistrationSnapshot.organizationName
+          : organization.name,
         licenseNumber,
         recordedAt: participant.competitionRegistrationSnapshot?.recordedAt ?? now,
         lastUpdatedAt: participant.competitionRegistrationSnapshot ? now : undefined,
-        lastUpdatedByPersonId: input.updatedByPersonId,
+        lastUpdatedByPersonId: input.updatedByPersonId ?? participant.competitionRegistrationSnapshot?.lastUpdatedByPersonId,
       };
       const updated: ActivityParticipant = {
         ...participant,
