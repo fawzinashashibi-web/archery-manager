@@ -25,6 +25,8 @@ import {
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
+import { createMediaObjectUrl } from "@/lib/data/media-service";
+import { getRecordByKey } from "@/lib/data/repository";
 
 type SnapshotRule = {
   categoryId: string;
@@ -174,9 +176,12 @@ function IndividualScoreSheetContent() {
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [logoAlt, setLogoAlt] = useState("Logo de l'organisateur");
 
   useEffect(() => {
     let active = true;
+    let revokeLogo: (() => void) | undefined;
     async function load() {
       try {
         const [currentActivity, currentSheet, courseData, records, referenceData] = await Promise.all([
@@ -187,6 +192,25 @@ function IndividualScoreSheetContent() {
           import("@/lib/data/ruleset-service").then((module) => module.getRulesetData()),
         ]);
         if (!active) return;
+        if (currentActivity?.organizationId) {
+          const organization = await getRecordByKey("organizations", currentActivity.organizationId);
+          if (organization?.logoMediaAssetId) {
+            const logo = await createMediaObjectUrl(organization.logoMediaAssetId);
+            if (!active) {
+              logo?.revoke();
+              return;
+            }
+            setLogoUrl(logo?.url ?? "");
+            setLogoAlt(organization.name);
+            revokeLogo = logo?.revoke;
+          } else {
+            setLogoUrl("");
+            setLogoAlt("Logo de l'organisateur");
+          }
+        } else {
+          setLogoUrl("");
+          setLogoAlt("Logo de l'organisateur");
+        }
         const matchingSheet = currentSheet?.activityId === activityId ? currentSheet : undefined;
         const selectedCourseSnapshot = matchingSheet
           ? courseData.snapshots.find((item) => item.id === matchingSheet.courseSnapshotId) ?? null
@@ -208,7 +232,10 @@ function IndividualScoreSheetContent() {
       }
     }
     void load();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      revokeLogo?.();
+    };
   }, [activityId, scoreSheetId]);
 
   const format = useMemo<FormatView | null>(() => {
@@ -428,7 +455,11 @@ function IndividualScoreSheetContent() {
 
       <article className="space-y-6 rounded-xl border bg-white p-5 print:border-0 print:p-0">
         <header className="flex items-center gap-4 border-b-2 border-gray-800 pb-4">
-          <div className="flex h-20 w-20 items-center justify-center border border-dashed text-center text-xs text-gray-500">Logo de la compagnie</div>
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center">
+            {logoUrl
+              ? <img src={logoUrl} alt={logoAlt} className="h-20 w-20 object-contain" />
+              : <div className="flex h-20 w-20 items-center justify-center border border-dashed text-center text-xs text-gray-500">Logo de l&apos;organisateur</div>}
+          </div>
           <div>
             <h1 className="text-xl font-bold">{title}</h1>
             <p className="text-sm text-gray-600">{activity.title}</p>
