@@ -1464,6 +1464,12 @@ test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initiali
     { shotNumber: 2, targetZoneId: "seed-zone-two-wounded", points: 10 },
     { shotNumber: 2, targetZoneId: "seed-zone-spot", points: 15 },
   ]);
+  const seededRules = await getAllRecords("scoringRules");
+  const fftaRules = seededRules.filter((rule) => rule.rulesetId === ffta.rulesetId);
+  assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-two-vital-kill")?.points, 20);
+  assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 20);
+  assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-two-wounded")?.points, 15);
+  assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-spot")?.points, 20);
   const before = {
     formats: (await getAllRecords("shootingFormats")).length,
     rulesets: (await getAllRecords("rulesets")).length,
