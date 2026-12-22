@@ -241,6 +241,7 @@ function IndividualScoreSheetContent() {
   );
 
   const isCompetition = activity?.type === "competition" || activity?.type === "friendly_competition";
+  const isTraining = !isCompetition;
   const firstName = sheet?.archerIdentity?.firstName ?? "";
   const lastName = sheet?.archerIdentity?.lastName ?? "";
 
@@ -376,7 +377,7 @@ function IndividualScoreSheetContent() {
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [summarySheetId, summarySheetStatus, totals.score, totals.spotCount]);
+  }, [summarySheetId, summarySheetStatus, isTraining, totals.score, totals.spotCount]);
 
   async function completeSheet() {
     if (!sheet || !window.confirm("Marquer cette feuille comme terminée ?")) return;
@@ -399,7 +400,6 @@ function IndividualScoreSheetContent() {
     return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Feuille de marque introuvable</h1><p className="text-gray-600">La fiche ou l&apos;un de ses instantanés historiques est absent.</p><Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-blue-700">Retour aux feuilles de marque</Link></main>;
   }
 
-  const isTraining = !isCompetition;
   const editable = sheet.status === "in_progress" || sheet.status === "incomplete" || (isTraining && sheet.markingRole === "single" && sheet.status === "completed");
   const title = isCompetition ? `Score Sheet: ${activity.title}` : "Training Score Sheet";
 
