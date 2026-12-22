@@ -114,6 +114,23 @@ test("V1 compétition : club et licence sont figés sur la feuille et verrouill�
   });
   assert.deepEqual(sheet.competitionRegistrationSnapshot, participant.competitionRegistrationSnapshot);
 
+  await withAppTransaction(["manualPelotonScoreSheets"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("manualPelotonScoreSheets").add({
+      id: "manual-sheet-1", entryKey: "manual-sheet-1", activityId: "activity-1", pelotonId: "peloton-1",
+      courseId: "course-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+      shootingFormatId: "format-1", scoringCategoryId: "category-1", status: "draft",
+      marker: { displayName: "Marqueur", identityReference: "marker-1" },
+      countermarker: { displayName: "Contre-marqueur", identityReference: "counter-1" },
+      operatorPersonId: "organizer-1", validatorPersonId: "organizer-1",
+      rows: [{
+        id: "manual-row-1", activityParticipantId: "participant-1",
+        archerIdentity: { firstName: "Zoé", lastName: "Visiteur" },
+        competitionRegistrationSnapshot: participant.competitionRegistrationSnapshot,
+        entries: [],
+      }],
+      createdAt: new Date().toISOString(),
+    }));
+  });
   await withAppTransaction(["licenses"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("licenses").add({
       id: "license-2", membershipId: "membership-1", federationId: "fed-fftl",
@@ -127,6 +144,7 @@ test("V1 compétition : club et licence sont figés sur la feuille et verrouill�
   });
   assert.equal(correctedParticipant.competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
   assert.equal((await getAllRecords("scoreSheets"))[0].competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
+  assert.equal((await getAllRecords("manualPelotonScoreSheets"))[0].rows[0].competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
 
   await withAppTransaction(["activities"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
