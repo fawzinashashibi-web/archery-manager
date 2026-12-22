@@ -344,6 +344,9 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
       requestToPromise(tx.objectStore("activityCourses").get(current.courseId)) as Promise<ActivityCourse | undefined>,
     ]);
     if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
+    if (status === "completed" && activity?.type === "collective_training" && course?.targetMode === "open" && (activity.status !== "completed" || !course.targetCountValidatedAt)) {
+      throw new Error("Validez d'abord le nombre final commun de cibles du parcours Open après la clôture de l'entraînement.");
+    }
     if (current.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== current.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
@@ -375,6 +378,9 @@ export async function completeTrainingScoreSheets(activityId: string, courseId: 
     if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
     if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) throw new Error("La validation groupée est réservée aux entraînements.");
     if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cet entraînement.");
+    if (activity.type === "collective_training" && course.targetMode === "open" && (activity.status !== "completed" || !course.targetCountValidatedAt)) {
+      throw new Error("Validez d'abord le nombre final commun de cibles du parcours Open après la clôture de l'entraînement.");
+    }
     const allSheets = (await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[])
       .filter((sheet) => sheet.activityId === activityId);
     const eligibleParticipantIds = participants.filter((participant) => participant.status !== "withdrawn").map((participant) => participant.id);
