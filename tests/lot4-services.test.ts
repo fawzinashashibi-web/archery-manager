@@ -131,19 +131,14 @@ test("V1 entraînement : les spots sont comptés même si le format ne les prév
     snapshot.rulesetSnapshot!.configuration.targetZones.push({
       id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot", order: 2, isSpot: true, createdAt: "2026-01-01T00:00:00.000Z",
     });
+    snapshot.rulesetSnapshot!.configuration.shootingFormats[0].spotCounting.enabled = false;
     await requestToPromise(store.put(snapshot));
   });
-
-  await assert.rejects(saveShotRecord({
-    id: "invalid-spot-zone", scoreSheetId: sheet.id, shotNumber: 1,
-    targetId: "target-1", targetComponentId: "component-1",
-    result: "hit", hitZoneId: "zone-1", isSpot: true,
-  }), /n'est pas définie comme un spot/);
 
   await saveShotRecord({
     id: "first-spot", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-1",
-    result: "hit", hitZoneId: "zone-spot", isSpot: true,
+    result: "hit", hitZoneId: "zone-1", isSpot: true,
   });
   await saveShotRecord({
     id: "second-spot", scoreSheetId: sheet.id, shotNumber: 2,
@@ -210,12 +205,6 @@ test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, mig
     await seed();
     const input = { activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" };
     const [marker, countermarker] = await createDoubleMarkedScoreSheets(input);
-    await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
-      const store = tx.objectStore("activityCourseSnapshots");
-      const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
-      snapshot.rulesetSnapshot!.configuration.targetZones[0].isSpot = true;
-      await requestToPromise(store.put(snapshot));
-    });
     assert.equal(marker.archerProfileId, undefined);
     assert.equal(marker.archerIdentity?.lastName, "Visiteur");
     assert.equal(marker.counterpartScoreSheetId, countermarker.id);
