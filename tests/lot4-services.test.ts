@@ -1205,4 +1205,6 @@ test("V1 participants : la réinscription d'un archer retiré actualise son heur
   });
   const presentAgain = await updateActivityParticipantStatus("activity-1", restored.id, "present");
   assert.notEqual(presentAgain.arrivedAt, previousReturnArrival, "un retour à l'état présent reçoit une nouvelle heure d'arrivée");
+  await completeTrainingActivity("activity-1");
+  await assert.rejects(updateActivityParticipantStatus("activity-1", restored.id, "withdrawn"), /entraînement est clôturé/);
 });
