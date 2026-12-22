@@ -515,7 +515,7 @@ function IndividualScoreSheetContent() {
                 <option value="simple">Cible simple</option>
                 <option value="composite">Cible composée</option>
               </select>
-              {nextTargetKind === "composite" && <input aria-label="Nombre de composants" type="number" min="1" max="20" value={nextTargetComponentCount} onChange={(event) => setNextTargetComponentCount(event.target.value)} className="w-24 rounded-lg border px-3 py-2 text-sm" />}
+              {nextTargetKind === "composite" && <input required aria-label="Nombre de composants" type="number" min="1" max="20" value={nextTargetComponentCount} onChange={(event) => setNextTargetComponentCount(event.target.value)} className="w-24 rounded-lg border px-3 py-2 text-sm" />}
               <button type="button" onClick={() => void addNextOpenTarget()} disabled={saving} className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">Passer à la cible suivante</button>
             </div>
           )}
