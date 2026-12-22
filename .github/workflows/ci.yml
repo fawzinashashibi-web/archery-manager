@@ -42,6 +42,7 @@ jobs:
           'app/activites/[id]/feuilles-de-marque/page.tsx'
           'app/activites/[id]/page.tsx'
           'app/activites/[id]/parcours/page.tsx'
+          'app/activites/[id]/participants/page.tsx'
           app/activites/nouvelle/page.tsx
           app/organisations/page.tsx
           app/organisations/nouvelle/page.tsx
