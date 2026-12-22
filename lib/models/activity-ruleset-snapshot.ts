@@ -46,6 +46,9 @@ export type ActivityRulesetSnapshot = {
   federationId?: string;
   capturedAt: string;
 
+  /** Date locale de l'activité à laquelle les périodes de validité sont appliquées. */
+  activityDate?: string;
+
   /** Missing on historical rows means validity periods cannot be guaranteed. */
   scoringRuleValidity?: ScoringRuleValidityStatus;
 
@@ -56,6 +59,8 @@ export type ActivityRulesetSnapshot = {
       name: string;
       description?: string;
       criteria?: Record<string, unknown>;
+      effectiveFrom?: string;
+      effectiveTo?: string;
     }>;
 
     scoringRules: ScoringRuleSnapshot[];
@@ -104,5 +109,18 @@ export type ActivityRulesetSnapshot = {
 
 /** Returns false for snapshots created before rule validity dates were captured. */
 export function hasCompleteScoringRuleValidity(snapshot: ActivityRulesetSnapshot): boolean {
-  return snapshot.scoringRuleValidity === "complete";
+  return snapshot.scoringRuleValidity === "complete" && Boolean(snapshot.activityDate);
+}
+
+/** Inclusive date-only validity check. Missing bounds mean an open interval. */
+export function isDateWithinValidityPeriod(
+  date: string,
+  effectiveFrom?: string,
+  effectiveTo?: string,
+): boolean {
+  const normalizedDate = date.slice(0, 10);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(normalizedDate)) return false;
+  if (effectiveFrom && normalizedDate < effectiveFrom.slice(0, 10)) return false;
+  if (effectiveTo && normalizedDate > effectiveTo.slice(0, 10)) return false;
+  return true;
 }
