@@ -463,12 +463,27 @@ async function withCourseMutation<T>(courseId: string, operation: (tx: IDBTransa
     }
     const result = await operation(tx, course);
     const snapshot = await captureCourseSnapshot(tx, courseId);
-    if (activity && (activity.type === "collective_training" || (course.targetMode === "open" && ["individual_training", "open_training"].includes(activity.type)))) {
+    if (activity && ["individual_training", "collective_training", "open_training"].includes(activity.type)) {
       const sheets = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
       const now = new Date().toISOString();
+      const sharedCourse = activity.type === "collective_training"
+        || (course.targetMode === "open" && ["individual_training", "open_training"].includes(activity.type));
       for (const sheet of sheets) {
-        if (sheet.activityId === activity.id && sheet.courseSnapshotId !== snapshot.id) {
+        if (sheet.activityId !== activity.id || sheet.courseSnapshotId === snapshot.id) continue;
+        if (sharedCourse) {
+          // Les parcours collectifs et Open évoluent pour toutes les fiches du groupe.
           await requestToPromise(tx.objectStore("scoreSheets").put({ ...sheet, courseSnapshotId: snapshot.id, updatedAt: now }));
+          continue;
+        }
+        // Sur un parcours individuel à nombre fixe, une fiche sans aucun tir peut
+        // encore suivre la configuration finalisée du parcours. Dès qu'une flèche
+        // existe, son instantané reste figé pour préserver l'historique du score.
+        if (activity.type === "individual_training" && sheet.status === "in_progress"
+          && sheet.rulesetSnapshotId === snapshot.rulesetSnapshot?.id) {
+          const savedShots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+          if (savedShots.length === 0) {
+            await requestToPromise(tx.objectStore("scoreSheets").put({ ...sheet, courseSnapshotId: snapshot.id, updatedAt: now }));
+          }
         }
       }
     }
