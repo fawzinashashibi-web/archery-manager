@@ -710,7 +710,7 @@ export async function updateCompetitionParticipantRegistration(
   }
 
   return withAppTransaction(
-    ["activities", "activityParticipants", "memberships", "licenses", "organizations"],
+    ["activities", "activityParticipants", "memberships", "licenses", "organizations", "scoreSheets", "officialScores", "manualPelotonScoreSheets"],
     "readwrite",
     async (transaction) => {
       const [activity, participant, organization] = await Promise.all([
