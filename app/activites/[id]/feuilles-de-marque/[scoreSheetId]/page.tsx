@@ -27,7 +27,7 @@ import {
 type SnapshotRule = {
   categoryId: string;
   targetTypeId: string;
-  targetZoneId: string;
+  targetZoneId?: string;
   points: number;
   shotNumber?: number;
 };
@@ -213,7 +213,9 @@ function IndividualScoreSheetContent() {
 
   const categories = rulesetSnapshot?.configuration.categories ?? [];
   const categoryId = sheet?.scoringCategoryId ?? "";
-  const zones = (rulesetSnapshot?.configuration.targetZones ?? []) as SnapshotZone[];
+  const zones = (rulesetSnapshot?.configuration.targetZones ?? []).filter(
+    (zone): zone is typeof zone & { id: string } => typeof zone.id === "string" && zone.id.length > 0,
+  ) as SnapshotZone[];
   const scoringRules = (rulesetSnapshot?.configuration.scoringRules ?? []) as SnapshotRule[];
   const targets = useMemo(
     () => courseSnapshot ? makeTargets(courseSnapshot, targetTypes, format) : [],
