@@ -387,16 +387,6 @@ function IndividualScoreSheetContent() {
     if (!sheet || !editable) return;
     const previous = shotFor(lane, number);
     if (!previous || previous.result !== "hit" || !previous.hitZoneId) return;
-    const anotherSpotOnComponent = shots.some((shot) =>
-      shot.id !== previous.id &&
-      shot.isSpot &&
-      shot.targetId === lane.targetId &&
-      (shot.targetComponentId ?? "") === (lane.componentId ?? "")
-    );
-    if (checked && anotherSpotOnComponent) {
-      setError("Un seul spot peut être validé par composant.");
-      return;
-    }
     if (checked && !isMaximumScoringZone(lane, number, previous.hitZoneId)) {
       setError("Un spot ne peut être attribué qu'à une flèche ayant obtenu le score maximal.");
       return;
