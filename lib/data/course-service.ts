@@ -627,6 +627,7 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
     if (existing && (existing.courseId !== target.courseId || existing.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours; créez une nouvelle cible afin de conserver les historiques.");
     if (target.activityId !== course.activityId) throw new Error("La cible et son parcours doivent appartenir à la même activité.");
     if (!target.number.trim()) throw new Error("Le numéro de cible est obligatoire.");
+    if (!target.name.trim()) throw new Error("Le nom de la cible est obligatoire.");
     const typeId = target.targetTypeId;
     if (target.kind === "simple" && !typeId) throw new Error("Une cible simple doit avoir un type.");
     if (typeId) {
@@ -656,6 +657,10 @@ export async function saveActivityTargetWithComponents(
   components: ActivityTargetComponent[],
 ): Promise<ActivityTarget> {
   if (components.length < 1 || components.length > 20) throw new Error("Une cible composée doit contenir entre 1 et 20 composants.");
+  if (!target.name.trim() || !target.number.trim()) throw new Error("Le nom et le numéro de la cible sont obligatoires.");
+  if (components.some((component) => !component.name?.trim())) throw new Error("Chaque composant de la cible doit avoir un nom.");
+  const sortedOrders = components.map((component) => component.order).sort((a, b) => a - b);
+  if (sortedOrders.some((order, index) => order !== index + 1)) throw new Error("Les composants doivent être ordonnés sans interruption à partir de 1.");
   return withCourseMutation(target.courseId, async (tx, course) => {
     if (target.activityId !== course.activityId || !target.number.trim()) throw new Error("La cible et son parcours doivent être cohérents.");
     const targetStore = tx.objectStore("activityTargets");
