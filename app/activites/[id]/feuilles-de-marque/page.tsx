@@ -143,7 +143,7 @@ function ActivityScoreSheetsContent() {
 
   async function validateAllSheets() {
     if (!selectedCourse || isValidating || validatingSheetId || activity?.scoringEnabled === false) return;
-    if (!window.confirm("Valider toutes les fiches encore en cours ou incomplètes de ce parcours ? Chaque fiche conservera son propre score et, en mode Open, son nombre personnel de cibles tirées.")) return;
+    if (!window.confirm("Valider toutes les fiches encore en cours ou incomplètes de ce parcours ? Chaque fiche conservera son propre score et ses informations de tir.")) return;
     setIsValidating(true);
     setError("");
     try {
@@ -244,7 +244,6 @@ function ActivityScoreSheetsContent() {
                           {sheet ? (
                             <>
                               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium">{statusLabel(sheet.status)}</span>
-                              {selectedCourse?.targetMode === "open" && selectedCourse.targetCountValidatedAt && <span className="text-xs text-indigo-700">{selectedCourse.validatedTargetCount ?? courseTargets.length} cible(s) communes validées</span>}
                               <div className="min-w-32 text-sm text-slate-700">
                                 <p className="font-semibold">{sheet.scoreTotal === undefined ? "Score non calculé" : `${sheet.scoreTotal} points`}</p>
                                 <p className="text-xs text-slate-500">{sheet.spotCount === undefined ? "Spots non calculés" : `${sheet.spotCount} spot(s)`}</p>
