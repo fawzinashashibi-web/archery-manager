@@ -11,6 +11,7 @@ import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, saveTargetShootingConfiguration, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
+import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
 import { addArcherToActivity, deleteVisitorParticipationData, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
@@ -1432,5 +1433,43 @@ test("V1 : le service interdit toute flèche après le premier impact d'une comp
     targetId: "target-1", targetComponentId: "component-1",
     result: "miss",
   }), /s'arrêter après le premier impact/);
+});
+
+test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initialisés de façon idempotente", async () => {
+  await resetDatabase();
+  await ensureTrainingReferenceDataSeeded();
+  const firstFormats = await getAllRecords("shootingFormats");
+  const animal = firstFormats.find((item) => item.code === "IFAA_ANIMAL_ROUND");
+  const fftl = firstFormats.find((item) => item.code === "TWO_SHOOT_FFTL");
+  const ffta = firstFormats.find((item) => item.code === "TWO_SHOOT_FFTA");
+  assert.ok(animal);
+  assert.equal(animal.arrowsPerShootingUnit, 3);
+  assert.equal(animal.arrowsMode, "up_to");
+  assert.equal(animal.stopAfterScoringHit, true);
+  assert.equal(animal.scoreAggregation, "first_hit");
+  assert.ok(fftl);
+  assert.equal(fftl.arrowsPerShootingUnit, 2);
+  assert.equal(fftl.scoreAggregation, "sum");
+  assert.equal(fftl.stopAfterScoringHit, false);
+  assert.ok(ffta);
+  assert.equal(ffta.arrowsPerShootingUnit, 2);
+  assert.equal(ffta.scoreAggregation, "sum");
+  assert.deepEqual(ffta.arrowScoringOverrides, [
+    { shotNumber: 2, targetZoneId: "seed-zone-two-vital-kill", points: 15 },
+    { shotNumber: 2, targetZoneId: "seed-zone-two-kill", points: 15 },
+    { shotNumber: 2, targetZoneId: "seed-zone-two-wounded", points: 10 },
+    { shotNumber: 2, targetZoneId: "seed-zone-spot", points: 15 },
+  ]);
+  const before = {
+    formats: (await getAllRecords("shootingFormats")).length,
+    rulesets: (await getAllRecords("rulesets")).length,
+    rules: (await getAllRecords("scoringRules")).length,
+  };
+  await ensureTrainingReferenceDataSeeded();
+  assert.deepEqual({
+    formats: (await getAllRecords("shootingFormats")).length,
+    rulesets: (await getAllRecords("rulesets")).length,
+    rules: (await getAllRecords("scoringRules")).length,
+  }, before);
 });
 
