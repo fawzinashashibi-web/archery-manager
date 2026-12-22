@@ -126,11 +126,9 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
           positionOrder: scoringLane.positionOrder,
         };
       });
-      const displayName = target.kind === "simple"
+      const displayName = target.name?.trim() || (target.kind === "simple"
         ? targetType?.name ?? targetTypes.find((item) => item.id === target.targetTypeId)?.name ?? "Cible"
-        : target.compositeType === "herd" ? "Troupeau"
-          : target.compositeType === "field" ? "Parcours"
-            : target.compositeType === "hunter" ? "Hunter" : "Cible composée";
+        : "Cible composée");
       return {
         id: target.id,
         number: target.number,
