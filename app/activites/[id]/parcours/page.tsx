@@ -104,9 +104,9 @@ function ActivityCoursesContent() {
   const targets = useMemo(() => course ? data.targets.filter((item) => item.courseId === course.id).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true })) : [], [data.targets, course]);
   const selectedRuleset = references.rulesets.find((item) => item.id === courseRulesetId);
   const activeCategories = references.categories.filter((item) => item.rulesetId === courseRulesetId && item.isActive);
-  const activeRulesets = references.rulesets.filter((item) => item.status === "active" || item.id === course.rulesetId);
+  const activeRulesets = references.rulesets.filter((item) => item.status === "active" || item.id === course?.rulesetId);
   const availableFormats = references.shootingFormats.filter((format) => {
-    if (!format.isActive && format.id !== course.shootingFormatId) return false;
+    if (!format.isActive && format.id !== course?.shootingFormatId) return false;
     const owner = references.rulesets.find((item) => item.id === format.rulesetId);
     if (!owner || (owner.status !== "active" && owner.id !== course.rulesetId)) return false;
     return courseFederationId === "amical" ? !owner.federationId : Boolean(courseFederationId && owner.federationId === courseFederationId);
