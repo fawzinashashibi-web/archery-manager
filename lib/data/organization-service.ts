@@ -13,6 +13,27 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function optionalText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
+async function readLegacyArray(key: "organizations" | "organizationFederationAffiliations"): Promise<unknown[]> {
+  if (typeof window !== "undefined") {
+    const raw = window.localStorage.getItem(key);
+    if (raw !== null) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw) as unknown;
+      } catch (error) {
+        throw new Error(`Les anciennes données « ${key} » ne sont pas un JSON valide.`, { cause: error });
+      }
+      if (!Array.isArray(parsed)) throw new Error(`Les anciennes données « ${key} » ne contiennent pas une liste valide.`);
+      return parsed;
+    }
+  }
+  return readCapturedLegacyValue<unknown[]>(key, []);
+}
+function isCalendarDate(value: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
 function normalizeOrganization(value: unknown): Organization | undefined {
   if (!isRecord(value)) return undefined;
   const id = optionalText(value.id);
@@ -54,8 +75,8 @@ export async function ensureOrganizationDataReady(): Promise<void> {
   readinessPromise = (async () => {
     await captureLegacyLocalStorageOnce();
     const [legacyOrganizations, legacyAffiliations] = await Promise.all([
-      readCapturedLegacyValue<unknown[]>("organizations", []),
-      readCapturedLegacyValue<unknown[]>("organizationFederationAffiliations", []),
+      readLegacyArray("organizations"),
+      readLegacyArray("organizationFederationAffiliations"),
     ]);
     await withAppTransaction(["organizations", "organizationFederationAffiliations", "metadata"], "readwrite", async (tx) => {
       const metadata = tx.objectStore("metadata");
@@ -134,7 +155,7 @@ export async function listOrganizationAffiliations(organizationId: string): Prom
 export async function addOrganizationAffiliation(organizationId: string, federationId: string, startDate: string): Promise<OrganizationFederationAffiliation> {
   await ensureOrganizationDataReady();
   if (!federations.some((item) => item.id === federationId && item.isActive)) throw new Error("Sélectionnez une fédération active.");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || Number.isNaN(new Date(`${startDate}T00:00:00`).getTime())) throw new Error("La date de début est invalide.");
+  if (!isCalendarDate(startDate)) throw new Error("La date de début est invalide.");
   const affiliation: OrganizationFederationAffiliation = {
     id: crypto.randomUUID(), organizationId, federationId, startDate, status: "active", createdAt: new Date().toISOString(),
   };
@@ -149,7 +170,7 @@ export async function addOrganizationAffiliation(organizationId: string, federat
 }
 export async function endOrganizationAffiliation(affiliationId: string, endDate = new Date().toISOString().slice(0, 10)): Promise<OrganizationFederationAffiliation> {
   await ensureOrganizationDataReady();
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) || Number.isNaN(new Date(`${endDate}T00:00:00`).getTime())) throw new Error("La date de fin est invalide.");
+  if (!isCalendarDate(endDate)) throw new Error("La date de fin est invalide.");
   return withAppTransaction(["organizationFederationAffiliations"], "readwrite", async (tx) => {
     const store = tx.objectStore("organizationFederationAffiliations");
     const current = await requestToPromise(store.get(affiliationId)) as OrganizationFederationAffiliation | undefined;
