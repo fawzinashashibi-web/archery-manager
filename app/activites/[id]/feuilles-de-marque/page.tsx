@@ -107,6 +107,7 @@ function ActivityScoreSheetsContent() {
     [scoreSheets],
   );
   const missingSheetsCount = eligibleParticipants.filter((participant) => !sheetsByParticipant.has(participant.id)).length;
+  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
 
   async function createMissingSheets() {
     if (!selectedCourse || isCreating) return;
@@ -167,13 +168,19 @@ function ActivityScoreSheetsContent() {
                 </div>
               )}
 
-              <div className="mt-5 border-t border-gray-100 pt-5">
-                <p className="text-sm text-gray-600">Une feuille individuelle est créée pour chaque participant actif, y compris les visiteurs sans profil permanent.</p>
-                <button type="button" onClick={() => void createMissingSheets()} disabled={missingSheetsCount === 0 || isCreating} className="mt-3 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-gray-300">
-                  {isCreating ? "Création..." : `Créer les feuilles manquantes (${missingSheetsCount})`}
-                </button>
-                {missingSheetsCount === 0 && <p className="mt-2 text-sm text-green-700">Tous les participants disposent déjà d&apos;une feuille pour ce parcours.</p>}
-              </div>
+              {isTraining ? (
+                <div className="mt-5 border-t border-gray-100 pt-5">
+                  <p className="text-sm text-gray-600">Une feuille individuelle est créée pour chaque participant actif, y compris les visiteurs sans profil permanent.</p>
+                  <button type="button" onClick={() => void createMissingSheets()} disabled={missingSheetsCount === 0 || isCreating} className="mt-3 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-gray-300">
+                    {isCreating ? "Création..." : `Créer les feuilles manquantes (${missingSheetsCount})`}
+                  </button>
+                  {missingSheetsCount === 0 && <p className="mt-2 text-sm text-green-700">Tous les participants disposent déjà d&apos;une feuille pour ce parcours.</p>}
+                </div>
+              ) : (
+                <p className="mt-5 border-t border-gray-100 pt-5 text-sm text-gray-600">
+                  La gestion des fiches de compétition sera activée dans une étape dédiée. Les fonctions de saisie d&apos;entraînement restent indépendantes de ce processus.
+                </p>
+              )}
             </section>
 
             <section className="mt-6 rounded-xl bg-white p-5 shadow-sm">
