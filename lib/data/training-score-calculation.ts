@@ -31,13 +31,20 @@ export function buildTrainingScoringLanes(
   const lanes: TrainingScoringLane[] = [];
   const targetConfiguration = target.shootingConfigurations
     .find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
+  const components = target.components.slice().sort((a, b) => a.component.order - b.component.order);
+  const legacyLaneCount = target.target.kind === "simple"
+    ? Math.max(target.positions.length, 1)
+    : Math.max(components.reduce((count, item) => count + Math.max(
+      target.componentPositions.filter((link) => link.targetComponentId === item.component.id).length,
+      1,
+    ), 0), 1);
   const addLane = (
     componentId: string | undefined,
     targetTypeId: string,
     positionId: string | undefined,
     componentOrder: number,
     positionOrder: number,
-    componentPositionArrowLimit?: number,
+    arrowsOverride?: number,
   ) => {
     lanes.push({
       targetId: target.target.id,
@@ -46,40 +53,33 @@ export function buildTrainingScoringLanes(
       targetTypeId,
       componentOrder,
       positionOrder,
-      arrowsAllowed: resolveShootingUnitArrowLimit(
-        format,
-        target.target.kind === "simple"
-          ? Math.max(target.positions.length, 1)
-          : target.components.reduce((count, item) => count + Math.max(
-            target.componentPositions.filter((link) => link.targetComponentId === item.component.id).length,
-            1,
-          ), 0),
-        componentPositionArrowLimit ?? targetConfiguration?.arrowsAllowed,
-      ),
+      arrowsAllowed: resolveShootingUnitArrowLimit(format, legacyLaneCount, arrowsOverride ?? targetConfiguration?.arrowsAllowed),
     });
   };
 
   if (target.target.kind === "simple") {
-    const positions = target.positions.slice().sort((a, b) => a.order - b.order);
-    if (positions.length) {
-      for (const position of positions) addLane(undefined, target.target.targetTypeId, position.id, 0, position.order);
+    // Les positions ne sont conservées que pour relire les anciens instantanés.
+    const historicalPositions = target.positions.slice().sort((a, b) => a.order - b.order);
+    if (historicalPositions.length) {
+      for (const position of historicalPositions) addLane(undefined, target.target.targetTypeId, position.id, 0, position.order);
     } else {
       addLane(undefined, target.target.targetTypeId, undefined, 0, 0);
     }
-  } else {
-    const components = target.components.slice().sort((a, b) => a.component.order - b.component.order);
-    for (const item of components) {
-      const component = item.component;
-      const links = target.componentPositions
-        .filter((link) => link.targetComponentId === component.id)
-        .sort((a, b) => a.order - b.order);
-      if (links.length) {
-        for (const link of links) {
-          addLane(component.id, component.targetTypeId, link.targetPositionId, component.order, link.order, link.arrowsAllowed);
-        }
-      } else {
-        addLane(component.id, component.targetTypeId, undefined, component.order, 0);
+    return lanes;
+  }
+
+  for (const item of components) {
+    const component = item.component;
+    const historicalLinks = target.componentPositions
+      .filter((link) => link.targetComponentId === component.id)
+      .sort((a, b) => a.order - b.order);
+    if (historicalLinks.length) {
+      for (const link of historicalLinks) {
+        addLane(component.id, component.targetTypeId, link.targetPositionId, component.order, link.order, link.arrowsAllowed);
       }
+    } else {
+      // Nouveau modèle : exactement une unité de score par composant.
+      addLane(component.id, component.targetTypeId, undefined, component.order, 0);
     }
   }
   return lanes;
