@@ -355,6 +355,25 @@ export async function ensureCourseDataReady(): Promise<void> {
       }
       await requestToPromise(metadata.put({ key: COURSE_MIGRATION_KEY, value: { importedAt: now }, updatedAt: now }));
     });
+
+    // Importe aussi les configurations historiques lorsque la migration Lot 3
+    // avait déjà été marquée comme terminée avant l'ajout de cette clé legacy.
+    const capturedConfigurations = legacyArray(
+      await readCapturedLegacyValue<unknown>("archery-manager-target-configurations", [])
+    )
+      .map((item) => legacyTargetConfiguration(item, new Date().toISOString()))
+      .filter((item): item is TargetConfiguration => Boolean(item));
+    await withAppTransaction(["targetConfigurations"], "readwrite", async (tx) => {
+      const store = tx.objectStore("targetConfigurations");
+      const existing = await requestToPromise(store.getAll()) as TargetConfiguration[];
+      const ids = new Set(existing.map((item) => item.id));
+      for (const item of capturedConfigurations) {
+        if (ids.has(item.id)) continue;
+        await requestToPromise(store.put(item));
+        ids.add(item.id);
+      }
+    });
+
     await ensureTrainingReferenceDataSeeded();
   })().catch((error: unknown) => {
     readinessPromise = null;
