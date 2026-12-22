@@ -89,7 +89,7 @@ export type UpdateTrainingActivityInput = Pick<
   organizationId?: string | null;
 };
 
-export type CreateVisitorInput = ActivityParticipantVisitorIdentity;
+export type CreateVisitorInput = Pick<ActivityParticipantVisitorIdentity, "firstName" | "lastName">;
 
 export type ActivityDataMigrationSummary = {
   importedActivities: number;
@@ -673,9 +673,6 @@ export async function addVisitorToActivity(
     const identity: ActivityParticipantVisitorIdentity = {
       firstName,
       lastName,
-      birthDate: optionalString(input.birthDate),
-      email: optionalString(input.email),
-      phone: optionalString(input.phone),
     };
     const participant: ActivityParticipant = {
       id: crypto.randomUUID(),
