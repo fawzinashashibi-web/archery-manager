@@ -9,7 +9,7 @@ import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/c
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
-import { associateRulesetWithCourse } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { addArcherToActivity, completeTrainingActivity, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
@@ -953,4 +953,33 @@ test("lot 4 Ensemble A ter: les nouvelles fiches restent en divergence si elles 
     assert.equal(nextRound[0].revisionNumber, 2);
     assert.equal(nextRound[1].revisionNumber, 2);
   }
+});
+
+
+test("V1 entraînement Open : validation du nombre partagé de cibles et invalidation après ajout", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityCourses"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
+  });
+
+  const validated = await validateOpenCourseTargetCount("course-1");
+  assert.equal(validated.validatedTargetCount, 1);
+  assert.ok(validated.targetCountValidatedAt);
+
+  await saveActivityTarget({
+    id: "target-2",
+    activityId: "activity-1",
+    courseId: "course-1",
+    number: "2",
+    kind: "simple",
+    targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
+  const updatedCourse = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1");
+  assert.equal(updatedCourse?.validatedTargetCount, undefined);
+  assert.equal(updatedCourse?.targetCountValidatedAt, undefined);
 });
