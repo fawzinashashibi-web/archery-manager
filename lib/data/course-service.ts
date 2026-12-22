@@ -654,6 +654,36 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
   });
 }
 
+export async function saveActivityTargetWithComponents(
+  target: Extract<ActivityTarget, { kind: "composite" }>,
+  components: ActivityTargetComponent[],
+): Promise<ActivityTarget> {
+  if (components.length < 1 || components.length > 20) throw new Error("Une cible composée doit contenir entre 1 et 20 composants.");
+  return withCourseMutation(target.courseId, async (tx, course) => {
+    if (target.activityId !== course.activityId || !target.number.trim()) throw new Error("La cible et son parcours doivent être cohérents.");
+    const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(course.id)) as ActivityTarget[];
+    if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
+    const orders = new Set<number>();
+    for (const component of components) {
+      if (component.activityTargetId !== target.id || !Number.isInteger(component.order) || component.order < 1 || orders.has(component.order)) {
+        throw new Error("Les composants doivent appartenir à la cible et avoir un ordre unique.");
+      }
+      orders.add(component.order);
+      const type = await requestToPromise(tx.objectStore("targetTypes").get(component.targetTypeId)) as TargetType | undefined;
+      if (!type || (course.rulesetId && type.rulesetId && type.rulesetId !== course.rulesetId)) {
+        throw new Error("Le type de référence du composant n'est pas compatible avec le règlement du parcours.");
+      }
+    }
+    const now = new Date().toISOString();
+    await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: target.number.trim(), updatedAt: now }));
+    for (const component of components) await requestToPromise(tx.objectStore("activityTargetComponents").put({ ...component, updatedAt: now }));
+    if (course.targetMode === "open" && course.targetCountValidatedAt) {
+      await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: now }));
+    }
+    return target;
+  });
+}
+
 export async function deleteActivityTarget(targetId: string): Promise<void> {
   await ensureCourseDataReady();
   const target = await getRecordByKey("activityTargets", targetId);
