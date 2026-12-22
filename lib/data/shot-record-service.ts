@@ -21,11 +21,6 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const rulesetSnapshot = snapshot?.rulesetSnapshot;
   const selectedFormat = rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
   if (sheet.shootingFormatId && !selectedFormat) throw new Error("Le format de tir de la feuille est absent de son instantané historique.");
-  const maxComponents = selectedFormat?.additionalRules?.maxComponents;
-  const componentCount = target.components.length || 1;
-  if (typeof maxComponents === "number" && componentCount > maxComponents) {
-    throw new Error(`Ce format autorise au maximum ${maxComponents} composant(s) par cible.`);
-  }
   const targetConfiguration = target.shootingConfigurations.find((item) => item.configuration.shootingFormatId === sheet.shootingFormatId)?.configuration;
   const stopAfterScoringHit = targetConfiguration?.stopAfterScoringHit ?? selectedFormat?.stopAfterScoringHit ?? false;
   if (stopAfterScoringHit) {
@@ -58,11 +53,11 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error("Cette position n'est pas associée au composant sélectionné.");
   }
   if (shot.targetPositionId && target.components.length > 0 && !shot.targetComponentId) throw new Error("Une position de cible composée exige un composant physique.");
-  const shootingUnits: Array<{ componentId?: string; positionId?: string }> = [];
+  const scoringComponents: Array<{ componentId?: string; positionId?: string }> = [];
   if (target.target.kind === "simple") {
     const positions = target.positions.slice().sort((a, b) => a.order - b.order);
     if (positions.length) {
-      for (const position of positions) shootingUnits.push({ positionId: position.id });
+      for (const position of positions) scoringComponents.push({ positionId: position.id });
     } else {
       shootingUnits.push({});
     }
@@ -77,23 +72,23 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
       }
     }
   }
-  if (selectedFormat && shootingUnits.length > resolveMaximumShootingUnits(selectedFormat)) {
-    throw new Error(`Ce format autorise au maximum ${resolveMaximumShootingUnits(selectedFormat)} unité(s) de tir par cible.`);
+  if (selectedFormat && scoringComponents.length > resolveMaximumShootingUnits(selectedFormat)) {
+    throw new Error(`Ce format autorise au maximum ${resolveMaximumShootingUnits(selectedFormat)} composant(s) de comptabilisation par cible.`);
   }
-  const shootingUnit = shootingUnits.find((unit) =>
+  const shootingUnit = scoringComponents.find((unit) =>
     (unit.componentId ?? "") === (shot.targetComponentId ?? "") &&
     (unit.positionId ?? "") === (shot.targetPositionId ?? "")
   );
-  if (!shootingUnit) throw new Error("La flèche doit être associée à une unité de tir valide (composant et position).");
+  if (!shootingUnit) throw new Error("La flèche doit être associée à un composant de comptabilisation valide.");
   const componentPositionForUnit = (unit: { componentId?: string; positionId?: string }) => unit.componentId && unit.positionId
     ? target.componentPositions.find((item) => item.targetComponentId === unit.componentId && item.targetPositionId === unit.positionId)
     : undefined;
-  const unitArrowLimits = shootingUnits.map((unit) => resolveShootingUnitArrowLimit(
+  const unitArrowLimits = scoringComponents.map((unit) => resolveShootingUnitArrowLimit(
     selectedFormat,
     shootingUnits.length,
     componentPositionForUnit(unit)?.arrowsAllowed ?? targetConfiguration?.arrowsAllowed,
   ));
-  const shootingUnitIndex = shootingUnits.indexOf(shootingUnit);
+  const shootingUnitIndex = scoringComponents.indexOf(shootingUnit);
   const arrowsAllowed = unitArrowLimits[shootingUnitIndex] ?? 0;
   const totalArrowsAllowed = unitArrowLimits.reduce((total, limit) => total + limit, 0);
   const maxTotalArrows = selectedFormat ? resolveMaximumTotalArrows(selectedFormat) : undefined;
