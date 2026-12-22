@@ -123,7 +123,7 @@ function OrganizationDetail() {
     }
   }
 
-  if (loading) return <main className="p-8">Chargement de l'organisation...</main>;
+  if (loading) return <main className="p-8">Chargement de l&apos;organisation...</main>;
   if (!organization) {
     return <main className="p-8"><h1 className="text-2xl font-bold">Organisation introuvable</h1><Link href="/organisations" className="text-blue-700">Retour aux organisations</Link>{message && <p role="alert" className="mt-4">{message}</p>}</main>;
   }
@@ -140,12 +140,12 @@ function OrganizationDetail() {
             <label className="text-sm font-medium">Nom abrégé<input className="mt-2 w-full rounded-lg border p-3" value={organization.shortName || ""} onChange={(e) => setOrganization({ ...organization, shortName: e.target.value })} /></label>
             <label className="text-sm font-medium">Ville<input className="mt-2 w-full rounded-lg border p-3" value={organization.city || ""} onChange={(e) => setOrganization({ ...organization, city: e.target.value })} /></label>
             <label className="text-sm font-medium">Pays<input maxLength={2} className="mt-2 w-full rounded-lg border p-3" value={organization.countryCode} onChange={(e) => setOrganization({ ...organization, countryCode: e.target.value.toUpperCase() })} /></label>
-            <label className="text-sm font-medium">Type d'organisation<select className="mt-2 w-full rounded-lg border p-3" value={organization.organizationType} onChange={(e) => setOrganization({ ...organization, organizationType: e.target.value })}><option value="club">Club</option><option value="compagnie_arc">Compagnie d'arc</option><option value="association">Association</option><option value="other">Autre</option></select></label>
+            <label className="text-sm font-medium">Type d&apos;organisation<select className="mt-2 w-full rounded-lg border p-3" value={organization.organizationType} onChange={(e) => setOrganization({ ...organization, organizationType: e.target.value })}><option value="club">Club</option><option value="compagnie_arc">Compagnie d&apos;arc</option><option value="association">Association</option><option value="other">Autre</option></select></label>
             <label className="text-sm font-medium">Statut juridique<input className="mt-2 w-full rounded-lg border p-3" value={organization.legalStatus || ""} onChange={(e) => setOrganization({ ...organization, legalStatus: e.target.value })} /></label>
           </div>
           <label className="mt-4 block text-sm font-medium">Description<textarea rows={3} className="mt-2 w-full rounded-lg border p-3" value={organization.description || ""} onChange={(e) => setOrganization({ ...organization, description: e.target.value })} /></label>
           <div className="mt-5 rounded-lg border border-slate-200 p-4">
-            <label htmlFor="organization-logo" className="block text-sm font-medium">Logo de l'organisation</label>
+            <label htmlFor="organization-logo" className="block text-sm font-medium">Logo de l&apos;organisation</label>
             <p className="mt-1 text-xs text-slate-500">Image JPEG, PNG, WebP ou GIF — 10 Mo maximum. Elle apparaîtra en haut à gauche des feuilles de marque.</p>
             <input id="organization-logo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void handleLogoChange(event)} className="mt-3 block w-full text-sm" />
             {logoUrl && <img src={logoUrl} alt={organization.name} className="mt-4 h-20 w-20 rounded border object-contain p-1" />}
@@ -175,7 +175,7 @@ function OrganizationDetail() {
                   <p className="text-sm text-slate-500">Depuis le {item.startDate || "date non renseignée"}{item.endDate ? ` — jusqu'au ${item.endDate}` : ""}</p>
                   <p className="text-xs text-slate-500">{item.status === "active" ? "Affiliation active" : "Affiliation terminée"}</p>
                 </div>
-                {item.status === "active" && <button onClick={() => void finishAffiliation(item.id)} className="text-sm text-red-600 hover:underline">Terminer l'affiliation</button>}
+                {item.status === "active" && <button onClick={() => void finishAffiliation(item.id)} className="text-sm text-red-600 hover:underline">Terminer l&apos;affiliation</button>}
               </div>;
             })}
             {affiliations.length === 0 && <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Aucune affiliation fédérale enregistrée.</p>}
