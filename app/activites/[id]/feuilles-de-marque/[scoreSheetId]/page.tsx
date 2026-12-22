@@ -68,6 +68,9 @@ type TargetView = {
   number: string;
   name: string;
   lanes: Lane[];
+  stopAfterScoringHit: boolean;
+  scoreAggregation: "sum" | "highest" | "custom";
+  spotCounting: { enabled: boolean; maxPerComponent?: number };
 };
 
 function formatDate(value?: string) {
@@ -97,7 +100,8 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
     .map(({ target, targetType, components, positions, componentPositions }) => {
       const componentList = components.slice().sort((a, b) => a.component.order - b.component.order);
       const lanes: Lane[] = [];
-      const defaultArrows = format?.arrowsPerShootingUnit ?? 0;
+      const targetShootingConfig = shootingConfigurations.find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
+      const defaultArrows = targetShootingConfig?.arrowsAllowed ?? format?.arrowsPerShootingUnit ?? 0;
       const addLane = (componentId: string | undefined, targetTypeId: string, positionId: string | undefined, title: string, arrowsAllowed?: number) => {
         lanes.push({
           id: [target.id, componentId ?? "target", positionId ?? "all"].join(":"),
@@ -139,7 +143,18 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
         : target.compositeType === "herd" ? "Troupeau"
           : target.compositeType === "field" ? "Parcours"
             : target.compositeType === "hunter" ? "Hunter" : "Cible composée";
-      return { id: target.id, number: target.number, name: displayName, lanes };
+      return {
+        id: target.id,
+        number: target.number,
+        name: displayName,
+        lanes,
+        stopAfterScoringHit: targetShootingConfig?.stopAfterScoringHit ?? format?.stopAfterScoringHit ?? false,
+        scoreAggregation: targetShootingConfig?.scoreAggregation ?? format?.scoreAggregation ?? "sum",
+        spotCounting: {
+          enabled: targetShootingConfig?.spotCounting?.enabled ?? format?.spotCounting.enabled ?? false,
+          maxPerComponent: targetShootingConfig?.spotCounting?.maxPerComponent ?? format?.spotCounting.maxPerComponent,
+        },
+      };
     });
 }
 
@@ -258,7 +273,7 @@ function IndividualScoreSheetContent() {
         spotCount += entries.filter((entry) => entry.isSpot).length;
         return entries.reduce((sum, entry) => sum + pointsFor(lane, entry), 0);
       });
-      score += format?.scoreAggregation === "highest"
+      score += target.scoreAggregation === "highest"
         ? Math.max(0, ...laneScores)
         : laneScores.reduce((sum, value) => sum + value, 0);
     }
@@ -279,7 +294,8 @@ function IndividualScoreSheetContent() {
       } else {
         const result = value === "__MISS__" ? "miss" as const : value === "__NOT_SHOT__" ? "not_shot" as const : "hit" as const;
         const hitZoneId = result === "hit" ? value : undefined;
-        if (result === "hit" && format?.stopAfterScoringHit) {
+        const targetConfig = targets.find((item) => item.id === lane.targetId);
+        if (result === "hit" && targetConfig?.stopAfterScoringHit) {
           const otherHit = laneShots(lane).some((item) => item.shotNumber !== number && item.result === "hit");
           if (otherHit) throw new Error("Ce format arrête le tir après le premier impact comptabilisé sur cet élément.");
         }
@@ -312,7 +328,9 @@ function IndividualScoreSheetContent() {
       setError("Cette zone n'est pas définie comme un spot dans le règlement.");
       return;
     }
-    const maxSpots = format?.spotCounting.maxPerComponent ?? 1;
+    const targetConfig = targets.find((item) => item.id === lane.targetId);
+    if (!targetConfig?.spotCounting.enabled) return;
+    const maxSpots = targetConfig.spotCounting.maxPerComponent ?? 1;
     const spotsOnPhysicalComponent = shots.filter((item) =>
       item.targetId === lane.targetId &&
       (item.targetComponentId ?? "") === (lane.componentId ?? "") &&
@@ -436,7 +454,7 @@ function IndividualScoreSheetContent() {
           {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n'est présent dans l'instantané. La saisie est désactivée.</p>}
           {targets.map((target) => {
             const laneScores = target.lanes.map((lane) => laneShots(lane).reduce((laneSum, shot) => laneSum + pointsFor(lane, shot), 0));
-            const targetPoints = format?.scoreAggregation === "highest"
+            const targetPoints = target.scoreAggregation === "highest"
               ? Math.max(0, ...laneScores)
               : laneScores.reduce((sum, value) => sum + value, 0);
             const targetSpots = target.lanes.reduce((sum, lane) => sum + laneShots(lane).filter((shot) => shot.isSpot).length, 0);
@@ -469,7 +487,7 @@ function IndividualScoreSheetContent() {
                             </select>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "Non tirée" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
-                              {format?.spotCounting.enabled && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
+                              {target.spotCounting.enabled && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
                             </div>
                           </div>
                         );
