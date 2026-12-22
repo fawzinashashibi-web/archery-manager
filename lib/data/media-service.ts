@@ -78,10 +78,13 @@ export async function deleteMediaAssetIfUnreferenced(id: string): Promise<boolea
   });
 }
 
-export async function deleteUnreferencedMediaAssets(): Promise<number> {
+export async function deleteUnreferencedMediaAssets(excludedAssetIds: readonly string[] = []): Promise<number> {
   await ensureCourseDataReady();
+  const excluded = new Set(excludedAssetIds);
   const assets = await withAppTransaction(["mediaAssets"], "readonly", (tx) => requestToPromise(tx.objectStore("mediaAssets").getAll()) as Promise<MediaAsset[]>);
   let removed = 0;
-  for (const asset of assets) if (await deleteMediaAssetIfUnreferenced(asset.id)) removed += 1;
+  for (const asset of assets) {
+    if (!excluded.has(asset.id) && await deleteMediaAssetIfUnreferenced(asset.id)) removed += 1;
+  }
   return removed;
 }
