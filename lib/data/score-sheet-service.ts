@@ -360,6 +360,42 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
     }
     if (status === "received" || status === "repeat" || status === "revision_received") await requestToPromise(sheets.put({ ...sheet, recordedByPersonId: sheet.recordedByPersonId ?? submittedByPersonId, scoreTotal: summary.scoreTotal, spotCount: summary.spotCount, status: "submitted", submittedAt: now, submittedByPersonId, receivedAt: now, updatedAt: now }));
     await requestToPromise(receipts.add({ id: crypto.randomUUID(), requestId, officialScoreId: official.id, scoreSheetId: sheet.id, receivedByPersonId, submittedByPersonId, markingRole: sheet.markingRole ?? "single", sportingScore: summary.scoreTotal, spotCount: summary.spotCount, disposition, receivedAt: now }));
+    // Signal atomiquement à l'organisateur qu'une paire concordante est prête à vérifier.
+    // L'événement reste en attente locale : il ne prétend pas avoir été distribué.
+    const concordantPairReady = Boolean(sheet.counterpartScoreSheetId) && (
+      status === "repeat" || (status === "revision_received" && Boolean(official.pendingResolution))
+    );
+    if (concordantPairReady && sheet.counterpartScoreSheetId) {
+      const pairIds = [sheet.id, sheet.counterpartScoreSheetId].sort();
+      const notifications = tx.objectStore("scoreWorkflowNotifications");
+      const priorEvents = await requestToPromise(notifications.index("officialScoreId").getAll(official.id)) as ScoreWorkflowNotification[];
+      const alreadyQueued = priorEvents.some((event) =>
+        event.type === "submitted_to_organizer" &&
+        JSON.stringify((event.scoreSheetIds ?? []).slice().sort()) === JSON.stringify(pairIds) &&
+        event.payload.score === summary.scoreTotal &&
+        event.payload.spotCount === summary.spotCount
+      );
+      if (!alreadyQueued) {
+        await requestToPromise(notifications.add({
+          id: crypto.randomUUID(),
+          officialScoreId: official.id,
+          recipientPersonId: receivedByPersonId,
+          type: "submitted_to_organizer",
+          activityId: sheet.activityId,
+          activityParticipantId: sheet.activityParticipantId,
+          courseId: sheet.courseId,
+          pelotonId: sheet.pelotonId,
+          scoreSheetIds: pairIds,
+          processingStatus: "pending",
+          payload: {
+            score: summary.scoreTotal,
+            spotCount: summary.spotCount,
+            message: "Les deux fiches concordent. Le résultat attend la vérification et la validation de l'organisateur.",
+          },
+          createdAt: now,
+        } satisfies ScoreWorkflowNotification));
+      }
+    }
     if (sheet.correctionRoundId && disposition === "revision_submitted" && !official.pendingResolution && sheet.counterpartScoreSheetId) {
       const counterpart = await requestToPromise(sheets.get(sheet.counterpartScoreSheetId)) as ScoreSheet;
       for (const recipientPersonId of pairMarkerIds(sheet, counterpart)) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: official.id, disputeId: sheet.resolutionDisputeId, scoreSheetId: sheet.id, recipientPersonId, type: "revision_received", payload: { score: summary.scoreTotal, spotCount: summary.spotCount, message: "Une fiche corrigée a été reçue; la seconde fiche reste attendue." }, createdAt: now } satisfies ScoreWorkflowNotification));
