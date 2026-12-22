@@ -79,7 +79,8 @@ test("V1 feuille de marque : validation visuelle par cible, score nul accepté e
   });
   const validatedEmptyTarget = await setScoreSheetTargetValidated(sheet.id, "target-1", true);
   assert.deepEqual(validatedEmptyTarget.validatedTargetIds, ["target-1"]);
-  assert.equal(validatedEmptyTarget.scoreTotal, undefined, "une cible vide peut être validée sans exiger de flèche renseignée");
+  assert.equal(validatedEmptyTarget.scoreTotal, undefined, "la validation visuelle ne force pas de saisie de flèche");
+  assert.equal(calculateTargetScore("first_hit", [{ lane: { id: "empty-lane" }, shots: [] }], () => 0), 0, "une cible sans flèche vaut zéro");
   await saveShotRecord({
     id: "target-validation-shot", scoreSheetId: sheet.id, targetId: "target-1",
     targetComponentId: "component-1", shotNumber: 1, result: "miss",
