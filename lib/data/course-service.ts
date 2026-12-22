@@ -551,10 +551,26 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
 export async function validateActivityCourseTargets(courseId: string): Promise<ActivityCourse> {
   return withCourseMutation(courseId, async (tx, course) => {
     if ((course.targetMode ?? "fixed") === "open") throw new Error("Un parcours Open ne se valide pas depuis la configuration des cibles.");
-    if (!course.rulesetId || !course.rulesetSnapshotId || !course.shootingFormatId) throw new Error("Validez d'abord le règlement et le format de tir du parcours.");
+    if (!course.rulesetId || !course.rulesetSnapshotId || !course.shootingFormatId || !course.scoringCategoryId) throw new Error("Validez d'abord le règlement, la catégorie et le format de tir du parcours.");
+    const frozenRules = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get(course.rulesetSnapshotId)) as ActivityRulesetSnapshot | undefined;
+    if (!frozenRules || frozenRules.rulesetId !== course.rulesetId) throw new Error("L'instantané du règlement associé au parcours est absent ou incohérent.");
+    if (!frozenRules.configuration.categories?.some((item) => item.id === course.scoringCategoryId)) throw new Error("La catégorie sélectionnée est absente de l'instantané du règlement.");
+    if (!frozenRules.configuration.shootingFormats?.some((item) => item.id === course.shootingFormatId)) throw new Error("Le format de tir sélectionné est absent de l'instantané du règlement.");
     if (!Number.isInteger(course.targetCount) || !course.targetCount || course.targetCount < 1) throw new Error("Le nombre de cibles prévu doit être défini.");
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
     if (targets.length !== course.targetCount) throw new Error(`Le parcours doit contenir exactement ${course.targetCount} cibles avant validation (actuellement ${targets.length}).`);
+    const numbers = targets.map((target) => target.number.trim());
+    if (targets.some((target) => !target.name.trim() || !target.number.trim()) || new Set(numbers.map((value) => value.toLocaleLowerCase())).size !== numbers.length) {
+      throw new Error("Chaque cible doit avoir un nom et un numéro distinct avant validation.");
+    }
+    const allComponents = await all<ActivityTargetComponent>(tx, "activityTargetComponents");
+    for (const target of targets) {
+      if (target.kind !== "composite") continue;
+      const components = allComponents.filter((item) => item.activityTargetId === target.id).sort((a, b) => a.order - b.order);
+      if (!components.length || components.some((item) => !item.name?.trim()) || components.some((item, index) => item.order !== index + 1)) {
+        throw new Error(`La cible composée n° ${target.number} doit avoir des composants nommés et ordonnés sans interruption.`);
+      }
+    }
     const now = new Date().toISOString();
     const validated = { ...course, targetsValidatedAt: now, updatedAt: now };
     await requestToPromise(tx.objectStore("activityCourses").put(validated));
