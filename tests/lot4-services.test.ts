@@ -1517,6 +1517,7 @@ test("V1 : deux positions d'un même composant constituent deux unités de tir d
     ];
     const format = snapshot.rulesetSnapshot!.configuration.shootingFormats![0];
     format.arrowsPerShootingUnit = 2;
+    format.arrowsMode = "fixed";
     format.stopAfterScoringHit = false;
     format.scoreAggregation = "sum";
     format.additionalRules = {
