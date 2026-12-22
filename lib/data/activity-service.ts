@@ -901,7 +901,7 @@ export async function updateActivityParticipantStatus(
     const updated: ActivityParticipant = {
       ...current,
       status,
-      arrivedAt: status === "present" ? current.arrivedAt ?? now : current.arrivedAt,
+      arrivedAt: status === "present" ? (current.status === "present" ? current.arrivedAt ?? now : now) : current.arrivedAt,
       updatedAt: now,
     };
     await requestToPromise(store.put(updated));
