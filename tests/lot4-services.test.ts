@@ -1283,6 +1283,12 @@ test("V1 entraînement collectif : toutes les cibles utilisent le format unique 
   await assert.rejects(saveTargetShootingConfiguration({
     ...base, id: "wrong-format", shootingFormatId: "format-2",
   }), /format de tir unique/);
+  await assert.rejects(saveTargetShootingConfiguration({
+    ...base, id: "per-target-stop-override", shootingFormatId: "format-1", stopAfterScoringHit: true,
+  }), /ne peut pas modifier les règles d'arrêt ou d'agrégation/);
+  await assert.rejects(saveTargetShootingConfiguration({
+    ...base, id: "per-target-aggregation-override", shootingFormatId: "format-1", scoreAggregation: "first_hit",
+  }), /ne peut pas modifier les règles d'arrêt ou d'agrégation/);
   await saveTargetShootingConfiguration({
     ...base, id: "matching-format", shootingFormatId: "format-1",
   });
