@@ -1886,3 +1886,102 @@ test("V1 parcours : chaque parcours conserve ses propres cibles et sa validation
   const persistedCourse = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1")!;
   assert.equal(persistedCourse.targetsValidatedAt, undefined, "modifier une cible invalide la validation du parcours");
 });
+
+test("V1 entraînement individuel : quatre parcours produisent quatre fiches indépendantes avec toutes les cibles et les noms de composants", async () => {
+  await resetDatabase();
+  const { activity, course, participant, courseSnapshot } = await seed();
+  const now = activity.createdAt;
+  const targetCount = 4;
+  const makeTargets = (courseId: string, prefix: string) => Array.from({ length: targetCount }, (_, targetIndex) => {
+    const targetId = `${prefix}-target-${targetIndex + 1}`;
+    return {
+      target: {
+        id: targetId, activityId: activity.id, courseId, number: String(targetIndex + 1),
+        name: `Cible ${targetIndex + 1}`, kind: "composite" as const, compositeType: "other" as const,
+        createdAt: now,
+      },
+      components: [1, 2].map((componentIndex) => ({
+        component: {
+          id: `${targetId}-component-${componentIndex}`, activityTargetId: targetId,
+          order: componentIndex, targetTypeId: "type-1",
+          name: `Cible ${targetIndex + 1} — composant ${componentIndex}`, createdAt: now,
+        },
+      })),
+      positions: [],
+      componentPositions: [],
+      shootingConfigurations: [],
+    };
+  });
+
+  const baseTargets = makeTargets(course.id, "course-1");
+  const baseRulesetSnapshot = (await getAllRecords("activityRulesetSnapshots")).find((item) => item.id === "rules-snapshot-1")!;
+  await withAppTransaction(
+    ["activities", "activityCourses", "activityCourseSnapshots", "activityRulesetSnapshots"],
+    "readwrite",
+    async (tx) => {
+      await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+      const updatedCourse = { ...course, targetMode: "fixed" as const, targetCount, shootingFormatId: "format-1", scoringCategoryId: "category-1" };
+      await requestToPromise(tx.objectStore("activityCourses").put(updatedCourse));
+      await requestToPromise(tx.objectStore("activityCourseSnapshots").put({
+        ...courseSnapshot, course: updatedCourse, targets: baseTargets,
+      }));
+    },
+  );
+
+  const courseIds = [course.id];
+  for (let index = 2; index <= 4; index++) {
+    const courseId = `course-${index}`;
+    const snapshotId = `course-snapshot-${index}`;
+    const rulesetSnapshotId = `rules-snapshot-${index}`;
+    const newCourse: ActivityCourse = {
+      ...course,
+      id: courseId,
+      name: `Parcours ${index}`,
+      order: index,
+      targetMode: "fixed",
+      targetCount,
+      shootingFormatId: "format-1",
+      scoringCategoryId: "category-1",
+      configurationSnapshotId: snapshotId,
+      rulesetSnapshotId,
+    };
+    const newRulesetSnapshot: ActivityRulesetSnapshot = {
+      ...baseRulesetSnapshot,
+      id: rulesetSnapshotId,
+      courseId,
+    };
+    const newSnapshot: ActivityCourseSnapshot = {
+      ...courseSnapshot,
+      id: snapshotId,
+      courseId,
+      course: newCourse,
+      rulesetSnapshot: newRulesetSnapshot,
+      targets: makeTargets(courseId, courseId),
+    };
+    await withAppTransaction(
+      ["activityCourses", "activityCourseSnapshots", "activityRulesetSnapshots"],
+      "readwrite",
+      async (tx) => {
+        await requestToPromise(tx.objectStore("activityCourses").add(newCourse));
+        await requestToPromise(tx.objectStore("activityRulesetSnapshots").add(newRulesetSnapshot));
+        await requestToPromise(tx.objectStore("activityCourseSnapshots").add(newSnapshot));
+      },
+    );
+    courseIds.push(courseId);
+  }
+
+  const createdByCourse = await Promise.all(courseIds.map((courseId) => createMissingTrainingScoreSheets(activity.id, courseId)));
+  assert.deepEqual(createdByCourse.map((sheets) => sheets.length), [1, 1, 1, 1]);
+  const allSheets = (await getAllRecords("scoreSheets")).filter((sheet) => sheet.activityParticipantId === participant.id);
+  assert.equal(allSheets.length, 4);
+  assert.deepEqual(new Set(allSheets.map((sheet) => sheet.courseId)), new Set(courseIds));
+
+  for (const sheet of allSheets) {
+    const snapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === sheet.courseSnapshotId)!;
+    assert.equal(snapshot.targets.length, targetCount, `la fiche du parcours ${sheet.courseId} doit contenir les quatre cibles`);
+    for (const target of snapshot.targets) {
+      assert.equal(target.components.length, 2);
+      assert.ok(target.components.every((item) => item.component.name?.trim()), "chaque composant doit conserver son nom dans l'instantané");
+    }
+  }
+});
