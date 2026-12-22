@@ -765,7 +765,13 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
       activeCategoryIds.has(item.categoryId) &&
       isDateWithinValidityPeriod(activityDate, item.effectiveFrom, item.effectiveTo)
     );
-    if (!activeCategories.length || !applicableRules.length) throw new Error("Le règlement doit avoir une catégorie active et un barème avant association.");
+    if (!activeCategories.length || !applicableRules.length) throw new Error("Le règlement doit avoir une catégorie active et un barème valide à la date de cette activité.");
+    const uniqueRuleKeys = new Set<string>();
+    for (const rule of applicableRules) {
+      const key = [rule.categoryId, rule.targetTypeId, rule.targetZoneId].join("|");
+      if (uniqueRuleKeys.has(key)) throw new Error("Plusieurs barèmes sont valides simultanément pour une même catégorie, un même type de cible et une même zone.");
+      uniqueRuleKeys.add(key);
+    }
     for (const rule of applicableRules) {
       if (!activeCategories.some((item) => item.id === rule.categoryId) || !targetZones.some((item) => item.id === rule.targetZoneId && item.targetTypeId === rule.targetTypeId)) throw new Error("Le barème contient une catégorie ou une zone incohérente.");
     }
