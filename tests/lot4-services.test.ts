@@ -1995,7 +1995,7 @@ test("V1 entraînement individuel : quatre parcours produisent quatre fiches ind
 test("V1 entraînement individuel à nombre fixe : une fiche vierge suit les cibles ajoutées puis fige son parcours dès le premier tir", async () => {
   await resetDatabase();
   const { activity, course, participant } = await seed();
-  await withAppTransaction(["activities", "activityCourses", "targetTypes"], "readwrite", async (tx) => {
+  await withAppTransaction(["activities", "activityCourses", "activityTargets", "targetTypes"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
     await requestToPromise(tx.objectStore("activityCourses").put({
       ...course, targetMode: "fixed", targetCount: 4, rulesetId: "ruleset-1",
@@ -2003,6 +2003,12 @@ test("V1 entraînement individuel à nombre fixe : une fiche vierge suit les cib
     }));
     await requestToPromise(tx.objectStore("targetTypes").put({
       id: "type-1", code: "T1", name: "Cible de test", category: "3d", createdAt: activity.createdAt,
+    }));
+    // Le parcours de départ contient déjà sa première cible : elle doit exister
+    // dans le magasin métier, pas uniquement dans son ancien instantané de test.
+    await requestToPromise(tx.objectStore("activityTargets").put({
+      id: "target-1", activityId: activity.id, courseId: course.id, number: "1",
+      name: "Cible 1", kind: "simple", targetTypeId: "type-1", createdAt: activity.createdAt,
     }));
   });
   const sheet = await createScoreSheet({
