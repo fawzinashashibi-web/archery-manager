@@ -88,7 +88,8 @@ function ActivityCoursesContent() {
     return () => { active = false; };
   }, [activityId]);
   useEffect(() => {
-    let active = true; const revokers: Array<() => void> = [];
+    let active = true;
+    const revokers: Array<() => void> = [];
     const assetIds = new Set<string>();
     data.targets.forEach((target) => {
       const imageAssetId = references.targetConfigurations.find((item) => item.id === target.targetConfigurationId)?.imageAssetId;
@@ -99,8 +100,22 @@ function ActivityCoursesContent() {
       const imageAssetId = references.targetConfigurations.find((item) => item.id === component.targetConfigurationId)?.imageAssetId;
       if (imageAssetId) assetIds.add(imageAssetId);
     });
-    void Promise.all([...assetIds].map(async (assetId) => { const result = await createMediaObjectUrl(assetId); if (!result) return [assetId, ""] as const; revokers.push(result.revoke); return [assetId, result.url] as const; })).then((rows) => { if (active) setMediaUrls(Object.fromEntries(rows.filter(([, url]) => Boolean(url)))); });
-    return () => { active = false; revokers.forEach((revoke) => revoke()); };
+
+    setMediaUrls({});
+    void Promise.all([...assetIds].map(async (assetId) => {
+      const result = await createMediaObjectUrl(assetId);
+      if (!result) return [assetId, ""] as const;
+      if (active) revokers.push(result.revoke);
+      else result.revoke();
+      return [assetId, result.url] as const;
+    })).then((rows) => {
+      if (active) setMediaUrls(Object.fromEntries(rows.filter(([, url]) => Boolean(url))));
+    });
+
+    return () => {
+      active = false;
+      revokers.forEach((revoke) => revoke());
+    };
   }, [data.targets, data.components, references.targetConfigurations]);
 
   const course = data.courses.find((item) => item.id === selectedCourseId) ?? null;
