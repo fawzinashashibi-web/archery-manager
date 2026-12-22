@@ -180,6 +180,14 @@ test("V1 : un spot exige le score maximal de la flèche et reste limité à un p
     targetId: "target-1", targetComponentId: "component-3",
     result: "miss", isSpot: true,
   }), /spot doit correspondre à un impact/);
+  await assert.rejects(saveShotRecord({
+    id: "spot-without-target", scoreSheetId: sheet.id, shotNumber: 1,
+    result: "hit", hitZoneId: "zone-1", isSpot: true,
+  }), /associé à une cible/);
+  await assert.rejects(saveShotRecord({
+    id: "spot-without-component", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", result: "hit", hitZoneId: "zone-1", isSpot: true,
+  }), /composant physique/);
   assert.equal((await listShotRecords(sheet.id)).filter((shot) => shot.isSpot).length, 2);
 });
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
