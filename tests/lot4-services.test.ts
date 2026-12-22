@@ -1831,6 +1831,7 @@ test("V1 parcours : chaque parcours conserve ses propres cibles et sa validation
       targetCount: 1,
       rulesetId: "ruleset-1",
       shootingFormatId: "format-1",
+      scoringCategoryId: "category-1",
     }));
     await requestToPromise(tx.objectStore("targetTypes").put({
       id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: activity.createdAt,
