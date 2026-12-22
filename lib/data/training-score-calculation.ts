@@ -95,6 +95,9 @@ export function calculateTrainingScoreSummary(
   const ruleset = snapshot.rulesetSnapshot;
   const format = ruleset?.configuration.shootingFormats?.find((item) => item.id === shootingFormatId);
   if (!ruleset || !format) throw new Error("Le format de tir est absent de l'instantané figé de la feuille.");
+  if (!ruleset.configuration.categories?.some((category) => category.id === scoringCategoryId)) {
+    throw new Error("La catégorie de score est absente de l'instantané figé de la feuille.");
+  }
   const scoringRules = ruleset.configuration.scoringRules.filter((rule) => rule.result === "hit");
   const targets = snapshot.targets;
   const targetIds = new Set(targets.map((item) => item.target.id));
