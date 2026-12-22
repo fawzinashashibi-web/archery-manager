@@ -487,6 +487,9 @@ export async function validateOpenCourseTargetCount(courseId: string): Promise<A
     if (!activity || !["individual_training", "collective_training", "open_training"].includes(activity.type)) {
       throw new Error("La validation du nombre de cibles Open est réservée aux entraînements.");
     }
+    if (activity.status !== "completed") {
+      throw new Error("Le nombre final de cibles ne peut être validé qu'après la clôture de l'entraînement.");
+    }
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
     if (targets.length < 1) throw new Error("Ajoutez au moins une cible avant de valider le parcours Open.");
     const now = new Date().toISOString();
