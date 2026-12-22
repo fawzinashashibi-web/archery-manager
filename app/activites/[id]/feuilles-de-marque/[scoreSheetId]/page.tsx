@@ -25,7 +25,7 @@ import {
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
-import { resolveArrowPoints, selectShootingFormat } from "@/lib/data/shooting-configuration";
+import { resolveArrowPoints, resolveShootingUnitArrowLimit, selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import { getOrganization } from "@/lib/data/organization-service";
 
@@ -56,6 +56,7 @@ type FormatView = {
   scoreAggregation: "sum" | "first_hit";
   spotCounting: { enabled: boolean; maxPerComponent?: number };
   arrowScoringOverrides?: Array<{ shotNumber: number; targetZoneId: string; points: number }>;
+  additionalRules?: Record<string, unknown>;
 };
 
 type Lane = {
@@ -109,7 +110,10 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
       const componentList = components.slice().sort((a, b) => a.component.order - b.component.order);
       const lanes: Lane[] = [];
       const targetShootingConfig = shootingConfigurations.find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
-      const defaultArrows = targetShootingConfig?.arrowsAllowed ?? format?.arrowsPerShootingUnit ?? 0;
+      const shootingUnitCount = target.kind === "simple"
+        ? Math.max(positions.length, 1)
+        : componentList.reduce((count, component) => count + Math.max(componentPositions.filter((item) => item.targetComponentId === component.component.id).length, 1), 0);
+      const defaultArrows = resolveShootingUnitArrowLimit(format ?? undefined, shootingUnitCount, targetShootingConfig?.arrowsAllowed);
       const addLane = (componentId: string | undefined, targetTypeId: string, positionId: string | undefined, title: string, arrowsAllowed?: number, componentOrder = 0, positionOrder = 0) => {
         lanes.push({
           id: [target.id, componentId ?? "target", positionId ?? "all"].join(":"),
@@ -118,7 +122,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
           positionId,
           targetTypeId,
           title,
-          arrowsAllowed: arrowsAllowed && arrowsAllowed > 0 ? arrowsAllowed : defaultArrows,
+          arrowsAllowed: resolveShootingUnitArrowLimit(format ?? undefined, shootingUnitCount, arrowsAllowed ?? targetShootingConfig?.arrowsAllowed) || defaultArrows,
           componentOrder,
           positionOrder,
         });
