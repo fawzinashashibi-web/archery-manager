@@ -8,6 +8,8 @@ type ActivityTargetBase = {
   // Cible numérotée à l'intérieur d'un parcours.
   courseId: string;
   number: string;
+  // Nom ou identifiant libre affiché sur le parcours et la feuille de marque.
+  name?: string;
 
   // Configuration générale facultative de la cible numérotée.
   targetConfigurationId?: string;
