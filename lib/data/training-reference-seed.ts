@@ -55,6 +55,7 @@ const rulesets: Ruleset[] = [
     description: "Référentiel d'entraînement Animal Round : première flèche marquante, barème progressif selon le rang de la flèche.",
     type: "custom",
     status: "active",
+    federationId: "fed-fftl",
     version: "V1",
     sourceLanguage: "en",
     createdAt: CREATED_AT,
@@ -65,6 +66,7 @@ const rulesets: Ruleset[] = [
     description: "Référentiel d'entraînement Two-shoot FFTL : deux flèches comptabilisées et additionnées selon le barème FFTL.",
     type: "custom",
     status: "active",
+    federationId: "fed-fftl",
     version: "V1",
     sourceLanguage: "en",
     createdAt: CREATED_AT,
@@ -75,6 +77,7 @@ const rulesets: Ruleset[] = [
     description: "Deux flèches comptabilisées avec un barème différencié selon leur rang : première flèche 20/15, deuxième flèche 15/10.",
     type: "custom",
     status: "active",
+    federationId: "fed-ffta",
     version: "V1",
     sourceLanguage: "fr",
     createdAt: CREATED_AT,
@@ -216,6 +219,15 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
     };
 
     await insertMissing("rulesets", rulesets);
+    // Les référentiels initiaux de tir sont rattachés à la fédération dont ils suivent le cadre.
+    // La mise à niveau ne remplace jamais une fédération choisie explicitement par l’utilisateur.
+    const rulesetStore = tx.objectStore("rulesets");
+    for (const required of rulesets) {
+      const existing = await requestToPromise(rulesetStore.get(required.id)) as Ruleset | undefined;
+      if (existing && !existing.federationId && required.federationId) {
+        await requestToPromise(rulesetStore.put({ ...existing, federationId: required.federationId }));
+      }
+    }
     await insertMissing("rulesetCategories", categories);
     await insertMissing("targetTypes", [targetType]);
     await insertMissing("targetConfigurations", [targetConfiguration]);
