@@ -41,7 +41,6 @@ function ActivityCoursesContent() {
   const [targetKind, setTargetKind] = useState<"simple" | "composite">("simple");
   const [targetName, setTargetName] = useState("");
   const [compositeComponentCount, setCompositeComponentCount] = useState("2");
-  const [targetTypeId, setTargetTypeId] = useState("");
 
   const [courseRulesetId, setCourseRulesetId] = useState("");
   const [courseCategoryId, setCourseCategoryId] = useState("");
@@ -55,7 +54,6 @@ function ActivityCoursesContent() {
     setSelectedCourseId(chosen);
     const course = next.courses.find((item) => item.id === chosen);
     setCourseRulesetId(course?.rulesetId ?? ""); setCourseCategoryId(course?.scoringCategoryId ?? ""); setCourseFormatId(course?.shootingFormatId ?? "");
-    setTargetTypeId(ruleData.targetTypes.find((item) => item.isActive)?.id ?? "");
   }
   useEffect(() => {
     let active = true;
@@ -63,8 +61,7 @@ function ActivityCoursesContent() {
       if (!active) return;
       setActivity(found ?? null); setData(next); setReferences(ruleData); setSelectedCourseId(next.courses[0]?.id ?? "");
       setCourseRulesetId(next.courses[0]?.rulesetId ?? ""); setCourseCategoryId(next.courses[0]?.scoringCategoryId ?? ""); setCourseFormatId(next.courses[0]?.shootingFormatId ?? "");
-      setTargetTypeId(ruleData.targetTypes.find((item) => item.isActive)?.id ?? "");
-    }).catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Chargement impossible."); }).finally(() => { if (active) setLoading(false); });
+      }).catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Chargement impossible."); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [activityId]);
   useEffect(() => {
@@ -121,7 +118,10 @@ function ActivityCoursesContent() {
     event.preventDefault();
     if (!course || !targetName.trim()) return;
     const nextNumber = targetEdit?.number ?? String(targets.reduce((maximum, item) => Math.max(maximum, Number(item.number) || 0), 0) + 1);
-    const defaultTargetTypeId = targetTypeId || references.targetTypes.find((item) => item.isActive)?.id;
+    const defaultTargetTypeId = references.targetTypes.find((item) =>
+      item.isActive && (!item.rulesetId || item.rulesetId === course.rulesetId) &&
+      references.scoringRules.some((rule) => rule.rulesetId === course.rulesetId && rule.categoryId === (course.scoringCategoryId ?? courseCategoryId) && rule.targetTypeId === item.id),
+    )?.id ?? references.targetTypes.find((item) => item.isActive && (!item.rulesetId || item.rulesetId === course.rulesetId))?.id;
     if (!defaultTargetTypeId) { setError("Aucun type de référence n'est disponible pour appliquer le barème de ce règlement."); return; }
     const value: ActivityTarget = {
       id: targetEdit?.id ?? newId(), activityId, courseId: course.id, number: nextNumber,
