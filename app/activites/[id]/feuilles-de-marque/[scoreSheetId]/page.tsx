@@ -25,7 +25,7 @@ import {
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
-import { selectShootingFormat } from "@/lib/data/shooting-configuration";
+import { resolveArrowPoints, selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import { getOrganization } from "@/lib/data/organization-service";
 
@@ -286,21 +286,15 @@ function IndividualScoreSheetContent() {
   const shotFor = useCallback((lane: Lane, number: number) =>
     laneShots(lane).find((shot) => shot.shotNumber === number), [laneShots]);
 
-  const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) => {
-    const override = format?.arrowScoringOverrides?.find((item) =>
-      item.shotNumber === shotNumber && item.targetZoneId === zoneId
-    );
-    if (override) return override.points;
-    const matchingRules = scoringRules.filter((rule) =>
-      rule.categoryId === categoryId &&
-      rule.targetTypeId === lane.targetTypeId &&
-      rule.targetZoneId === zoneId &&
-      (rule as SnapshotRule & { result?: string }).result !== "miss"
-    );
-    return matchingRules.find((rule) => rule.shotNumber === shotNumber)?.points
-      ?? matchingRules.find((rule) => rule.shotNumber === undefined)?.points
-      ?? 0;
-  }, [categoryId, format, scoringRules]);
+  const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) =>
+    resolveArrowPoints({
+      format,
+      rules: scoringRules.filter((rule) => (rule as SnapshotRule & { result?: string }).result !== "miss"),
+      categoryId,
+      targetTypeId: lane.targetTypeId,
+      targetZoneId: zoneId,
+      shotNumber,
+    }), [categoryId, format, scoringRules]);
 
   const pointsFor = useCallback((lane: Lane, shot: ShotRecord) => {
     if (shot.result !== "hit" || !shot.hitZoneId) return 0;
