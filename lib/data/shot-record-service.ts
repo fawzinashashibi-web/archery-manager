@@ -1,6 +1,7 @@
 import type { ActivityCourseSnapshot, ScoreSheet, ShotRecord, ShotResult } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
-import { resolveMaximumShootingUnits, resolveMaximumTotalArrows, resolveSequenceArrowNumber, resolveShootingUnitArrowLimit } from "@/lib/data/shooting-configuration";
+import { resolveMaximumShootingUnits, resolveMaximumTotalArrows, resolveSequenceArrowNumber } from "@/lib/data/shooting-configuration";
+import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
 
 export type SaveShotRecordInput = Omit<ShotRecord, "createdAt" | "updatedAt">;
 
@@ -53,27 +54,9 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error("Cette position n'est pas associée au composant sélectionné.");
   }
   if (shot.targetPositionId && target.components.length > 0 && !shot.targetComponentId) throw new Error("Une position de cible composée exige un composant physique.");
-  // Chaque association composant-voie est un composant de comptabilisation distinct.
+  // Chaque voie issue de la configuration historique est un composant de comptabilisation.
   // Le nombre de pas de tir n'intervient jamais dans les quotas ni dans le score.
-  const scoringComponents: Array<{ componentId?: string; positionId?: string }> = [];
-  if (target.target.kind === "simple") {
-    const positions = target.positions.slice().sort((a, b) => a.order - b.order);
-    if (positions.length) {
-      for (const position of positions) scoringComponents.push({ positionId: position.id });
-    } else {
-      scoringComponents.push({});
-    }
-  } else {
-    const components = target.components.slice().sort((a, b) => a.component.order - b.component.order);
-    for (const { component } of components) {
-      const links = target.componentPositions.filter((item) => item.targetComponentId === component.id).sort((a, b) => a.order - b.order);
-      if (links.length) {
-        for (const link of links) scoringComponents.push({ componentId: component.id, positionId: link.targetPositionId });
-      } else {
-        scoringComponents.push({ componentId: component.id });
-      }
-    }
-  }
+  const scoringComponents = buildTrainingScoringLanes(target, selectedFormat);
   if (selectedFormat && scoringComponents.length > resolveMaximumShootingUnits(selectedFormat)) {
     throw new Error(`Ce format autorise au maximum ${resolveMaximumShootingUnits(selectedFormat)} composant(s) de comptabilisation par cible.`);
   }
@@ -82,14 +65,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     (unit.positionId ?? "") === (shot.targetPositionId ?? "")
   );
   if (!shootingUnit) throw new Error("La flèche doit être associée à un composant de comptabilisation valide.");
-  const componentPositionForUnit = (unit: { componentId?: string; positionId?: string }) => unit.componentId && unit.positionId
-    ? target.componentPositions.find((item) => item.targetComponentId === unit.componentId && item.targetPositionId === unit.positionId)
-    : undefined;
-  const unitArrowLimits = scoringComponents.map((unit) => resolveShootingUnitArrowLimit(
-    selectedFormat,
-    scoringComponents.length,
-    componentPositionForUnit(unit)?.arrowsAllowed ?? targetConfiguration?.arrowsAllowed,
-  ));
+  const unitArrowLimits = scoringComponents.map((unit) => unit.arrowsAllowed);
   const shootingUnitIndex = scoringComponents.indexOf(shootingUnit);
   const arrowsAllowed = unitArrowLimits[shootingUnitIndex] ?? 0;
   const totalArrowsAllowed = unitArrowLimits.reduce((total, limit) => total + limit, 0);
