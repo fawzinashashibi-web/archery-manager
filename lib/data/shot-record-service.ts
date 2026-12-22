@@ -155,7 +155,11 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
     const now = new Date().toISOString();
     const record: ShotRecord = { ...input, createdAt: previous?.createdAt ?? now, updatedAt: previous ? now : undefined };
     await requestToPromise(store.put(record));
-    const updatedSheet: ScoreSheet = { ...sheet, updatedAt: now };
+    const updatedSheet: ScoreSheet = {
+      ...sheet,
+      ...(input.targetId ? { validatedTargetIds: (sheet.validatedTargetIds ?? []).filter((id) => id !== input.targetId) } : {}),
+      updatedAt: now,
+    };
     if (activity?.type === "collective_training") {
       delete updatedSheet.validatedTargetCount;
     } else if (sheet.status === "completed" && course?.targetMode === "open") {
@@ -196,7 +200,11 @@ export async function deleteShotRecord(id: string): Promise<void> {
     const editableTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type) && sheet?.markingRole === "single");
     if (!sheet || (sheet.status !== "in_progress" && sheet.status !== "incomplete" && !(editableTraining && sheet.status === "completed"))) throw new Error("Cette feuille ne peut plus être modifiée.");
     await requestToPromise(store.delete(id));
-    const updatedSheet: ScoreSheet = { ...sheet, updatedAt: new Date().toISOString() };
+    const updatedSheet: ScoreSheet = {
+      ...sheet,
+      ...(shot.targetId ? { validatedTargetIds: (sheet.validatedTargetIds ?? []).filter((id) => id !== shot.targetId) } : {}),
+      updatedAt: new Date().toISOString(),
+    };
     if (activity?.type === "collective_training") {
       delete updatedSheet.validatedTargetCount;
     } else if (sheet.status === "completed" && course?.targetMode === "open") {
