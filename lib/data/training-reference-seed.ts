@@ -264,7 +264,6 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
       if (isLegacyTwoShoot || changed) await requestToPromise(formatStore.put(updated));
     }
 
-    const rulesetStore = tx.objectStore("rulesets");
     const requiredTwoShootRuleset = rulesets.find((item) => item.id === "seed-ruleset-two-shoot");
     if (requiredTwoShootRuleset) {
       const existing = await requestToPromise(rulesetStore.get(requiredTwoShootRuleset.id)) as Ruleset | undefined;
