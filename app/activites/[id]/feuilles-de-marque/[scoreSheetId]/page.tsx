@@ -48,7 +48,7 @@ type FormatView = {
   arrowsPerShootingUnit: number;
   arrowsMode: "fixed" | "up_to";
   stopAfterScoringHit: boolean;
-  scoreAggregation: "sum" | "highest" | "custom";
+  scoreAggregation: "sum" | "first_hit";
   spotCounting: { enabled: boolean; maxPerComponent?: number };
   arrowScoringOverrides?: Array<{ shotNumber: number; targetZoneId: string; points: number }>;
 };
@@ -69,9 +69,33 @@ type TargetView = {
   name: string;
   lanes: Lane[];
   stopAfterScoringHit: boolean;
-  scoreAggregation: "sum" | "highest" | "custom";
+  scoreAggregation: "sum" | "first_hit";
   spotCounting: { enabled: boolean; maxPerComponent?: number };
 };
+
+/**
+ * Calcule le score d'une cible selon son format :
+ * - sum : addition des scores de toutes ses composantes ;
+ * - first_hit : score de la première flèche touchante, dans l'ordre des flèches.
+ */
+function calculateTargetScore(
+  target: TargetView,
+  getLaneShots: (lane: Lane) => ShotRecord[],
+  getPoints: (lane: Lane, shot: ShotRecord) => number,
+): number {
+  const entries = target.lanes.flatMap((lane, laneIndex) =>
+    getLaneShots(lane).map((shot) => ({ lane, laneIndex, shot })),
+  );
+
+  if (target.scoreAggregation === "first_hit") {
+    const firstHit = entries
+      .filter(({ shot }) => shot.result === "hit" && Boolean(shot.hitZoneId))
+      .sort((a, b) => a.shot.shotNumber - b.shot.shotNumber || a.laneIndex - b.laneIndex)[0];
+    return firstHit ? getPoints(firstHit.lane, firstHit.shot) : 0;
+  }
+
+  return entries.reduce((sum, entry) => sum + getPoints(entry.lane, entry.shot), 0);
+}
 
 function formatDate(value?: string) {
   if (!value) return "Non renseignée";
@@ -287,15 +311,11 @@ function IndividualScoreSheetContent() {
     let score = 0;
     let spotCount = 0;
     for (const target of targets) {
-      const laneScores = target.lanes.map((lane) => {
-        const entries = laneShots(lane);
+      for (const lane of target.lanes) {
         // Le décompte informatif des spots est systématique, indépendamment du règlement.
-        spotCount += entries.filter((entry) => entry.isSpot).length;
-        return entries.reduce((sum, entry) => sum + pointsFor(lane, entry), 0);
-      });
-      score += target.scoreAggregation === "highest"
-        ? Math.max(0, ...laneScores)
-        : laneScores.reduce((sum, value) => sum + value, 0);
+        spotCount += laneShots(lane).filter((entry) => entry.isSpot).length;
+      }
+      score += calculateTargetScore(target, laneShots, pointsFor);
     }
     return { score, spotCount };
   }, [targets, laneShots, pointsFor]);
@@ -473,10 +493,7 @@ function IndividualScoreSheetContent() {
           </div>
           {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n&apos;est présent dans l&apos;instantané. La saisie est désactivée.</p>}
           {targets.map((target) => {
-            const laneScores = target.lanes.map((lane) => laneShots(lane).reduce((laneSum, shot) => laneSum + pointsFor(lane, shot), 0));
-            const targetPoints = target.scoreAggregation === "highest"
-              ? Math.max(0, ...laneScores)
-              : laneScores.reduce((sum, value) => sum + value, 0);
+            const targetPoints = calculateTargetScore(target, laneShots, pointsFor);
             const targetSpots = target.lanes.reduce((sum, lane) => sum + laneShots(lane).filter((shot) => shot.isSpot).length, 0);
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
