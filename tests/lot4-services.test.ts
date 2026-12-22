@@ -1208,3 +1208,19 @@ test("V1 participants : la réinscription d'un archer retiré actualise son heur
   await completeTrainingActivity("activity-1");
   await assert.rejects(updateActivityParticipantStatus("activity-1", restored.id, "withdrawn"), /entraînement est clôturé/);
 });
+
+
+test("V1 organisations : la migration ne remplace jamais une organisation déjà enregistrée dans IndexedDB", async () => {
+  await resetDatabase();
+  await withAppTransaction(["organizations"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("organizations").put({
+      id: "org-vincennes", name: "Nom déjà enregistré dans IndexedDB", countryCode: "FR",
+      organizationType: "club", isActive: true, createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+  });
+  localValues.set("organizations", JSON.stringify([
+    { id: "org-vincennes", name: "Ancienne valeur localStorage", countryCode: "FR", organizationType: "club", isActive: true },
+  ]));
+  await ensureOrganizationDataReady();
+  assert.equal((await getOrganization("org-vincennes"))?.name, "Nom déjà enregistré dans IndexedDB");
+});
