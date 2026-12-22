@@ -16,7 +16,7 @@ export type ActivityTargetShootingConfiguration = {
 
   // Méthode de calcul du score de la cible.
   // Par défaut, celle du format de tir est utilisée.
-  scoreAggregation?: "sum" | "highest" | "custom";
+  scoreAggregation?: "sum" | "first_hit";
 
   // Adaptation éventuelle du comptage des spots.
   spotCounting?: {
