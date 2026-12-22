@@ -10,6 +10,7 @@ import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
+import { completeTrainingActivity } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity } from "@/lib/models/activity-ruleset-snapshot";
 
 const localValues = new Map<string, string>();
@@ -59,6 +60,25 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   });
   return { activity, course, participant, courseSnapshot };
 }
+
+
+test("V1 entraînement : la clôture est idempotente et refuse les compétitions", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activities");
+    const activity = await requestToPromise(store.get("activity-1")) as Activity;
+    await requestToPromise(store.put({ ...activity, type: "collective_training", status: "in_progress" }));
+  });
+
+  const completed = await completeTrainingActivity("activity-1");
+  assert.equal(completed.status, "completed");
+  assert.equal((await completeTrainingActivity("activity-1")).updatedAt, completed.updatedAt);
+
+  await resetDatabase();
+  await seed();
+  await assert.rejects(completeTrainingActivity("activity-1"), /Seul un entraînement/);
+});
 
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
   await resetDatabase();
