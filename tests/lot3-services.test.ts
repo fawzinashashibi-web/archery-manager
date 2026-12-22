@@ -89,7 +89,7 @@ test("legacy import is non-destructive and deduplicated; services preserve snaps
 
   const createdCourse = await createActivityCourse({ activityId: activity.id, name: "Second course" });
   await updateActivityCourse(createdCourse.id, { name: "Second course edited", targetCount: 2 });
-  const compositeTarget = { id: "composite-1", activityId: activity.id, courseId: createdCourse.id, number: "1", kind: "composite" as const, compositeType: "herd" as const, createdAt: ruleset.createdAt };
+  const compositeTarget = { id: "composite-1", activityId: activity.id, courseId: createdCourse.id, number: "1", name: "Cible composée", kind: "composite" as const, compositeType: "herd" as const, createdAt: ruleset.createdAt };
   await saveActivityTarget(compositeTarget);
   const targetConfiguration = { id: "configuration-1", targetTypeId: targetType.id, code: "CFG", name: "Configuration", imageAssetId: undefined, isActive: true, createdAt: ruleset.createdAt };
   await saveTargetConfiguration(targetConfiguration);
