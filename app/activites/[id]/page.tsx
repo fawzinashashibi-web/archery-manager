@@ -232,7 +232,7 @@ function ActivityDetailContent() {
               <label htmlFor="detail-organization" className="mb-1 block text-sm font-medium">Organisation organisatrice</label>
               <select id="detail-organization" value={selectedOrganizationId} onChange={(event) => setSelectedOrganizationId(event.target.value)} disabled={loadingOrganizations} className="w-full rounded-lg border border-slate-300 bg-white p-3 disabled:opacity-50">
                 <option value="">{loadingOrganizations ? "Chargement des organisations…" : "Aucune organisation (ex. archer indépendant)"}</option>
-                {organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}{organization.isActive ? "" : " — inactive"}</option>)}
+                {organizations.map((organization) => <option key={organization.id} value={organization.id} disabled={!organization.isActive && organization.id !== selectedOrganizationId}>{organization.name}{organization.isActive ? "" : " — inactive"}</option>)}
               </select>
               <p className="mt-1 text-xs text-slate-500">Le logo de l&apos;organisation pourra figurer sur les feuilles de marque.</p>
             </div>
