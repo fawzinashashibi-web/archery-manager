@@ -117,6 +117,10 @@ function ActivityCoursesContent() {
   function submitTarget(event: FormEvent) {
     event.preventDefault();
     if (!course || !targetName.trim()) return;
+    if (!targetEdit && course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) {
+      setError(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
+      return;
+    }
     const nextNumber = targetEdit?.number ?? String(targets.reduce((maximum, item) => Math.max(maximum, Number(item.number) || 0), 0) + 1);
     const defaultTargetTypeId = references.targetTypes.find((item) =>
       item.isActive && (!item.rulesetId || item.rulesetId === course.rulesetId) &&
