@@ -5,6 +5,7 @@ import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticip
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
+import { setScoreSheetTargetValidated } from "@/lib/data/score-sheet-target-validation-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
@@ -66,6 +67,32 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   return { activity, course, participant, courseSnapshot };
 }
 
+
+
+test("V1 feuille de marque : validation visuelle par cible, score nul accepté et validation invalidée après correction", async () => {
+  await resetDatabase();
+  await seed();
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  const validatedEmptyTarget = await setScoreSheetTargetValidated(sheet.id, "target-1", true);
+  assert.deepEqual(validatedEmptyTarget.validatedTargetIds, ["target-1"]);
+  assert.equal(validatedEmptyTarget.scoreTotal, undefined, "une cible vide peut être validée sans exiger de flèche renseignée");
+  await saveShotRecord({
+    id: "target-validation-shot", scoreSheetId: sheet.id, targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 1, result: "miss",
+  });
+  const afterShotEdit = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
+  assert.deepEqual(afterShotEdit.validatedTargetIds, [], "toute modification de tir retire la validation visuelle de la cible concernée");
+  const revalidated = await setScoreSheetTargetValidated(sheet.id, "target-1", true);
+  assert.deepEqual(revalidated.validatedTargetIds, ["target-1"]);
+  await deleteShotRecord("target-validation-shot");
+  const afterDelete = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
+  assert.deepEqual(afterDelete.validatedTargetIds, [], "la suppression d'un tir invalide également la cible");
+  await assert.rejects(setScoreSheetTargetValidated(sheet.id, "target-absent", true), /n'existe pas dans l'instantané/);
+});
 
 test("V1 compétition : ajout d'un compétiteur avant le départ et verrouillage ensuite", async () => {
   await resetDatabase();
