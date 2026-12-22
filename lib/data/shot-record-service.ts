@@ -17,6 +17,19 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId!)) as ActivityCourseSnapshot | undefined;
   const target = snapshot?.targets.find((item) => item.target.id === shot.targetId);
   if (!target) throw new Error("La cible n'existe pas dans l'instantané figé de la feuille.");
+  const rulesetSnapshot = snapshot?.rulesetSnapshot;
+  const selectedFormat = rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
+  if (sheet.shootingFormatId && !selectedFormat) throw new Error("Le format de tir de la feuille est absent de son instantané historique.");
+  const targetConfiguration = target.shootingConfigurations.find((item) => item.configuration.shootingFormatId === sheet.shootingFormatId)?.configuration;
+  const componentPosition = shot.targetComponentId && shot.targetPositionId
+    ? target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === shot.targetPositionId)
+    : undefined;
+  const arrowsAllowed = componentPosition?.arrowsAllowed
+    ?? targetConfiguration?.arrowsAllowed
+    ?? selectedFormat?.arrowsPerShootingUnit;
+  if (arrowsAllowed !== undefined && shot.shotNumber > arrowsAllowed) {
+    throw new Error(`Le format autorise au maximum ${arrowsAllowed} flèche(s) pour cet élément de cible.`);
+  }
   if (shot.isSpot && target.components.length > 0 && !shot.targetComponentId) {
     throw new Error("Un spot sur une cible composée doit être associé à un composant physique.");
   }
@@ -35,10 +48,9 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
       throw new Error("Un spot ne peut être attribué qu'à une flèche ayant obtenu le score maximal.");
     }
     const ruleset = snapshot.rulesetSnapshot;
-    const format = ruleset.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
     const zones = ruleset.configuration.targetZones.filter((zone) => zone.targetTypeId === selectedZone!.targetTypeId && zone.id);
     const pointsForZone = (zoneId: string): number | undefined => {
-      const override = format?.arrowScoringOverrides?.find((item) => item.shotNumber === shot.shotNumber && item.targetZoneId === zoneId);
+      const override = selectedFormat?.arrowScoringOverrides?.find((item) => item.shotNumber === shot.shotNumber && item.targetZoneId === zoneId);
       if (override) return override.points;
       const matching = ruleset.configuration.scoringRules.filter((rule) =>
         rule.categoryId === sheet.scoringCategoryId &&
