@@ -199,6 +199,32 @@ export async function listScoreWorkflowNotifications(recipientPersonId: string):
   return withAppTransaction(["scoreWorkflowNotifications"], "readonly", (tx) => requestToPromise(tx.objectStore("scoreWorkflowNotifications").index("recipientPersonId").getAll(recipientPersonId)) as Promise<ScoreWorkflowNotification[]>);
 }
 
+export type TrainingScoreSheetSelection = {
+  sheets: ScoreSheet[];
+  duplicateCount: number;
+};
+
+/** Selects one current single-entry sheet per participant and course for training reports. */
+export function selectCanonicalTrainingScoreSheets(sheets: ScoreSheet[]): TrainingScoreSheetSelection {
+  const candidates = sheets.filter((sheet) =>
+    Boolean(sheet.activityParticipantId) &&
+    (sheet.markingRole ?? "single") === "single" &&
+    !sheet.revisionOfScoreSheetId &&
+    !sheet.correctionRoundId
+  );
+  const ordered = candidates.slice().sort((left, right) => {
+    const leftDate = new Date(left.updatedAt ?? left.createdAt).getTime() || 0;
+    const rightDate = new Date(right.updatedAt ?? right.createdAt).getTime() || 0;
+    return leftDate - rightDate || left.id.localeCompare(right.id);
+  });
+  const byParticipantCourse = new Map<string, ScoreSheet>();
+  for (const sheet of ordered) {
+    byParticipantCourse.set(`${sheet.activityId}:${sheet.courseId}:${sheet.activityParticipantId}`, sheet);
+  }
+  const selected = [...byParticipantCourse.values()];
+  return { sheets: selected, duplicateCount: candidates.length - selected.length };
+}
+
 export async function listScoreSheetsForCourse(activityId: string, courseId: string): Promise<ScoreSheet[]> {
   return withAppTransaction(["scoreSheets"], "readonly", async (tx) => {
     const all = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
