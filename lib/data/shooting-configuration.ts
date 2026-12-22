@@ -3,7 +3,7 @@ import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, Activity
 export type ResolvedShootingConfiguration = {
   arrowsAllowed?: number;
   stopAfterScoringHit?: boolean;
-  scoreAggregation?: "sum" | "highest" | "custom";
+  scoreAggregation?: "sum" | "first_hit";
   spotCounting?: { enabled: boolean; maxPerComponent?: number };
   additionalRules?: Record<string, unknown>;
 };
