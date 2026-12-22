@@ -109,7 +109,7 @@ export type ActivityRulesetSnapshot = {
 
 /** Returns false for snapshots created before rule validity dates were captured. */
 export function hasCompleteScoringRuleValidity(snapshot: ActivityRulesetSnapshot): boolean {
-  return snapshot.scoringRuleValidity === "complete" && Boolean(snapshot.activityDate);
+  return snapshot.scoringRuleValidity === "complete" && Boolean(snapshot.activityDate && isDateWithinValidityPeriod(snapshot.activityDate));
 }
 
 /** Returns the local calendar date represented by an activity ISO timestamp. */
