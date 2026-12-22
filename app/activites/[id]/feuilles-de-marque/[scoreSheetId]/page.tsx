@@ -97,7 +97,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
   return snapshot.targets
     .slice()
     .sort((a, b) => a.target.number.localeCompare(b.target.number, undefined, { numeric: true }))
-    .map(({ target, targetType, components, positions, componentPositions }) => {
+    .map(({ target, targetType, components, positions, componentPositions, shootingConfigurations }) => {
       const componentList = components.slice().sort((a, b) => a.component.order - b.component.order);
       const lanes: Lane[] = [];
       const targetShootingConfig = shootingConfigurations.find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
