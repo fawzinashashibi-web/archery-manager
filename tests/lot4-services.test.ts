@@ -11,7 +11,7 @@ import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
-import { completeTrainingActivity, updateCompetitionParticipantRegistration } from "@/lib/data/activity-service";
+import { addArcherToActivity, completeTrainingActivity, updateCompetitionParticipantRegistration } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 
@@ -63,6 +63,42 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   return { activity, course, participant, courseSnapshot };
 }
 
+
+test("V1 compétition : ajout d'un compétiteur avant le départ et verrouillage ensuite", async () => {
+  await resetDatabase();
+  localValues.set("archers", JSON.stringify([
+    { id: "archer-new", firstName: "Camille", lastName: "Test", recordStatus: "complete" },
+  ]));
+  const activity: Activity = {
+    id: "competition-enrollment",
+    title: "Compétition test",
+    type: "competition",
+    status: "planned",
+    startsAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    scoringEnabled: true,
+    createdAt: new Date().toISOString(),
+  };
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").add(activity));
+  });
+
+  const participant = await addArcherToActivity(activity.id, "archer-new");
+  assert.equal(participant.archerProfileId, "archer-new");
+  assert.equal(participant.status, "registered");
+  assert.equal(participant.identitySnapshot?.firstName, "Camille");
+  assert.equal(participant.competitionRegistrationSnapshot, undefined);
+
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({
+      ...activity,
+      status: "in_progress",
+    }));
+  });
+  await assert.rejects(
+    addArcherToActivity(activity.id, "archer-new-2"),
+    /compétition a commencé ou est clôturée/,
+  );
+});
 
 test("V1 compétition : club et licence sont figés sur la feuille et verrouillés au départ", async () => {
   await resetDatabase();
