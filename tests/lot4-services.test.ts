@@ -1867,6 +1867,11 @@ test("V1 parcours : chaque parcours conserve ses propres cibles et sa validation
     "les cibles existantes restent attachées au premier parcours",
   );
 
+  await assert.rejects(
+    saveActivityTarget({ ...firstTarget, courseId: secondCourse.id }),
+    /ne peut pas être déplacée vers un autre parcours/,
+    "une cible ne peut jamais être déplacée d'un parcours vers un autre",
+  );
   await saveActivityTarget({
     ...firstTarget, id: "course-2-target-1", courseId: secondCourse.id,
     name: "Cible du deuxième parcours",
