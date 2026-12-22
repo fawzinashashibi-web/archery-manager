@@ -16,12 +16,29 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   if (!target) throw new Error("La cible n'existe pas dans l'instantané figé de la feuille.");
   if (shot.targetComponentId && !target.components.some((item) => item.component.id === shot.targetComponentId)) throw new Error("Le composant ne correspond pas à la cible de l'instantané.");
   if (shot.targetPositionId && !target.positions.some((item) => item.id === shot.targetPositionId)) throw new Error("La position ne correspond pas à la cible de l'instantané.");
+  let selectedZone: { id: string; targetTypeId: string; isSpot?: boolean } | undefined;
   if (shot.hitZoneId) {
     const typeId = shot.targetComponentId
       ? target.components.find((item) => item.component.id === shot.targetComponentId)?.component.targetTypeId
       : target.target.targetTypeId;
-    const validZone = snapshot?.rulesetSnapshot?.configuration.targetZones?.some((zone) => zone.id === shot.hitZoneId && (!typeId || zone.targetTypeId === typeId));
-    if (!validZone) throw new Error("La zone ne correspond pas au type de cible de l'instantané.");
+    selectedZone = snapshot?.rulesetSnapshot?.configuration.targetZones?.find((zone) => zone.id === shot.hitZoneId && (!typeId || zone.targetTypeId === typeId)) as typeof selectedZone;
+    if (!selectedZone) throw new Error("La zone ne correspond pas au type de cible de l'instantané.");
+  }
+  if (shot.isSpot) {
+    if (!selectedZone?.isSpot) throw new Error("La zone sélectionnée n'est pas définie comme un spot dans l'instantané du règlement.");
+    const format = snapshot?.rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
+    const targetConfiguration = target.shootingConfigurations.find((item) => item.configuration.shootingFormatId === sheet.shootingFormatId)?.configuration;
+    const spotEnabled = targetConfiguration?.spotCounting?.enabled ?? format?.spotCounting?.enabled ?? false;
+    if (!spotEnabled) throw new Error("Le comptage des spots est désactivé pour cette cible.");
+    const maxSpots = targetConfiguration?.spotCounting?.maxPerComponent ?? format?.spotCounting?.maxPerComponent ?? 1;
+    const records = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+    const existingSpots = records.filter((record) =>
+      record.id !== shot.id &&
+      record.targetId === shot.targetId &&
+      (record.targetComponentId ?? "") === (shot.targetComponentId ?? "") &&
+      record.isSpot
+    ).length;
+    if (existingSpots >= maxSpots) throw new Error(`Le règlement autorise au maximum ${maxSpots} spot(s) sur cet élément.`);
   }
 }
 
