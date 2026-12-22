@@ -552,12 +552,18 @@ export async function addArcherToActivity(
 
   return withAppTransaction(["activities", "activityParticipants"], "readwrite", async (transaction) => {
     const activity = await requestToPromise(transaction.objectStore("activities").get(activityId)) as Activity | undefined;
-    if (!activity) throw new Error("Entraînement introuvable.");
-    if (activity.type !== "collective_training") {
-      throw new Error("L'ajout de plusieurs participants est réservé aux entraînements collectifs.");
+    if (!activity) throw new Error("Activité introuvable.");
+    const isCompetition = activity.type === "competition" || activity.type === "friendly_competition";
+    if (activity.type !== "collective_training" && !isCompetition) {
+      throw new Error("L'ajout de participants est réservé aux entraînements collectifs et aux compétitions.");
     }
-    if (activity.status === "completed" || activity.status === "cancelled") {
-      throw new Error("Cet entraînement est clôturé ; aucun participant ne peut être ajouté.");
+    if (activity.status === "completed" || activity.status === "cancelled" || (isCompetition && activity.status === "in_progress")) {
+      throw new Error(isCompetition
+        ? "La compétition a commencé ou est clôturée ; aucun compétiteur ne peut être ajouté."
+        : "Cet entraînement est clôturé ; aucun participant ne peut être ajouté.");
+    }
+    if (isCompetition && (!Number.isFinite(new Date(activity.startsAt).getTime()) || Date.now() >= new Date(activity.startsAt).getTime())) {
+      throw new Error("La liste des compétiteurs est verrouillée à partir de l'heure de début de la compétition.");
     }
 
     const store = transaction.objectStore("activityParticipants");
@@ -567,8 +573,8 @@ export async function addArcherToActivity(
       if (existingParticipant.status === "withdrawn") {
         const restored: ActivityParticipant = {
           ...existingParticipant,
-          status: "present",
-          arrivedAt: existingParticipant.arrivedAt ?? new Date().toISOString(),
+          status: isCompetition ? "registered" : "present",
+          arrivedAt: isCompetition ? undefined : existingParticipant.arrivedAt ?? new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
         await requestToPromise(store.put(restored));
@@ -583,8 +589,8 @@ export async function addArcherToActivity(
       activityId,
       archerProfileId: archer.id,
       identitySnapshot: identityFromArcher(archer),
-      status: "present",
-      arrivedAt: now,
+      status: isCompetition ? "registered" : "present",
+      arrivedAt: isCompetition ? undefined : now,
       createdAt: now,
       updatedAt: now,
     };
