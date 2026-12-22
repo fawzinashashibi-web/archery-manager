@@ -516,7 +516,7 @@ export async function updateTrainingActivity(
     if (current.status === "completed" && input.status === "cancelled") {
       throw new Error("Un entraînement terminé doit d'abord être réouvert avant de pouvoir être annulé.");
     }
-    let closureHistory = [...(current.closureHistory ?? [])];
+    const closureHistory = [...(current.closureHistory ?? [])];
     if (current.status !== "completed" && input.status === "completed") {
       closureHistory.push({ completedAt: now });
     } else if (current.status === "completed" && input.status !== "completed") {
