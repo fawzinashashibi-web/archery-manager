@@ -632,6 +632,57 @@ export async function addVisitorToActivity(
   });
 }
 
+export type CompetitionRegistrationOption = {
+  organizationId: string;
+  organizationName: string;
+  licenseNumbers: string[];
+};
+
+/** Clubs et licences actifs que l'archer peut déclarer pour cette compétition. */
+export async function getCompetitionRegistrationOptions(
+  activityId: string,
+  participantId: string,
+): Promise<CompetitionRegistrationOption[]> {
+  await ensureActivityDataReady();
+  return withAppTransaction(
+    ["activities", "activityParticipants", "memberships", "licenses", "organizations"],
+    "readonly",
+    async (transaction) => {
+      const [activity, participant] = await Promise.all([
+        requestToPromise(transaction.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
+        requestToPromise(transaction.objectStore("activityParticipants").get(participantId)) as Promise<ActivityParticipant | undefined>,
+      ]);
+      if (!activity || !participant || participant.activityId !== activityId) {
+        throw new Error("Compétition ou participant introuvable.");
+      }
+      if (activity.type !== "competition" && activity.type !== "friendly_competition") {
+        throw new Error("Ces options sont réservées aux compétitions.");
+      }
+      if (!participant.archerProfileId) return [];
+      const activityDate = getLocalCalendarDate(activity.startsAt);
+      if (!activityDate) throw new Error("La date de la compétition est invalide.");
+      const memberships = await requestToPromise(
+        transaction.objectStore("memberships").index("archerProfileId").getAll(participant.archerProfileId),
+      ) as Membership[];
+      const options: CompetitionRegistrationOption[] = [];
+      for (const membership of memberships) {
+        if (membership.status !== "active" || (membership.startDate && membership.startDate > activityDate) || (membership.endDate && membership.endDate < activityDate)) continue;
+        const [organization, licenses] = await Promise.all([
+          requestToPromise(transaction.objectStore("organizations").get(membership.organizationId)) as Promise<Organization | undefined>,
+          requestToPromise(transaction.objectStore("licenses").index("membershipId").getAll(membership.id)) as Promise<License[]>,
+        ]);
+        if (!organization?.isActive) continue;
+        const licenseNumbers = [...new Set(licenses
+          .filter((license) => license.status === "active" && (!license.startDate || license.startDate <= activityDate) && (!license.endDate || license.endDate >= activityDate))
+          .map((license) => license.number.trim())
+          .filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+        if (licenseNumbers.length) options.push({ organizationId: organization.id, organizationName: organization.name, licenseNumbers });
+      }
+      return options.sort((a, b) => a.organizationName.localeCompare(b.organizationName, "fr"));
+    },
+  );
+}
+
 export type UpdateCompetitionRegistrationInput = {
   organizationId: string;
   licenseNumber: string;
