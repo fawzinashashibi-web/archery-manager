@@ -151,6 +151,15 @@ test("V1 feuille : une date d'activité modifiée exige un nouvel instantané de
     }));
   });
   await assert.rejects(createMissingTrainingScoreSheets("activity-1", "course-1"), /date de l'activité a changé depuis l'instantané/);
+  await assert.rejects(createScoreSheet({
+    activityId: "activity-1",
+    courseId: "course-1",
+    activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1",
+    rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+  }), /date de l'activité a changé depuis l'instantané/);
   assert.equal((await getAllRecords("scoreSheets")).length, 0);
 });
 
