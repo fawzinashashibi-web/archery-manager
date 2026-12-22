@@ -11,7 +11,7 @@ import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
-import { addArcherToActivity, completeTrainingActivity, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
+import { addArcherToActivity, completeTrainingActivity, createTrainingActivity, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
@@ -1116,4 +1116,25 @@ test("V1 organisations : migration IndexedDB, création, modification et histori
   assert.equal(ended.status, "ended");
   assert.equal(ended.endDate, "2026-02-01");
   assert.equal((await listOrganizationAffiliations(created.id))[0].status, "ended");
+});
+
+
+test("V1 entraînement : l'organisation organisatrice est liée à l'activité et disponible pour le logo des fiches", async () => {
+  await resetDatabase();
+  const activity = await createTrainingActivity({
+    title: "Entraînement collectif avec organisation",
+    type: "collective_training",
+    organizationId: "org-vincennes",
+    startsAt: "2026-12-22T09:00:00.000Z",
+    scoringEnabled: true,
+  });
+  assert.equal(activity.organizationId, "org-vincennes");
+  assert.equal((await getOrganization("org-vincennes"))?.name, "Les Archers du Bois de Vincennes");
+  await assert.rejects(createTrainingActivity({
+    title: "Organisation inexistante",
+    type: "collective_training",
+    organizationId: "org-unknown",
+    startsAt: "2026-12-22T09:00:00.000Z",
+    scoringEnabled: true,
+  }), /introuvable ou inactive/);
 });
