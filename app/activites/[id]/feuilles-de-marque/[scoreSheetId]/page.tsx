@@ -13,7 +13,7 @@ import type {
   TargetType,
 } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { getActivityCourseData, saveActivityTarget } from "@/lib/data/course-service";
+import { getActivityCourseData, saveActivityTarget, saveActivityTargetWithComponents } from "@/lib/data/course-service";
 import {
   getScoreSheet,
   saveScoreSheetSummary,
@@ -161,6 +161,9 @@ function IndividualScoreSheetContent() {
   const [error, setError] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [logoAlt, setLogoAlt] = useState("Logo de l'organisateur");
+  const [nextTargetName, setNextTargetName] = useState("");
+  const [nextTargetKind, setNextTargetKind] = useState<"simple" | "composite">("simple");
+  const [nextTargetComponentCount, setNextTargetComponentCount] = useState("2");
 
   useEffect(() => {
     let active = true;
@@ -446,17 +449,27 @@ function IndividualScoreSheetContent() {
           ?? rulesetSnapshot?.configuration.scoringRules[0]?.targetTypeId
           ?? targetTypes[0]?.id;
       if (!targetTypeId) throw new Error("Aucun type de référence n'est disponible pour créer la cible suivante.");
-      await saveActivityTarget({
-        id: crypto.randomUUID(),
-        activityId,
-        courseId: sheet.courseId,
-        number: nextNumber,
-        name: `Cible ${nextNumber}`,
-        kind: "simple",
-        targetTypeId,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
+      const now = new Date().toISOString();
+      const targetName = nextTargetName.trim() || `Cible ${nextNumber}`;
+      if (nextTargetKind === "composite") {
+        const componentCount = Math.max(1, Math.min(20, Number(nextTargetComponentCount) || 1));
+        const target = {
+          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          number: nextNumber, name: targetName, kind: "composite" as const,
+          compositeType: "other" as const, createdAt: now, updatedAt: now,
+        };
+        const components = Array.from({ length: componentCount }, (_, index) => ({
+          id: crypto.randomUUID(), activityTargetId: target.id, order: index + 1,
+          targetTypeId, name: `Composant ${index + 1}`, createdAt: now, updatedAt: now,
+        }));
+        await saveActivityTargetWithComponents(target, components);
+      } else {
+        await saveActivityTarget({
+          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          number: nextNumber, name: targetName, kind: "simple", targetTypeId,
+          createdAt: now, updatedAt: now,
+        });
+      }
       window.location.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Impossible de créer la cible suivante.");
@@ -495,7 +508,17 @@ function IndividualScoreSheetContent() {
       <div className="flex flex-wrap justify-between gap-3 print:hidden">
         <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">← Retour aux feuilles de marque</Link>
         <div className="flex gap-2">
-          {isTraining && editable && courseSnapshot.course.targetMode === "open" && activity.status !== "completed" && <button type="button" onClick={() => void addNextOpenTarget()} disabled={saving} className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">Passer à la cible suivante</button>}
+          {isTraining && editable && courseSnapshot.course.targetMode === "open" && activity.status !== "completed" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <input aria-label="Nom ou identifiant de la prochaine cible" placeholder="Nom de la cible (facultatif)" value={nextTargetName} onChange={(event) => setNextTargetName(event.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
+              <select aria-label="Type de la prochaine cible" value={nextTargetKind} onChange={(event) => setNextTargetKind(event.target.value as "simple" | "composite")} className="rounded-lg border bg-white px-3 py-2 text-sm">
+                <option value="simple">Cible simple</option>
+                <option value="composite">Cible composée</option>
+              </select>
+              {nextTargetKind === "composite" && <input aria-label="Nombre de composants" type="number" min="1" max="20" value={nextTargetComponentCount} onChange={(event) => setNextTargetComponentCount(event.target.value)} className="w-24 rounded-lg border px-3 py-2 text-sm" />}
+              <button type="button" onClick={() => void addNextOpenTarget()} disabled={saving} className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">Passer à la cible suivante</button>
+            </div>
+          )}
           {(!isTraining || activity.status === "completed") && <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>}
           {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
         </div>
