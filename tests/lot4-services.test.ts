@@ -238,6 +238,7 @@ test("V1 score cible : first_hit retient la première flèche touchante, pas la 
   assert.equal(calculateTargetScore("sum", [{ lane, shots }], pointsFor), 34);
   assert.equal(calculateTargetLaneScore("first_hit", [{ lane, shots }], lane, pointsFor), 14);
   assert.equal(calculateTargetLaneScore("sum", [{ lane, shots }], lane, pointsFor), 34);
+  assert.equal(calculateTargetScore("sum", [{ lane, shots: shots.map((shot) => ({ ...shot, isSpot: true })) }], pointsFor), 34, "un spot ne doit jamais ajouter de points au score sportif");
 
   const otherLane = { id: "component-2" };
   const targetLanes = [
