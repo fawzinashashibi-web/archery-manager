@@ -11,7 +11,7 @@ import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
-import { completeTrainingActivity } from "@/lib/data/activity-service";
+import { completeTrainingActivity, updateCompetitionParticipantRegistration } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 
@@ -63,6 +63,70 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   return { activity, course, participant, courseSnapshot };
 }
 
+
+test("V1 compétition : club et licence sont figés sur la feuille et verrouillés au départ", async () => {
+  await resetDatabase();
+  await seed();
+  const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  await withAppTransaction(
+    ["activities", "activityParticipants", "organizations", "memberships", "licenses"],
+    "readwrite",
+    async (tx) => {
+      const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+      await requestToPromise(tx.objectStore("activities").put({ ...activity, startsAt, status: "planned" }));
+      const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+      await requestToPromise(tx.objectStore("activityParticipants").put({
+        ...participant,
+        archerProfileId: "archer-profile-1",
+        visitorIdentity: undefined,
+      }));
+      await requestToPromise(tx.objectStore("organizations").add({
+        id: "club-1", name: "Compagnie historique", countryCode: "FR", organizationType: "club",
+        isActive: true, createdAt: new Date().toISOString(),
+      }));
+      await requestToPromise(tx.objectStore("memberships").add({
+        id: "membership-1", archerProfileId: "archer-profile-1", organizationId: "club-1",
+        status: "active", startDate: "2020-01-01", createdAt: new Date().toISOString(),
+      }));
+      await requestToPromise(tx.objectStore("licenses").add({
+        id: "license-1", membershipId: "membership-1", federationId: "fed-fftl",
+        number: "FFTL-12345", status: "active", startDate: "2020-01-01", createdAt: new Date().toISOString(),
+      }));
+    },
+  );
+
+  const participant = await updateCompetitionParticipantRegistration("activity-1", "participant-1", {
+    organizationId: "club-1",
+    licenseNumber: "FFTL-12345",
+    updatedByPersonId: "organizer-1",
+  });
+  assert.deepEqual(participant.competitionRegistrationSnapshot, {
+    organizationId: "club-1",
+    organizationName: "Compagnie historique",
+    licenseNumber: "FFTL-12345",
+    recordedAt: participant.competitionRegistrationSnapshot?.recordedAt,
+    lastUpdatedByPersonId: "organizer-1",
+  });
+
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  assert.deepEqual(sheet.competitionRegistrationSnapshot, participant.competitionRegistrationSnapshot);
+
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "in_progress" }));
+  });
+  await assert.rejects(
+    updateCompetitionParticipantRegistration("activity-1", "participant-1", {
+      organizationId: "club-1", licenseNumber: "FFTL-12345", updatedByPersonId: "organizer-1",
+    }),
+    /verrouillées : la compétition a commencé/,
+  );
+  assert.deepEqual((await getAllRecords("scoreSheets"))[0].competitionRegistrationSnapshot, sheet.competitionRegistrationSnapshot);
+});
 
 test("V1 entraînement : le bilan retient une seule feuille simple par participant et parcours", () => {
   const makeSheet = (id: string, createdAt: string, overrides: Partial<ScoreSheet> = {}): ScoreSheet => ({
