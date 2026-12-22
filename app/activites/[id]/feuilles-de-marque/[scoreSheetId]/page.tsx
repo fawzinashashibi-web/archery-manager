@@ -254,23 +254,33 @@ function IndividualScoreSheetContent() {
   const shotFor = useCallback((lane: Lane, number: number) =>
     laneShots(lane).find((shot) => shot.shotNumber === number), [laneShots]);
 
-  const pointsFor = useCallback((lane: Lane, shot: ShotRecord) => {
-    if (shot.result !== "hit" || !shot.hitZoneId) return 0;
+  const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) => {
     const override = format?.arrowScoringOverrides?.find((item) =>
-      item.shotNumber === shot.shotNumber && item.targetZoneId === shot.hitZoneId
+      item.shotNumber === shotNumber && item.targetZoneId === zoneId
     );
     if (override) return override.points;
     const matchingRules = scoringRules.filter((rule) =>
       rule.categoryId === categoryId &&
       rule.targetTypeId === lane.targetTypeId &&
-      rule.targetZoneId === shot.hitZoneId
+      rule.targetZoneId === zoneId &&
+      (rule as SnapshotRule & { result?: string }).result !== "miss"
     );
-    // Une règle propre à la flèche prévaut toujours sur la règle générique,
-    // quel que soit l'ordre de ces règles dans l'instantané du règlement.
-    return matchingRules.find((rule) => rule.shotNumber === shot.shotNumber)?.points
+    return matchingRules.find((rule) => rule.shotNumber === shotNumber)?.points
       ?? matchingRules.find((rule) => rule.shotNumber === undefined)?.points
       ?? 0;
   }, [categoryId, format, scoringRules]);
+
+  const pointsFor = useCallback((lane: Lane, shot: ShotRecord) => {
+    if (shot.result !== "hit" || !shot.hitZoneId) return 0;
+    return pointsForZone(lane, shot.shotNumber, shot.hitZoneId);
+  }, [pointsForZone]);
+
+  const isMaximumScoringZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) => {
+    const candidates = zones
+      .filter((zone) => zone.targetTypeId === lane.targetTypeId)
+      .map((zone) => pointsForZone(lane, shotNumber, zone.id));
+    return candidates.length > 0 && pointsForZone(lane, shotNumber, zoneId) === Math.max(...candidates);
+  }, [pointsForZone, zones]);
 
   const totals = useMemo(() => {
     let score = 0;
@@ -317,7 +327,7 @@ function IndividualScoreSheetContent() {
           targetPositionId: lane.positionId,
           result,
           hitZoneId,
-          isSpot: result === "hit" && previous?.isSpot === true && zones.find((zone) => zone.id === hitZoneId)?.isSpot === true,
+          isSpot: result === "hit" && previous?.isSpot === true && Boolean(hitZoneId && isMaximumScoringZone(lane, number, hitZoneId)),
         });
         setShots((current) => [...current.filter((item) => item.id !== record.id), record]);
       }
@@ -332,13 +342,10 @@ function IndividualScoreSheetContent() {
     if (!sheet || !editable) return;
     const previous = shotFor(lane, number);
     if (!previous || previous.result !== "hit" || !previous.hitZoneId) return;
-    const zone = zones.find((item) => item.id === previous.hitZoneId);
-    if (checked && !zone?.isSpot) {
-      setError("Cette zone n'est pas définie comme un spot dans le règlement.");
+    if (checked && !isMaximumScoringZone(lane, number, previous.hitZoneId)) {
+      setError("Un spot ne peut être attribué qu'à une flèche ayant obtenu le score maximal.");
       return;
     }
-    const targetConfig = targets.find((item) => item.id === lane.targetId);
-
     setSaving(true);
     setError("");
     try {
