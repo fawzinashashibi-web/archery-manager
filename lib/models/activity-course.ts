@@ -30,6 +30,9 @@ export type ActivityCourse = {
   // Instantané immuable de la configuration complète du parcours.
   configurationSnapshotId?: string;
 
+  // Validation explicite de la saisie des cibles avant utilisation du parcours.
+  targetsValidatedAt?: string;
+
   // Format de tir utilisé sur ce parcours.
   shootingFormatId?: string;
 
