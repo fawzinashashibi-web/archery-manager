@@ -1258,8 +1258,6 @@ test("V1 entraînement collectif : toutes les cibles utilisent le format unique 
   await withAppTransaction(["activities", "activityCourses", "activityTargets", "shootingFormats"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
-    const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
-    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, shootingFormatId: "format-1" }));
     await requestToPromise(tx.objectStore("activityTargets").put({
       id: "target-1", activityId: "activity-1", courseId: "course-1", number: "1",
       kind: "simple", targetTypeId: "type-1", createdAt,
@@ -1275,6 +1273,13 @@ test("V1 entraînement collectif : toutes les cibles utilisent le format unique 
   const base = {
     activityTargetId: "target-1", arrowsAllowed: 3, createdAt,
   };
+  await assert.rejects(saveTargetShootingConfiguration({
+    ...base, id: "missing-course-format", shootingFormatId: "format-1",
+  }), /Associez d'abord le format de tir unique/);
+  await withAppTransaction(["activityCourses"], "readwrite", async (tx) => {
+    const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, shootingFormatId: "format-1" }));
+  });
   await assert.rejects(saveTargetShootingConfiguration({
     ...base, id: "wrong-format", shootingFormatId: "format-2",
   }), /format de tir unique/);
