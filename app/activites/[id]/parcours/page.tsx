@@ -172,7 +172,7 @@ function ActivityCoursesContent() {
   if (!activity) return <main className="mx-auto max-w-6xl space-y-3 p-6"><p>Activité introuvable.</p><Link className="text-blue-700 underline" href="/activites">Retour aux activités</Link></main>;
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-6 text-slate-900">
-      <header><Link href={`/activites/${activityId}`} className="text-sm text-blue-700 underline">← Retour à l’activité</Link><h1 className="mt-3 text-3xl font-bold">Parcours et cibles</h1><p className="text-slate-600">{activity.title} · modifications enregistrées dans IndexedDB hors connexion</p></header>
+      <header><Link href={`/activites/${activityId}`} className="text-sm text-blue-700 underline">← Retour à l’activité</Link><h1 className="mt-3 text-3xl font-bold">Parcours et cibles</h1><p className="text-slate-600">{activity.title}</p></header>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}{notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
       <section className="grid gap-5 lg:grid-cols-[19rem_1fr]">
         <aside className="space-y-4 rounded-xl border bg-white p-4">
@@ -206,7 +206,7 @@ function ActivityCoursesContent() {
           </section>
         </div>}
       </section>
-      <p className="text-xs text-slate-500">Les numéros de cible sont attribués automatiquement. Chaque composant d’une cible composée constitue une unité de comptabilisation distincte. Les versions historiques restent conservées pour les feuilles de marque déjà créées.</p>
+      <p className="text-xs text-slate-500">Les numéros de cible sont attribués automatiquement. Chaque composant d’une cible composée constitue une unité de comptabilisation distincte. Les feuilles de marque déjà créées conservent leurs données.</p>
     </main>
   );
 }
