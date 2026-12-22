@@ -86,7 +86,10 @@ function asCourse(value: unknown, now: string): ActivityCourse | undefined {
     id, activityId, name,
     description: text(value.description),
     order: Number.isInteger(order) && order > 0 ? order : 1,
+    targetMode: value.targetMode === "open" ? "open" : "fixed",
     targetCount: Number.isInteger(Number(value.targetCount)) && Number(value.targetCount) > 0 ? Number(value.targetCount) : undefined,
+    validatedTargetCount: Number.isInteger(Number(value.validatedTargetCount)) && Number(value.validatedTargetCount) > 0 ? Number(value.validatedTargetCount) : undefined,
+    targetCountValidatedAt: text(value.targetCountValidatedAt),
     rulesetId: text(value.rulesetId),
     rulesetVersion: text(value.rulesetVersion),
     rulesetSnapshotId: text(value.rulesetSnapshotId),
@@ -476,7 +479,7 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
  */
 export async function validateOpenCourseTargetCount(courseId: string): Promise<ActivityCourse> {
   await ensureCourseDataReady();
-  return withAppTransaction(["activities", "activityCourses", "activityTargets", "activityCourseSnapshots"], "readwrite", async (tx) => {
+  return withAppTransaction([...new Set<AppStoreName>([...SNAPSHOT_READ_STORES, "activities", "activityCourseSnapshots"])], "readwrite", async (tx) => {
     const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
     if (!course) throw new Error("Parcours introuvable.");
     if (course.targetMode !== "open") throw new Error("Seul un parcours Open nécessite une validation du nombre final de cibles.");
@@ -566,7 +569,7 @@ export async function deleteActivityTarget(targetId: string): Promise<void> {
   const target = await getRecordByKey("activityTargets", targetId);
   if (!target) return;
   if (readLegacyScoreSheets().some((sheet) => sheet.courseId === target.courseId && sheet.scoreEntries?.some((entry) => entry.targetId === targetId))) throw new Error("Cette cible est référencée par une feuille de marque historique.");
-  await withCourseMutation(target.courseId, async (tx) => {
+  await withCourseMutation(target.courseId, async (tx, course) => {
     const shots = await all<{ targetId: string }>(tx, "shotRecords");
     if (shots.some((shot) => shot.targetId === targetId)) throw new Error("Cette cible est référencée par des tirs et ne peut pas être supprimée.");
     const sheets = await all<{ courseId: string; scoreEntries?: Array<{ targetId?: string }> }>(tx, "scoreSheets");
@@ -579,6 +582,9 @@ export async function deleteActivityTarget(targetId: string): Promise<void> {
     for (const item of (await all<ActivityTargetPosition>(tx, "activityTargetPositions")).filter((row) => row.activityTargetId === targetId)) await requestToPromise(tx.objectStore("activityTargetPositions").delete(item.id));
     for (const item of (await all<ActivityTargetShootingConfiguration>(tx, "activityTargetShootingConfigurations")).filter((row) => row.activityTargetId === targetId)) await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").delete(item.id));
     await requestToPromise(tx.objectStore("activityTargets").delete(targetId));
+    if (course.targetMode === "open" && course.targetCountValidatedAt) {
+      await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: new Date().toISOString() }));
+    }
   });
 }
 
