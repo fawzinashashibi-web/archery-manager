@@ -312,8 +312,13 @@ function IndividualScoreSheetContent() {
       setError("Cette zone n'est pas définie comme un spot dans le règlement.");
       return;
     }
-    const maxSpots = format?.spotCounting.maxPerComponent;
-    if (checked && maxSpots !== undefined && laneShots(lane).filter((item) => item.isSpot && item.id !== previous.id).length >= maxSpots) {
+    const maxSpots = format?.spotCounting.maxPerComponent ?? 1;
+    const spotsOnPhysicalComponent = shots.filter((item) =>
+      item.targetId === lane.targetId &&
+      (item.targetComponentId ?? "") === (lane.componentId ?? "") &&
+      item.isSpot && item.id !== previous.id
+    ).length;
+    if (checked && spotsOnPhysicalComponent >= maxSpots) {
       setError(`Le règlement autorise au maximum ${maxSpots} spot(s) sur cet élément.`);
       return;
     }
@@ -430,7 +435,10 @@ function IndividualScoreSheetContent() {
           </div>
           {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n'est présent dans l'instantané. La saisie est désactivée.</p>}
           {targets.map((target) => {
-            const targetPoints = target.lanes.reduce((sum, lane) => sum + laneShots(lane).reduce((laneSum, shot) => laneSum + pointsFor(lane, shot), 0), 0);
+            const laneScores = target.lanes.map((lane) => laneShots(lane).reduce((laneSum, shot) => laneSum + pointsFor(lane, shot), 0));
+            const targetPoints = format?.scoreAggregation === "highest"
+              ? Math.max(0, ...laneScores)
+              : laneScores.reduce((sum, value) => sum + value, 0);
             const targetSpots = target.lanes.reduce((sum, lane) => sum + laneShots(lane).filter((shot) => shot.isSpot).length, 0);
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
