@@ -245,7 +245,8 @@ function ActivityDetailContent() {
               <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm font-semibold text-blue-800 underline">Consulter et modifier les feuilles →</Link>
             </div>
             {trainingSheetSelection.duplicateCount > 0 && <p className="mt-3 text-sm text-amber-800">{trainingSheetSelection.duplicateCount} feuille(s) supplémentaire(s) détectée(s) : une seule feuille par participant et par parcours est retenue dans ce bilan.</p>}
-            {missingSheets > 0 && <p className="mt-3 text-sm text-amber-800">Certaines feuilles ne sont pas encore créées. Vous pouvez clôturer l’entraînement : les fiches manquantes ou incomplètes pourront être traitées ensuite.</p>}
+            {activity.scoringEnabled === false && <p className="mt-3 text-sm text-amber-800">La saisie des scores est désactivée. Les feuilles existantes restent consultables, mais aucune nouvelle feuille ne peut être créée ni modifiée.</p>}
+            {missingSheets > 0 && activity.scoringEnabled !== false && <p className="mt-3 text-sm text-amber-800">Certaines feuilles ne sont pas encore créées. Vous pouvez clôturer l’entraînement : les fiches manquantes ou incomplètes pourront être traitées ensuite.</p>}
           </section>
         )}
 
