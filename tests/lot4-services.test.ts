@@ -489,10 +489,14 @@ test("lot 4 Ensemble A bis: snapshots de règlement conservent les dates de vali
       requestToPromise(tx.objectStore("targetTypes").add({ id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: "2026-01-01T00:00:00.000Z" })),
       requestToPromise(tx.objectStore("targetZones").add({ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone", order: 1, createdAt: "2026-01-01T00:00:00.000Z" })),
       requestToPromise(tx.objectStore("scoringRules").add({ id: "rule-1", rulesetId: "ruleset-1", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-1", points: 11, effectiveFrom: "2025-01-01", effectiveTo: "2026-12-31", createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("scoringRules").add({ id: "rule-future", rulesetId: "ruleset-1", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-1", points: 25, effectiveFrom: "2027-01-01", effectiveTo: "2027-12-31", createdAt: "2026-01-01T00:00:00.000Z" })),
     ]);
   });
   const snapshot = await associateRulesetWithCourse("course-1", "ruleset-1", "category-1");
   assert.equal(hasCompleteScoringRuleValidity(snapshot), true);
+  assert.equal(snapshot.activityDate, "2026-01-01");
+  assert.equal(snapshot.configuration.scoringRules.length, 1);
+  assert.equal(snapshot.configuration.scoringRules[0].id, "rule-1");
   assert.equal(snapshot.configuration.scoringRules[0].effectiveFrom, "2025-01-01");
   assert.equal(snapshot.configuration.scoringRules[0].effectiveTo, "2026-12-31");
   await withAppTransaction(["scoringRules", "activityRulesetSnapshots"], "readwrite", async (tx) => {
@@ -504,6 +508,7 @@ test("lot 4 Ensemble A bis: snapshots de règlement conservent les dates de vali
   assert.equal(persisted.configuration.scoringRules[0].effectiveTo, "2026-12-31");
   assert.equal(hasCompleteScoringRuleValidity({ ...persisted, scoringRuleValidity: undefined }), false);
   assert.equal(hasCompleteScoringRuleValidity({ ...persisted, scoringRuleValidity: "unknown_legacy" }), false);
+  assert.equal(hasCompleteScoringRuleValidity({ ...persisted, activityDate: undefined, scoringRuleValidity: "complete" }), false);
 });
 
 test("lot 4 Ensemble A bis: requestId atomique et contestations multiples", async () => {
