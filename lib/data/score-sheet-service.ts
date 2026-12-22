@@ -1,6 +1,7 @@
 import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, CompetitionScoreCorrection, CompetitionScoreDispute, CompetitionScoreDisputeEvent, ManualPelotonScoreSheet, OfficialScore, ScoreSheet, ScoreSheetMarkingRole, ScoreSheetReceipt, ScoreSheetReceiptResolution, ScoreWorkflowNotification, ShotRecord } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import type { AppStoreName } from "@/lib/data/database-schema";
+import { getLocalCalendarDate } from "@/lib/models/activity-ruleset-snapshot";
 
 export type CreateScoreSheetInput = {
   activityId: string;
@@ -93,6 +94,11 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
     ]);
     if (!activity || !course || !participant || !courseSnapshot || !rulesetSnapshot) throw new Error("Activité, parcours, participant ou instantané introuvable.");
     if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
+    const activityDate = getLocalCalendarDate(activity.startsAt);
+    if (!activityDate) throw new Error("La date de l'activité est invalide.");
+    if (rulesetSnapshot.activityDate && rulesetSnapshot.activityDate !== activityDate) {
+      throw new Error("La date de l'activité a changé depuis l'instantané du règlement. Réassociez le règlement au parcours avant de créer des feuilles.");
+    }
     if (participant.activityId !== activity.id || activity.id !== input.activityId) throw new Error("Le participant n'appartient pas à cette activité.");
     if (participant.status === "withdrawn") throw new Error("Un participant retiré ne peut pas recevoir une nouvelle feuille.");
     validateSnapshots(course, courseSnapshot, rulesetSnapshot, input);
@@ -260,6 +266,11 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
       if (!rulesetSnapshotId) throw new Error("Le parcours ne possède pas d'instantané de règlement.");
       const rulesetSnapshot = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get(rulesetSnapshotId)) as ActivityRulesetSnapshot | undefined;
       if (!rulesetSnapshot || rulesetSnapshot.courseId !== courseId || courseSnapshot.rulesetSnapshot?.id !== rulesetSnapshot.id) throw new Error("L'instantané du règlement est absent ou incohérent.");
+      const activityDate = getLocalCalendarDate(activity.startsAt);
+      if (!activityDate) throw new Error("La date de l'activité est invalide.");
+      if (rulesetSnapshot.activityDate && rulesetSnapshot.activityDate !== activityDate) {
+        throw new Error("La date de l'activité a changé depuis l'instantané du règlement. Réassociez le règlement au parcours avant de créer des feuilles.");
+      }
       const formats = rulesetSnapshot.configuration.shootingFormats ?? [];
       const categories = rulesetSnapshot.configuration.categories ?? [];
       const shootingFormatId = courseSnapshot.course.shootingFormatId ?? (formats.length === 1 ? formats[0].id : undefined);
