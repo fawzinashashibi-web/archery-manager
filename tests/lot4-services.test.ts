@@ -11,6 +11,7 @@ import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
+import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
 import { addArcherToActivity, completeTrainingActivity, createTrainingActivity, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
@@ -1137,4 +1138,23 @@ test("V1 entraînement : l'organisation organisatrice est liée à l'activité e
     startsAt: "2026-12-22T09:00:00.000Z",
     scoringEnabled: true,
   }), /introuvable ou inactive/);
+});
+
+
+test("V1 médias : le nettoyage conserve les images sélectionnées dans un formulaire non enregistré", async () => {
+  await resetDatabase();
+  const makeAsset = (id: string) => ({
+    id, fileName: `${id}.png`, mimeType: "image/png", sizeBytes: 1,
+    blob: new Blob(["x"], { type: "image/png" }), createdAt: new Date().toISOString(),
+  });
+  await withAppTransaction(["mediaAssets"], "readwrite", async (tx) => {
+    await Promise.all([
+      requestToPromise(tx.objectStore("mediaAssets").add(makeAsset("staged-image"))),
+      requestToPromise(tx.objectStore("mediaAssets").add(makeAsset("orphan-image"))),
+    ]);
+  });
+  const removed = await deleteUnreferencedMediaAssets(["staged-image"]);
+  assert.equal(removed, 1);
+  const remaining = await getAllRecords("mediaAssets");
+  assert.deepEqual(remaining.map((item) => item.id), ["staged-image"]);
 });
