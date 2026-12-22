@@ -396,12 +396,13 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
 
 /** Valide en une opération toutes les feuilles individuelles encore ouvertes d’un parcours d’entraînement. */
 export async function completeTrainingScoreSheets(activityId: string, courseId: string): Promise<ScoreSheet[]> {
-  return withAppTransaction(["activities", "activityParticipants", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
-    const [activity, participants] = await Promise.all([
+  return withAppTransaction(["activities", "activityCourses", "activityParticipants", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
+    const [activity, course, participants] = await Promise.all([
       requestToPromise(tx.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
+      requestToPromise(tx.objectStore("activityCourses").get(courseId)) as Promise<ActivityCourse | undefined>,
       requestToPromise(tx.objectStore("activityParticipants").index("activityId").getAll(activityId)) as Promise<ActivityParticipant[]>,
     ]);
-    if (!activity) throw new Error("Activité introuvable.");
+    if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
     if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) throw new Error("La validation groupée est réservée aux entraînements.");
     if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cet entraînement.");
     const allSheets = (await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[])
