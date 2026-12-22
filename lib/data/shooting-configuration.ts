@@ -17,6 +17,16 @@ export function resolveShootingUnitArrowLimit(
   return format.arrowsPerShootingUnit;
 }
 
+/** Converts a lane-local arrow number into its rank in the target-wide shooting sequence. */
+export function resolveSequenceArrowNumber(
+  units: readonly { arrowsAllowed: number }[],
+  unitIndex: number,
+  shotNumber: number,
+): number {
+  if (unitIndex < 0 || unitIndex >= units.length) return shotNumber;
+  return units.slice(0, unitIndex).reduce((total, unit) => total + unit.arrowsAllowed, 0) + shotNumber;
+}
+
 /** Maximum number of component-position units supported by the selected format. */
 export function resolveMaximumShootingUnits(format: Pick<ShootingFormat, "arrowsPerShootingUnit" | "additionalRules">): number {
   const configured = format.additionalRules?.maxShootingUnits;
