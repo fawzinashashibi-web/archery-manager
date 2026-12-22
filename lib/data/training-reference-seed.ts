@@ -61,12 +61,22 @@ const rulesets: Ruleset[] = [
   },
   {
     id: "seed-ruleset-two-shoot",
-    name: "Two-shoot",
-    description: "Référentiel d'entraînement Two-shoot : deux flèches comptabilisées et additionnées.",
+    name: "Two-shoot FFTL",
+    description: "Référentiel d'entraînement Two-shoot FFTL : deux flèches comptabilisées et additionnées selon le barème FFTL.",
     type: "custom",
     status: "active",
     version: "V1",
     sourceLanguage: "en",
+    createdAt: CREATED_AT,
+  },
+  {
+    id: "seed-ruleset-two-shoot-ffta",
+    name: "Two-shoot FFTA",
+    description: "Deux flèches comptabilisées avec un barème différencié selon leur rang : première flèche 20/15, deuxième flèche 15/10.",
+    type: "custom",
+    status: "active",
+    version: "V1",
+    sourceLanguage: "fr",
     createdAt: CREATED_AT,
   },
 ];
@@ -89,6 +99,10 @@ const scoringRules: ScoringRule[] = [
   { id: "seed-two-kill", rulesetId: rulesets[1].id, categoryId: categories[1].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-kill", points: 8, createdAt: CREATED_AT },
   { id: "seed-two-wounded", rulesetId: rulesets[1].id, categoryId: categories[1].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-wounded", points: 5, createdAt: CREATED_AT },
   { id: "seed-two-spot", rulesetId: rulesets[1].id, categoryId: categories[1].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-spot", points: 10, createdAt: CREATED_AT },
+  { id: "seed-two-ffta-vital-kill", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-vital-kill", points: 20, createdAt: CREATED_AT },
+  { id: "seed-two-ffta-kill", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-kill", points: 20, createdAt: CREATED_AT },
+  { id: "seed-two-ffta-wounded", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-wounded", points: 15, createdAt: CREATED_AT },
+  { id: "seed-two-ffta-spot", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-spot", points: 20, createdAt: CREATED_AT },
 ];
 
 const formats: ShootingFormat[] = [
@@ -125,14 +139,41 @@ const formats: ShootingFormat[] = [
   {
     id: "seed-format-two-shoot",
     rulesetId: rulesets[1].id,
-    code: "TWO_SHOOT",
-    name: "Two-shoot",
-    description: "Exactement 2 flèches ; les deux sont comptabilisées et leurs points sont additionnés.",
+    code: "TWO_SHOOT_FFTL",
+    name: "Two-shoot FFTL",
+    description: "Exactement 2 flèches ; les deux sont comptabilisées et leurs points sont additionnés selon le barème FFTL.",
     arrowsPerShootingUnit: 2,
     arrowsMode: "fixed",
     stopAfterScoringHit: false,
     scoreAggregation: "sum",
     spotCounting: { enabled: true },
+    additionalRules: {
+      maxComponents: 2,
+      componentArrowDistribution: {
+        oneComponent: "two_arrows_on_component",
+        twoComponents: "one_arrow_per_component",
+      },
+    },
+    isActive: true,
+    createdAt: CREATED_AT,
+  },
+  {
+    id: "seed-format-two-shoot-ffta",
+    rulesetId: rulesets[2].id,
+    code: "TWO_SHOOT_FFTA",
+    name: "Two-shoot FFTA",
+    description: "Deux flèches additionnées : première flèche Kill/Vital Kill 20 points ou Wounded 15 ; deuxième flèche Kill/Vital Kill 15 ou Wounded 10.",
+    arrowsPerShootingUnit: 2,
+    arrowsMode: "fixed",
+    stopAfterScoringHit: false,
+    scoreAggregation: "sum",
+    spotCounting: { enabled: true },
+    arrowScoringOverrides: [
+      { shotNumber: 2, targetZoneId: "seed-zone-two-vital-kill", points: 15 },
+      { shotNumber: 2, targetZoneId: "seed-zone-two-kill", points: 15 },
+      { shotNumber: 2, targetZoneId: "seed-zone-two-wounded", points: 10 },
+      { shotNumber: 2, targetZoneId: "seed-zone-spot", points: 15 },
+    ],
     additionalRules: {
       maxComponents: 2,
       componentArrowDistribution: {
