@@ -62,8 +62,13 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   if (shot.isSpot && target.components.length > 0 && !shot.targetComponentId) {
     throw new Error("Un spot sur une cible composée doit être associé à un composant physique.");
   }
+  if (target.components.length > 0 && !shot.targetComponentId) throw new Error("Une cible composée exige de sélectionner un composant physique pour chaque flèche.");
   if (shot.targetComponentId && !target.components.some((item) => item.component.id === shot.targetComponentId)) throw new Error("Le composant ne correspond pas à la cible de l'instantané.");
   if (shot.targetPositionId && !target.positions.some((item) => item.id === shot.targetPositionId)) throw new Error("La position ne correspond pas à la cible de l'instantané.");
+  if (shot.targetComponentId && shot.targetPositionId && !target.componentPositions.some((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === shot.targetPositionId)) {
+    throw new Error("Cette position n'est pas associée au composant sélectionné.");
+  }
+  if (shot.targetPositionId && target.components.length > 0 && !shot.targetComponentId) throw new Error("Une position de cible composée exige un composant physique.");
   let selectedZone: { id: string; targetTypeId: string; isSpot?: boolean } | undefined;
   if (shot.hitZoneId) {
     const typeId = shot.targetComponentId
