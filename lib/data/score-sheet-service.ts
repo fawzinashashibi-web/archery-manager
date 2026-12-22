@@ -46,7 +46,7 @@ function validateSnapshots(course: ActivityCourse, courseSnapshot: ActivityCours
 
 function assertOfficialReferences(official: OfficialScore, sheet: ScoreSheet, counterpart?: ScoreSheet): void {
   if (official.activityId !== sheet.activityId || official.activityParticipantId !== sheet.activityParticipantId || official.courseId !== sheet.courseId || official.courseSnapshotId !== sheet.courseSnapshotId || official.rulesetSnapshotId !== sheet.rulesetSnapshotId || official.shootingFormatId !== sheet.shootingFormatId || official.scoringCategoryId !== sheet.scoringCategoryId || official.archerProfileId !== sheet.archerProfileId || JSON.stringify(official.archerIdentity) !== JSON.stringify(sheet.archerIdentity)) throw new Error("La réception ne correspond pas aux références historiques du résultat officiel.");
-  if (counterpart && (counterpart.activityId !== sheet.activityId || counterpart.activityParticipantId !== sheet.activityParticipantId || counterpart.courseId !== sheet.courseId || counterpart.courseSnapshotId !== sheet.courseSnapshotId || counterpart.rulesetSnapshotId !== sheet.rulesetSnapshotId || counterpart.shootingFormatId !== sheet.shootingFormatId || counterpart.scoringCategoryId !== sheet.scoringCategoryId || counterpart.archerProfileId !== sheet.archerProfileId || JSON.stringify(counterpart.archerIdentity) !== JSON.stringify(sheet.archerIdentity) || counterpart.counterpartScoreSheetId !== sheet.id || sheet.counterpartScoreSheetId !== counterpart.id || counterpart.markingRole === sheet.markingRole || !["marker", "countermarker"].includes(sheet.markingRole ?? "") || !["marker", "countermarker"].includes(counterpart.markingRole ?? ""))) throw new Error("Les deux fiches sources ne partagent pas les mêmes références historiques ou leurs rôles sont incohérents.");
+  if (counterpart && (JSON.stringify(counterpart.competitionRegistrationSnapshot ?? null) !== JSON.stringify(sheet.competitionRegistrationSnapshot ?? null) || counterpart.activityId !== sheet.activityId || counterpart.activityParticipantId !== sheet.activityParticipantId || counterpart.courseId !== sheet.courseId || counterpart.courseSnapshotId !== sheet.courseSnapshotId || counterpart.rulesetSnapshotId !== sheet.rulesetSnapshotId || counterpart.shootingFormatId !== sheet.shootingFormatId || counterpart.scoringCategoryId !== sheet.scoringCategoryId || counterpart.archerProfileId !== sheet.archerProfileId || JSON.stringify(counterpart.archerIdentity) !== JSON.stringify(sheet.archerIdentity) || counterpart.counterpartScoreSheetId !== sheet.id || sheet.counterpartScoreSheetId !== counterpart.id || counterpart.markingRole === sheet.markingRole || !["marker", "countermarker"].includes(sheet.markingRole ?? "") || !["marker", "countermarker"].includes(counterpart.markingRole ?? ""))) throw new Error("Les deux fiches sources ne partagent pas les mêmes références historiques ou leurs rôles sont incohérents.");
   const expectedSourceIds = counterpart
     ? [sheet.revisionOfScoreSheetId ?? sheet.id, counterpart.revisionOfScoreSheetId ?? counterpart.id].sort()
     : [sheet.revisionOfScoreSheetId ?? sheet.id];
@@ -115,6 +115,11 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
         id: crypto.randomUUID(), kind: "entry", markingRole: role, entryKey: key,
         activityId: activity.id, courseId: course.id, activityParticipantId: participant.id,
         ...(participant.archerProfileId ? { archerProfileId: participant.archerProfileId } : {}), archerIdentity: identity,
+        ...(activity.type === "competition" || activity.type === "friendly_competition"
+          ? participant.competitionRegistrationSnapshot
+            ? { competitionRegistrationSnapshot: { ...participant.competitionRegistrationSnapshot } }
+            : {}
+          : {}),
         courseSnapshotId: courseSnapshot.id, rulesetSnapshotId: rulesetSnapshot.id,
         shootingFormatId: input.shootingFormatId, scoringCategoryId: input.scoringCategoryId,
         status: "in_progress", recordedByPersonId: role === "marker" ? input.markerPersonId : role === "countermarker" ? input.countermarkerPersonId : input.recordedByPersonId,
