@@ -1,5 +1,30 @@
 import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, ActivityTargetShootingConfiguration, ShootingFormat } from "@/lib/models";
 
+/** Resolves the arrow quota for one component-position shooting unit. */
+export function resolveShootingUnitArrowLimit(
+  format: Pick<ShootingFormat, "arrowsPerShootingUnit" | "additionalRules"> | undefined,
+  unitCount: number,
+  override?: number,
+): number {
+  if (override !== undefined) return override;
+  if (!format) return 0;
+  const distribution = format.additionalRules?.shootingUnitArrowDistribution;
+  if (distribution && typeof distribution === "object") {
+    const values = distribution as Record<string, unknown>;
+    const configured = unitCount <= 1 ? values.singleUnit : values.multipleUnits;
+    if (typeof configured === "number" && Number.isInteger(configured) && configured > 0) return configured;
+  }
+  return format.arrowsPerShootingUnit;
+}
+
+/** Maximum number of component-position units supported by the selected format. */
+export function resolveMaximumShootingUnits(format: Pick<ShootingFormat, "arrowsPerShootingUnit" | "additionalRules">): number {
+  const configured = format.additionalRules?.maxShootingUnits;
+  return typeof configured === "number" && Number.isInteger(configured) && configured > 0
+    ? configured
+    : format.arrowsPerShootingUnit;
+}
+
 /** Selects only the format explicitly frozen on a score sheet; never guesses from array order. */
 export function selectShootingFormat<T extends { id: string }>(formats: readonly T[], shootingFormatId?: string): T | undefined {
   if (!shootingFormatId) return undefined;
