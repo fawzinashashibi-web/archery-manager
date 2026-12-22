@@ -142,4 +142,7 @@ test("legacy frozen Two-shoot snapshots receive the safe distribution fallback",
   assert.equal(resolveMaximumTotalArrows(legacyAnimal), 3);
   assert.equal(resolveShootingUnitArrowLimit(legacyAnimal, 1), 3);
   assert.equal(resolveShootingUnitArrowLimit(legacyAnimal, 3), 1);
+  const nameOnlyLegacy = { name: "Two-shoot", arrowsPerShootingUnit: 2 };
+  assert.equal(resolveMaximumShootingUnits(nameOnlyLegacy), 2);
+  assert.equal(resolveShootingUnitArrowLimit(nameOnlyLegacy, 2), 1);
 });
