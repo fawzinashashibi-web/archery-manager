@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Activity, ActivityCourse, ActivityTarget, ActivityTargetComponent } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveTargetComponent, updateActivityCourse } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveActivityTargetWithComponents, updateActivityCourse } from "@/lib/data/course-service";
 import { getRulesetData } from "@/lib/data/ruleset-service";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import type { ActivityCourseData } from "@/lib/data/course-service";
@@ -133,13 +133,15 @@ function ActivityCoursesContent() {
       ...(targetKind === "simple" ? { kind: "simple" as const, targetTypeId: defaultTargetTypeId } : { kind: "composite" as const, compositeType: "other" as const }),
     };
     void run(async () => {
-      await saveActivityTarget(value);
-      if (targetKind === "composite" && !targetEdit) {
+      if (value.kind === "composite" && !targetEdit) {
         const count = Math.max(1, Math.min(20, Number(compositeComponentCount) || 1));
-        for (let index = 1; index <= count; index += 1) await saveTargetComponent({
-          id: newId(), activityTargetId: value.id, order: index, targetTypeId: defaultTargetTypeId,
-          name: `Composant ${index}`, createdAt: stamp(), updatedAt: stamp(),
-        });
+        const components: ActivityTargetComponent[] = Array.from({ length: count }, (_, index) => ({
+          id: newId(), activityTargetId: value.id, order: index + 1, targetTypeId: defaultTargetTypeId,
+          name: `Composant ${index + 1}`, createdAt: stamp(), updatedAt: stamp(),
+        }));
+        await saveActivityTargetWithComponents(value, components);
+      } else {
+        await saveActivityTarget(value);
       }
     }, targetEdit ? "Cible modifiée." : "Cible ajoutée.").then(() => { setTargetEdit(null); setTargetName(""); setCompositeComponentCount("2"); });
   }
