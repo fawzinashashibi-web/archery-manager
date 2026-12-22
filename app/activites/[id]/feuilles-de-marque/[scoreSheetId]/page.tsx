@@ -243,7 +243,7 @@ function IndividualScoreSheetContent() {
   );
 
   const isCompetition = activity?.type === "competition" || activity?.type === "friendly_competition";
-  const isTraining = !isCompetition;
+  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
   const firstName = sheet?.archerIdentity?.firstName ?? "";
   const lastName = sheet?.archerIdentity?.lastName ?? "";
 
