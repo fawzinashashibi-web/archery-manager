@@ -106,7 +106,7 @@ function ActivityScoreSheetsContent() {
     [participants],
   );
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
-  const trainingSheetSelection = useMemo(() => selectCanonicalTrainingScoreSheets(scoreSheets), [scoreSheets]);
+  const trainingSheetSelection = useMemo(() => selectCanonicalTrainingScoreSheets(scoreSheets, eligibleParticipants.map((participant) => participant.id)), [scoreSheets, eligibleParticipants]);
   const visibleSheets = isTraining ? trainingSheetSelection.sheets : scoreSheets;
   const sheetsByParticipant = useMemo(
     () => new Map(visibleSheets.filter((sheet) => sheet.activityParticipantId).map((sheet) => [sheet.activityParticipantId!, sheet])),
