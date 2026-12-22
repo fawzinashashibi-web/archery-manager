@@ -446,7 +446,7 @@ test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif
   await seed();
   await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
-    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "completed" }));
     const participant: ActivityParticipant = {
       id: "participant-archer", activityId: "activity-1", archerProfileId: "archer-profile-1",
       identitySnapshot: { firstName: "Alex", lastName: "Archer" }, status: "present", createdAt: activity.createdAt,
