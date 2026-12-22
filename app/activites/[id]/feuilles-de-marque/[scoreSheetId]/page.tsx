@@ -325,6 +325,7 @@ function IndividualScoreSheetContent() {
         if (previous) {
           await deleteShotRecord(previous.id);
           setShots((current) => current.filter((item) => item.id !== previous.id));
+          setSheet((current) => current ? { ...current, validatedTargetIds: (current.validatedTargetIds ?? []).filter((id) => id !== lane.targetId) } : current);
         }
       } else {
         const result = value === "__MISS__" ? "miss" as const : value === "__NOT_SHOT__" ? "not_shot" as const : "hit" as const;
@@ -364,6 +365,7 @@ function IndividualScoreSheetContent() {
           isSpot: result === "hit" && previous?.isSpot === true && Boolean(hitZoneId && isMaximumScoringZone(lane, number, hitZoneId)),
         });
         setShots((current) => [...current.filter((item) => item.id !== record.id), record]);
+        setSheet((current) => current ? { ...current, validatedTargetIds: (current.validatedTargetIds ?? []).filter((id) => id !== lane.targetId) } : current);
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "La sauvegarde de la flèche a échoué.");
@@ -395,6 +397,7 @@ function IndividualScoreSheetContent() {
         isSpot: checked,
       });
       setShots((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setSheet((current) => current ? { ...current, validatedTargetIds: (current.validatedTargetIds ?? []).filter((id) => id !== lane.targetId) } : current);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Impossible de modifier le spot.");
     } finally {
