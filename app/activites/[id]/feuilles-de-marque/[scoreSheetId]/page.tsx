@@ -260,12 +260,16 @@ function IndividualScoreSheetContent() {
       item.shotNumber === shot.shotNumber && item.targetZoneId === shot.hitZoneId
     );
     if (override) return override.points;
-    return scoringRules.find((rule) =>
+    const matchingRules = scoringRules.filter((rule) =>
       rule.categoryId === categoryId &&
       rule.targetTypeId === lane.targetTypeId &&
-      rule.targetZoneId === shot.hitZoneId &&
-      (rule.shotNumber === undefined || rule.shotNumber === shot.shotNumber)
-    )?.points ?? 0;
+      rule.targetZoneId === shot.hitZoneId
+    );
+    // Une règle propre à la flèche prévaut toujours sur la règle générique,
+    // quel que soit l'ordre de ces règles dans l'instantané du règlement.
+    return matchingRules.find((rule) => rule.shotNumber === shot.shotNumber)?.points
+      ?? matchingRules.find((rule) => rule.shotNumber === undefined)?.points
+      ?? 0;
   }, [categoryId, format, scoringRules]);
 
   const totals = useMemo(() => {
@@ -274,7 +278,9 @@ function IndividualScoreSheetContent() {
     for (const target of targets) {
       const laneScores = target.lanes.map((lane) => {
         const entries = laneShots(lane);
-        spotCount += entries.filter((entry) => entry.isSpot).length;
+        if (target.spotCounting.enabled) {
+          spotCount += entries.filter((entry) => entry.isSpot).length;
+        }
         return entries.reduce((sum, entry) => sum + pointsFor(lane, entry), 0);
       });
       score += target.scoreAggregation === "highest"
