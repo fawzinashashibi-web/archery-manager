@@ -45,7 +45,7 @@ export default function OrganizationsPage() {
         </div>
         {error && <p role="alert" className="mt-6 rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         <div className="mt-8 rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-slate-500">Nombre total d'organisations</p>
+          <p className="text-sm text-slate-500">Nombre total d&apos;organisations</p>
           <p className="mt-1 text-3xl font-bold">{organizations.length}</p>
         </div>
         <div className="mt-6 space-y-3">
