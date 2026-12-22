@@ -184,10 +184,12 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
       delete updatedSheet.validatedTargetCount;
     } else if (sheet.status === "completed" && course?.targetMode === "open") {
       const refreshedShots = [...existing.filter((shot) => shot.id !== record.id), record];
-      updatedSheet.validatedTargetCount = new Set(refreshedShots.map((shot) => shot.targetId)).size;
+      updatedSheet.validatedTargetCount = new Set(refreshedShots.filter((shot) => shot.result !== "not_shot" && shot.targetId).map((shot) => shot.targetId)).size;
     }
     delete updatedSheet.scoreTotal;
     delete updatedSheet.spotCount;
+    delete updatedSheet.targetsShot;
+    delete updatedSheet.arrowsShot;
     await requestToPromise(sheets.put(updatedSheet));
     return record;
   });
@@ -223,7 +225,7 @@ export async function deleteShotRecord(id: string): Promise<void> {
       delete updatedSheet.validatedTargetCount;
     } else if (sheet.status === "completed" && course?.targetMode === "open") {
       const remainingShots = await requestToPromise(store.index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-      updatedSheet.validatedTargetCount = new Set(remainingShots.map((entry) => entry.targetId)).size;
+      updatedSheet.validatedTargetCount = new Set(remainingShots.filter((entry) => entry.result !== "not_shot" && entry.targetId).map((entry) => entry.targetId)).size;
     }
     delete updatedSheet.scoreTotal;
     delete updatedSheet.spotCount;
