@@ -455,7 +455,7 @@ function IndividualScoreSheetContent() {
               <div><p className="text-xs text-gray-500">Format de tir</p><p className="font-semibold">{format?.name ?? "Non renseigné"}</p></div>
             </div>
           ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
-          {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n'ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
+          {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n&apos;ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
           {format && <p className="mt-3 text-sm text-gray-600">{format.arrowsPerShootingUnit} flèche(s) par unité · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>}
         </section>
 
