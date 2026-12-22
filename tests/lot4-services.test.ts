@@ -487,6 +487,21 @@ test("V1 règlement : les périodes de validité sont inclusives et vérifiées"
   assert.equal(isDateWithinValidityPeriod("2026-02-30"), false);
 });
 
+test("V1 règlement : un règlement hors période ne peut pas être associé au parcours", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["rulesets", "rulesetCategories", "targetTypes", "targetZones", "scoringRules"], "readwrite", async (tx) => {
+    await Promise.all([
+      requestToPromise(tx.objectStore("rulesets").add({ id: "ruleset-future", name: "Règlement futur", type: "official", status: "active", version: "2", effectiveFrom: "2027-01-01", effectiveTo: "2027-12-31", createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("rulesetCategories").add({ id: "category-future", rulesetId: "ruleset-future", code: "F1", name: "Catégorie future", isActive: true, createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("targetTypes").add({ id: "type-future", code: "TF", name: "Cible future", category: "3d", createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("targetZones").add({ id: "zone-future", targetTypeId: "type-future", code: "ZF", name: "Zone future", order: 1, createdAt: "2026-01-01T00:00:00.000Z" })),
+      requestToPromise(tx.objectStore("scoringRules").add({ id: "rule-future", rulesetId: "ruleset-future", categoryId: "category-future", targetTypeId: "type-future", targetZoneId: "zone-future", points: 10, createdAt: "2026-01-01T00:00:00.000Z" })),
+    ]);
+  });
+  await assert.rejects(associateRulesetWithCourse("course-1", "ruleset-future", "category-future"), /pas valide à la date prévue/);
+});
+
 test("lot 4 Ensemble A bis: snapshots de règlement conservent les dates de validité", async () => {
   await resetDatabase();
   await seed();
