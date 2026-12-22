@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import type { Activity, ActivityStatus, ScoreSheet } from "@/lib/models";
 import { completeTrainingActivity, getActivity, getActivityParticipants, updateTrainingActivity } from "@/lib/data/activity-service";
 import { getActivityCourseData } from "@/lib/data/course-service";
-import { listScoreSheetsForCourse } from "@/lib/data/score-sheet-service";
+import { listScoreSheetsForCourse, selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 
 const activityTypeLabels: Record<string, string> = {
   individual_training: "Entraînement individuel",
@@ -92,12 +92,14 @@ function ActivityDetailContent() {
 
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
   const canEditTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
-  const completedSheets = scoreSheets.filter((sheet) => ["completed", "submitted", "verified", "validated", "corrected"].includes(sheet.status));
-  const incompleteSheets = scoreSheets.filter((sheet) => sheet.status === "incomplete");
-  const inProgressSheets = scoreSheets.filter((sheet) => sheet.status === "in_progress");
-  const missingSheets = Math.max(0, participantCount * courseCount - scoreSheets.length);
-  const totalRecordedScore = scoreSheets.reduce((total, sheet) => total + (sheet.scoreTotal ?? 0), 0);
-  const totalRecordedSpots = scoreSheets.reduce((total, sheet) => total + (sheet.spotCount ?? 0), 0);
+  const trainingSheetSelection = useMemo(() => selectCanonicalTrainingScoreSheets(scoreSheets), [scoreSheets]);
+  const reportSheets = isTraining ? trainingSheetSelection.sheets : scoreSheets;
+  const completedSheets = reportSheets.filter((sheet) => ["completed", "submitted", "verified", "validated", "corrected"].includes(sheet.status));
+  const incompleteSheets = reportSheets.filter((sheet) => sheet.status === "incomplete");
+  const inProgressSheets = reportSheets.filter((sheet) => sheet.status === "in_progress");
+  const missingSheets = Math.max(0, participantCount * courseCount - trainingSheetSelection.sheets.length);
+  const totalRecordedScore = reportSheets.reduce((total, sheet) => total + (sheet.scoreTotal ?? 0), 0);
+  const totalRecordedSpots = reportSheets.reduce((total, sheet) => total + (sheet.spotCount ?? 0), 0);
   const formattedStart = useMemo(() => {
     if (!activity) return "";
     const date = new Date(activity.startsAt);
@@ -232,7 +234,7 @@ function ActivityDetailContent() {
             <p className="mt-1 text-sm text-slate-600">État des saisies pour l’ensemble des parcours. La clôture de l’entraînement n’empêche pas de compléter ou corriger une feuille.</p>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Parcours</p><p className="mt-1 text-2xl font-bold">{courseCount}</p></div>
-              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Feuilles créées</p><p className="mt-1 text-2xl font-bold">{scoreSheets.length}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Feuilles créées</p><p className="mt-1 text-2xl font-bold">{reportSheets.length}</p></div>
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Terminées / transmises</p><p className="mt-1 text-2xl font-bold">{completedSheets.length}</p></div>
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Incomplètes</p><p className="mt-1 text-2xl font-bold">{incompleteSheets.length}</p></div>
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">En cours</p><p className="mt-1 text-2xl font-bold">{inProgressSheets.length}</p></div>
@@ -242,6 +244,7 @@ function ActivityDetailContent() {
               <p className="text-sm text-slate-700">Total enregistré : <strong>{totalRecordedScore} points</strong> · <strong>{totalRecordedSpots} spots</strong></p>
               <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm font-semibold text-blue-800 underline">Consulter et modifier les feuilles →</Link>
             </div>
+            {trainingSheetSelection.duplicateCount > 0 && <p className="mt-3 text-sm text-amber-800">{trainingSheetSelection.duplicateCount} feuille(s) supplémentaire(s) détectée(s) : une seule feuille par participant et par parcours est retenue dans ce bilan.</p>}
             {missingSheets > 0 && <p className="mt-3 text-sm text-amber-800">Certaines feuilles ne sont pas encore créées. Vous pouvez clôturer l’entraînement : les fiches manquantes ou incomplètes pourront être traitées ensuite.</p>}
           </section>
         )}
