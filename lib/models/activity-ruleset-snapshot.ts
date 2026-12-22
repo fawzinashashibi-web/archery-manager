@@ -13,7 +13,7 @@ export type ShootingFormatSnapshot = {
   arrowsPerShootingUnit: number;
   arrowsMode?: "fixed" | "up_to";
   stopAfterScoringHit: boolean;
-  scoreAggregation: "sum" | "highest" | "custom";
+  scoreAggregation: "sum" | "first_hit";
   spotCounting: {
     enabled: boolean;
     maxPerComponent?: number;
