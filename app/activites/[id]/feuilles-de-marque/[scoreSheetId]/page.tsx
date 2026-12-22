@@ -1,36 +1,39 @@
-
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { Activity, ActivityCourse, ActivityParticipant, ActivityRulesetSnapshot, TargetType } from "@/lib/models";
-import type { AvailableArcher } from "@/lib/data/activity-service";
-import { getActivity, getActivityParticipants, listAvailableArchers } from "@/lib/data/activity-service";
+import type {
+  Activity,
+  ActivityCourseSnapshot,
+  ActivityRulesetSnapshot,
+  ScoreSheet,
+  ShotRecord,
+  TargetType,
+} from "@/lib/models";
+import { getActivity } from "@/lib/data/activity-service";
 import { getActivityCourseData } from "@/lib/data/course-service";
-import { getRulesetData } from "@/lib/data/ruleset-service";
+import {
+  getScoreSheet,
+  saveScoreSheetSummary,
+  setScoreSheetEntryStatus,
+} from "@/lib/data/score-sheet-service";
+import {
+  deleteShotRecord,
+  listShotRecords,
+  saveShotRecord,
+} from "@/lib/data/shot-record-service";
 
-type ScoreTargetView = {
-  id: string;
-  activityId: string;
-  courseId: string;
-  number: string;
-  targetTypeId: string;
-  isComposite?: boolean;
-  compositeType?: string;
-  componentCount?: number;
-};
-
-type SnapshotScoringRule = {
+type SnapshotRule = {
   categoryId: string;
   targetTypeId: string;
-  targetZoneId?: string;
-  shotNumber?: number;
-  result: "hit" | "miss";
+  targetZoneId: string;
   points: number;
+  shotNumber?: number;
 };
 
-type SnapshotTargetZone = {
+type SnapshotZone = {
+  id: string;
   targetTypeId: string;
   code: string;
   name: string;
@@ -38,82 +41,34 @@ type SnapshotTargetZone = {
   isSpot?: boolean;
 };
 
-type ShootingFormatView = {
+type FormatView = {
   id: string;
   name: string;
   description?: string;
-  arrowsPerTarget: number;
+  arrowsPerShootingUnit: number;
   arrowsMode: "fixed" | "up_to";
   stopAfterScoringHit: boolean;
-  spotCountingEnabled: boolean;
-  scoreOverrides?: Array<{
-    shotNumber: number;
-    targetZoneId: string;
-    points: number;
-  }>;
+  scoreAggregation: "sum" | "highest" | "custom";
+  spotCounting: { enabled: boolean; maxPerComponent?: number };
+  arrowScoringOverrides?: Array<{ shotNumber: number; targetZoneId: string; points: number }>;
 };
 
-type RulesetSnapshotView = Omit<ActivityRulesetSnapshot, "configuration"> & { configuration: { scoringRules: SnapshotScoringRule[]; targetZones: SnapshotTargetZone[]; shootingFormats?: ShootingFormatView[]; additionalRules?: Record<string, unknown> } };
-
-type ScoreSheetStatus =
-  | "in_progress"
-  | "completed"
-  | "submitted"
-  | "verified"
-  | "validated"
-  | "disputed"
-  | "corrected";
-
-type ScoreSheetArcherIdentity = {
-  firstName: string;
-  lastName: string;
-  birthDate?: string;
-};
-
-type ScoreEntry = {
+type Lane = {
   id: string;
   targetId: string;
-  componentIndex: number;
-  shotNumber: number;
-  result: "hit" | "miss";
-  hitZoneId?: string;
-  spot?: boolean;
-  updatedAt: string;
+  componentId?: string;
+  positionId?: string;
+  targetTypeId: string;
+  title: string;
+  arrowsAllowed: number;
 };
 
-type ScoreSheet = {
+type TargetView = {
   id: string;
-  activityId: string;
-  courseId: string;
-  archerProfileId?: string;
-  archerIdentity?: ScoreSheetArcherIdentity;
-  activityParticipantId?: string;
-  pelotonId?: string;
-  status: ScoreSheetStatus;
-  rulesetSnapshotId?: string;
-  courseSnapshotId?: string;
-  recordedByPersonId?: string;
-  createdAt: string;
-  updatedAt?: string;
-  submittedAt?: string;
-  verifiedAt?: string;
-  validatedAt?: string;
-  shootingFormatId?: string;
-  scoreEntries?: ScoreEntry[];
-  scoringCategoryId?: string;
+  number: string;
+  name: string;
+  lanes: Lane[];
 };
-
-const KEYS = {
-  scoreSheets: "archery-manager-score-sheets",
-};
-
-function read<T>(key: string): T[] {
-  try {
-    return JSON.parse(localStorage.getItem(key) || "[]") as T[];
-  } catch {
-    return [];
-  }
-}
 
 function formatDate(value?: string) {
   if (!value) return "Non renseignée";
@@ -121,10 +76,11 @@ function formatDate(value?: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("fr-FR");
 }
 
-function statusLabel(status: ScoreSheetStatus) {
-  const labels: Record<ScoreSheetStatus, string> = {
+function statusLabel(status: ScoreSheet["status"]) {
+  const labels: Record<ScoreSheet["status"], string> = {
     in_progress: "En cours",
     completed: "Terminée",
+    incomplete: "Incomplète",
     submitted: "Soumise",
     verified: "Vérifiée",
     validated: "Validée",
@@ -134,602 +90,396 @@ function statusLabel(status: ScoreSheetStatus) {
   return labels[status];
 }
 
+function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[], format: FormatView | null): TargetView[] {
+  return snapshot.targets
+    .slice()
+    .sort((a, b) => a.target.number.localeCompare(b.target.number, undefined, { numeric: true }))
+    .map(({ target, targetType, components, positions, componentPositions }) => {
+      const componentList = components.slice().sort((a, b) => a.component.order - b.component.order);
+      const lanes: Lane[] = [];
+      const defaultArrows = format?.arrowsPerShootingUnit ?? 0;
+      const addLane = (componentId: string | undefined, targetTypeId: string, positionId: string | undefined, title: string, arrowsAllowed?: number) => {
+        lanes.push({
+          id: [target.id, componentId ?? "target", positionId ?? "all"].join(":"),
+          targetId: target.id,
+          componentId,
+          positionId,
+          targetTypeId,
+          title,
+          arrowsAllowed: arrowsAllowed && arrowsAllowed > 0 ? arrowsAllowed : defaultArrows,
+        });
+      };
+
+      if (target.kind === "simple") {
+        const orderedPositions = positions.slice().sort((a, b) => a.order - b.order);
+        if (orderedPositions.length) {
+          for (const position of orderedPositions) addLane(undefined, target.targetTypeId, position.id, position.name || position.code);
+        } else {
+          addLane(undefined, target.targetTypeId, undefined, "Flèches");
+        }
+      } else {
+        for (const component of componentList) {
+          const linked = componentPositions
+            .filter((item) => item.targetComponentId === component.component.id)
+            .sort((a, b) => a.order - b.order);
+          const componentName = component.component.name || `Élément ${component.component.order}`;
+          if (linked.length) {
+            for (const link of linked) {
+              const position = positions.find((item) => item.id === link.targetPositionId);
+              addLane(component.component.id, component.component.targetTypeId, link.targetPositionId, `${componentName} · ${position?.name || position?.code || "Position"}`, link.arrowsAllowed);
+            }
+          } else {
+            addLane(component.component.id, component.component.targetTypeId, undefined, componentName);
+          }
+        }
+      }
+
+      const displayName = target.kind === "simple"
+        ? targetType?.name ?? targetTypes.find((item) => item.id === target.targetTypeId)?.name ?? "Cible"
+        : target.compositeType === "herd" ? "Troupeau"
+          : target.compositeType === "field" ? "Parcours"
+            : target.compositeType === "hunter" ? "Hunter" : "Cible composée";
+      return { id: target.id, number: target.number, name: displayName, lanes };
+    });
+}
+
 function IndividualScoreSheetContent() {
   const params = useParams<{ id: string; scoreSheetId: string }>();
   const activityId = params.id;
   const scoreSheetId = params.scoreSheetId;
 
   const [activity, setActivity] = useState<Activity | null>(null);
-  const [course, setCourse] = useState<ActivityCourse | null>(null);
   const [sheet, setSheet] = useState<ScoreSheet | null>(null);
-  const [archer, setArcher] = useState<AvailableArcher | null>(null);
-  const [participant, setParticipant] = useState<ActivityParticipant | null>(null);
-  const [targets, setTargets] = useState<ScoreTargetView[]>([]);
+  const [courseSnapshot, setCourseSnapshot] = useState<ActivityCourseSnapshot | null>(null);
+  const [rulesetSnapshot, setRulesetSnapshot] = useState<ActivityRulesetSnapshot | null>(null);
   const [targetTypes, setTargetTypes] = useState<TargetType[]>([]);
-  const [snapshot, setSnapshot] = useState<RulesetSnapshotView | null>(null);
+  const [shots, setShots] = useState<ShotRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     async function load() {
       try {
-        const [currentActivity, courseData, participants, archers, referenceData] = await Promise.all([
-          getActivity(activityId), getActivityCourseData(activityId), getActivityParticipants(activityId), listAvailableArchers(), getRulesetData(),
+        const [currentActivity, currentSheet, courseData, records, referenceData] = await Promise.all([
+          getActivity(activityId),
+          getScoreSheet(scoreSheetId),
+          getActivityCourseData(activityId),
+          listShotRecords(scoreSheetId),
+          import("@/lib/data/ruleset-service").then((module) => module.getRulesetData()),
         ]);
-        const sheets = read<ScoreSheet>(KEYS.scoreSheets);
-        const currentSheet = sheets.find((item) => item.id === scoreSheetId && item.activityId === activityId) || null;
-        const currentCourse = currentSheet ? courseData.courses.find((item) => item.id === currentSheet.courseId) ?? null : null;
-        const currentArcher = currentSheet?.archerProfileId ? archers.find((item) => item.id === currentSheet.archerProfileId) ?? null : null;
-        const currentParticipant = currentSheet?.activityParticipantId ? participants.find((item) => item.id === currentSheet.activityParticipantId) ?? null : null;
-        const selectedCourseSnapshot = currentCourse ? courseData.snapshots.find((item) => item.id === currentSheet?.courseSnapshotId) ?? courseData.snapshots.find((item) => item.id === currentCourse.configurationSnapshotId) : undefined;
-        const canonicalSnapshot = currentCourse ? courseData.rulesetSnapshots.find((item) => item.id === currentSheet?.rulesetSnapshotId) ?? courseData.rulesetSnapshots.find((item) => item.id === currentCourse.rulesetSnapshotId) ?? selectedCourseSnapshot?.rulesetSnapshot ?? null : null;
-        const courseTargets: ScoreTargetView[] = selectedCourseSnapshot ? selectedCourseSnapshot.targets.map(({ target, components }) => ({ id: target.id, activityId: target.activityId, courseId: target.courseId, number: target.number, targetTypeId: target.kind === "simple" ? target.targetTypeId : target.targetTypeId ?? components[0]?.component.targetTypeId ?? "", isComposite: target.kind === "composite", compositeType: target.kind === "composite" ? target.compositeType : undefined, componentCount: target.kind === "composite" ? components.length : undefined })).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true })) : currentCourse ? courseData.targets.filter((item) => item.courseId === currentCourse.id).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true })).map((target) => {
-          const components = courseData.components.filter((item) => item.activityTargetId === target.id).sort((a, b) => a.order - b.order);
-          return { id: target.id, activityId: target.activityId, courseId: target.courseId, number: target.number, targetTypeId: target.kind === "simple" ? target.targetTypeId : target.targetTypeId ?? components[0]?.targetTypeId ?? "", isComposite: target.kind === "composite", compositeType: target.kind === "composite" ? target.compositeType : undefined, componentCount: target.kind === "composite" ? components.length : undefined };
-        }) : [];
-        const snapshotView: RulesetSnapshotView | null = canonicalSnapshot ? {
-          ...canonicalSnapshot,
-          configuration: {
-            scoringRules: canonicalSnapshot.configuration.scoringRules,
-            targetZones: canonicalSnapshot.configuration.targetZones,
-            shootingFormats: canonicalSnapshot.configuration.shootingFormats?.map((format) => ({ id: format.id, name: format.name, description: format.description, arrowsPerTarget: format.arrowsPerShootingUnit, arrowsMode: format.arrowsMode ?? "fixed", stopAfterScoringHit: format.stopAfterScoringHit, spotCountingEnabled: format.spotCounting.enabled, scoreOverrides: format.arrowScoringOverrides ?? [] })),
-            additionalRules: { ...canonicalSnapshot.configuration.additionalRules, categories: canonicalSnapshot.configuration.categories ?? [] },
-          },
-        } : null;
         if (!active) return;
-        setActivity(currentActivity ?? null); setSheet(currentSheet); setCourse(currentCourse); setArcher(currentArcher); setParticipant(currentParticipant); setTargets(courseTargets); setTargetTypes(referenceData.targetTypes); setSnapshot(snapshotView); setLoaded(true);
+        const matchingSheet = currentSheet?.activityId === activityId ? currentSheet : undefined;
+        const selectedCourseSnapshot = matchingSheet
+          ? courseData.snapshots.find((item) => item.id === matchingSheet.courseSnapshotId) ?? null
+          : null;
+        const selectedRulesetSnapshot = matchingSheet
+          ? courseData.rulesetSnapshots.find((item) => item.id === matchingSheet.rulesetSnapshotId)
+            ?? selectedCourseSnapshot?.rulesetSnapshot ?? null
+          : null;
+        setActivity(currentActivity ?? null);
+        setSheet(matchingSheet ?? null);
+        setCourseSnapshot(selectedCourseSnapshot);
+        setRulesetSnapshot(selectedRulesetSnapshot);
+        setShots(records);
+        setTargetTypes(referenceData.targetTypes);
       } catch (reason) {
-        if (active) { console.error("Impossible de charger cette feuille de marque.", reason); setLoaded(true); }
+        if (active) setError(reason instanceof Error ? reason.message : "Impossible de charger la feuille.");
+      } finally {
+        if (active) setLoaded(true);
       }
     }
     void load();
     return () => { active = false; };
   }, [activityId, scoreSheetId]);
 
-  const isCompetition =
-    activity?.type === "competition" ||
-    activity?.type === "friendly_competition";
+  const format = useMemo<FormatView | null>(() => {
+    const formats = rulesetSnapshot?.configuration.shootingFormats ?? [];
+    const selected = formats.find((item) => item.id === sheet?.shootingFormatId) ?? formats[0];
+    if (!selected) return null;
+    return {
+      id: selected.id,
+      name: selected.name,
+      description: selected.description,
+      arrowsPerShootingUnit: selected.arrowsPerShootingUnit,
+      arrowsMode: selected.arrowsMode ?? "fixed",
+      stopAfterScoringHit: selected.stopAfterScoringHit,
+      scoreAggregation: selected.scoreAggregation ?? "sum",
+      spotCounting: selected.spotCounting,
+      arrowScoringOverrides: selected.arrowScoringOverrides ?? [],
+    };
+  }, [rulesetSnapshot, sheet?.shootingFormatId]);
 
-  const isTemporary = Boolean(sheet && !sheet.archerProfileId);
-  const firstName = archer?.firstName || sheet?.archerIdentity?.firstName || "";
-  const lastName = archer?.lastName || sheet?.archerIdentity?.lastName || "";
-  const birthDate = archer?.birthDate || sheet?.archerIdentity?.birthDate;
-
-  const formats = snapshot?.configuration.shootingFormats || [];
-  const activeFormats = formats;
-  const selectedFormat =
-    activeFormats.find((item) => item.id === sheet?.shootingFormatId) ||
-    activeFormats[0] ||
-    null;
-
-  const categories = (
-    (snapshot?.configuration.additionalRules?.categories as Array<{
-      id: string;
-      code?: string;
-      name: string;
-    }> | undefined) || []
+  const categories = rulesetSnapshot?.configuration.categories ?? [];
+  const categoryId = sheet?.scoringCategoryId ?? "";
+  const zones = (rulesetSnapshot?.configuration.targetZones ?? []) as SnapshotZone[];
+  const scoringRules = (rulesetSnapshot?.configuration.scoringRules ?? []) as SnapshotRule[];
+  const targets = useMemo(
+    () => courseSnapshot ? makeTargets(courseSnapshot, targetTypes, format) : [],
+    [courseSnapshot, targetTypes, format],
   );
 
-  const scoringCategoryId =
-    sheet?.scoringCategoryId ||
-    participant?.confirmedCategoryId ||
-    participant?.declaredCategoryId ||
-    categories[0]?.id ||
-    "";
+  const isCompetition = activity?.type === "competition" || activity?.type === "friendly_competition";
+  const firstName = sheet?.archerIdentity?.firstName ?? "";
+  const lastName = sheet?.archerIdentity?.lastName ?? "";
 
-  const [categoryChoice, setCategoryChoice] = useState("");
-  const [formatChoice, setFormatChoice] = useState("");
+  const laneShots = useCallback((lane: Lane) => shots.filter((shot) =>
+    shot.targetId === lane.targetId &&
+    (shot.targetComponentId ?? "") === (lane.componentId ?? "") &&
+    (shot.targetPositionId ?? "") === (lane.positionId ?? "")
+  ), [shots]);
 
-  function getTypeName(id: string) {
-    return targetTypes.find((item) => item.id === id)?.name || "Type inconnu";
-  }
+  const shotFor = useCallback((lane: Lane, number: number) =>
+    laneShots(lane).find((shot) => shot.shotNumber === number), [laneShots]);
 
-  function saveSheet(updated: ScoreSheet) {
-    const all = read<ScoreSheet>(KEYS.scoreSheets);
-    const next = all.map((item) => item.id === updated.id ? updated : item);
-    localStorage.setItem(KEYS.scoreSheets, JSON.stringify(next));
-    setSheet(updated);
-  }
-
-  function getEntries() {
-    return sheet?.scoreEntries || [];
-  }
-
-  function getEntry(targetId: string, componentIndex: number, shotNumber: number) {
-    return getEntries().find(
-      (item) =>
-        item.targetId === targetId &&
-        item.componentIndex === componentIndex &&
-        item.shotNumber === shotNumber
-    );
-  }
-
-  function scoreFor(
-    targetTypeId: string,
-    zoneId: string,
-    shotNumber: number
-  ) {
-    if (!snapshot) return 0;
-
-    const format = selectedFormat;
-    const override = format?.scoreOverrides?.find(
-      (item) =>
-        item.shotNumber === shotNumber &&
-        item.targetZoneId === zoneId
+  const pointsFor = useCallback((lane: Lane, shot: ShotRecord) => {
+    if (shot.result !== "hit" || !shot.hitZoneId) return 0;
+    const override = format?.arrowScoringOverrides?.find((item) =>
+      item.shotNumber === shot.shotNumber && item.targetZoneId === shot.hitZoneId
     );
     if (override) return override.points;
-
-    const rule = snapshot.configuration.scoringRules.find(
-      (item) =>
-        item.categoryId === (categoryChoice || scoringCategoryId) &&
-        item.targetTypeId === targetTypeId &&
-        item.targetZoneId === zoneId &&
-        item.result === "hit" &&
-        (item.shotNumber === undefined || item.shotNumber === shotNumber)
-    );
-
-    return rule?.points ?? 0;
-  }
-
-  function setShot(
-    target: ScoreTargetView,
-    componentIndex: number,
-    shotNumber: number,
-    value: string
-  ) {
-    if (!sheet) return;
-
-    const entries = [...getEntries()];
-    const existingIndex = entries.findIndex(
-      (item) =>
-        item.targetId === target.id &&
-        item.componentIndex === componentIndex &&
-        item.shotNumber === shotNumber
-    );
-
-    const current = value
-      ? {
-          id: existingIndex >= 0 ? entries[existingIndex].id : crypto.randomUUID(),
-          targetId: target.id,
-          componentIndex,
-          shotNumber,
-          result: value === "__MISS__" ? "miss" as const : "hit" as const,
-          hitZoneId: value === "__MISS__" ? undefined : value,
-          spot: existingIndex >= 0 ? entries[existingIndex].spot : false,
-          updatedAt: new Date().toISOString(),
-        }
-      : null;
-
-    if (current?.result === "hit" && selectedFormat?.stopAfterScoringHit) {
-      const anotherHit = entries.some(
-        (item) =>
-          item.targetId === target.id &&
-          item.componentIndex === componentIndex &&
-          item.shotNumber !== shotNumber &&
-          item.result === "hit"
-      );
-      if (anotherHit) {
-        window.alert("Ce format arrête le tir après le premier impact comptabilisé. Retirez ou modifiez d'abord l'autre impact.");
-        return;
-      }
-    }
-
-    const next = entries.filter((_, index) => index !== existingIndex);
-    if (current) next.push(current);
-
-    saveSheet({
-      ...sheet,
-      scoreEntries: next,
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  function setSpot(
-    target: ScoreTargetView,
-    componentIndex: number,
-    shotNumber: number,
-    checked: boolean
-  ) {
-    if (!sheet) return;
-
-    const entry = getEntry(target.id, componentIndex, shotNumber);
-    if (!entry || entry.result !== "hit" || !entry.hitZoneId) {
-      window.alert("Un spot ne peut être enregistré que sur un impact.");
-      return;
-    }
-
-    if (checked) {
-      const points = scoreFor(target.targetTypeId, entry.hitZoneId, shotNumber);
-      const maximum = Math.max(
-        0,
-        ...snapshot!.configuration.scoringRules
-          .filter(
-            (rule) =>
-              rule.categoryId === (categoryChoice || scoringCategoryId) &&
-              rule.targetTypeId === target.targetTypeId &&
-              rule.result === "hit" &&
-              (rule.shotNumber === undefined || rule.shotNumber === shotNumber)
-          )
-          .map((rule) => rule.points)
-      );
-
-      const overrideMaximum = selectedFormat?.scoreOverrides
-        ?.filter((item) => item.shotNumber === shotNumber)
-        .reduce((max, item) => Math.max(max, item.points), 0);
-
-      const effectiveMaximum = Math.max(maximum, overrideMaximum || 0);
-
-      if (points !== effectiveMaximum) {
-        window.alert("Un spot ne peut être compté que si le score sélectionné correspond au maximum possible pour cette flèche.");
-        return;
-      }
-
-      const anotherSpot = getEntries().some(
-        (item) =>
-          item.targetId === target.id &&
-          item.componentIndex === componentIndex &&
-          item.shotNumber !== shotNumber &&
-          item.spot
-      );
-      if (anotherSpot) {
-        window.alert("Un seul spot peut être compté par élément physique.");
-        return;
-      }
-    }
-
-    const next = getEntries().map((item) =>
-      item.id === entry.id
-        ? { ...item, spot: checked, updatedAt: new Date().toISOString() }
-        : item
-    );
-
-    saveSheet({
-      ...sheet,
-      scoreEntries: next,
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  function targetScore(target: ScoreTargetView) {
-    const count = target.isComposite ? target.componentCount || 1 : 1;
-    let total = 0;
-    for (let component = 0; component < count; component += 1) {
-      total += getEntries()
-        .filter(
-          (item) =>
-            item.targetId === target.id &&
-            item.componentIndex === component &&
-            item.result === "hit" &&
-            item.hitZoneId
-        )
-        .reduce(
-          (sum, item) =>
-            sum + scoreFor(target.targetTypeId, item.hitZoneId!, item.shotNumber),
-          0
-        );
-    }
-    return total;
-  }
-
-  function targetSpots(target: ScoreTargetView) {
-    return getEntries().filter(
-      (item) => item.targetId === target.id && item.spot
-    ).length;
-  }
+    return scoringRules.find((rule) =>
+      rule.categoryId === categoryId &&
+      rule.targetTypeId === lane.targetTypeId &&
+      rule.targetZoneId === shot.hitZoneId
+    )?.points ?? 0;
+  }, [categoryId, format, scoringRules]);
 
   const totals = useMemo(() => {
-    return targets.reduce(
-      (acc, target) => ({
-        score: acc.score + targetScore(target),
-        spots: acc.spots + targetSpots(target),
-      }),
-      { score: 0, spots: 0 }
-    );
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targets, sheet?.scoreEntries, categoryChoice, formatChoice]);
+    let score = 0;
+    let spotCount = 0;
+    for (const target of targets) {
+      const laneScores = target.lanes.map((lane) => {
+        const entries = laneShots(lane);
+        spotCount += entries.filter((entry) => entry.isSpot).length;
+        return entries.reduce((sum, entry) => sum + pointsFor(lane, entry), 0);
+      });
+      score += format?.scoreAggregation === "highest"
+        ? Math.max(0, ...laneScores)
+        : laneScores.reduce((sum, value) => sum + value, 0);
+    }
+    return { score, spotCount };
+  }, [targets, laneShots, pointsFor, format?.scoreAggregation]);
 
-  function selectFormat(id: string) {
-    setFormatChoice(id);
+  async function persistShot(lane: Lane, number: number, value: string) {
+    if (!sheet || sheet.status !== "in_progress" && sheet.status !== "incomplete") return;
+    setSaving(true);
+    setError("");
+    try {
+      const previous = shotFor(lane, number);
+      if (!value) {
+        if (previous) {
+          await deleteShotRecord(previous.id);
+          setShots((current) => current.filter((item) => item.id !== previous.id));
+        }
+      } else {
+        const result = value === "__MISS__" ? "miss" as const : "hit" as const;
+        const hitZoneId = result === "hit" ? value : undefined;
+        if (result === "hit" && format?.stopAfterScoringHit) {
+          const otherHit = laneShots(lane).some((item) => item.shotNumber !== number && item.result === "hit");
+          if (otherHit) throw new Error("Ce format arrête le tir après le premier impact comptabilisé sur cet élément.");
+        }
+        const record = await saveShotRecord({
+          id: previous?.id ?? crypto.randomUUID(),
+          scoreSheetId: sheet.id,
+          shotNumber: number,
+          targetId: lane.targetId,
+          targetComponentId: lane.componentId,
+          targetPositionId: lane.positionId,
+          result,
+          hitZoneId,
+          isSpot: result === "hit" && previous?.isSpot === true && zones.find((zone) => zone.id === hitZoneId)?.isSpot === true,
+        });
+        setShots((current) => [...current.filter((item) => item.id !== record.id), record]);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "La sauvegarde de la flèche a échoué.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleSpot(lane: Lane, number: number, checked: boolean) {
     if (!sheet) return;
-    saveSheet({
-      ...sheet,
-      shootingFormatId: id,
-      updatedAt: new Date().toISOString(),
-    });
+    const previous = shotFor(lane, number);
+    if (!previous || previous.result !== "hit" || !previous.hitZoneId) return;
+    const zone = zones.find((item) => item.id === previous.hitZoneId);
+    if (checked && !zone?.isSpot) {
+      setError("Cette zone n'est pas définie comme un spot dans le règlement.");
+      return;
+    }
+    const maxSpots = format?.spotCounting.maxPerComponent;
+    if (checked && maxSpots !== undefined && laneShots(lane).filter((item) => item.isSpot && item.id !== previous.id).length >= maxSpots) {
+      setError(`Le règlement autorise au maximum ${maxSpots} spot(s) sur cet élément.`);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const updated = await saveShotRecord({
+        id: previous.id,
+        scoreSheetId: sheet.id,
+        shotNumber: previous.shotNumber,
+        targetId: previous.targetId,
+        targetComponentId: previous.targetComponentId,
+        targetPositionId: previous.targetPositionId,
+        result: previous.result,
+        hitZoneId: previous.hitZoneId,
+        isSpot: checked,
+      });
+      setShots((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de modifier le spot.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function selectCategory(id: string) {
-    setCategoryChoice(id);
-    if (!sheet) return;
-    saveSheet({
-      ...sheet,
-      scoringCategoryId: id,
-      updatedAt: new Date().toISOString(),
-    });
+  useEffect(() => {
+    if (!sheet || (sheet.status !== "in_progress" && sheet.status !== "incomplete")) return;
+    const timer = window.setTimeout(() => {
+      void saveScoreSheetSummary(sheet.id, totals).then(setSheet).catch((reason) => {
+        setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le total.");
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [sheet?.id, sheet?.status, totals.score, totals.spotCount]);
+
+  async function completeSheet() {
+    if (!sheet || !window.confirm("Marquer cette feuille comme terminée ?")) return;
+    setSaving(true);
+    setError("");
+    try {
+      const summarized = await saveScoreSheetSummary(sheet.id, totals);
+      const completed = await setScoreSheetEntryStatus(sheet.id, "completed");
+      setSheet({ ...summarized, ...completed });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de terminer la feuille.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function completeSheet() {
-    if (!sheet) return;
-    if (!window.confirm("Marquer cette feuille comme terminée ?")) return;
-    saveSheet({
-      ...sheet,
-      status: "completed",
-      updatedAt: new Date().toISOString(),
-    });
+  if (!loaded) return <main className="p-6">Chargement de la feuille…</main>;
+  if (error && !sheet) return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Erreur de chargement</h1><p>{error}</p><Link className="text-blue-700" href={`/activites/${activityId}/feuilles-de-marque`}>Retour aux feuilles</Link></main>;
+  if (!activity || !sheet || !courseSnapshot) {
+    return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Feuille de marque introuvable</h1><p className="text-gray-600">La fiche ou l'un de ses instantanés historiques est absent.</p><Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-blue-700">Retour aux feuilles de marque</Link></main>;
   }
 
-  if (!loaded) return <main className="p-6">Chargement de la feuille...</main>;
-
-  if (!activity || !sheet || !course || (!archer && !sheet.archerIdentity)) {
-    return (
-      <main className="space-y-4 p-6">
-        <h1 className="text-xl font-bold">Feuille de marque introuvable</h1>
-        <p className="text-gray-600">Les informations de cette feuille ou de l’archer ne sont plus disponibles.</p>
-        <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-blue-700">Retour aux feuilles de marque</Link>
-      </main>
-    );
-  }
-
+  const editable = sheet.status === "in_progress" || sheet.status === "incomplete";
   const title = isCompetition ? `Score Sheet: ${activity.title}` : "Training Score Sheet";
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
       <div className="flex flex-wrap justify-between gap-3 print:hidden">
-        <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">
-          ← Retour aux feuilles de marque
-        </Link>
+        <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">← Retour aux feuilles de marque</Link>
         <div className="flex gap-2">
           <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>
-          {sheet.status === "in_progress" && (
-            <button onClick={completeSheet} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white">Terminer la feuille</button>
-          )}
+          {editable && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
         </div>
       </div>
 
       <article className="space-y-6 rounded-xl border bg-white p-5 print:border-0 print:p-0">
         <header className="flex items-center gap-4 border-b-2 border-gray-800 pb-4">
-          <div className="flex h-20 w-20 items-center justify-center border border-dashed text-center text-xs text-gray-500">
-            Logo de la compagnie
-          </div>
+          <div className="flex h-20 w-20 items-center justify-center border border-dashed text-center text-xs text-gray-500">Logo de la compagnie</div>
           <div>
             <h1 className="text-xl font-bold">{title}</h1>
             <p className="text-sm text-gray-600">{activity.title}</p>
-            <p className="text-xs text-gray-500">Date de remplissage : {new Date().toLocaleDateString("fr-FR")}</p>
+            <p className="text-xs text-gray-500">Date : {formatDate(activity.scheduledAt)}</p>
           </div>
         </header>
 
         <section>
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold">Informations sur l’archer</h2>
-            {isTemporary && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs text-amber-800">Feuille temporaire</span>}
-          </div>
+          <h2 className="mb-3 text-lg font-bold">Informations sur l’archer</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded border p-3"><p className="text-xs text-gray-500">Prénom</p><p className="font-semibold">{firstName}</p></div>
             <div className="rounded border p-3"><p className="text-xs text-gray-500">Nom</p><p className="font-semibold">{lastName}</p></div>
-            {birthDate && <div className="rounded border p-3"><p className="text-xs text-gray-500">Date de naissance</p><p className="font-semibold">{formatDate(birthDate)}</p></div>}
-            <div className="rounded border p-3"><p className="text-xs text-gray-500">Compagnie d’affiliation</p><p className="font-semibold">À préciser</p></div>
-            <div className="rounded border p-3"><p className="text-xs text-gray-500">N° de licence</p><p className="font-semibold">Non renseigné sur cette feuille</p></div>
-            <div className="rounded border p-3">
-              <p className="text-xs text-gray-500">Catégorie de tir</p>
-              {categories.length > 0 ? (
-                <select value={categoryChoice || scoringCategoryId} onChange={(e) => selectCategory(e.target.value)} className="mt-1 w-full rounded border p-2 print:hidden">
-                  {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-              ) : (
-                <p className="font-semibold">{scoringCategoryId || "À déterminer"}</p>
-              )}
-              {categoryChoice && <p className="hidden print:block">{categories.find((item) => item.id === categoryChoice)?.name || categoryChoice}</p>}
-            </div>
-            <div className="rounded border p-3"><p className="text-xs text-gray-500">Parcours</p><p className="font-semibold">{course.name}</p></div>
+            <div className="rounded border p-3"><p className="text-xs text-gray-500">Parcours</p><p className="font-semibold">{courseSnapshot.course.name}</p></div>
+            <div className="rounded border p-3"><p className="text-xs text-gray-500">Catégorie</p><p className="font-semibold">{categories.find((item) => item.id === categoryId)?.name ?? "Non renseignée"}</p></div>
           </div>
         </section>
 
         <section className="rounded-lg border p-4">
           <h2 className="text-lg font-bold">Règlement applicable</h2>
-          {snapshot ? (
-            <>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                <div><p className="text-xs text-gray-500">Règlement</p><p className="font-semibold">{snapshot.rulesetName}</p></div>
-                <div><p className="text-xs text-gray-500">Version</p><p className="font-semibold">{snapshot.rulesetVersion}</p></div>
-                <div><p className="text-xs text-gray-500">Copie historique</p><p className="font-semibold">{formatDate(snapshot.capturedAt)}</p></div>
-                <div><p className="text-xs text-gray-500">Fédération</p><p className="font-semibold">{snapshot.federationId || "Non renseignée"}</p></div>
-              </div>
-
-              {activeFormats.length > 0 ? (
-                <div className="mt-4 border-t pt-3">
-                  <label className="block text-sm font-medium">Format de tir</label>
-                  <select value={formatChoice || selectedFormat?.id || ""} onChange={(e) => selectFormat(e.target.value)} className="mt-1 w-full rounded border p-2 print:hidden">
-                    {activeFormats.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
-                  <p className="hidden print:block">{selectedFormat?.name}</p>
-                  {selectedFormat && (
-                    <p className="mt-2 text-sm text-gray-600">
-                      {selectedFormat.arrowsPerTarget} flèche(s) · {selectedFormat.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"}
-                      · Arrêt après impact : {selectedFormat.stopAfterScoringHit ? "oui" : "non"}
-                      · Spots : {selectedFormat.spotCountingEnabled ? "oui" : "non"}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-3 rounded bg-amber-50 p-3 text-sm text-amber-800">
-                  Aucun format de tir n’a été copié dans cet instantané. La saisie des scores nécessite un format configuré dans le règlement.
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="mt-2 rounded bg-amber-50 p-3 text-sm text-amber-800">
-              Aucun instantané historique n’est associé à ce parcours.
-            </p>
-          )}
+          {rulesetSnapshot ? (
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div><p className="text-xs text-gray-500">Règlement</p><p className="font-semibold">{rulesetSnapshot.rulesetName}</p></div>
+              <div><p className="text-xs text-gray-500">Version</p><p className="font-semibold">{rulesetSnapshot.rulesetVersion}</p></div>
+              <div><p className="text-xs text-gray-500">Instantané</p><p className="font-semibold">{formatDate(rulesetSnapshot.capturedAt)}</p></div>
+              <div><p className="text-xs text-gray-500">Format de tir</p><p className="font-semibold">{format?.name ?? "Non renseigné"}</p></div>
+            </div>
+          ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
+          {format && <p className="mt-3 text-sm text-gray-600">{format.arrowsPerShootingUnit} flèche(s) par unité · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Spots : {format.spotCounting.enabled ? "oui" : "non"}</p>}
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
           <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p></div>
-          <div><p className="text-xs text-gray-500">Enregistrement</p><p className="font-semibold">Automatique sur cet appareil</p></div>
+          <div><p className="text-xs text-gray-500">Enregistrement</p><p className="font-semibold">{saving ? "Sauvegarde…" : "Automatique dans la base locale"}</p></div>
         </section>
+
+        {error && <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
         <section>
           <div className="mb-4">
             <h2 className="text-lg font-bold">Feuille de marque</h2>
-            <p className="text-sm text-gray-600">{targets.length} cible(s) · Les résultats sont sauvegardés automatiquement.</p>
+            <p className="text-sm text-gray-600">{targets.length} cible(s) · Chaque modification est enregistrée dans IndexedDB.</p>
           </div>
-
-          {targets.length === 0 && <p className="rounded border border-dashed p-5 text-center text-sm text-gray-500">Aucune cible n’a été définie pour ce parcours.</p>}
-
-          {!selectedFormat && targets.length > 0 && (
-            <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-              Sélectionnez ou configurez un format de tir dans le règlement avant de saisir les résultats.
-            </p>
-          )}
-
-          <div className="space-y-4">
-            {targets.map((target) => {
-              const componentCount = target.isComposite ? target.componentCount || 1 : 1;
-              const arrows = selectedFormat?.arrowsPerTarget || 0;
-
-              return (
-                <div key={target.id} className="break-inside-avoid rounded-lg border p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                    <div>
-                      <h3 className="font-bold">Cible {target.number}</h3>
-                      <p className="text-sm text-gray-600">{getTypeName(target.targetTypeId)}</p>
-                    </div>
-                    {target.isComposite && (
-                      <span className="rounded-full bg-gray-100 px-3 py-1 text-xs">
-                        {target.compositeType || "Composite"} · {componentCount} éléments
-                      </span>
-                    )}
-                  </div>
-
-                  {Array.from({ length: componentCount }, (_, componentIndex) => {
-                    const componentEntries = getEntries().filter(
-                      (item) => item.targetId === target.id && item.componentIndex === componentIndex
-                    );
-                    const componentScore = componentEntries.reduce(
-                      (sum, entry) =>
-                        sum + (entry.result === "hit" && entry.hitZoneId
-                          ? scoreFor(target.targetTypeId, entry.hitZoneId, entry.shotNumber)
-                          : 0),
-                      0
-                    );
-                    const componentSpots = componentEntries.filter((item) => item.spot).length;
-
-                    return (
-                      <div key={componentIndex} className="mt-4 rounded-lg bg-gray-50 p-3">
-                        <div className="mb-3 flex flex-wrap justify-between gap-2">
-                          <h4 className="font-semibold">
-                            {target.isComposite ? `Élément physique ${componentIndex + 1}` : "Flèches"}
-                          </h4>
-                          <p className="text-sm font-semibold">
-                            {componentScore} points · {componentSpots} spot(s)
-                          </p>
-                        </div>
-
-                        {Array.from({ length: arrows }, (_, index) => {
-                          const shotNumber = index + 1;
-                          const entry = getEntry(target.id, componentIndex, shotNumber);
-                          const zones = snapshot?.configuration.targetZones
-                            .filter((item) => item.targetTypeId === target.targetTypeId)
-                            .sort((a, b) => a.order - b.order) || [];
-                          const value = entry?.result === "miss"
-                            ? "__MISS__"
-                            : entry?.hitZoneId || "";
-
-                          return (
-                            <div key={shotNumber} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_100px] sm:items-center">
-                              <p className="text-sm font-medium">Flèche {shotNumber}</p>
-                              <select
-                                value={value}
-                                onChange={(e) => setShot(target, componentIndex, shotNumber, e.target.value)}
-                                disabled={!selectedFormat || sheet.status !== "in_progress"}
-                                className="w-full rounded border p-2 text-sm"
-                              >
-                                <option value="">Non renseignée</option>
-                                <option value="__MISS__">Manquée — 0 point</option>
-                                {zones.map((zone) => (
-                                  <option key={zone.code} value={zone.code}>
-                                    {zone.name} — {scoreFor(target.targetTypeId, zone.code, shotNumber)} point(s)
-                                  </option>
-                                ))}
-                              </select>
-
-                              <div className="flex items-center justify-between gap-2 text-sm">
-                                <span className="font-semibold">
-                                  {entry?.result === "hit" && entry.hitZoneId
-                                    ? `${scoreFor(target.targetTypeId, entry.hitZoneId, shotNumber)} pt`
-                                    : entry?.result === "miss" ? "0 pt" : "—"}
-                                </span>
-                                {selectedFormat?.spotCountingEnabled && (
-                                  <label className="flex items-center gap-1">
-                                    <input
-                                      type="checkbox"
-                                      checked={Boolean(entry?.spot)}
-                                      disabled={!entry || entry.result !== "hit" || sheet.status !== "in_progress"}
-                                      onChange={(e) => setSpot(target, componentIndex, shotNumber, e.target.checked)}
-                                    />
-                                    <span>Spot</span>
-                                  </label>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-
-                  <div className="mt-3 flex flex-wrap justify-between border-t pt-3 font-semibold">
-                    <span>Score de la cible</span>
-                    <span>{targetScore(target)} points · {targetSpots(target)} spot(s)</span>
-                  </div>
+          {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n'est présent dans l'instantané. La saisie est désactivée.</p>}
+          {targets.map((target) => {
+            const targetPoints = target.lanes.reduce((sum, lane) => sum + laneShots(lane).reduce((laneSum, shot) => laneSum + pointsFor(lane, shot), 0), 0);
+            const targetSpots = target.lanes.reduce((sum, lane) => sum + laneShots(lane).filter((shot) => shot.isSpot).length, 0);
+            return (
+              <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                  <div><h3 className="font-bold">Cible {target.number}</h3><p className="text-sm text-gray-600">{target.name}</p></div>
+                  <p className="font-semibold">{targetPoints} points · {targetSpots} spot(s)</p>
                 </div>
-              );
-            })}
-          </div>
+                {target.lanes.map((lane) => {
+                  const entries = laneShots(lane);
+                  const lanePoints = entries.reduce((sum, shot) => sum + pointsFor(lane, shot), 0);
+                  const laneSpots = entries.filter((shot) => shot.isSpot).length;
+                  const laneZones = zones.filter((zone) => zone.targetTypeId === lane.targetTypeId).sort((a, b) => a.order - b.order);
+                  return (
+                    <div key={lane.id} className="mt-4 rounded-lg bg-gray-50 p-3">
+                      <div className="mb-3 flex flex-wrap justify-between gap-2"><h4 className="font-semibold">{lane.title}</h4><p className="text-sm font-semibold">{lanePoints} points · {laneSpots} spot(s)</p></div>
+                      {Array.from({ length: lane.arrowsAllowed }, (_, index) => {
+                        const number = index + 1;
+                        const entry = shotFor(lane, number);
+                        const value = entry?.result === "miss" ? "__MISS__" : entry?.hitZoneId ?? "";
+                        return (
+                          <div key={number} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_110px] sm:items-center">
+                            <p className="text-sm font-medium">Flèche {number}</p>
+                            <select value={value} disabled={!editable || !format || saving} onChange={(event) => void persistShot(lane, number, event.target.value)} className="w-full rounded border p-2 text-sm">
+                              <option value="">Non renseignée</option>
+                              <option value="__MISS__">Manquée — 0 point</option>
+                              {laneZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name} — {scoringRules.find((rule) => rule.categoryId === categoryId && rule.targetTypeId === lane.targetTypeId && rule.targetZoneId === zone.id)?.points ?? 0} point(s)</option>)}
+                            </select>
+                            <div className="flex items-center justify-between gap-2 text-sm">
+                              <span className="font-semibold">{entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
+                              {format?.spotCounting.enabled && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
         </section>
 
         <section className="rounded-lg border-2 border-gray-800 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-lg font-bold">TOTAL</h2>
-            <p className="text-2xl font-bold">{totals.score} points</p>
-          </div>
-          {selectedFormat?.spotCountingEnabled && (
-            <p className="mt-2 text-right font-semibold">{totals.spots} spot(s)</p>
-          )}
-          <p className="mt-2 text-xs text-gray-500">
-            Le total est calculé automatiquement à partir des scores de chaque cible. Les spots sont comptés séparément et ne modifient pas le total des points.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-bold">TOTAL</h2><p className="text-2xl font-bold">{totals.score} points</p></div>
+          {format?.spotCounting.enabled && <p className="mt-2 text-right font-semibold">{totals.spotCount} spot(s)</p>}
+          <p className="mt-2 text-xs text-gray-500">Les flèches non renseignées restent distinctes des flèches manquées (0 point). Les spots sont comptés séparément et n'ajoutent aucun point.</p>
         </section>
-
-        {isCompetition && (
-          <section className="break-inside-avoid border-t-2 border-gray-800 pt-5">
-            <h2 className="mb-4 text-lg font-bold">Validation de la feuille de marque</h2>
-            <div className="grid gap-6 sm:grid-cols-2">
-              {["Marqueur", "Contre-marqueur", "Archer"].map((item) => (
-                <div key={item} className={item === "Archer" ? "sm:col-span-2" : ""}>
-                  <p className="font-semibold">{item}</p>
-                  <div className="mt-10 border-b border-gray-500" />
-                  <p className="mt-2 text-xs text-gray-500">Nom et signature</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </article>
     </main>
   );
 }
 
 export default function IndividualScoreSheetPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="mx-auto max-w-5xl p-6">
-          <p className="text-gray-600">Chargement de la feuille de marque...</p>
-        </main>
-      }
-    >
-      <IndividualScoreSheetContent />
-    </Suspense>
-  );
+  return <Suspense fallback={<main className="mx-auto max-w-5xl p-6"><p className="text-gray-600">Chargement de la feuille de marque…</p></main>}><IndividualScoreSheetContent /></Suspense>;
 }
