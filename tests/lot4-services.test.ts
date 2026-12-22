@@ -12,7 +12,7 @@ import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, saveTargetShootingConfiguration, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
-import { addArcherToActivity, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
+import { addArcherToActivity, deleteVisitorParticipationData, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
@@ -442,6 +442,48 @@ test("V1 : un spot exige le score maximal de la flèche et reste limité à un p
     targetId: "target-1", result: "hit", hitZoneId: "zone-1", isSpot: true,
   }), /composant physique/);
   assert.equal((await listShotRecords(sheet.id)).filter((shot) => shot.isSpot).length, 2);
+});
+test("V1 visiteur : suppression après clôture limitée à ses données temporaires", async () => {
+  await resetDatabase();
+  await seed();
+  const visitorSheet: ScoreSheet = {
+    id: "visitor-sheet", activityId: "activity-1", courseId: "course-1",
+    activityParticipantId: "participant-1",
+    archerIdentity: { firstName: "Zoé", lastName: "Visiteur" },
+    markingRole: "single", status: "completed", createdAt: "2026-01-01T10:00:00.000Z",
+  };
+  const member: ActivityParticipant = {
+    id: "member-participant", activityId: "activity-1", archerProfileId: "member-archer",
+    identitySnapshot: { firstName: "Alex", lastName: "Membre" },
+    status: "present", createdAt: "2026-01-01T10:00:00.000Z",
+  };
+  const memberSheet: ScoreSheet = {
+    id: "member-sheet", activityId: "activity-1", courseId: "course-1",
+    activityParticipantId: member.id, archerProfileId: member.archerProfileId,
+    archerIdentity: { firstName: "Alex", lastName: "Membre" },
+    markingRole: "single", status: "completed", createdAt: "2026-01-01T10:00:00.000Z",
+  };
+  await withAppTransaction(["activities", "activityParticipants", "scoreSheets", "shotRecords"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "in_progress" }));
+    await requestToPromise(tx.objectStore("activityParticipants").add(member));
+    await requestToPromise(tx.objectStore("scoreSheets").add(visitorSheet));
+    await requestToPromise(tx.objectStore("scoreSheets").add(memberSheet));
+    await requestToPromise(tx.objectStore("shotRecords").add({ id: "visitor-shot", scoreSheetId: visitorSheet.id, shotNumber: 1, result: "miss", createdAt: "2026-01-01T10:00:00.000Z" }));
+    await requestToPromise(tx.objectStore("shotRecords").add({ id: "member-shot", scoreSheetId: memberSheet.id, shotNumber: 1, result: "hit", createdAt: "2026-01-01T10:00:00.000Z" }));
+  });
+  await assert.rejects(deleteVisitorParticipationData("activity-1", "participant-1"), /après la clôture/);
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
+  });
+  await deleteVisitorParticipationData("activity-1", "participant-1");
+  assert.equal(await getRecordByKey("activityParticipants", "participant-1"), undefined);
+  assert.equal(await getRecordByKey("scoreSheets", visitorSheet.id), undefined);
+  assert.equal(await getRecordByKey("shotRecords", "visitor-shot"), undefined);
+  assert.ok(await getRecordByKey("activityParticipants", member.id));
+  assert.ok(await getRecordByKey("scoreSheets", memberSheet.id));
+  assert.ok(await getRecordByKey("shotRecords", "member-shot"));
 });
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
   await resetDatabase();
