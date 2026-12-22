@@ -90,7 +90,8 @@ function ActivityDetailContent() {
     return () => { active = false; };
   }, [activityId]);
 
-  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
+  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
+  const canEditTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
   const completedSheets = scoreSheets.filter((sheet) => ["completed", "submitted", "verified", "validated", "corrected"].includes(sheet.status));
   const incompleteSheets = scoreSheets.filter((sheet) => sheet.status === "incomplete");
   const inProgressSheets = scoreSheets.filter((sheet) => sheet.status === "in_progress");
@@ -178,7 +179,7 @@ function ActivityDetailContent() {
           {isTraining && !editing && (
             <div className="flex flex-wrap gap-2">
               {activity.status !== "completed" && activity.status !== "cancelled" && <button type="button" onClick={() => void endTraining()} disabled={saving} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Terminer l&apos;entraînement</button>}
-              <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Modifier l&apos;entraînement</button>
+              {canEditTraining && <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Modifier l&apos;entraînement</button>}
             </div>
           )}
         </div>
