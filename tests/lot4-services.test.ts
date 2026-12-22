@@ -247,6 +247,60 @@ test("V1 entraînement : le service recalcule score, spots, cibles et flèches d
   assert.equal(invalidated.arrowsShot, undefined);
 });
 
+test("V1 Two-shoot FFTA : le barème de la deuxième flèche suit le rang global entre composants", async () => {
+  await resetDatabase();
+  const { activity } = await seed();
+  await withAppTransaction(["activities", "activityCourseSnapshots"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    const target = snapshot.targets[0];
+    target.positions = [
+      { id: "position-a", activityTargetId: "target-1", order: 1, code: "A", createdAt: activity.createdAt },
+      { id: "position-b", activityTargetId: "target-1", order: 2, code: "B", createdAt: activity.createdAt },
+    ];
+    target.componentPositions = [
+      { id: "component-position-a", targetComponentId: "component-1", targetPositionId: "position-a", order: 1, createdAt: activity.createdAt },
+      { id: "component-position-b", targetComponentId: "component-1", targetPositionId: "position-b", order: 2, createdAt: activity.createdAt },
+    ];
+    const format = snapshot.rulesetSnapshot!.configuration.shootingFormats![0];
+    format.code = "TWO_SHOOT_FFTA";
+    format.name = "Two-shoot FFTA";
+    format.arrowsPerShootingUnit = 2;
+    format.arrowsMode = "fixed";
+    format.stopAfterScoringHit = false;
+    format.scoreAggregation = "sum";
+    format.additionalRules = {
+      maxComponents: 2,
+      maxShootingUnits: 2,
+      maxTotalArrows: 2,
+      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
+    };
+    format.arrowScoringOverrides = [{ shotNumber: 2, targetZoneId: "zone-1", points: 15 }];
+    snapshot.rulesetSnapshot!.configuration.scoringRules.find((rule) => rule.targetZoneId === "zone-1")!.points = 20;
+    await requestToPromise(store.put(snapshot));
+  });
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await saveShotRecord({
+    id: "ffta-first-component", scoreSheetId: sheet.id, targetId: "target-1",
+    targetComponentId: "component-1", targetPositionId: "position-a",
+    shotNumber: 1, result: "hit", hitZoneId: "zone-1",
+  });
+  await saveShotRecord({
+    id: "ffta-second-component", scoreSheetId: sheet.id, targetId: "target-1",
+    targetComponentId: "component-1", targetPositionId: "position-b",
+    shotNumber: 1, result: "hit", hitZoneId: "zone-1",
+  });
+  const completed = await setScoreSheetEntryStatus(sheet.id, "completed");
+  assert.equal(completed.scoreTotal, 35, "20 points pour Flèche 1 et 15 pour Flèche 2");
+  assert.equal(completed.arrowsShot, 2);
+  assert.equal(completed.targetsShot, 1);
+});
+
 test("V1 entraînement : le bilan retient une seule feuille simple par participant et parcours", () => {
   const makeSheet = (id: string, createdAt: string, overrides: Partial<ScoreSheet> = {}): ScoreSheet => ({
     id,
