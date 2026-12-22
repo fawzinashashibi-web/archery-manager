@@ -23,6 +23,7 @@ import {
   listShotRecords,
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
+import { calculateTargetScore } from "@/lib/data/target-score-calculation";
 
 type SnapshotRule = {
   categoryId: string;
@@ -72,30 +73,6 @@ type TargetView = {
   scoreAggregation: "sum" | "first_hit";
   spotCounting: { enabled: boolean; maxPerComponent?: number };
 };
-
-/**
- * Calcule le score d'une cible selon son format :
- * - sum : addition des scores de toutes ses composantes ;
- * - first_hit : score de la première flèche touchante, dans l'ordre des flèches.
- */
-function calculateTargetScore(
-  target: TargetView,
-  getLaneShots: (lane: Lane) => ShotRecord[],
-  getPoints: (lane: Lane, shot: ShotRecord) => number,
-): number {
-  const entries = target.lanes.flatMap((lane, laneIndex) =>
-    getLaneShots(lane).map((shot) => ({ lane, laneIndex, shot })),
-  );
-
-  if (target.scoreAggregation === "first_hit") {
-    const firstHit = entries
-      .filter(({ shot }) => shot.result === "hit" && Boolean(shot.hitZoneId))
-      .sort((a, b) => a.shot.shotNumber - b.shot.shotNumber || a.laneIndex - b.laneIndex)[0];
-    return firstHit ? getPoints(firstHit.lane, firstHit.shot) : 0;
-  }
-
-  return entries.reduce((sum, entry) => sum + getPoints(entry.lane, entry.shot), 0);
-}
 
 function formatDate(value?: string) {
   if (!value) return "Non renseignée";
@@ -315,7 +292,7 @@ function IndividualScoreSheetContent() {
         // Le décompte informatif des spots est systématique, indépendamment du règlement.
         spotCount += laneShots(lane).filter((entry) => entry.isSpot).length;
       }
-      score += calculateTargetScore(target, laneShots, pointsFor);
+      score += calculateTargetScore(target.scoreAggregation, target.lanes.map((lane) => ({ lane, shots: laneShots(lane) })), pointsFor);
     }
     return { score, spotCount };
   }, [targets, laneShots, pointsFor]);
