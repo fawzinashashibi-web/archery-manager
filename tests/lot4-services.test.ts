@@ -1522,6 +1522,7 @@ test("V1 : deux positions d'un même composant constituent deux unités de tir d
     format.additionalRules = {
       maxComponents: 2,
       maxShootingUnits: 2,
+      maxTotalArrows: 2,
       shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
     };
     await requestToPromise(store.put(snapshot));
