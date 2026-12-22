@@ -9,6 +9,7 @@ import type {
   ActivityTargetPosition,
   ActivityTargetShootingConfiguration,
   Ruleset,
+  ScoreSheet,
   RulesetCategory,
   ScoringRule,
   ShootingFormat,
@@ -403,7 +404,17 @@ async function withCourseMutation<T>(courseId: string, operation: (tx: IDBTransa
     const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
     if (!course) throw new Error("Parcours introuvable.");
     const result = await operation(tx, course);
-    await captureCourseSnapshot(tx, courseId);
+    const snapshot = await captureCourseSnapshot(tx, courseId);
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (activity?.type === "collective_training" && activity.status !== "completed" && activity.status !== "cancelled") {
+      const sheets = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
+      const now = new Date().toISOString();
+      for (const sheet of sheets) {
+        if (sheet.activityId === activity.id && sheet.courseSnapshotId !== snapshot.id) {
+          await requestToPromise(tx.objectStore("scoreSheets").put({ ...sheet, courseSnapshotId: snapshot.id, updatedAt: now }));
+        }
+      }
+    }
     return result;
   });
 }
@@ -485,7 +496,7 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
  */
 export async function validateOpenCourseTargetCount(courseId: string): Promise<ActivityCourse> {
   await ensureCourseDataReady();
-  return withAppTransaction([...new Set<AppStoreName>([...SNAPSHOT_READ_STORES, "activities", "activityCourseSnapshots"])], "readwrite", async (tx) => {
+  return withAppTransaction([...new Set<AppStoreName>([...SNAPSHOT_READ_STORES, "activities", "activityCourseSnapshots", "scoreSheets"])], "readwrite", async (tx) => {
     const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
     if (!course) throw new Error("Parcours introuvable.");
     if (course.targetMode !== "open") throw new Error("Seul un parcours Open nécessite une validation du nombre final de cibles.");
@@ -496,12 +507,21 @@ export async function validateOpenCourseTargetCount(courseId: string): Promise<A
     if (activity.status !== "completed") {
       throw new Error("Le nombre final de cibles ne peut être validé qu'après la clôture de l'entraînement.");
     }
+    if (course.targetCountValidatedAt) return course;
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
     if (targets.length < 1) throw new Error("Ajoutez au moins une cible avant de valider le parcours Open.");
     const now = new Date().toISOString();
     const updated: ActivityCourse = { ...course, validatedTargetCount: targets.length, targetCountValidatedAt: now, updatedAt: now };
     await requestToPromise(tx.objectStore("activityCourses").put(updated));
-    await captureCourseSnapshot(tx, courseId);
+    const snapshot = await captureCourseSnapshot(tx, courseId);
+    if (activity.type === "collective_training") {
+      const sheets = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
+      for (const sheet of sheets) {
+        if (sheet.activityId === activity.id) {
+          await requestToPromise(tx.objectStore("scoreSheets").put({ ...sheet, courseSnapshotId: snapshot.id, updatedAt: now }));
+        }
+      }
+    }
     return updated;
   });
 }
@@ -547,6 +567,10 @@ export async function deleteActivityCourse(courseId: string): Promise<void> {
 
 export async function saveActivityTarget(target: ActivityTarget): Promise<ActivityTarget> {
   return withCourseMutation(target.courseId, async (tx, course) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (activity?.type === "collective_training" && (activity.status === "completed" || activity.status === "cancelled")) {
+      throw new Error("Le parcours commun est verrouillé après la clôture de l'entraînement.");
+    }
     const existing = await requestToPromise(tx.objectStore("activityTargets").get(target.id)) as ActivityTarget | undefined;
     if (existing && (existing.courseId !== target.courseId || existing.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours; créez une nouvelle cible afin de conserver les historiques.");
     if (target.activityId !== course.activityId) throw new Error("La cible et son parcours doivent appartenir à la même activité.");
