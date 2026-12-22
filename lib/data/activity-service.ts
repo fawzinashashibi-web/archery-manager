@@ -14,6 +14,7 @@ import type {
   Person,
 } from "@/lib/models";
 import { readCapturedLegacyValue } from "@/lib/data/legacy-migration";
+import { getLocalCalendarDate } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import {
   getAllRecords,
@@ -683,7 +684,8 @@ export async function updateCompetitionParticipantRegistration(
         throw new Error("Le club sélectionné n'existe pas ou n'est plus actif.");
       }
 
-      const activityDate = new Date(activity.startsAt).toISOString().slice(0, 10);
+      const activityDate = getLocalCalendarDate(activity.startsAt);
+      if (!activityDate) throw new Error("La date de la compétition est invalide.");
       const memberships = await requestToPromise(
         transaction.objectStore("memberships").index("archerProfileId").getAll(participant.archerProfileId),
       ) as Membership[];
