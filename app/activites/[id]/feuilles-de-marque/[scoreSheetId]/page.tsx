@@ -309,7 +309,9 @@ function IndividualScoreSheetContent() {
       }
       score += calculateTargetScore(target.scoreAggregation, target.lanes.map((lane) => ({ lane, shots: laneShots(lane) })), pointsFor);
     }
-    return { score, spotCount };
+    const arrowsActuallyShot = shots.filter((shot) => shot.result !== "not_shot");
+    const targetsShot = new Set(arrowsActuallyShot.filter((shot) => shot.targetId).map((shot) => shot.targetId)).size;
+    return { score, spotCount, targetsShot, arrowsShot: arrowsActuallyShot.length };
   }, [targets, laneShots, pointsFor]);
 
   async function persistShot(lane: Lane, number: number, value: string) {
@@ -405,7 +407,7 @@ function IndividualScoreSheetContent() {
   useEffect(() => {
     if (activity?.scoringEnabled === false || !summarySheetId || (summarySheetStatus !== "in_progress" && summarySheetStatus !== "incomplete" && !(isTraining && summarySheetStatus === "completed"))) return;
     const timer = window.setTimeout(() => {
-      void saveScoreSheetSummary(summarySheetId, { scoreTotal: totals.score, spotCount: totals.spotCount }).then(setSheet).catch((reason) => {
+      void saveScoreSheetSummary(summarySheetId, { scoreTotal: totals.score, spotCount: totals.spotCount, targetsShot: totals.targetsShot, arrowsShot: totals.arrowsShot }).then(setSheet).catch((reason) => {
         setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le total.");
       });
     }, 250);
@@ -555,7 +557,7 @@ function IndividualScoreSheetContent() {
 
         <section className="rounded-lg border-2 border-gray-800 p-4">
           <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-bold">TOTAL</h2><p className="text-2xl font-bold">{totals.score} points</p></div>
-          <p className="mt-2 text-right font-semibold">{totals.spotCount} spot(s)</p>
+          <div className="mt-2 grid gap-2 text-right text-sm sm:grid-cols-3"><p>{totals.targetsShot} cible(s) tirée(s)</p><p>{totals.arrowsShot} flèche(s) tirée(s)</p><p className="font-semibold">{totals.spotCount} spot(s)</p></div>
           <p className="mt-2 text-xs text-gray-500">Les flèches non renseignées restent distinctes des flèches manquées (0 point). Les spots sont comptés séparément et n&apos;ajoutent aucun point.</p>
         </section>
       </article>
