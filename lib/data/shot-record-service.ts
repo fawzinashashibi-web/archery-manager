@@ -40,8 +40,16 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
     await validateReferences(tx, sheet, input);
     const store = tx.objectStore("shotRecords");
     const existing = await requestToPromise(store.index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-    const duplicate = existing.find((shot) => shot.shotNumber === input.shotNumber && shot.id !== input.id);
-    if (duplicate) throw new Error("Ce numéro de flèche existe déjà sur la feuille.");
+    // Le numéro de flèche est local à une cible (et à son élément physique),
+    // pas global à toute la feuille : chaque cible recommence à la flèche 1.
+    const duplicate = existing.find((shot) =>
+      shot.id !== input.id &&
+      shot.targetId === input.targetId &&
+      (shot.targetComponentId ?? "") === (input.targetComponentId ?? "") &&
+      (shot.targetPositionId ?? "") === (input.targetPositionId ?? "") &&
+      shot.shotNumber === input.shotNumber
+    );
+    if (duplicate) throw new Error("Ce numéro de flèche existe déjà pour cette cible et cet élément.");
     const previous = await requestToPromise(store.get(input.id)) as ShotRecord | undefined;
     if (previous && previous.scoreSheetId !== sheet.id) throw new Error("Un tir ne peut pas être déplacé entre deux feuilles.");
     const now = new Date().toISOString();
