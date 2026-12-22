@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Activity, ActivityCourse, ActivityTarget, ActivityTargetComponent, ActivityTargetComponentPosition, ActivityTargetPosition, ActivityTargetShootingConfiguration } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, validateOpenCourseTargetCount, deleteComponentPosition, deleteTargetComponent, deleteTargetPosition, deleteTargetShootingConfiguration, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, reorderTargetComponents, reorderTargetPositions, saveActivityTarget, saveTargetComponent, saveTargetPosition, saveComponentPosition, saveTargetShootingConfiguration, updateActivityCourse } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, deleteComponentPosition, deleteTargetComponent, deleteTargetPosition, deleteTargetShootingConfiguration, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, reorderTargetComponents, reorderTargetPositions, saveActivityTarget, saveTargetComponent, saveTargetPosition, saveComponentPosition, saveTargetShootingConfiguration, updateActivityCourse } from "@/lib/data/course-service";
 import { getRulesetData } from "@/lib/data/ruleset-service";
 import { createMediaObjectUrl, deleteUnreferencedMediaAssets, importImageFile } from "@/lib/data/media-service";
 import type { ActivityCourseData } from "@/lib/data/course-service";
