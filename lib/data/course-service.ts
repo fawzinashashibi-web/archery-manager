@@ -453,7 +453,7 @@ export async function createActivityCourse(input: Pick<ActivityCourse, "activity
   const now = new Date().toISOString();
   const targetMode = input.targetMode === "open" ? "open" : "fixed";
   const course: ActivityCourse = { id: crypto.randomUUID(), activityId: input.activityId, name: input.name.trim(), description: text(input.description), order: courses.length + 1, targetMode, targetCount: targetMode === "fixed" ? input.targetCount : undefined, createdAt: now, updatedAt: now };
-  await withAppTransaction([...SNAPSHOT_READ_STORES, "activityCourseSnapshots"], "readwrite", async (tx) => {
+  await withAppTransaction([...SNAPSHOT_READ_STORES, "activities", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const currentActivity = await requestToPromise(tx.objectStore("activities").get(input.activityId)) as Activity | undefined;
     if (!currentActivity) throw new Error("L'activité liée à ce parcours n'existe plus.");
     const currentCourses = await requestToPromise(tx.objectStore("activityCourses").index("activityId").getAll(input.activityId)) as ActivityCourse[];
@@ -854,7 +854,7 @@ export async function duplicateCourse(courseId: string, name?: string): Promise<
   const clonedRulesetSnapshot = sourceRulesetSnapshot ? { ...sourceRulesetSnapshot, id: crypto.randomUUID(), courseId: copyId, capturedAt: now, createdAt: now } : undefined;
   const copy: ActivityCourse = { ...data, id: copyId, name: name?.trim() || `${data.name} (copie)`, order: full.courses.length + 1, rulesetSnapshotId: clonedRulesetSnapshot?.id, configurationSnapshotId: undefined, createdAt: now, updatedAt: now };
   const targets = full.targets.filter((item) => item.courseId === courseId);
-  await withAppTransaction(COURSE_MUTATION_STORES, "readwrite", async (tx) => {
+  await withAppTransaction([...COURSE_MUTATION_STORES, "activities"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get(data.activityId)) as Activity | undefined;
     const existingCourses = await requestToPromise(tx.objectStore("activityCourses").index("activityId").getAll(data.activityId)) as ActivityCourse[];
     if (activity?.type === "collective_training" && existingCourses.length > 0) {
