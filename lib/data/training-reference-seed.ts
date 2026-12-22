@@ -222,5 +222,37 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
     await insertMissing("targetZones", zones);
     await insertMissing("scoringRules", scoringRules);
     await insertMissing("shootingFormats", formats);
+
+    // Upgrade only the known earlier seed shape; keep all user-added metadata and custom values.
+    const formatStore = tx.objectStore("shootingFormats");
+    const metadataKeys = ["maxComponents", "maxShootingUnits", "maxTotalArrows", "shootingUnitArrowDistribution", "componentArrowDistribution"] as const;
+    for (const required of formats) {
+      const existing = await requestToPromise(formatStore.get(required.id)) as ShootingFormat | undefined;
+      if (!existing) continue;
+      const mergedRules = { ...(existing.additionalRules ?? {}) };
+      let changed = false;
+      for (const key of metadataKeys) {
+        if (mergedRules[key] === undefined && required.additionalRules?.[key] !== undefined) {
+          mergedRules[key] = required.additionalRules[key];
+          changed = true;
+        }
+      }
+      const isLegacyTwoShoot = required.id === "seed-format-two-shoot" && existing.code === "TWO_SHOOT" && existing.name === "Two-shoot";
+      const updated: ShootingFormat = {
+        ...existing,
+        ...(isLegacyTwoShoot ? { code: required.code, name: required.name, description: required.description } : {}),
+        ...(changed ? { additionalRules: mergedRules } : {}),
+      };
+      if (isLegacyTwoShoot || changed) await requestToPromise(formatStore.put(updated));
+    }
+
+    const rulesetStore = tx.objectStore("rulesets");
+    const requiredTwoShootRuleset = rulesets.find((item) => item.id === "seed-ruleset-two-shoot");
+    if (requiredTwoShootRuleset) {
+      const existing = await requestToPromise(rulesetStore.get(requiredTwoShootRuleset.id)) as Ruleset | undefined;
+      if (existing?.name === "Two-shoot") {
+        await requestToPromise(rulesetStore.put({ ...existing, name: requiredTwoShootRuleset.name, description: requiredTwoShootRuleset.description }));
+      }
+    }
   });
 }
