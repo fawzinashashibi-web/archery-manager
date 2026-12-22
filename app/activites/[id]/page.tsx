@@ -250,6 +250,21 @@ function ActivityDetailContent() {
           </section>
         )}
 
+        {!editing && isTraining && Boolean(activity.closureHistory?.length) && (
+          <section className="mt-5 rounded-xl border bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">Historique des clôtures</h2>
+            <p className="mt-1 text-sm text-slate-600">Chaque clôture et chaque réouverture est conservée. Une nouvelle clôture n'efface jamais les précédentes.</p>
+            <ol className="mt-3 space-y-3">
+              {[...(activity.closureHistory ?? [])].reverse().map((entry, index) => (
+                <li key={`${entry.completedAt ?? "legacy"}-${entry.reopenedAt ?? "closed"}-${index}`} className="rounded-lg bg-slate-50 p-3 text-sm">
+                  <p><strong>Clôture :</strong> {entry.completedAt ? new Date(entry.completedAt).toLocaleString("fr-FR") : "Date antérieure inconnue"}</p>
+                  <p className="mt-1"><strong>Réouverture :</strong> {entry.reopenedAt ? new Date(entry.reopenedAt).toLocaleString("fr-FR") : activity.status === "completed" ? "Non réouverte" : "Non renseignée"}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {!editing && (
           <div className="mt-5 rounded-xl bg-white p-5 shadow-sm">
             {activity.description && <p className="text-sm text-slate-700">{activity.description}</p>}
