@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Activity, ActivityCourse, ActivityTarget, ActivityTargetComponent } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveActivityTargetWithComponents, updateActivityCourse } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveActivityTargetWithComponents, saveTargetComponent, updateActivityCourse } from "@/lib/data/course-service";
 import { getRulesetData } from "@/lib/data/ruleset-service";
-import { createMediaObjectUrl } from "@/lib/data/media-service";
+import { createMediaObjectUrl, importImageFile } from "@/lib/data/media-service";
 import type { ActivityCourseData } from "@/lib/data/course-service";
 import type { RulesetData } from "@/lib/data/ruleset-service";
 
@@ -149,6 +149,15 @@ function ActivityCoursesContent() {
     setTargetEdit(target); setTargetName(target.name ?? ""); setTargetKind(target.kind);
     setCompositeComponentCount(String(data.components.filter((item) => item.activityTargetId === target.id).length || 1));
   }
+  async function uploadComponentPhoto(file: File | undefined, component: ActivityTargetComponent) {
+    if (!file) return;
+    try {
+      const asset = await importImageFile(file);
+      await run(() => saveTargetComponent({ ...component, imageAssetId: asset.id, updatedAt: stamp() }), "Photo ajoutée au composant.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible d'ajouter la photo.");
+    }
+  }
   function moveTarget(targetId: string, delta: -1 | 1) {
     const index = targets.findIndex((item) => item.id === targetId); const next = index + delta;
     if (index < 0 || next < 0 || next >= targets.length || !course) return;
@@ -191,7 +200,7 @@ function ActivityCoursesContent() {
                   <div><h3 className="text-lg font-semibold">Cible {target.number} · {target.name || "Sans nom"}</h3><p className="text-sm text-slate-600">{target.kind === "simple" ? "Cible simple" : `Cible composée · ${components.length} composant(s)`}</p></div>
                   <div className="flex flex-wrap gap-1"><Button type="button" disabled={targetIndex === 0 || saving} onClick={() => moveTarget(target.id, -1)} aria-label="Monter la cible">↑</Button><Button type="button" disabled={targetIndex === targets.length - 1 || saving} onClick={() => moveTarget(target.id, 1)} aria-label="Descendre la cible">↓</Button><Button type="button" onClick={() => startTargetEdit(target)}>Modifier</Button><Button type="button" className="text-red-700" onClick={() => { if (window.confirm(`Supprimer la cible ${target.number} ?`)) void run(() => deleteActivityTarget(target.id), "Cible supprimée."); }}>Supprimer</Button></div>
                 </div>
-                {target.kind === "composite" && <div className="space-y-2 rounded-lg bg-slate-50 p-3"><h4 className="font-medium">Composants de la cible</h4><ol className="space-y-1">{components.map((component) => <li key={component.id} className="flex items-center gap-2 rounded border bg-white p-2 text-sm"><span className="font-medium">{component.order}.</span><span>{component.name || `Composant ${component.order}`}</span>{mediaUrls[component.imageAssetId ?? ""] && <img src={mediaUrls[component.imageAssetId!]} alt="" className="h-10 w-10 rounded object-cover" />}</li>)}</ol></div>}
+                {target.kind === "composite" && <div className="space-y-2 rounded-lg bg-slate-50 p-3"><h4 className="font-medium">Composants de la cible</h4><ol className="space-y-1">{components.map((component) => <li key={component.id} className="flex items-center gap-2 rounded border bg-white p-2 text-sm"><span className="font-medium">{component.order}.</span><span className="flex-1">{component.name || `Composant ${component.order}`}</span>{mediaUrls[component.imageAssetId ?? ""] && <img src={mediaUrls[component.imageAssetId!]} alt="" className="h-10 w-10 rounded object-cover" />}<label className="cursor-pointer text-xs text-blue-700 underline">Photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => void uploadComponentPhoto(event.target.files?.[0], component)} /></label></li>)}</ol></div>}
                 
             </article>; })}</div>
           </section>
