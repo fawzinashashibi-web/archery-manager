@@ -27,7 +27,7 @@ function OrganizationDetail() {
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [affiliations, setAffiliations] = useState<OrganizationFederationAffiliation[]>([]);
   const [federationId, setFederationId] = useState("");
-  const [startDate, setStartDate] = useState(localDateValue());
+  const [startDate, setStartDate] = useState("");
   const [message, setMessage] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
@@ -39,6 +39,7 @@ function OrganizationDetail() {
       if (!active) return;
       setOrganization(found ?? null);
       setAffiliations(rows);
+      setStartDate(localDateValue());
     }).catch((error: unknown) => {
       if (active) setMessage(error instanceof Error ? error.message : "Chargement de l'organisation impossible.");
     }).finally(() => {
