@@ -112,7 +112,7 @@ function ActivityScoreSheetsContent() {
   const missingSheetsCount = eligibleParticipants.filter((participant) => !sheetsByParticipant.has(participant.id)).length;
 
   async function createMissingSheets() {
-    if (!selectedCourse || isCreating) return;
+    if (!selectedCourse || isCreating || activity?.scoringEnabled === false) return;
     setIsCreating(true);
     setError("");
     try {
@@ -174,10 +174,11 @@ function ActivityScoreSheetsContent() {
               {isTraining ? (
                 <div className="mt-5 border-t border-gray-100 pt-5">
                   <p className="text-sm text-gray-600">Une feuille individuelle est créée pour chaque participant actif, y compris les visiteurs sans profil permanent.</p>
-                  <button type="button" onClick={() => void createMissingSheets()} disabled={missingSheetsCount === 0 || isCreating} className="mt-3 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-gray-300">
+                  <button type="button" onClick={() => void createMissingSheets()} disabled={missingSheetsCount === 0 || isCreating || activity.scoringEnabled === false} className="mt-3 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-gray-300">
                     {isCreating ? "Création..." : `Créer les feuilles manquantes (${missingSheetsCount})`}
                   </button>
-                  {missingSheetsCount === 0 && <p className="mt-2 text-sm text-green-700">Tous les participants disposent déjà d&apos;une feuille pour ce parcours.</p>}
+                  {activity.scoringEnabled === false && <p className="mt-2 text-sm text-amber-800">La saisie des scores est désactivée pour cette activité. Les feuilles existantes restent consultables, mais aucune nouvelle feuille ne peut être créée.</p>}
+                  {missingSheetsCount === 0 && activity.scoringEnabled !== false && <p className="mt-2 text-sm text-green-700">Tous les participants disposent déjà d&apos;une feuille pour ce parcours.</p>}
                 </div>
               ) : (
                 <p className="mt-5 border-t border-gray-100 pt-5 text-sm text-gray-600">
