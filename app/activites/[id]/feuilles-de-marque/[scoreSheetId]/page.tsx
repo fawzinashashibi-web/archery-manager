@@ -341,9 +341,27 @@ function IndividualScoreSheetContent() {
         const result = value === "__MISS__" ? "miss" as const : value === "__NOT_SHOT__" ? "not_shot" as const : "hit" as const;
         const hitZoneId = result === "hit" ? value : undefined;
         const targetConfig = targets.find((item) => item.id === lane.targetId);
-        if (result === "hit" && targetConfig?.stopAfterScoringHit) {
-          const otherHit = laneShots(lane).some((item) => item.shotNumber !== number && item.result === "hit");
-          if (otherHit) throw new Error("Ce format arrête le tir après le premier impact comptabilisé sur cet élément.");
+        if (targetConfig?.stopAfterScoringHit) {
+          const currentOrder = [lane.componentOrder, lane.positionOrder, number];
+          const compareOrder = (left: number[], right: number[]) => left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+          const orderForShot = (item: ShotRecord) => {
+            const itemLane = targetConfig.lanes.find((candidate) =>
+              candidate.componentId === item.targetComponentId && candidate.positionId === item.targetPositionId
+            );
+            return [itemLane?.componentOrder ?? 0, itemLane?.positionOrder ?? 0, item.shotNumber];
+          };
+          const earlierHit = shots.some((item) =>
+            item.id !== previous?.id && item.targetId === lane.targetId && item.result === "hit" && Boolean(item.hitZoneId) &&
+            compareOrder(orderForShot(item), currentOrder) < 0
+          );
+          if (earlierHit) throw new Error("Le tir doit s'arrêter après le premier impact marquant sur la cible.");
+          if (result === "hit") {
+            const laterShot = shots.some((item) =>
+              item.id !== previous?.id && item.targetId === lane.targetId &&
+              compareOrder(orderForShot(item), currentOrder) > 0
+            );
+            if (laterShot) throw new Error("Un impact marquant ne peut pas précéder des flèches déjà enregistrées sur la cible.");
+          }
         }
         const record = await saveShotRecord({
           id: previous?.id ?? crypto.randomUUID(),
