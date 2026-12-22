@@ -452,7 +452,7 @@ function IndividualScoreSheetContent() {
         <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">← Retour aux feuilles de marque</Link>
         <div className="flex gap-2">
           <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>
-          {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
+          {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving || (activity.type === "collective_training" && courseSnapshot.course.targetMode === "open" && !courseSnapshot.course.targetCountValidatedAt)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
         </div>
       </div>
 
@@ -501,7 +501,7 @@ function IndividualScoreSheetContent() {
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
-          <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p>{sheet.status === "completed" && isTraining && <p className="mt-1 text-xs text-emerald-700">Modification toujours autorisée pour cet entraînement</p>}{sheet.status === "completed" && courseSnapshot.course.targetMode === "open" && <p className="mt-1 text-xs text-indigo-700">Nombre personnel de cibles validées : {sheet.validatedTargetCount ?? 0}</p>}</div>
+          <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p>{sheet.status === "completed" && isTraining && <p className="mt-1 text-xs text-emerald-700">Modification toujours autorisée pour cet entraînement</p>}{sheet.status === "completed" && courseSnapshot.course.targetMode === "open" && <p className="mt-1 text-xs text-indigo-700">{activity.type === "collective_training" ? (courseSnapshot.course.targetCountValidatedAt ? `Nombre commun de cibles validées : ${courseSnapshot.course.validatedTargetCount ?? 0}` : "Nombre commun en attente de validation.") : `Nombre de cibles validées : ${sheet.validatedTargetCount ?? 0}`}</p>}</div>
           <div><p className="text-xs text-gray-500">Enregistrement</p><p className="font-semibold">{saving ? "Sauvegarde…" : "Automatique dans la base locale"}</p></div>
         </section>
 
