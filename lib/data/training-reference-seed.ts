@@ -127,6 +127,8 @@ const formats: ShootingFormat[] = [
     ],
     additionalRules: {
       maxComponents: 3,
+      maxShootingUnits: 3,
+      shootingUnitArrowDistribution: { singleUnit: 3, multipleUnits: 1 },
       componentArrowDistribution: {
         oneComponent: "up_to_3_successive_arrows",
         twoComponents: "up_to_2_arrows_in_sequence",
@@ -149,6 +151,8 @@ const formats: ShootingFormat[] = [
     spotCounting: { enabled: true },
     additionalRules: {
       maxComponents: 2,
+      maxShootingUnits: 2,
+      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
       componentArrowDistribution: {
         oneComponent: "two_arrows_on_component",
         twoComponents: "one_arrow_per_component",
@@ -176,6 +180,8 @@ const formats: ShootingFormat[] = [
     ],
     additionalRules: {
       maxComponents: 2,
+      maxShootingUnits: 2,
+      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
       componentArrowDistribution: {
         oneComponent: "two_arrows_on_component",
         twoComponents: "one_arrow_per_component",
