@@ -20,6 +20,11 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const rulesetSnapshot = snapshot?.rulesetSnapshot;
   const selectedFormat = rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
   if (sheet.shootingFormatId && !selectedFormat) throw new Error("Le format de tir de la feuille est absent de son instantané historique.");
+  const maxComponents = selectedFormat?.additionalRules?.maxComponents;
+  const componentCount = target.components.length || 1;
+  if (typeof maxComponents === "number" && componentCount > maxComponents) {
+    throw new Error(`Ce format autorise au maximum ${maxComponents} composant(s) par cible.`);
+  }
   const targetConfiguration = target.shootingConfigurations.find((item) => item.configuration.shootingFormatId === sheet.shootingFormatId)?.configuration;
   const componentPosition = shot.targetComponentId && shot.targetPositionId
     ? target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === shot.targetPositionId)
