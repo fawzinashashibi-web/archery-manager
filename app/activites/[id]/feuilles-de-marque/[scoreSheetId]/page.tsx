@@ -470,7 +470,7 @@ function IndividualScoreSheetContent() {
           </div>
           {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n&apos;est présent dans l&apos;instantané. La saisie est désactivée.</p>}
           {targets.map((target) => {
-            const targetPoints = calculateTargetScore(target, laneShots, pointsFor);
+            const targetPoints = calculateTargetScore(target.scoreAggregation, target.lanes.map((lane) => ({ lane, shots: laneShots(lane) })), pointsFor);
             const targetSpots = target.lanes.reduce((sum, lane) => sum + laneShots(lane).filter((shot) => shot.isSpot).length, 0);
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
