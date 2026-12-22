@@ -55,13 +55,13 @@ export default function NewOrganizationPage() {
           <section className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="text-lg font-semibold">Informations générales</h2>
             <div className="mt-5 space-y-5">
-              <div><label className="text-sm font-medium">Nom de l'organisation *</label><input required value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
+              <div><label className="text-sm font-medium">Nom de l&apos;organisation *</label><input required value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
               <div><label className="text-sm font-medium">Nom abrégé</label><input value={shortName} onChange={(e) => setShortName(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div><label className="text-sm font-medium">Pays (code ISO) *</label><input required minLength={2} maxLength={2} value={countryCode} onChange={(e) => setCountryCode(e.target.value.toUpperCase())} placeholder="FR" className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
                 <div><label className="text-sm font-medium">Ville</label><input value={city} onChange={(e) => setCity(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
               </div>
-              <div><label className="text-sm font-medium">Type d'organisation</label><select value={organizationType} onChange={(e) => setOrganizationType(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3">{organizationTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div>
+              <div><label className="text-sm font-medium">Type d&apos;organisation</label><select value={organizationType} onChange={(e) => setOrganizationType(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3">{organizationTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div>
               <div><label className="text-sm font-medium">Statut juridique</label><input value={legalStatus} onChange={(e) => setLegalStatus(e.target.value)} placeholder="Ex. association, société..." className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
               <div><label className="text-sm font-medium">Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
               <label className="flex items-center gap-3"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4" /><span className="text-sm font-medium">Organisation active</span></label>
