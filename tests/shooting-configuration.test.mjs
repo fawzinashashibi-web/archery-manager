@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = await fs.readFile(new URL("../lib/data/shooting-configuration.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { resolveShootingConfiguration, resolveArrowPoints, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
+const { resolveShootingConfiguration, resolveArrowPoints, resolveShootingUnitArrowLimit, resolveMaximumShootingUnits, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
 test("component-position values override target, format, and ruleset defaults", () => {
   const resolved = resolveShootingConfiguration({
@@ -92,4 +92,30 @@ test("FFTL Two-shoot retains its fixed 10/8/5 scale on both arrows", () => {
     assert.equal(resolveArrowPoints({ rules, categoryId: "all", targetTypeId: "3d", targetZoneId: "kill", shotNumber }), 8);
     assert.equal(resolveArrowPoints({ rules, categoryId: "all", targetTypeId: "3d", targetZoneId: "wounded", shotNumber }), 5);
   }
+});
+
+test("arrow quotas are distributed across component-position shooting units", () => {
+  const animalRound = {
+    arrowsPerShootingUnit: 3,
+    additionalRules: {
+      maxShootingUnits: 3,
+      shootingUnitArrowDistribution: { singleUnit: 3, multipleUnits: 1 },
+    },
+  };
+  assert.equal(resolveMaximumShootingUnits(animalRound), 3);
+  assert.equal(resolveShootingUnitArrowLimit(animalRound, 1), 3);
+  assert.equal(resolveShootingUnitArrowLimit(animalRound, 2), 1);
+  assert.equal(resolveShootingUnitArrowLimit(animalRound, 3), 1);
+
+  const twoShoot = {
+    arrowsPerShootingUnit: 2,
+    additionalRules: {
+      maxShootingUnits: 2,
+      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
+    },
+  };
+  assert.equal(resolveMaximumShootingUnits(twoShoot), 2);
+  assert.equal(resolveShootingUnitArrowLimit(twoShoot, 1), 2);
+  assert.equal(resolveShootingUnitArrowLimit(twoShoot, 2), 1);
+  assert.equal(resolveShootingUnitArrowLimit(twoShoot, 2, 2), 2, "an explicit unit-level override is preserved");
 });
