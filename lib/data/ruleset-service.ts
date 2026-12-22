@@ -31,6 +31,19 @@ export type RulesetData = {
 const now = () => new Date().toISOString();
 const clean = (value: string) => value.trim();
 
+function validateValidityRange(effectiveFrom?: string, effectiveTo?: string): void {
+  for (const [label, value] of [["début", effectiveFrom], ["fin", effectiveTo]] as const) {
+    if (!value) continue;
+    const date = value.slice(0, 10);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00.000Z`))) {
+      throw new Error(`La date de validité de ${label} est invalide.`);
+    }
+  }
+  if (effectiveFrom && effectiveTo && effectiveTo.slice(0, 10) < effectiveFrom.slice(0, 10)) {
+    throw new Error("La fin de validité ne peut pas précéder son début.");
+  }
+}
+
 export async function getRulesetData(): Promise<RulesetData> {
   await ensureCourseDataReady();
   const [rulesets, categories, equipmentRules, scoringRules, shootingFormats, targetTypes, targetConfigurations, targetZones] = await Promise.all([
@@ -44,7 +57,7 @@ export async function getRulesetData(): Promise<RulesetData> {
 export async function saveRuleset(item: Ruleset): Promise<void> {
   await ensureCourseDataReady();
   if (!clean(item.name) || !clean(item.version)) throw new Error("Le règlement doit avoir un nom et une version.");
-  if (item.effectiveFrom && item.effectiveTo && item.effectiveTo < item.effectiveFrom) throw new Error("La fin de validité ne peut pas précéder son début.");
+  validateValidityRange(item.effectiveFrom, item.effectiveTo);
   await withAppTransaction(["rulesets"], "readwrite", async (tx) => {
     const all = await requestToPromise(tx.objectStore("rulesets").getAll()) as Ruleset[];
     if (all.some((other) => other.id !== item.id && other.name.trim().toLocaleLowerCase() === clean(item.name).toLocaleLowerCase() && other.version === item.version)) throw new Error("Ce nom et cette version de règlement existent déjà.");
@@ -74,6 +87,7 @@ export async function deleteRuleset(id: string): Promise<void> {
 export async function saveRulesetCategory(item: RulesetCategory): Promise<void> {
   await ensureCourseDataReady();
   if (!item.name.trim() || !item.code.trim()) throw new Error("La catégorie doit avoir un nom et un code.");
+  validateValidityRange(item.effectiveFrom, item.effectiveTo);
   await withAppTransaction(["rulesets", "rulesetCategories"], "readwrite", async (tx) => {
     const existing = await requestToPromise(tx.objectStore("rulesetCategories").get(item.id)) as RulesetCategory | undefined;
     if (existing && existing.rulesetId !== item.rulesetId) throw new Error("Une catégorie existante ne peut pas être transférée vers un autre règlement.");
@@ -100,6 +114,7 @@ export async function deleteRulesetCategory(id: string): Promise<void> {
 export async function saveScoringRule(item: ScoringRule): Promise<void> {
   await ensureCourseDataReady();
   if (!Number.isFinite(item.points)) throw new Error("La valeur du barème doit être un nombre valide.");
+  validateValidityRange(item.effectiveFrom, item.effectiveTo);
   await withAppTransaction(["rulesets", "rulesetCategories", "targetTypes", "targetZones", "scoringRules"], "readwrite", async (tx) => {
     const [ruleset, category, targetType, zone] = await Promise.all([
       requestToPromise(tx.objectStore("rulesets").get(item.rulesetId)),
