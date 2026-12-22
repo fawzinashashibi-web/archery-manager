@@ -109,6 +109,11 @@ export function calculateTrainingScoreSummary(
   for (const target of targets) {
     const lanes = buildTrainingScoringLanes(target, format);
     const targetShots = shots.filter((shot) => shot.targetId === target.target.id);
+    const unmatched = targetShots.filter((shot) => !lanes.some((lane) =>
+      (shot.targetComponentId ?? "") === (lane.componentId ?? "") &&
+      (shot.targetPositionId ?? "") === (lane.positionId ?? ""),
+    ));
+    if (unmatched.length) throw new Error("Une flèche enregistrée ne correspond à aucun composant de comptabilisation de l'instantané.");
     const laneEntries = lanes.map((lane) => ({
       lane,
       shots: targetShots.filter((shot) =>
