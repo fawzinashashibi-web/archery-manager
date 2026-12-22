@@ -10,6 +10,7 @@ import type {
   ActivityTargetShootingConfiguration,
   Ruleset,
   ScoreSheet,
+  ShotRecord,
   RulesetCategory,
   ScoringRule,
   ShootingFormat,
