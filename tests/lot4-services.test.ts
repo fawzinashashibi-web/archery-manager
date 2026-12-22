@@ -68,6 +68,7 @@ test("V1 compétition : ajout d'un compétiteur avant le départ et verrouillage
   await resetDatabase();
   localValues.set("archers", JSON.stringify([
     { id: "archer-new", firstName: "Camille", lastName: "Test", recordStatus: "complete" },
+    { id: "archer-new-2", firstName: "Alex", lastName: "Test", recordStatus: "complete" },
   ]));
   const activity: Activity = {
     id: "competition-enrollment",
