@@ -342,11 +342,8 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
     if (sheet.status !== "in_progress" && sheet.status !== "incomplete" && !(editableTraining && sheet.status === "completed")) throw new Error("La feuille n'est plus modifiable.");
     const training = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type));
     const calculated = training ? await calculateStoredTrainingSummary(tx, sheet) : undefined;
-    if (calculated && (summary.scoreTotal !== calculated.scoreTotal || summary.spotCount !== calculated.spotCount
-      || (summary.targetsShot !== undefined && summary.targetsShot !== calculated.targetsShot)
-      || (summary.arrowsShot !== undefined && summary.arrowsShot !== calculated.arrowsShot))) {
-      throw new Error("Le résumé transmis ne correspond pas aux flèches enregistrées sur la feuille.");
-    }
+    // Pour un entraînement, les flèches et l'instantané figé font foi :
+    // un total envoyé par l'interface n'est jamais une source de vérité.
     const authoritative = calculated ?? summary;
     const updated = {
       ...sheet,
