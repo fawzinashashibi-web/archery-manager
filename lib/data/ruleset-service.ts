@@ -35,7 +35,8 @@ function validateValidityRange(effectiveFrom?: string, effectiveTo?: string): vo
   for (const [label, value] of [["début", effectiveFrom], ["fin", effectiveTo]] as const) {
     if (!value) continue;
     const date = value.slice(0, 10);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00.000Z`))) {
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : undefined;
+    if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
       throw new Error(`La date de validité de ${label} est invalide.`);
     }
   }
