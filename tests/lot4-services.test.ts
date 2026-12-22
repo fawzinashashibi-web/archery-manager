@@ -87,6 +87,30 @@ test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif
   assert.equal((await getAllRecords("scoreSheets")).length, 2);
 });
 
+test("V1 entraînement : le numéro de flèche recommence à chaque cible", async () => {
+  await resetDatabase();
+  await seed();
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    await requestToPromise(store.put({
+      ...snapshot,
+      targets: [...snapshot.targets, {
+        target: { id: "target-2", activityId: "activity-1", courseId: "course-1", number: "2", kind: "simple" as const, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+        components: [], positions: [], componentPositions: [], shootingConfigurations: [],
+      }],
+    }));
+  });
+  await saveShotRecord({ id: "shot-target-1", scoreSheetId: sheet.id, targetId: "target-1", targetComponentId: "component-1", shotNumber: 1, result: "hit", hitZoneId: "zone-1" });
+  await saveShotRecord({ id: "shot-target-2", scoreSheetId: sheet.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+  assert.equal((await listShotRecords(sheet.id)).length, 2);
+});
+
 test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, migration et concurrence", async (t) => {
   await t.test("saisies indépendantes visiteur, tirs, réception concurrente, corrections et contestation append-only", async () => {
     await resetDatabase();
