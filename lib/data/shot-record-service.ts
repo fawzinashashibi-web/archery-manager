@@ -46,7 +46,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     const possibleScores = zones.map((zone) => pointsForZone(zone.id!)).filter((points): points is number => typeof points === "number");
     const selectedScore = pointsForZone(shot.hitZoneId);
     const maximumScore = possibleScores.length ? Math.max(...possibleScores) : undefined;
-    if (selectedScore === undefined || maximumScore === undefined || selectedScore !== maximumScore) {
+    if (selectedScore === undefined || maximumScore === undefined || maximumScore <= 0 || selectedScore !== maximumScore) {
       throw new Error("Un spot n'est autorisé que sur une zone donnant le score maximal.");
     }
   }
