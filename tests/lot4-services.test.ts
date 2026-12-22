@@ -132,7 +132,9 @@ test("V1 : un spot exige le score maximal de la flèche et reste limité à un p
   await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
     const store = tx.objectStore("activityCourseSnapshots");
     const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
-    snapshot.rulesetSnapshot!.configuration.shootingFormats[0].spotCounting.enabled = false;
+    const [format] = snapshot.rulesetSnapshot!.configuration.shootingFormats;
+    assert.ok(format, "le format de tir du snapshot doit exister");
+    format.spotCounting.enabled = false;
     await requestToPromise(store.put(snapshot));
   });
 
