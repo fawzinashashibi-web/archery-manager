@@ -472,11 +472,9 @@ export async function createTrainingActivity(
     updatedAt: now,
   };
 
-  const transactionStores = [
-    "activities",
-    ...(individualArcher ? ["activityParticipants"] : []),
-    ...(organizationId ? ["organizations"] : []),
-  ] as const;
+  const transactionStores: ("activities" | "activityParticipants" | "organizations")[] = ["activities"];
+  if (individualArcher) transactionStores.push("activityParticipants");
+  if (organizationId) transactionStores.push("organizations");
   await withAppTransaction(
     transactionStores,
     "readwrite",
