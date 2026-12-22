@@ -131,6 +131,17 @@ test("arrow quotas are distributed across scoring components", () => {
   assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 2 }], 0, 2), 2, "two arrows on one unit retain their local sequence rank");
 });
 
+test("component limit takes precedence while legacy unit limits remain readable", () => {
+  assert.equal(resolveMaximumShootingUnits({
+    arrowsPerShootingUnit: 1,
+    additionalRules: { maxComponents: 2, maxShootingUnits: 4 },
+  }), 2);
+  assert.equal(resolveMaximumShootingUnits({
+    arrowsPerShootingUnit: 1,
+    additionalRules: { maxShootingUnits: 3 },
+  }), 3, "older snapshots keep their existing maximum");
+});
+
 test("legacy frozen Two-shoot snapshots receive the safe distribution fallback", () => {
   const legacy = { code: "TWO_SHOOT", arrowsPerShootingUnit: 2 };
   assert.equal(resolveMaximumShootingUnits(legacy), 2);
