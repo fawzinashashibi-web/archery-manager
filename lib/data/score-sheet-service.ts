@@ -2,6 +2,7 @@ import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticip
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import type { AppStoreName } from "@/lib/data/database-schema";
 import { getLocalCalendarDate } from "@/lib/models/activity-ruleset-snapshot";
+import { calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
 
 export type CreateScoreSheetInput = {
   activityId: string;
@@ -16,7 +17,7 @@ export type CreateScoreSheetInput = {
   countermarkerPersonId?: string;
 };
 
-export type ScoreSummary = { scoreTotal: number; spotCount: number };
+export type ScoreSummary = { scoreTotal: number; spotCount: number; targetsShot?: number; arrowsShot?: number };
 export type SubmissionResult =
   | { status: "received" | "repeat" | "revision_received" | "pending_validation"; officialScore: OfficialScore }
   | { status: "divergent"; officialScore: OfficialScore; submitted: ScoreSummary };
@@ -316,9 +317,21 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
   );
 }
 
+async function calculateStoredTrainingSummary(tx: IDBTransaction, sheet: ScoreSheet): Promise<ReturnType<typeof calculateTrainingScoreSummary>> {
+  if (!sheet.courseSnapshotId || !sheet.shootingFormatId || !sheet.scoringCategoryId) {
+    throw new Error("La feuille ne possède pas les références nécessaires au calcul du score.");
+  }
+  const [snapshot, shots] = await Promise.all([
+    requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId)) as Promise<ActivityCourseSnapshot | undefined>,
+    requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as Promise<ShotRecord[]>,
+  ]);
+  if (!snapshot) throw new Error("L'instantané du parcours est absent ; le score ne peut pas être recalculé.");
+  return calculateTrainingScoreSummary(snapshot, sheet.shootingFormatId, sheet.scoringCategoryId, shots);
+}
+
 export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, actorPersonId?: string): Promise<ScoreSheet> {
   validateSummary(summary);
-  return withAppTransaction(["activities", "scoreSheets"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "scoreSheets", "activityCourseSnapshots", "shotRecords"], "readwrite", async (tx) => {
     const store = tx.objectStore("scoreSheets");
     const sheet = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!sheet) throw new Error("Feuille de saisie introuvable.");
@@ -327,7 +340,21 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
     const editableTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type) && sheet.markingRole === "single");
     if (sheet.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== sheet.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (sheet.status !== "in_progress" && sheet.status !== "incomplete" && !(editableTraining && sheet.status === "completed")) throw new Error("La feuille n'est plus modifiable.");
-    const updated = { ...sheet, scoreTotal: summary.scoreTotal, spotCount: summary.spotCount, updatedAt: new Date().toISOString() };
+    const training = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type));
+    const calculated = training ? await calculateStoredTrainingSummary(tx, sheet) : undefined;
+    if (calculated && (summary.scoreTotal !== calculated.scoreTotal || summary.spotCount !== calculated.spotCount
+      || (summary.targetsShot !== undefined && summary.targetsShot !== calculated.targetsShot)
+      || (summary.arrowsShot !== undefined && summary.arrowsShot !== calculated.arrowsShot))) {
+      throw new Error("Le résumé transmis ne correspond pas aux flèches enregistrées sur la feuille.");
+    }
+    const authoritative = calculated ?? summary;
+    const updated = {
+      ...sheet,
+      scoreTotal: authoritative.scoreTotal,
+      spotCount: authoritative.spotCount,
+      ...(calculated ? { targetsShot: calculated.targetsShot, arrowsShot: calculated.arrowsShot } : {}),
+      updatedAt: new Date().toISOString(),
+    };
     await requestToPromise(store.put(updated));
     return updated;
   });
@@ -335,7 +362,7 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
 
 /** Pause/reprise locale et clôture de la saisie avant soumission. */
 export async function setScoreSheetEntryStatus(id: string, status: "in_progress" | "incomplete" | "completed", actorPersonId?: string): Promise<ScoreSheet> {
-  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const store = tx.objectStore("scoreSheets");
     const current = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!current) throw new Error("Feuille de saisie introuvable.");
@@ -350,15 +377,27 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
     if (current.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== current.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
-    const updated: ScoreSheet = { ...current, status, updatedAt: now,
+    const isTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type));
+    const calculated = status === "completed" && isTraining ? await calculateStoredTrainingSummary(tx, current) : undefined;
+    const updated: ScoreSheet = {
+      ...current,
+      status,
+      updatedAt: now,
       ...(status === "incomplete" ? { incompleteAt: now } : {}),
       ...(status === "completed" ? { completedAt: now } : {}),
+      ...(status !== "incomplete" ? { incompleteAt: undefined } : {}),
+      ...(status !== "completed" ? { completedAt: undefined } : {}),
+      ...(calculated ? {
+        scoreTotal: calculated.scoreTotal,
+        spotCount: calculated.spotCount,
+        targetsShot: calculated.targetsShot,
+        arrowsShot: calculated.arrowsShot,
+      } : {}),
     };
     if (activity?.type === "collective_training") {
       delete updated.validatedTargetCount;
-    } else if (status === "completed" && course?.targetMode === "open") {
-      const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(current.id)) as ShotRecord[];
-      updated.validatedTargetCount = new Set(shots.map((shot) => shot.targetId)).size;
+    } else if (status === "completed" && course?.targetMode === "open" && calculated) {
+      updated.validatedTargetCount = calculated.targetsShot;
     } else if (status !== "completed") {
       delete updated.validatedTargetCount;
     }
@@ -369,7 +408,7 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
 
 /** Valide en une opération toutes les feuilles individuelles encore ouvertes d’un parcours d’entraînement. */
 export async function completeTrainingScoreSheets(activityId: string, courseId: string): Promise<ScoreSheet[]> {
-  return withAppTransaction(["activities", "activityCourses", "activityParticipants", "scoreSheets", "shotRecords"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "activityCourses", "activityParticipants", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const [activity, course, participants] = await Promise.all([
       requestToPromise(tx.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
       requestToPromise(tx.objectStore("activityCourses").get(courseId)) as Promise<ActivityCourse | undefined>,
@@ -389,10 +428,20 @@ export async function completeTrainingScoreSheets(activityId: string, courseId: 
     const now = new Date().toISOString();
     const completed: ScoreSheet[] = [];
     for (const sheet of pending) {
-      const updated: ScoreSheet = { ...sheet, status: "completed", completedAt: now, updatedAt: now };
+      const calculated = await calculateStoredTrainingSummary(tx, sheet);
+      const updated: ScoreSheet = {
+        ...sheet,
+        status: "completed",
+        completedAt: now,
+        incompleteAt: undefined,
+        updatedAt: now,
+        scoreTotal: calculated.scoreTotal,
+        spotCount: calculated.spotCount,
+        targetsShot: calculated.targetsShot,
+        arrowsShot: calculated.arrowsShot,
+      };
       if (course.targetMode === "open" && activity.type !== "collective_training") {
-        const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-        updated.validatedTargetCount = new Set(shots.map((shot) => shot.targetId)).size;
+        updated.validatedTargetCount = calculated.targetsShot;
       } else {
         delete updated.validatedTargetCount;
       }
@@ -404,7 +453,9 @@ export async function completeTrainingScoreSheets(activityId: string, courseId: 
 }
 
 function validateSummary(summary: ScoreSummary): void {
-  if (!Number.isFinite(summary.scoreTotal) || !Number.isInteger(summary.spotCount) || summary.spotCount < 0) throw new Error("Le résumé transmis est invalide.");
+  if (!Number.isFinite(summary.scoreTotal) || !Number.isInteger(summary.spotCount) || summary.spotCount < 0
+    || (summary.targetsShot !== undefined && (!Number.isInteger(summary.targetsShot) || summary.targetsShot < 0))
+    || (summary.arrowsShot !== undefined && (!Number.isInteger(summary.arrowsShot) || summary.arrowsShot < 0))) throw new Error("Le résumé transmis est invalide.");
 }
 
 /** Compare les saisies puis consigne la première réception dans une transaction unique. */
