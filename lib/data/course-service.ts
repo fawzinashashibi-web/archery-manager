@@ -764,6 +764,9 @@ export async function saveTargetShootingConfiguration(configuration: ActivityTar
       if (configuration.shootingFormatId !== course.shootingFormatId) {
         throw new Error("Toutes les cibles d'un entraînement collectif doivent utiliser le format de tir unique du parcours.");
       }
+      if (configuration.stopAfterScoringHit !== undefined || configuration.scoreAggregation !== undefined) {
+        throw new Error("Un entraînement collectif ne peut pas modifier les règles d'arrêt ou d'agrégation du format commun.");
+      }
     }
     if (configuration.arrowsAllowed !== undefined && (!Number.isInteger(configuration.arrowsAllowed) || configuration.arrowsAllowed < 1)) throw new Error("Le nombre de flèches doit être un entier positif.");
     const rows = (await all<ActivityTargetShootingConfiguration>(tx, "activityTargetShootingConfigurations")).filter((item) => item.activityTargetId === configuration.activityTargetId && item.id !== configuration.id);
@@ -850,9 +853,17 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
       const targetConfigurationsForCourse = (await all<ActivityTargetShootingConfiguration>(tx, "activityTargetShootingConfigurations"))
         .filter((item) => courseTargetIds.has(item.activityTargetId));
       for (const configuration of targetConfigurationsForCourse) {
-        if (configuration.shootingFormatId !== selectedFormat.id) {
+        if (
+          configuration.shootingFormatId !== selectedFormat.id ||
+          configuration.stopAfterScoringHit !== undefined ||
+          configuration.scoreAggregation !== undefined
+        ) {
           await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").put({
-            ...configuration, shootingFormatId: selectedFormat.id, updatedAt: now,
+            ...configuration,
+            shootingFormatId: selectedFormat.id,
+            stopAfterScoringHit: undefined,
+            scoreAggregation: undefined,
+            updatedAt: now,
           }));
         }
       }
