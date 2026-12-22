@@ -379,7 +379,7 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
     const isTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type));
-    const calculated = status === "completed" && isTraining ? await calculateStoredTrainingSummary(tx, current) : undefined;
+    const calculated = status !== "in_progress" && isTraining ? await calculateStoredTrainingSummary(tx, current) : undefined;
     const updated: ScoreSheet = {
       ...current,
       status,
