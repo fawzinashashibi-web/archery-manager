@@ -374,6 +374,10 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
     if (!activity || !course || !participant || !courseSnapshot || !rulesetSnapshot || activity.id !== sheet.activityId || course.activityId !== activity.id || participant.activityId !== activity.id || participant.id !== sheet.activityParticipantId) throw new Error("Les relations de l'activité, du parcours, du participant ou des snapshots sont invalides.");
     validateSnapshots(course, courseSnapshot, rulesetSnapshot, { activityId: sheet.activityId, courseId: sheet.courseId, courseSnapshotId: sheet.courseSnapshotId, rulesetSnapshotId: sheet.rulesetSnapshotId, shootingFormatId: sheet.shootingFormatId, scoringCategoryId: sheet.scoringCategoryId });
     if (sheet.archerProfileId !== participant.archerProfileId || JSON.stringify(sheet.archerIdentity) !== JSON.stringify(identityFor(participant))) throw new Error("L'identité historique de la feuille ne correspond pas au participant.");
+     const isCompetition = activity.type === "competition" || activity.type === "friendly_competition";
+     if (isCompetition && (!participant.competitionRegistrationSnapshot || JSON.stringify(sheet.competitionRegistrationSnapshot ?? null) !== JSON.stringify(participant.competitionRegistrationSnapshot))) {
+       throw new Error("Les données de club et de licence de la feuille ne correspondent plus à l'inscription validée.");
+     }
     if (!receivedByPersonId.trim() || !submittedByPersonId.trim()) throw new Error("Les identités de soumission et réception sont obligatoires.");
     if (sheet.markingRole === "single") {
       const all = await requestToPromise(sheets.index("activityParticipantId").getAll(sheet.activityParticipantId ?? "")) as ScoreSheet[];
