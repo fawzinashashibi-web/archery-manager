@@ -137,4 +137,9 @@ test("legacy frozen Two-shoot snapshots receive the safe distribution fallback",
   assert.equal(resolveMaximumTotalArrows(legacy), 2);
   assert.equal(resolveShootingUnitArrowLimit(legacy, 1), 2);
   assert.equal(resolveShootingUnitArrowLimit(legacy, 2), 1);
+  const legacyAnimal = { code: "IFAA_ANIMAL_ROUND", arrowsPerShootingUnit: 3 };
+  assert.equal(resolveMaximumShootingUnits(legacyAnimal), 3);
+  assert.equal(resolveMaximumTotalArrows(legacyAnimal), 3);
+  assert.equal(resolveShootingUnitArrowLimit(legacyAnimal, 1), 3);
+  assert.equal(resolveShootingUnitArrowLimit(legacyAnimal, 3), 1);
 });
