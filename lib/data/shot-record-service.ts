@@ -10,10 +10,16 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   if (shot.result === "miss" && shot.hitZoneId) throw new Error("Une flèche manquée ne peut pas avoir de zone touchée.");
   if (shot.isSpot && shot.result !== "hit") throw new Error("Un spot doit correspondre à un impact.");
   if (!shot.targetId && (shot.targetComponentId || shot.targetPositionId)) throw new Error("Composant et position exigent une cible.");
-  if (!shot.targetId) return;
+  if (!shot.targetId) {
+    if (shot.isSpot) throw new Error("Un spot doit être associé à une cible.");
+    return;
+  }
   const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId!)) as ActivityCourseSnapshot | undefined;
   const target = snapshot?.targets.find((item) => item.target.id === shot.targetId);
   if (!target) throw new Error("La cible n'existe pas dans l'instantané figé de la feuille.");
+  if (shot.isSpot && target.components.length > 0 && !shot.targetComponentId) {
+    throw new Error("Un spot sur une cible composée doit être associé à un composant physique.");
+  }
   if (shot.targetComponentId && !target.components.some((item) => item.component.id === shot.targetComponentId)) throw new Error("Le composant ne correspond pas à la cible de l'instantané.");
   if (shot.targetPositionId && !target.positions.some((item) => item.id === shot.targetPositionId)) throw new Error("La position ne correspond pas à la cible de l'instantané.");
   let selectedZone: { id: string; targetTypeId: string; isSpot?: boolean } | undefined;
