@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { hasCompleteScoringRuleValidity } from "@/lib/models";
+import { getLocalCalendarDate, hasCompleteScoringRuleValidity } from "@/lib/models";
 import type {
   Activity,
   ActivityCourseSnapshot,
@@ -412,6 +412,8 @@ function IndividualScoreSheetContent() {
   }
 
   const editable = activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete" || (isTraining && sheet.markingRole === "single" && sheet.status === "completed"));
+  const currentActivityDate = getLocalCalendarDate(activity.startsAt);
+  const rulesetDateMismatch = Boolean(rulesetSnapshot?.activityDate && currentActivityDate && rulesetSnapshot.activityDate !== currentActivityDate);
   const title = isCompetition ? `Score Sheet: ${activity.title}` : "Training Score Sheet";
 
   return (
@@ -456,6 +458,7 @@ function IndividualScoreSheetContent() {
             </div>
           ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
           {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n&apos;ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
+          {rulesetDateMismatch && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La date de l&apos;activité a changé depuis l&apos;association du règlement. Cette feuille conserve son ancien instantané ; réassociez le règlement au parcours avant de créer de nouvelles feuilles.</p>}
           {format && <p className="mt-3 text-sm text-gray-600">{format.arrowsPerShootingUnit} flèche(s) par unité · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>}
         </section>
 
