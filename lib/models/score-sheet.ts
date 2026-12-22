@@ -46,6 +46,9 @@ type ScoreSheetBase = {
   scoreTotal?: number;
   spotCount?: number;
 
+  /** Club et numéro de licence déclarés à l'inscription, figés sur la feuille. */
+  competitionRegistrationSnapshot?: CompetitionRegistrationSnapshot;
+
   // Références de calcul figées pour cette feuille.
   rulesetSnapshotId?: string;
   courseSnapshotId?: string;
@@ -84,8 +87,6 @@ export type ScoreSheet = ScoreSheetBase &
     | {
         archerProfileId: string;
         archerIdentity?: ScoreSheetArcherIdentity;
-  /** Club et numéro de licence déclarés à l'inscription, figés sur la feuille. */
-  competitionRegistrationSnapshot?: CompetitionRegistrationSnapshot;
       }
     | {
         archerProfileId?: undefined;
