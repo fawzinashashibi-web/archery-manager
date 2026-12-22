@@ -478,6 +478,7 @@ test("V1 visiteur : suppression après clôture limitée à ses données tempora
     await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
   });
   await deleteVisitorParticipationData("activity-1", "participant-1");
+  await assert.rejects(deleteVisitorParticipationData("activity-1", member.id), /réservée aux visiteurs/);
   assert.equal((await getAllRecords("activityParticipants")).some((item) => item.id === "participant-1"), false);
   assert.equal((await getAllRecords("scoreSheets")).some((item) => item.id === visitorSheet.id), false);
   assert.equal((await getAllRecords("shotRecords")).some((item) => item.id === "visitor-shot"), false);
