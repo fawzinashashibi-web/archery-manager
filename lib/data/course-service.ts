@@ -546,43 +546,6 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
 }
 
 
-/**
- * Confirme le nombre final de cibles réellement tirées pour un parcours Open.
- * Les cibles étant rattachées au parcours commun, ce total est identique sur
- * toutes les fiches des participants de l'entraînement collectif.
- */
-export async function validateOpenCourseTargetCount(courseId: string): Promise<ActivityCourse> {
-  await ensureCourseDataReady();
-  return withAppTransaction([...new Set<AppStoreName>([...SNAPSHOT_READ_STORES, "activities", "activityCourseSnapshots", "scoreSheets"])], "readwrite", async (tx) => {
-    const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
-    if (!course) throw new Error("Parcours introuvable.");
-    if (course.targetMode !== "open") throw new Error("Seul un parcours Open nécessite une validation du nombre final de cibles.");
-    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
-    if (!activity || !["individual_training", "collective_training", "open_training"].includes(activity.type)) {
-      throw new Error("La validation du nombre de cibles Open est réservée aux entraînements.");
-    }
-    if (activity.status !== "completed") {
-      throw new Error("Le nombre final de cibles ne peut être validé qu'après la clôture de l'entraînement.");
-    }
-    if (course.targetCountValidatedAt) return course;
-    const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
-    if (targets.length < 1) throw new Error("Ajoutez au moins une cible avant de valider le parcours Open.");
-    const now = new Date().toISOString();
-    const updated: ActivityCourse = { ...course, validatedTargetCount: targets.length, targetCountValidatedAt: now, updatedAt: now };
-    await requestToPromise(tx.objectStore("activityCourses").put(updated));
-    const snapshot = await captureCourseSnapshot(tx, courseId);
-    if (activity.type === "collective_training") {
-      const sheets = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
-      for (const sheet of sheets) {
-        if (sheet.activityId === activity.id) {
-          await requestToPromise(tx.objectStore("scoreSheets").put({ ...sheet, courseSnapshotId: snapshot.id, updatedAt: now }));
-        }
-      }
-    }
-    return updated;
-  });
-}
-
 export async function reorderActivityCourses(activityId: string, orderedCourseIds: string[]): Promise<void> {
   await ensureCourseDataReady();
   await withAppTransaction([...SNAPSHOT_READ_STORES, "activityCourseSnapshots"], "readwrite", async (tx) => {
