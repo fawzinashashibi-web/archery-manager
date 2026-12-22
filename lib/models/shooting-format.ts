@@ -13,8 +13,8 @@ export type ShootingFormat = {
   name: string;
   description?: string;
 
-  // Nombre maximal de flèches par unité de tir (cible, composant ou position
-  // selon la configuration de la cible).
+  // Nombre maximal de flèches par composant de comptabilisation de la cible.
+  // Une cible simple peut comporter plusieurs composants de score.
   arrowsPerShootingUnit: number;
   arrowsMode?: "fixed" | "up_to";
 
