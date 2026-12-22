@@ -129,7 +129,7 @@ test("V1 entraînement : les spots respectent les zones et limites du règlement
     const store = tx.objectStore("activityCourseSnapshots");
     const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
     snapshot.rulesetSnapshot!.configuration.targetZones.push({
-      id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot", order: 2, isSpot: true,
+      id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot", order: 2, isSpot: true, createdAt: "2026-01-01T00:00:00.000Z",
     });
     await requestToPromise(store.put(snapshot));
   });
