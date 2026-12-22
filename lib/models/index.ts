@@ -16,7 +16,7 @@ export type { ActivityTargetComponent } from "./activity-target-component";
 export type { ActivityTargetPosition } from "./activity-target-position";
 export type { ActivityTargetComponentPosition } from "./activity-target-component-position";
 export type { ActivityTargetShootingConfiguration } from "./activity-target-shooting-configuration";
-export { hasCompleteScoringRuleValidity } from "./activity-ruleset-snapshot";
+export { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "./activity-ruleset-snapshot";
 export type { ActivityRulesetSnapshot, ShootingFormatSnapshot, ScoringRuleSnapshot, ScoringRuleValidityStatus } from "./activity-ruleset-snapshot";
 
 export type { ScoreSheet, ScoreSheetStatus, ScoreSheetArcherIdentity, ScoreSheetMarkingRole } from "./score-sheet";
