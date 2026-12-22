@@ -1001,12 +1001,12 @@ test("lot 4 Ensemble A ter: les nouvelles fiches restent en divergence si elles 
 });
 
 
-test("V1 entraînement Open : validation du nombre partagé de cibles et invalidation après ajout", async () => {
+test("V1 entraînement Open : le parcours commun est verrouillé après validation", async () => {
   await resetDatabase();
   await seed();
   await withAppTransaction(["activities", "activityCourses", "targetTypes"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
-    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "completed" }));
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "in_progress" }));
     const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
     await requestToPromise(tx.objectStore("targetTypes").put({
@@ -1015,93 +1015,119 @@ test("V1 entraînement Open : validation du nombre partagé de cibles et invalid
   });
 
   await saveActivityTarget({
-    id: "target-1",
-    activityId: "activity-1",
-    courseId: "course-1",
-    number: "1",
-    kind: "simple",
-    targetTypeId: "type-1",
+    id: "target-1", activityId: "activity-1", courseId: "course-1",
+    number: "1", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
+  });
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
   });
   const validated = await validateOpenCourseTargetCount("course-1");
   assert.equal(validated.validatedTargetCount, 1);
   assert.ok(validated.targetCountValidatedAt);
 
-  await saveActivityTarget({
-    id: "target-2",
-    activityId: "activity-1",
-    courseId: "course-1",
-    number: "2",
-    kind: "simple",
-    targetTypeId: "type-1",
+  await assert.rejects(saveActivityTarget({
+    id: "target-2", activityId: "activity-1", courseId: "course-1",
+    number: "2", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
-  });
+  }), /verrouillé après la clôture/);
   const updatedCourse = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1");
-  assert.equal(updatedCourse?.validatedTargetCount, undefined);
-  assert.equal(updatedCourse?.targetCountValidatedAt, undefined);
+  assert.equal(updatedCourse?.validatedTargetCount, 1);
+  assert.ok(updatedCourse?.targetCountValidatedAt);
 });
 
 
-test("V1 parcours Open collectif : validation individuelle puis collective avec nombre de cibles propre à chaque archer", async () => {
+test("V1 parcours Open collectif : toutes les feuilles partagent les mêmes cibles et le même total", async () => {
   await resetDatabase();
   await seed();
-  await withAppTransaction(["activities", "activityCourses", "activityParticipants", "activityCourseSnapshots"], "readwrite", async (tx) => {
+  await withAppTransaction(["activities", "activityCourses", "activityParticipants", "targetTypes"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
-    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "completed" }));
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "in_progress" }));
     const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
-    await requestToPromise(tx.objectStore("activityParticipants").add({
-      id: "participant-2", activityId: "activity-1", visitorIdentity: { firstName: "Camille", lastName: "Parti tôt" },
-      identitySnapshot: { firstName: "Camille", lastName: "Parti tôt" }, status: "present", createdAt: activity.createdAt,
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: activity.createdAt,
     }));
     await requestToPromise(tx.objectStore("activityParticipants").add({
-      id: "participant-withdrawn", activityId: "activity-1", visitorIdentity: { firstName: "Noé", lastName: "Retiré" },
-      identitySnapshot: { firstName: "Noé", lastName: "Retiré" }, status: "withdrawn", createdAt: activity.createdAt,
+      id: "participant-2", activityId: "activity-1",
+      visitorIdentity: { firstName: "Camille", lastName: "Archer" },
+      identitySnapshot: { firstName: "Camille", lastName: "Archer" },
+      status: "present", createdAt: activity.createdAt,
     }));
-    const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get("course-snapshot-1")) as ActivityCourseSnapshot;
-    await requestToPromise(tx.objectStore("activityCourseSnapshots").put({
-      ...snapshot,
-      targets: [...snapshot.targets, {
-        target: { id: "target-2", activityId: "activity-1", courseId: "course-1", number: "2", kind: "simple" as const, targetTypeId: "type-1", createdAt: activity.createdAt },
-        components: [], positions: [], componentPositions: [], shootingConfigurations: [],
-      }],
+    await requestToPromise(tx.objectStore("activityParticipants").add({
+      id: "participant-withdrawn", activityId: "activity-1",
+      visitorIdentity: { firstName: "Noé", lastName: "Retiré" },
+      identitySnapshot: { firstName: "Noé", lastName: "Retiré" },
+      status: "withdrawn", createdAt: activity.createdAt,
     }));
+  });
+
+  await saveActivityTarget({
+    id: "target-1", activityId: "activity-1", courseId: "course-1",
+    number: "1", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
   });
   const sheets = await createMissingTrainingScoreSheets("activity-1", "course-1");
   assert.equal(sheets.length, 2);
   const early = sheets.find((sheet) => sheet.activityParticipantId === "participant-1")!;
   const full = sheets.find((sheet) => sheet.activityParticipantId === "participant-2")!;
   const withdrawnSheet: ScoreSheet = {
-    ...early, id: "withdrawn-sheet", entryKey: "withdrawn-test-entry", activityParticipantId: "participant-withdrawn",
+    ...early, id: "withdrawn-sheet", entryKey: "withdrawn-test-entry",
+    activityParticipantId: "participant-withdrawn",
     archerIdentity: { firstName: "Noé", lastName: "Retiré" }, status: "in_progress",
   };
   await withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("scoreSheets").put(withdrawnSheet));
   });
+
   await saveShotRecord({ id: "early-shot", scoreSheetId: early.id, targetId: "target-1", shotNumber: 1, result: "miss" });
   await saveShotRecord({ id: "full-shot-1", scoreSheetId: full.id, targetId: "target-1", shotNumber: 1, result: "miss" });
+
+  // L'ajout d'une cible au parcours Open actualise l'instantané commun de toutes les feuilles existantes.
+  await saveActivityTarget({
+    id: "target-2", activityId: "activity-1", courseId: "course-1",
+    number: "2", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
+  let course = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1")!;
+  let saved = await getAllRecords("scoreSheets");
+  const activeSheets = saved.filter((sheet) => sheet.activityParticipantId === early.activityParticipantId || sheet.activityParticipantId === full.activityParticipantId);
+  assert.equal(activeSheets.length, 2);
+  assert.ok(activeSheets.every((sheet) => sheet.courseSnapshotId === course.configurationSnapshotId));
+  const sharedSnapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === course.configurationSnapshotId)!;
+  assert.equal(sharedSnapshot.targets.length, 2);
+
   await saveShotRecord({ id: "full-shot-2", scoreSheetId: full.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+  await assert.rejects(setScoreSheetEntryStatus(early.id, "completed"), /Validez d'abord le nombre final commun/);
+
+  await withAppTransaction(["activities"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
+  });
+  const validated = await validateOpenCourseTargetCount("course-1");
+  assert.equal(validated.validatedTargetCount, 2);
+  assert.ok(validated.targetCountValidatedAt);
+
+  course = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1")!;
+  saved = await getAllRecords("scoreSheets");
+  assert.ok(saved.filter((sheet) => sheet.activityId === "activity-1").every((sheet) => sheet.courseSnapshotId === course.configurationSnapshotId));
+  const finalSnapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === course.configurationSnapshotId)!;
+  assert.equal(finalSnapshot.course.validatedTargetCount, 2);
+  assert.equal(finalSnapshot.targets.length, 2);
 
   const earlyCompleted = await setScoreSheetEntryStatus(early.id, "completed");
-  assert.equal(earlyCompleted.validatedTargetCount, 1);
+  assert.equal(earlyCompleted.validatedTargetCount, undefined);
   const batch = await completeTrainingScoreSheets("activity-1", "course-1");
   assert.equal(batch.length, 1);
   assert.equal(batch[0].id, full.id);
-  assert.equal(batch[0].validatedTargetCount, 2);
-  const saved = await getAllRecords("scoreSheets");
+  assert.equal(batch[0].validatedTargetCount, undefined);
+
+  saved = await getAllRecords("scoreSheets");
   assert.equal(saved.find((sheet) => sheet.id === "withdrawn-sheet")?.status, "in_progress", "une fiche d'un participant retiré n'est pas validée en bloc");
-  assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, 1);
-  assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, 2);
-
-  await saveShotRecord({ id: "early-shot-2", scoreSheetId: early.id, targetId: "target-2", shotNumber: 1, result: "miss" });
-  let editedEarly = (await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)!;
-  assert.equal(editedEarly.validatedTargetCount, 2, "le nombre personnel se recalcule après une modification post-validation");
-  const { deleteShotRecord } = await import("@/lib/data/shot-record-service");
-  await deleteShotRecord("early-shot-2");
-  editedEarly = (await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)!;
-  assert.equal(editedEarly.validatedTargetCount, 1, "le nombre personnel diminue après suppression d'une saisie");
+  assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, undefined);
+  assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, undefined);
 });
-
 
 test("V1 rapport entraînement : les fiches des participants retirés ne masquent pas les fiches manquantes", () => {
   const makeSheet = (id: string, activityParticipantId: string): ScoreSheet => ({
