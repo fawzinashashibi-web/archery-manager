@@ -46,6 +46,9 @@ type ScoreSheetBase = {
   scoreTotal?: number;
   spotCount?: number;
 
+  /** Nombre de cibles effectivement tirées lors de la validation individuelle d’un parcours Open. */
+  validatedTargetCount?: number;
+
   /** Club et numéro de licence déclarés à l'inscription, figés sur la feuille. */
   competitionRegistrationSnapshot?: CompetitionRegistrationSnapshot;
 
