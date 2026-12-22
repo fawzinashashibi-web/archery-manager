@@ -58,7 +58,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error("Cette position n'est pas associée au composant sélectionné.");
   }
   if (shot.targetPositionId && target.components.length > 0 && !shot.targetComponentId) throw new Error("Une position de cible composée exige un composant physique.");
-  const shootingUnits = target.target.kind === "simple"
+  const shootingUnits: Array<{ componentId?: string; positionId?: string }> = target.target.kind === "simple"
     ? (target.positions.length
       ? target.positions.slice().sort((a, b) => a.order - b.order).map((position) => ({ componentId: undefined, positionId: position.id }))
       : [{ componentId: undefined, positionId: undefined }])
