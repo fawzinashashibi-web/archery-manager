@@ -226,11 +226,17 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
     // Upgrade only the known earlier seed shape; keep all user-added metadata and custom values.
     const formatStore = tx.objectStore("shootingFormats");
     const metadataKeys = ["maxComponents", "maxShootingUnits", "maxTotalArrows", "shootingUnitArrowDistribution", "componentArrowDistribution"] as const;
+    const legacyDescriptions: Record<string, string> = {
+      "seed-format-ifaa-animal-round": "Une unité de tir : jusqu'à 3 flèches successives. Plusieurs unités composant-position : une flèche par unité, jusqu'à 3. Arrêt dès la première flèche marquante ; seule cette première flèche est comptée.",
+      "seed-format-two-shoot": "Exactement 2 flèches : deux sur une unité de tir, ou une par unité lorsque deux unités composant-position sont configurées. Les deux scores sont additionnés selon le barème FFTL.",
+      "seed-format-two-shoot-ffta": "Exactement 2 flèches : deux sur une unité de tir, ou une par unité lorsque deux unités composant-position sont configurées. Première flèche : Kill/Vital Kill 20 points, Wounded 15 ; deuxième : Kill/Vital Kill 15, Wounded 10.",
+    };
     for (const required of formats) {
       const existing = await requestToPromise(formatStore.get(required.id)) as ShootingFormat | undefined;
       if (!existing) continue;
       const mergedRules = { ...(existing.additionalRules ?? {}) };
       let changed = false;
+      if (existing.description === legacyDescriptions[required.id]) changed = true;
       for (const key of metadataKeys) {
         if (mergedRules[key] === undefined && required.additionalRules?.[key] !== undefined) {
           mergedRules[key] = required.additionalRules[key];
@@ -240,8 +246,8 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
       const isLegacyTwoShoot = required.id === "seed-format-two-shoot" && existing.code === "TWO_SHOOT" && existing.name === "Two-shoot";
       const updated: ShootingFormat = {
         ...existing,
-        ...(isLegacyTwoShoot ? { code: required.code, name: required.name, description: required.description } : {}),
-        ...(changed ? { additionalRules: mergedRules } : {}),
+        ...(isLegacyTwoShoot ? { code: required.code, name: required.name } : {}),
+        ...(changed ? { additionalRules: mergedRules, description: required.description } : {}),
       };
       if (isLegacyTwoShoot || changed) await requestToPromise(formatStore.put(updated));
     }
