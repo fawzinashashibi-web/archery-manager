@@ -133,6 +133,27 @@ test("V1 entraînement : la clôture est idempotente et refuse les compétitions
 });
 
 
+test("V1 feuille : une date d'activité modifiée exige un nouvel instantané de règlement", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityRulesetSnapshots"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({
+      ...activity,
+      type: "collective_training",
+      startsAt: "2027-01-01T10:00:00.000Z",
+    }));
+    const snapshot = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get("rules-snapshot-1")) as ActivityRulesetSnapshot;
+    await requestToPromise(tx.objectStore("activityRulesetSnapshots").put({
+      ...snapshot,
+      activityDate: "2026-01-01",
+      scoringRuleValidity: "complete",
+    }));
+  });
+  await assert.rejects(createMissingTrainingScoreSheets("activity-1", "course-1"), /date de l'activité a changé depuis l'instantané/);
+  assert.equal((await getAllRecords("scoreSheets")).length, 0);
+});
+
 test("V1 entraînement : désactiver la saisie bloque création, modification et clôture des feuilles", async () => {
   await resetDatabase();
   await seed();
