@@ -1137,6 +1137,18 @@ test("V1 entraînement : l'organisation organisatrice est liée à l'activité e
   });
   assert.equal(activity.organizationId, "org-vincennes");
   assert.equal((await getOrganization("org-vincennes"))?.name, "Les Archers du Bois de Vincennes");
+  const reassigned = await updateTrainingActivity(activity.id, {
+    title: activity.title, description: activity.description, location: activity.location,
+    startsAt: activity.startsAt, endsAt: activity.endsAt, status: activity.status,
+    scoringEnabled: activity.scoringEnabled, organizationId: "org-saint-mande",
+  });
+  assert.equal(reassigned.organizationId, "org-saint-mande");
+  const independent = await updateTrainingActivity(activity.id, {
+    title: reassigned.title, description: reassigned.description, location: reassigned.location,
+    startsAt: reassigned.startsAt, endsAt: reassigned.endsAt, status: reassigned.status,
+    scoringEnabled: reassigned.scoringEnabled, organizationId: null,
+  });
+  assert.equal(independent.organizationId, undefined);
   await assert.rejects(createTrainingActivity({
     title: "Organisation inexistante",
     type: "collective_training",
