@@ -25,7 +25,7 @@ import {
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
-import { resolveArrowPoints, resolveShootingUnitArrowLimit, selectShootingFormat } from "@/lib/data/shooting-configuration";
+import { resolveArrowPoints, resolveSequenceArrowNumber, resolveShootingUnitArrowLimit, selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import { getOrganization } from "@/lib/data/organization-service";
 
@@ -294,6 +294,13 @@ function IndividualScoreSheetContent() {
   const shotFor = useCallback((lane: Lane, number: number) =>
     laneShots(lane).find((shot) => shot.shotNumber === number), [laneShots]);
 
+  const scoringArrowNumber = useCallback((lane: Lane, shotNumber: number) => {
+    const target = targets.find((item) => item.id === lane.targetId);
+    if (!target) return shotNumber;
+    const unitIndex = target.lanes.findIndex((item) => item.id === lane.id);
+    return resolveSequenceArrowNumber(target.lanes, unitIndex, shotNumber);
+  }, [targets]);
+
   const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) =>
     resolveArrowPoints({
       format: format ?? undefined,
@@ -301,8 +308,8 @@ function IndividualScoreSheetContent() {
       categoryId,
       targetTypeId: lane.targetTypeId,
       targetZoneId: zoneId,
-      shotNumber,
-    }), [categoryId, format, scoringRules]);
+      shotNumber: scoringArrowNumber(lane, shotNumber),
+    }), [categoryId, format, scoringArrowNumber, scoringRules]);
 
   const pointsFor = useCallback((lane: Lane, shot: ShotRecord) => {
     if (shot.result !== "hit" || !shot.hitZoneId) return 0;
@@ -549,7 +556,7 @@ function IndividualScoreSheetContent() {
                         const value = entry?.result === "miss" ? "__MISS__" : entry?.result === "not_shot" ? "__NOT_SHOT__" : entry?.hitZoneId ?? "";
                         return (
                           <div key={number} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_110px] sm:items-center">
-                            <p className="text-sm font-medium">Flèche {number}</p>
+                            <p className="text-sm font-medium">Flèche {scoringArrowNumber(lane, number)}</p>
                             <select value={value} disabled={!editable || !format || saving} onChange={(event) => void persistShot(lane, number, event.target.value)} className="w-full rounded border p-2 text-sm">
                               <option value="">Non renseignée</option>
                               <option value="__MISS__">Manquée — 0 point</option>
