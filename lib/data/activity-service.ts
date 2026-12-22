@@ -18,7 +18,7 @@ import type {
 } from "@/lib/models";
 import { readCapturedLegacyValue } from "@/lib/data/legacy-migration";
 import { getLocalCalendarDate } from "@/lib/models";
-import { ensureOrganizationDataReady, getOrganization } from "@/lib/data/organization-service";
+import { ensureOrganizationDataReady } from "@/lib/data/organization-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import {
   getAllRecords,
@@ -445,10 +445,7 @@ export async function createTrainingActivity(
   validateTrainingInput(input);
 
   const organizationId = optionalString(input.organizationId);
-  if (organizationId) {
-    const organization = await getOrganization(organizationId);
-    if (!organization || !organization.isActive) throw new Error("L'organisation sélectionnée est introuvable ou inactive.");
-  }
+  if (organizationId) await ensureOrganizationDataReady();
 
   let individualArcher: AvailableArcher | undefined;
   if (input.type === "individual_training") {
@@ -475,12 +472,19 @@ export async function createTrainingActivity(
     updatedAt: now,
   };
 
+  const transactionStores = [
+    "activities",
+    ...(individualArcher ? ["activityParticipants"] : []),
+    ...(organizationId ? ["organizations"] : []),
+  ] as const;
   await withAppTransaction(
-    input.type === "individual_training"
-      ? ["activities", "activityParticipants"]
-      : ["activities"],
+    transactionStores,
     "readwrite",
     async (transaction) => {
+      if (organizationId) {
+        const organization = await requestToPromise(transaction.objectStore("organizations").get(organizationId)) as Organization | undefined;
+        if (!organization || !organization.isActive) throw new Error("L'organisation sélectionnée est introuvable ou inactive.");
+      }
       await requestToPromise(transaction.objectStore("activities").add(activity));
       if (individualArcher) {
         const participant: ActivityParticipant = {
