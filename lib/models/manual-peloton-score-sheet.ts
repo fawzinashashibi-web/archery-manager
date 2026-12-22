@@ -12,11 +12,15 @@ export type ManualScoreEntry = {
   points?: number;
 };
 
+import type { CompetitionRegistrationSnapshot } from "./activity-participant";
+
 export type ManualPelotonScoreRow = {
   id: string;
   activityParticipantId: string;
   archerProfileId?: string;
   archerIdentity: { firstName: string; lastName: string; birthDate?: string };
+  /** Données d'inscription figées, identiques à celles de la feuille officielle. */
+  competitionRegistrationSnapshot?: CompetitionRegistrationSnapshot;
   scoreTotal?: number;
   spotCount?: number;
   entries: ManualScoreEntry[];
