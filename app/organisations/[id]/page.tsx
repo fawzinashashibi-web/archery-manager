@@ -43,7 +43,6 @@ function OrganizationDetail() {
   useEffect(() => {
     let active = true;
     let revoke: (() => void) | undefined;
-    setLogoUrl("");
     if (!organization?.logoMediaAssetId) return () => { active = false; };
     void createMediaObjectUrl(organization.logoMediaAssetId).then((resource) => {
       if (!resource) return;
@@ -150,7 +149,7 @@ function OrganizationDetail() {
             <p className="mt-1 text-xs text-slate-500">Image JPEG, PNG, WebP ou GIF — 10 Mo maximum. Elle apparaîtra en haut à gauche des feuilles de marque.</p>
             <input id="organization-logo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void handleLogoChange(event)} className="mt-3 block w-full text-sm" />
             {logoUrl && <img src={logoUrl} alt={organization.name} className="mt-4 h-20 w-20 rounded border object-contain p-1" />}
-            {organization.logoMediaAssetId && <button type="button" onClick={() => setOrganization((current) => current ? { ...current, logoMediaAssetId: undefined } : current)} className="mt-3 text-sm text-red-700 underline">Retirer le logo</button>}
+            {organization.logoMediaAssetId && <button type="button" onClick={() => { setLogoUrl(""); setOrganization((current) => current ? { ...current, logoMediaAssetId: undefined } : current); }} className="mt-3 text-sm text-red-700 underline">Retirer le logo</button>}
           </div>
           <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={organization.isActive} onChange={(e) => setOrganization({ ...organization, isActive: e.target.checked })} />Organisation active</label>
           <button disabled={saving} onClick={() => void saveOrganization()} className="mt-5 rounded-lg bg-amber-500 px-5 py-3 font-semibold disabled:opacity-50">{saving ? "Enregistrement..." : "Enregistrer les modifications"}</button>
