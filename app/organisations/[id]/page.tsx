@@ -14,13 +14,20 @@ import {
 } from "@/lib/data/organization-service";
 import { createMediaObjectUrl, deleteMediaAssetIfUnreferenced, importImageFile } from "@/lib/data/media-service";
 
+function localDateValue(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function OrganizationDetail() {
   const params = useParams();
   const id = String(params.id);
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [affiliations, setAffiliations] = useState<OrganizationFederationAffiliation[]>([]);
   const [federationId, setFederationId] = useState("");
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(localDateValue());
   const [message, setMessage] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
