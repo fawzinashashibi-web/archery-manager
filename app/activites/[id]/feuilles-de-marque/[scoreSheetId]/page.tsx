@@ -613,7 +613,17 @@ function IndividualScoreSheetContent() {
                   const entries = laneShots(lane);
                   const lanePoints = calculateTargetLaneScore(target.scoreAggregation, targetLanes, lane, pointsFor);
                   const laneSpots = entries.filter((shot) => shot.isSpot).length;
-                  const laneZones = zones.filter((zone) => zone.targetTypeId === lane.targetTypeId).sort((a, b) => a.order - b.order);
+                  const isAnimalRound = format?.code === "IFAA_ANIMAL_ROUND";
+                  const isTwoShoot = format?.code === "TWO_SHOOT_FFTL" || format?.code === "TWO_SHOOT_FFTA";
+                  const allowedZoneCodes = isAnimalRound
+                    ? ["KILL", "WOUND"]
+                    : isTwoShoot
+                      ? ["VITAL_KILL", "TWO_KILL", "WOUNDED"]
+                      : undefined;
+                  const laneZones = zones
+                    .filter((zone) => zone.targetTypeId === lane.targetTypeId)
+                    .filter((zone) => !allowedZoneCodes || allowedZoneCodes.includes(zone.code))
+                    .sort((a, b) => a.order - b.order);
                   return (
                     <div key={lane.id} className="mt-4 rounded-lg bg-gray-50 p-3">
                       <div className="mb-3 flex flex-wrap justify-between gap-2"><h4 className="font-semibold">{lane.title}</h4><p className="text-sm font-semibold">{lanePoints} points · {laneSpots} spot(s)</p></div>
@@ -625,14 +635,12 @@ function IndividualScoreSheetContent() {
                           <div key={number} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_110px] sm:items-center">
                             <p className="text-sm font-medium">Flèche {scoringArrowNumber(lane, number)}</p>
                             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Score de la flèche ${scoringArrowNumber(lane, number)}`}>
-                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="" checked={!value} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "")} />Non renseignée</label>
-                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />0 · Manquée</label>
-                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__NOT_SHOT__" checked={value === "__NOT_SHOT__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__NOT_SHOT__")} />Non tirée</label>
-                              {laneZones.map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{pointsForZone(lane, number, zone.id)} pt · {zone.name}</span></label>)}
+                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />Missed · 0 pt</label>
+                              {laneZones.map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{zone.name} · {pointsForZone(lane, number, zone.id)} pt</span></label>)}
                             </div>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "Non tirée" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
-                              {entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
+                              {isAnimalRound && entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
                             </div>
                           </div>
                         );
