@@ -25,9 +25,8 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     if (!selectedZone) throw new Error("La zone ne correspond pas au type de cible de l'instantané.");
   }
   if (shot.isSpot) {
-    if (!selectedZone?.isSpot) throw new Error("La zone sélectionnée n'est pas définie comme un spot dans l'instantané du règlement.");
-    // Le caractère spot de la zone est conservé dans l'instantané, mais son
-    // décompte est informatif : aucune option ni limite du format ne le bloque.
+    // Le spot est une annotation de l'impact, indépendante des zones et
+    // des options du règlement : tout impact peut être comptabilisé comme spot.
   }
 }
 
