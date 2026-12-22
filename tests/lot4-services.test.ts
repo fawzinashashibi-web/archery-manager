@@ -1558,3 +1558,32 @@ test("V1 : deux positions d'un même composant constituent deux unités de tir d
   }), /maximum 2 unité/);
 });
 
+test("V1 : le seed met à niveau les anciennes références Two-shoot sans écraser les autres personnalisations", async () => {
+  await resetDatabase();
+  await ensureTrainingReferenceDataSeeded();
+  await withAppTransaction(["shootingFormats", "rulesets"], "readwrite", async (tx) => {
+    const formatStore = tx.objectStore("shootingFormats");
+    const format = await requestToPromise(formatStore.get("seed-format-two-shoot")) as import("@/lib/models").ShootingFormat;
+    await requestToPromise(formatStore.put({
+      ...format,
+      code: "TWO_SHOOT",
+      name: "Two-shoot",
+      additionalRules: { maxComponents: 2, customUserNote: "Conserver cette note" },
+    }));
+    const rulesetStore = tx.objectStore("rulesets");
+    const ruleset = await requestToPromise(rulesetStore.get("seed-ruleset-two-shoot")) as import("@/lib/models").Ruleset;
+    await requestToPromise(rulesetStore.put({ ...ruleset, name: "Two-shoot" }));
+  });
+
+  await ensureTrainingReferenceDataSeeded();
+  const format = (await getAllRecords("shootingFormats")).find((item) => item.id === "seed-format-two-shoot");
+  const ruleset = (await getAllRecords("rulesets")).find((item) => item.id === "seed-ruleset-two-shoot");
+  assert.equal(format?.code, "TWO_SHOOT_FFTL");
+  assert.equal(format?.name, "Two-shoot FFTL");
+  assert.equal(format?.additionalRules?.maxShootingUnits, 2);
+  assert.equal(format?.additionalRules?.maxTotalArrows, 2);
+  assert.deepEqual(format?.additionalRules?.shootingUnitArrowDistribution, { singleUnit: 2, multipleUnits: 1 });
+  assert.equal(format?.additionalRules?.customUserNote, "Conserver cette note");
+  assert.equal(ruleset?.name, "Two-shoot FFTL");
+});
+
