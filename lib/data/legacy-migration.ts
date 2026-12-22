@@ -23,6 +23,7 @@ export const LEGACY_LOCAL_STORAGE_KEYS = [
   "archery-manager-rulesets",
   "archery-manager-ruleset-categories",
   "archery-manager-target-types",
+  "archery-manager-target-configurations",
   "archery-manager-target-zones",
   "archery-manager-scoring-rules",
   "archery-manager-shooting-formats",
@@ -115,18 +116,33 @@ export async function captureLegacyLocalStorageOnce(): Promise<LegacyCaptureResu
         metadataStore.get(SNAPSHOT_METADATA_KEY)
       ) as DatabaseMetadataRecord | undefined;
 
+      const legacyStore = transaction.objectStore("legacyCollections");
       if (existing) {
         const value = existing.value as { capturedCount?: number; missingKeys?: string[]; parseErrors?: string[]; capturedAt?: string };
+        const added: LegacyCollectionRecord[] = [];
+        for (const record of records) {
+          const prior = await requestToPromise(legacyStore.get(record.key));
+          if (!prior) {
+            await requestToPromise(legacyStore.put(record));
+            added.push(record);
+          }
+        }
+        const updatedValue = {
+          ...value,
+          capturedCount: (value.capturedCount ?? 0) + added.length,
+          missingKeys: (value.missingKeys ?? []).filter((key) => !added.some((record) => record.key === key)),
+          parseErrors: [...new Set([...(value.parseErrors ?? []), ...added.filter((record) => record.parseError).map((record) => record.key)])],
+        };
+        await requestToPromise(metadataStore.put({ ...existing, value: updatedValue, updatedAt: capturedAt }));
         return {
           status: "already_captured",
-          capturedCount: value.capturedCount ?? 0,
-          missingKeys: value.missingKeys ?? [],
-          parseErrors: value.parseErrors ?? [],
+          capturedCount: updatedValue.capturedCount,
+          missingKeys: updatedValue.missingKeys,
+          parseErrors: updatedValue.parseErrors,
           capturedAt: value.capturedAt,
         };
       }
 
-      const legacyStore = transaction.objectStore("legacyCollections");
       await Promise.all(records.map((record) => requestToPromise(legacyStore.put(record))));
 
       const metadata: DatabaseMetadataRecord = {
