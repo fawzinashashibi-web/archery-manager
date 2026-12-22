@@ -11,7 +11,7 @@ import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
 import { completeTrainingActivity } from "@/lib/data/activity-service";
-import { hasCompleteScoringRuleValidity } from "@/lib/models/activity-ruleset-snapshot";
+import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 
 const localValues = new Map<string, string>();
@@ -477,6 +477,14 @@ test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, mig
     assert.equal((await getAllRecords("shotRecords"))[0].result, "miss");
     assert.equal((await getAllRecords("metadata")).some((record) => record.key === "score-sheets-local-storage-to-indexeddb-v1"), false);
   });
+});
+
+test("V1 règlement : les périodes de validité sont inclusives et vérifiées", () => {
+  assert.equal(isDateWithinValidityPeriod("2026-01-01", "2026-01-01", "2026-12-31"), true);
+  assert.equal(isDateWithinValidityPeriod("2026-12-31", "2026-01-01", "2026-12-31"), true);
+  assert.equal(isDateWithinValidityPeriod("2025-12-31", "2026-01-01"), false);
+  assert.equal(isDateWithinValidityPeriod("2027-01-01", undefined, "2026-12-31"), false);
+  assert.equal(isDateWithinValidityPeriod("2026-02-30"), false);
 });
 
 test("lot 4 Ensemble A bis: snapshots de règlement conservent les dates de validité", async () => {
