@@ -1009,6 +1009,10 @@ test("V1 parcours Open collectif : validation individuelle puis collective avec 
       id: "participant-2", activityId: "activity-1", visitorIdentity: { firstName: "Camille", lastName: "Parti tôt" },
       identitySnapshot: { firstName: "Camille", lastName: "Parti tôt" }, status: "present", createdAt: activity.createdAt,
     }));
+    await requestToPromise(tx.objectStore("activityParticipants").add({
+      id: "participant-withdrawn", activityId: "activity-1", visitorIdentity: { firstName: "Noé", lastName: "Retiré" },
+      identitySnapshot: { firstName: "Noé", lastName: "Retiré" }, status: "withdrawn", createdAt: activity.createdAt,
+    }));
     const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get("course-snapshot-1")) as ActivityCourseSnapshot;
     await requestToPromise(tx.objectStore("activityCourseSnapshots").put({
       ...snapshot,
@@ -1022,6 +1026,13 @@ test("V1 parcours Open collectif : validation individuelle puis collective avec 
   assert.equal(sheets.length, 2);
   const early = sheets.find((sheet) => sheet.activityParticipantId === "participant-1")!;
   const full = sheets.find((sheet) => sheet.activityParticipantId === "participant-2")!;
+  const withdrawnSheet: ScoreSheet = {
+    ...early, id: "withdrawn-sheet", activityParticipantId: "participant-withdrawn",
+    archerIdentity: { firstName: "Noé", lastName: "Retiré" }, status: "in_progress",
+  };
+  await withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("scoreSheets").put(withdrawnSheet));
+  });
   await saveShotRecord({ id: "early-shot", scoreSheetId: early.id, targetId: "target-1", shotNumber: 1, result: "miss" });
   await saveShotRecord({ id: "full-shot-1", scoreSheetId: full.id, targetId: "target-1", shotNumber: 1, result: "miss" });
   await saveShotRecord({ id: "full-shot-2", scoreSheetId: full.id, targetId: "target-2", shotNumber: 1, result: "miss" });
@@ -1033,6 +1044,7 @@ test("V1 parcours Open collectif : validation individuelle puis collective avec 
   assert.equal(batch[0].id, full.id);
   assert.equal(batch[0].validatedTargetCount, 2);
   const saved = await getAllRecords("scoreSheets");
+  assert.equal(saved.find((sheet) => sheet.id === "withdrawn-sheet")?.status, "in_progress", "une fiche d'un participant retiré n'est pas validée en bloc");
   assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, 1);
   assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, 2);
 
