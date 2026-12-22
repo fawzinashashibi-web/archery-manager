@@ -59,8 +59,12 @@ jobs:
           lib/data/shooting-configuration.ts
           lib/data/shot-record-service.ts
           lib/data/target-score-calculation.ts
+          lib/data/training-score-calculation.ts
           lib/models/activity-ruleset-snapshot.ts
           lib/models/activity-target-shooting-configuration.ts
+          lib/models/activity-target-position.ts
+          lib/models/activity-target-component-position.ts
+          lib/models/score-sheet.ts
           lib/models/index.ts
           lib/models/shooting-format.ts
           tests/lot3-services.test.ts
