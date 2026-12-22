@@ -365,7 +365,7 @@ function IndividualScoreSheetContent() {
   useEffect(() => {
     if (!sheet || (sheet.status !== "in_progress" && sheet.status !== "incomplete")) return;
     const timer = window.setTimeout(() => {
-      void saveScoreSheetSummary(sheet.id, totals).then(setSheet).catch((reason) => {
+      void saveScoreSheetSummary(sheet.id, { scoreTotal: totals.score, spotCount: totals.spotCount }).then(setSheet).catch((reason) => {
         setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le total.");
       });
     }, 250);
@@ -377,7 +377,7 @@ function IndividualScoreSheetContent() {
     setSaving(true);
     setError("");
     try {
-      const summarized = await saveScoreSheetSummary(sheet.id, totals);
+      const summarized = await saveScoreSheetSummary(sheet.id, { scoreTotal: totals.score, spotCount: totals.spotCount });
       const completed = await setScoreSheetEntryStatus(sheet.id, "completed");
       setSheet({ ...summarized, ...completed });
     } catch (reason) {
