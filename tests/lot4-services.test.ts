@@ -408,6 +408,12 @@ test("V1 : un spot exige le score maximal de la flèche et reste limité à un p
     await requestToPromise(store.put(snapshot));
   });
 
+  await assert.rejects(saveShotRecord({
+    id: "arrow-over-format-limit", scoreSheetId: sheet.id, shotNumber: 4,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-1",
+  }), /maximum 3 flèche/);
+
   await saveShotRecord({
     id: "first-spot", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-1",
