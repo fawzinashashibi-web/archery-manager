@@ -86,6 +86,12 @@ test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, mig
     assert.deepEqual(submissions.map((item) => item.status).sort(), ["received", "repeat"]);
     assert.equal((await getAllRecords("officialScores")).length, 1);
     assert.equal((await getAllRecords("scoreSheetReceipts")).length, 2);
+    const organizerEvents = (await getAllRecords("scoreWorkflowNotifications")).filter((item) => item.type === "submitted_to_organizer");
+    assert.equal(organizerEvents.length, 1, "une seule notification organisateur est créée pour la paire concordante");
+    assert.deepEqual(organizerEvents[0].scoreSheetIds?.slice().sort(), [marker.id, countermarker.id].sort());
+    assert.equal(organizerEvents[0].payload.score, 10);
+    assert.equal(organizerEvents[0].payload.spotCount, 1);
+    assert.equal(organizerEvents[0].processingStatus, "pending");
     const official = (await getAllRecords("officialScores"))[0];
     await validateOfficialScore(official.id, "organizer-1");
     const correctionResult = await applyOfficialScoreCorrection({ officialScoreId: official.id, officialScore: 8, spotCount: 0, reason: "Décision organisateur documentée", correctedByPersonId: "organizer-1" });
