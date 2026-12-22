@@ -192,7 +192,7 @@ function ActivityParticipantsContent() {
         licenseNumber: draft.licenseNumber,
       });
       await reload();
-      setMessage("Les informations d'inscription ont été enregistrées. Elles sont figées sur les feuilles de marque créées.");
+      setMessage("Les informations d'inscription ont été enregistrées. Les feuilles déjà générées ont été actualisées avant le début de la compétition.");
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Impossible d'enregistrer l'inscription.");
     } finally {
