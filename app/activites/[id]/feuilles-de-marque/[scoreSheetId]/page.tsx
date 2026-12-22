@@ -23,7 +23,7 @@ import {
   listShotRecords,
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
-import { calculateTargetScore } from "@/lib/data/target-score-calculation";
+import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 
 type SnapshotRule = {
   categoryId: string;
@@ -470,8 +470,9 @@ function IndividualScoreSheetContent() {
           </div>
           {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n&apos;est présent dans l&apos;instantané. La saisie est désactivée.</p>}
           {targets.map((target) => {
-            const targetPoints = calculateTargetScore(target.scoreAggregation, target.lanes.map((lane) => ({ lane, shots: laneShots(lane) })), pointsFor);
-            const targetSpots = target.lanes.reduce((sum, lane) => sum + laneShots(lane).filter((shot) => shot.isSpot).length, 0);
+            const targetLanes = target.lanes.map((lane) => ({ lane, shots: laneShots(lane) }));
+            const targetPoints = calculateTargetScore(target.scoreAggregation, targetLanes, pointsFor);
+            const targetSpots = targetLanes.reduce((sum, item) => sum + item.shots.filter((shot) => shot.isSpot).length, 0);
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
@@ -480,7 +481,7 @@ function IndividualScoreSheetContent() {
                 </div>
                 {target.lanes.map((lane) => {
                   const entries = laneShots(lane);
-                  const lanePoints = entries.reduce((sum, shot) => sum + pointsFor(lane, shot), 0);
+                  const lanePoints = calculateTargetLaneScore(target.scoreAggregation, targetLanes, lane, pointsFor);
                   const laneSpots = entries.filter((shot) => shot.isSpot).length;
                   const laneZones = zones.filter((zone) => zone.targetTypeId === lane.targetTypeId).sort((a, b) => a.order - b.order);
                   return (
