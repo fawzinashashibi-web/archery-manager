@@ -10,6 +10,8 @@ export type OfficialScore = {
   activityParticipantId: string;
   archerProfileId?: string;
   archerIdentity: { firstName: string; lastName: string; birthDate?: string };
+  /** Copie des données de club et de licence déclarées à l'inscription. */
+  competitionRegistrationSnapshot?: import("./activity-participant").CompetitionRegistrationSnapshot;
   courseSnapshotId: string;
   rulesetSnapshotId: string;
   shootingFormatId: string;
