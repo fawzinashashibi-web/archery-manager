@@ -144,6 +144,7 @@ export function calculateTrainingScoreSummary(
   }
 
   const arrowsShot = shots.filter((shot) => shot.result !== "not_shot").length;
-  const targetsShot = new Set(shots.filter((shot) => shot.result !== "not_shot" && shot.targetId).map((shot) => shot.targetId)).size;
+  // Une cible existe dès son ajout au parcours ; il n'y a pas de statut « cible non tirée » en entraînement.
+  const targetsShot = targets.length;
   return { scoreTotal, spotCount, targetsShot, arrowsShot };
 }
