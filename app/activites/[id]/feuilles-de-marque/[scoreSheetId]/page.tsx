@@ -144,7 +144,6 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
           const componentName = component.component.name || `Élément ${component.component.order}`;
           if (linked.length) {
             for (const link of linked) {
-              const position = positions.find((item) => item.id === link.targetPositionId);
               addLane(component.component.id, component.component.targetTypeId, link.targetPositionId, `Composant ${lanes.length + 1} — ${componentName}`, link.arrowsAllowed, component.component.order, link.order);
             }
           } else {
