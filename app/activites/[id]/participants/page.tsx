@@ -47,6 +47,7 @@ function ActivityParticipantsContent() {
   const [visitorLastName, setVisitorLastName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -81,6 +82,10 @@ function ActivityParticipantsContent() {
     setArchers(foundArchers);
     await loadCompetitionRegistrationChoices(foundActivity, foundParticipants);
   }
+
+  useEffect(() => {
+    setCurrentTime(Date.now());
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -127,7 +132,7 @@ function ActivityParticipantsContent() {
 
   const isCollectiveTraining = activity?.type === "collective_training";
   const isCompetition = activity?.type === "competition" || activity?.type === "friendly_competition";
-  const canEditCompetitionRegistration = Boolean(isCompetition && activity && !["in_progress", "completed", "cancelled"].includes(activity.status) && Number.isFinite(new Date(activity.startsAt).getTime()) && Date.now() < new Date(activity.startsAt).getTime());
+  const canEditCompetitionRegistration = Boolean(isCompetition && activity && !["in_progress", "completed", "cancelled"].includes(activity.status) && Number.isFinite(new Date(activity.startsAt).getTime()) && currentTime !== null && currentTime < new Date(activity.startsAt).getTime());
   const canEditParticipants = (isCollectiveTraining && activity?.status !== "completed" && activity?.status !== "cancelled")
     || (isCompetition && canEditCompetitionRegistration);
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
