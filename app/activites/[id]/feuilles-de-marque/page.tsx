@@ -240,7 +240,7 @@ function ActivityScoreSheetsContent() {
                     </div>
                   )}
                   {activity.scoringEnabled === false && <p className="mt-2 text-sm text-amber-800">La saisie des scores est désactivée pour cette activité. Les feuilles existantes restent consultables, mais aucune nouvelle feuille ne peut être créée.</p>}
-                  {missingSheetsCount === 0 && activity.scoringEnabled !== false && <p className="mt-2 text-sm text-green-700">Tous les participants disposent déjà d&apos;une feuille pour ce parcours.</p>}
+                  {eligibleParticipants.length > 0 && missingSheetsCount === 0 && activity.scoringEnabled !== false && <p className="mt-2 text-sm text-green-700">Tous les participants disposent déjà d&apos;une feuille pour ce parcours.</p>}
                 </div>
               ) : (
                 <p className="mt-5 border-t border-gray-100 pt-5 text-sm text-gray-600">
