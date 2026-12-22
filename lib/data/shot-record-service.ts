@@ -25,8 +25,30 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     if (!selectedZone) throw new Error("La zone ne correspond pas au type de cible de l'instantané.");
   }
   if (shot.isSpot) {
-    // Le spot est une annotation de l'impact, indépendante des zones et
-    // des options du règlement : tout impact peut être comptabilisé comme spot.
+    if (shot.result !== "hit" || !shot.hitZoneId || !selectedZone || !snapshot?.rulesetSnapshot) {
+      throw new Error("Un spot ne peut être attribué qu'à une flèche ayant obtenu le score maximal.");
+    }
+    const ruleset = snapshot.rulesetSnapshot;
+    const format = ruleset.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
+    const zones = ruleset.configuration.targetZones.filter((zone) => zone.targetTypeId === selectedZone!.targetTypeId && zone.id);
+    const pointsForZone = (zoneId: string): number | undefined => {
+      const override = format?.arrowScoringOverrides?.find((item) => item.shotNumber === shot.shotNumber && item.targetZoneId === zoneId);
+      if (override) return override.points;
+      const matching = ruleset.configuration.scoringRules.filter((rule) =>
+        rule.categoryId === sheet.scoringCategoryId &&
+        rule.targetTypeId === selectedZone!.targetTypeId &&
+        rule.targetZoneId === zoneId &&
+        rule.result === "hit"
+      );
+      return matching.find((rule) => rule.shotNumber === shot.shotNumber)?.points
+        ?? matching.find((rule) => rule.shotNumber === undefined)?.points;
+    };
+    const possibleScores = zones.map((zone) => pointsForZone(zone.id!)).filter((points): points is number => typeof points === "number");
+    const selectedScore = pointsForZone(shot.hitZoneId);
+    const maximumScore = possibleScores.length ? Math.max(...possibleScores) : undefined;
+    if (selectedScore === undefined || maximumScore === undefined || selectedScore !== maximumScore) {
+      throw new Error("Un spot n'est autorisé que sur une zone donnant le score maximal.");
+    }
   }
 }
 
