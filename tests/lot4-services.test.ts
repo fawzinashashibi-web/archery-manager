@@ -1457,6 +1457,7 @@ test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initiali
   assert.equal(animal.arrowsMode, "up_to");
   assert.equal(animal.stopAfterScoringHit, true);
   assert.equal(animal.scoreAggregation, "first_hit");
+  assert.equal(animal.additionalRules?.maxComponents, 3);
   assert.equal(animal.additionalRules?.maxShootingUnits, 3);
   assert.equal(animal.additionalRules?.maxTotalArrows, 3);
   assert.deepEqual(animal.additionalRules?.shootingUnitArrowDistribution, { singleUnit: 3, multipleUnits: 1 });
@@ -1464,6 +1465,7 @@ test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initiali
   assert.equal(fftl.arrowsPerShootingUnit, 2);
   assert.equal(fftl.scoreAggregation, "sum");
   assert.equal(fftl.stopAfterScoringHit, false);
+  assert.equal(fftl.additionalRules?.maxComponents, 2);
   assert.equal(fftl.additionalRules?.maxShootingUnits, 2);
   assert.equal(fftl.additionalRules?.maxTotalArrows, 2);
   assert.deepEqual(fftl.additionalRules?.shootingUnitArrowDistribution, { singleUnit: 2, multipleUnits: 1 });
@@ -1555,7 +1557,7 @@ test("V1 : deux positions d'un même composant constituent deux unités de tir d
     id: "two-shoot-third-position", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-1", targetPositionId: "position-c",
     result: "hit", hitZoneId: "zone-1",
-  }), /maximum 2 unité/);
+  }), /maximum 2 composant(s) de comptabilisation/);
 });
 
 test("V1 : le seed met à niveau les anciennes références Two-shoot sans écraser les autres personnalisations", async () => {
