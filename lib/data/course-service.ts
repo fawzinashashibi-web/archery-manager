@@ -627,9 +627,12 @@ export async function saveActivityTargetWithComponents(
   if (components.length < 1 || components.length > 20) throw new Error("Une cible composée doit contenir entre 1 et 20 composants.");
   return withCourseMutation(target.courseId, async (tx, course) => {
     if (target.activityId !== course.activityId || !target.number.trim()) throw new Error("La cible et son parcours doivent être cohérents.");
-    const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(course.id)) as ActivityTarget[];
+    const targetStore = tx.objectStore("activityTargets");
+    const existingTarget = await requestToPromise(targetStore.get(target.id)) as ActivityTarget | undefined;
+    if (existingTarget && (existingTarget.courseId !== target.courseId || existingTarget.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours.");
+    const targets = await requestToPromise(targetStore.index("courseId").getAll(course.id)) as ActivityTarget[];
     if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
-    if (course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) throw new Error(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
+    if (!existingTarget && course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) throw new Error(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
     const orders = new Set<number>();
     for (const component of components) {
       if (component.activityTargetId !== target.id || !Number.isInteger(component.order) || component.order < 1 || orders.has(component.order)) {
@@ -642,8 +645,24 @@ export async function saveActivityTargetWithComponents(
       }
     }
     const now = new Date().toISOString();
-    await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: target.number.trim(), updatedAt: now }));
-    for (const component of components) await requestToPromise(tx.objectStore("activityTargetComponents").put({ ...component, updatedAt: now }));
+    const componentStore = tx.objectStore("activityTargetComponents");
+    const previousComponents = (await all<ActivityTargetComponent>(tx, "activityTargetComponents")).filter((item) => item.activityTargetId === target.id);
+    const retainedIds = new Set(components.map((item) => item.id));
+    const removedComponents = previousComponents.filter((item) => !retainedIds.has(item.id));
+    if (removedComponents.length) {
+      const removedIds = new Set(removedComponents.map((item) => item.id));
+      const shots = await all<{ targetComponentId?: string }>(tx, "shotRecords");
+      if (shots.some((shot) => shot.targetComponentId && removedIds.has(shot.targetComponentId))) throw new Error("Un composant ayant déjà reçu une flèche ne peut pas être supprimé.");
+      const sheets = await all<{ courseId: string; scoreEntries?: Array<{ targetId?: string; componentIndex?: number }> }>(tx, "scoreSheets");
+      if (sheets.some((sheet) => sheet.courseId === target.courseId && sheet.scoreEntries?.some((entry) => entry.targetId === target.id && entry.componentIndex !== undefined && removedComponents.some((component) => component.order - 1 === entry.componentIndex)))) throw new Error("Un composant déjà utilisé sur une feuille de marque ne peut pas être supprimé.");
+      const associations = await all<ActivityTargetComponentPosition>(tx, "activityTargetComponentPositions");
+      for (const component of removedComponents) {
+        await requestToPromise(componentStore.delete(component.id));
+        for (const association of associations.filter((item) => item.targetComponentId === component.id)) await requestToPromise(tx.objectStore("activityTargetComponentPositions").delete(association.id));
+      }
+    }
+    await requestToPromise(targetStore.put({ ...target, number: target.number.trim(), updatedAt: now }));
+    for (const component of components) await requestToPromise(componentStore.put({ ...component, updatedAt: now }));
     if (course.targetMode === "open" && course.targetCountValidatedAt) {
       await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: now }));
     }
