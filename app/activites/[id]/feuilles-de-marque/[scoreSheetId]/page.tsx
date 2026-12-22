@@ -132,9 +132,9 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
       if (target.kind === "simple") {
         const orderedPositions = positions.slice().sort((a, b) => a.order - b.order);
         if (orderedPositions.length) {
-          for (const position of orderedPositions) addLane(undefined, target.targetTypeId, position.id, position.name || position.code, undefined, 0, position.order);
+          for (const position of orderedPositions) addLane(undefined, target.targetTypeId, position.id, `Composant ${lanes.length + 1}`, undefined, 0, position.order);
         } else {
-          addLane(undefined, target.targetTypeId, undefined, "Flèches");
+          addLane(undefined, target.targetTypeId, undefined, "Composant 1");
         }
       } else {
         for (const component of componentList) {
@@ -145,10 +145,10 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
           if (linked.length) {
             for (const link of linked) {
               const position = positions.find((item) => item.id === link.targetPositionId);
-              addLane(component.component.id, component.component.targetTypeId, link.targetPositionId, `${componentName} · ${position?.name || position?.code || "Position"}`, link.arrowsAllowed, component.component.order, link.order);
+              addLane(component.component.id, component.component.targetTypeId, link.targetPositionId, `Composant ${lanes.length + 1} — ${componentName}`, link.arrowsAllowed, component.component.order, link.order);
             }
           } else {
-            addLane(component.component.id, component.component.targetTypeId, undefined, componentName, undefined, component.component.order, 0);
+            addLane(component.component.id, component.component.targetTypeId, undefined, `Composant ${lanes.length + 1} — ${componentName}`, undefined, component.component.order, 0);
           }
         }
       }
@@ -162,7 +162,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
         id: target.id,
         number: target.number,
         name: displayName,
-        componentCount: target.kind === "simple" ? 1 : componentList.length,
+        componentCount: lanes.length,
         lanes,
         stopAfterScoringHit: targetShootingConfig?.stopAfterScoringHit ?? format?.stopAfterScoringHit ?? false,
         scoreAggregation: targetShootingConfig?.scoreAggregation ?? format?.scoreAggregation ?? "sum",
@@ -517,7 +517,7 @@ function IndividualScoreSheetContent() {
           ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
           {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n&apos;ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
           {rulesetDateMismatch && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La date de l&apos;activité a changé depuis l&apos;association du règlement. Cette feuille conserve son ancien instantané ; réassociez le règlement au parcours avant de créer de nouvelles feuilles.</p>}
-          {format && <div className="mt-3 space-y-1 text-sm text-gray-600"><p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de la séquence · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>{format.description && <p>{format.description}</p>}</div>}
+          {format && <div className="mt-3 space-y-1 text-sm text-gray-600"><p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de comptabilisation · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>{format.description && <p>{format.description}</p>}</div>}
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
@@ -542,7 +542,7 @@ function IndividualScoreSheetContent() {
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                  <div><h3 className="font-bold">Cible {target.number}</h3><p className="text-sm text-gray-600">{target.name} · {target.componentCount} composant(s)</p></div>
+                  <div><h3 className="font-bold">Cible {target.number}</h3><p className="text-sm text-gray-600">{target.name} · {target.componentCount} composant(s) de comptabilisation</p></div>
                   <p className="font-semibold">{targetPoints} points · {targetSpots} spot(s)</p>
                 </div>
                 {target.lanes.map((lane) => {
