@@ -326,6 +326,10 @@ async function calculateStoredTrainingSummary(tx: IDBTransaction, sheet: ScoreSh
     requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as Promise<ShotRecord[]>,
   ]);
   if (!snapshot) throw new Error("L'instantané du parcours est absent ; le score ne peut pas être recalculé.");
+  if (snapshot.activityId !== sheet.activityId || snapshot.courseId !== sheet.courseId
+    || snapshot.rulesetSnapshot?.id !== sheet.rulesetSnapshotId) {
+    throw new Error("L'instantané figé ne correspond pas aux références historiques de la feuille.");
+  }
   return calculateTrainingScoreSummary(snapshot, sheet.shootingFormatId, sheet.scoringCategoryId, shots);
 }
 
