@@ -1,0 +1,141 @@
+import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ShotRecord, ShootingFormatSnapshot } from "@/lib/models";
+import { calculateTargetScore } from "@/lib/data/target-score-calculation";
+import { resolveArrowPoints, resolveSequenceArrowNumber, resolveShootingUnitArrowLimit } from "@/lib/data/shooting-configuration";
+
+export type TrainingScoreSummary = {
+  scoreTotal: number;
+  spotCount: number;
+  targetsShot: number;
+  arrowsShot: number;
+};
+
+export type TrainingScoringLane = {
+  targetId: string;
+  componentId?: string;
+  positionId?: string;
+  targetTypeId: string;
+  componentOrder: number;
+  positionOrder: number;
+  arrowsAllowed: number;
+};
+
+/**
+ * Builds the scoring sequence for a target. Historical component-position links
+ * are treated as separate scoring components; firing-point terminology and
+ * firing-point counts never participate in scoring.
+ */
+export function buildTrainingScoringLanes(
+  target: ActivityTargetSnapshot,
+  format?: ShootingFormatSnapshot,
+): TrainingScoringLane[] {
+  const lanes: TrainingScoringLane[] = [];
+  const targetConfiguration = target.shootingConfigurations
+    .find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
+  const addLane = (
+    componentId: string | undefined,
+    targetTypeId: string,
+    positionId: string | undefined,
+    componentOrder: number,
+    positionOrder: number,
+    componentPositionArrowLimit?: number,
+  ) => {
+    lanes.push({
+      targetId: target.target.id,
+      componentId,
+      positionId,
+      targetTypeId,
+      componentOrder,
+      positionOrder,
+      arrowsAllowed: resolveShootingUnitArrowLimit(
+        format,
+        target.target.kind === "simple"
+          ? Math.max(target.positions.length, 1)
+          : target.components.reduce((count, item) => count + Math.max(
+            target.componentPositions.filter((link) => link.targetComponentId === item.component.id).length,
+            1,
+          ), 0),
+        componentPositionArrowLimit ?? targetConfiguration?.arrowsAllowed,
+      ),
+    });
+  };
+
+  if (target.target.kind === "simple") {
+    const positions = target.positions.slice().sort((a, b) => a.order - b.order);
+    if (positions.length) {
+      for (const position of positions) addLane(undefined, target.target.targetTypeId, position.id, 0, position.order);
+    } else {
+      addLane(undefined, target.target.targetTypeId, undefined, 0, 0);
+    }
+  } else {
+    const components = target.components.slice().sort((a, b) => a.component.order - b.component.order);
+    for (const item of components) {
+      const component = item.component;
+      const links = target.componentPositions
+        .filter((link) => link.targetComponentId === component.id)
+        .sort((a, b) => a.order - b.order);
+      if (links.length) {
+        for (const link of links) {
+          addLane(component.id, component.targetTypeId, link.targetPositionId, component.order, link.order, link.arrowsAllowed);
+        }
+      } else {
+        addLane(component.id, component.targetTypeId, undefined, component.order, 0);
+      }
+    }
+  }
+  return lanes;
+}
+
+/** Calculates the authoritative training summary from the frozen course snapshot and saved arrow records. */
+export function calculateTrainingScoreSummary(
+  snapshot: ActivityCourseSnapshot,
+  shootingFormatId: string,
+  scoringCategoryId: string,
+  shots: readonly ShotRecord[],
+): TrainingScoreSummary {
+  const ruleset = snapshot.rulesetSnapshot;
+  const format = ruleset?.configuration.shootingFormats?.find((item) => item.id === shootingFormatId);
+  if (!ruleset || !format) throw new Error("Le format de tir est absent de l'instantané figé de la feuille.");
+  const scoringRules = ruleset.configuration.scoringRules.filter((rule) => rule.result === "hit");
+  const targets = snapshot.targets;
+  const targetIds = new Set(targets.map((item) => item.target.id));
+  for (const shot of shots) {
+    if (shot.targetId && !targetIds.has(shot.targetId)) {
+      throw new Error("Une flèche référence une cible absente de l'instantané figé de la feuille.");
+    }
+  }
+
+  let scoreTotal = 0;
+  let spotCount = 0;
+  for (const target of targets) {
+    const lanes = buildTrainingScoringLanes(target, format);
+    const targetShots = shots.filter((shot) => shot.targetId === target.target.id);
+    const laneEntries = lanes.map((lane) => ({
+      lane,
+      shots: targetShots.filter((shot) =>
+        (shot.targetComponentId ?? "") === (lane.componentId ?? "") &&
+        (shot.targetPositionId ?? "") === (lane.positionId ?? ""),
+      ),
+    }));
+    spotCount += targetShots.filter((shot) => shot.isSpot).length;
+    const targetConfiguration = target.shootingConfigurations
+      .find((item) => item.configuration.shootingFormatId === shootingFormatId)?.configuration;
+    const aggregation = targetConfiguration?.scoreAggregation ?? format.scoreAggregation;
+    scoreTotal += calculateTargetScore(aggregation, laneEntries, (lane, shot) => {
+      if (shot.result !== "hit" || !shot.hitZoneId) return 0;
+      const laneIndex = lanes.indexOf(lane);
+      const sequenceArrowNumber = resolveSequenceArrowNumber(lanes, laneIndex, shot.shotNumber);
+      return resolveArrowPoints({
+        format,
+        rules: scoringRules,
+        categoryId: scoringCategoryId,
+        targetTypeId: lane.targetTypeId,
+        targetZoneId: shot.hitZoneId,
+        shotNumber: sequenceArrowNumber,
+      });
+    });
+  }
+
+  const arrowsShot = shots.filter((shot) => shot.result !== "not_shot").length;
+  const targetsShot = new Set(shots.filter((shot) => shot.result !== "not_shot" && shot.targetId).map((shot) => shot.targetId)).size;
+  return { scoreTotal, spotCount, targetsShot, arrowsShot };
+}
