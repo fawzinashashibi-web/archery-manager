@@ -275,6 +275,9 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
       if (!courseSnapshotId) throw new Error("Le parcours ne possède pas d'instantané de configuration.");
       const courseSnapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(courseSnapshotId)) as ActivityCourseSnapshot | undefined;
       if (!courseSnapshot || courseSnapshot.activityId !== activityId || courseSnapshot.courseId !== courseId) throw new Error("L'instantané du parcours est absent ou incohérent.");
+      if (course.targetMode !== "open" && course.targetCount !== undefined && courseSnapshot.targets.length !== course.targetCount) {
+        throw new Error(`Renseignez les ${course.targetCount} cibles prévues avant de créer les feuilles de marque (${courseSnapshot.targets.length} renseignée(s)).`);
+      }
       const rulesetSnapshotId = course.rulesetSnapshotId ?? courseSnapshot.rulesetSnapshot?.id;
       if (!rulesetSnapshotId) throw new Error("Le parcours ne possède pas d'instantané de règlement.");
       const rulesetSnapshot = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get(rulesetSnapshotId)) as ActivityRulesetSnapshot | undefined;
