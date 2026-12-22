@@ -284,7 +284,7 @@ function IndividualScoreSheetContent() {
   }, [targets, laneShots, pointsFor]);
 
   async function persistShot(lane: Lane, number: number, value: string) {
-    if (!sheet || sheet.status !== "in_progress" && sheet.status !== "incomplete") return;
+    if (!sheet || !editable) return;
     setSaving(true);
     setError("");
     try {
@@ -369,7 +369,7 @@ function IndividualScoreSheetContent() {
   const summarySheetStatus = sheet?.status;
 
   useEffect(() => {
-    if (!summarySheetId || (summarySheetStatus !== "in_progress" && summarySheetStatus !== "incomplete")) return;
+    if (!summarySheetId || (summarySheetStatus !== "in_progress" && summarySheetStatus !== "incomplete" && !(isTraining && summarySheetStatus === "completed"))) return;
     const timer = window.setTimeout(() => {
       void saveScoreSheetSummary(summarySheetId, { scoreTotal: totals.score, spotCount: totals.spotCount }).then(setSheet).catch((reason) => {
         setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le total.");
@@ -399,7 +399,8 @@ function IndividualScoreSheetContent() {
     return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Feuille de marque introuvable</h1><p className="text-gray-600">La fiche ou l&apos;un de ses instantanés historiques est absent.</p><Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-blue-700">Retour aux feuilles de marque</Link></main>;
   }
 
-  const editable = sheet.status === "in_progress" || sheet.status === "incomplete";
+  const isTraining = !isCompetition;
+  const editable = sheet.status === "in_progress" || sheet.status === "incomplete" || (isTraining && sheet.markingRole === "single" && sheet.status === "completed");
   const title = isCompetition ? `Score Sheet: ${activity.title}` : "Training Score Sheet";
 
   return (
@@ -408,7 +409,7 @@ function IndividualScoreSheetContent() {
         <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">← Retour aux feuilles de marque</Link>
         <div className="flex gap-2">
           <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>
-          {editable && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
+          {(sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
         </div>
       </div>
 
@@ -446,7 +447,7 @@ function IndividualScoreSheetContent() {
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
-          <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p></div>
+          <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p>{sheet.status === "completed" && isTraining && <p className="mt-1 text-xs text-emerald-700">Modification toujours autorisée pour cet entraînement</p>}</div>
           <div><p className="text-xs text-gray-500">Enregistrement</p><p className="font-semibold">{saving ? "Sauvegarde…" : "Automatique dans la base locale"}</p></div>
         </section>
 
