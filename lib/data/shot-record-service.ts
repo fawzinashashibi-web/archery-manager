@@ -1,6 +1,6 @@
 import type { ActivityCourseSnapshot, ScoreSheet, ShotRecord, ShotResult } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
-import { resolveMaximumShootingUnits, resolveSequenceArrowNumber, resolveShootingUnitArrowLimit } from "@/lib/data/shooting-configuration";
+import { resolveMaximumShootingUnits, resolveMaximumTotalArrows, resolveSequenceArrowNumber, resolveShootingUnitArrowLimit } from "@/lib/data/shooting-configuration";
 
 export type SaveShotRecordInput = Omit<ShotRecord, "createdAt" | "updatedAt">;
 
@@ -96,7 +96,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const shootingUnitIndex = shootingUnits.indexOf(shootingUnit);
   const arrowsAllowed = unitArrowLimits[shootingUnitIndex] ?? 0;
   const totalArrowsAllowed = unitArrowLimits.reduce((total, limit) => total + limit, 0);
-  const maxTotalArrows = selectedFormat?.additionalRules?.maxTotalArrows;
+  const maxTotalArrows = selectedFormat ? resolveMaximumTotalArrows(selectedFormat) : undefined;
   if (typeof maxTotalArrows === "number" && selectedFormat?.arrowsMode === "fixed" && totalArrowsAllowed !== maxTotalArrows) {
     throw new Error(`La répartition doit prévoir exactement ${maxTotalArrows} flèche(s) pour ce format.`);
   }
