@@ -316,7 +316,7 @@ function ActivityDetailContent() {
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
             <h2 className="text-lg font-semibold">Parcours et cibles</h2>
-            <p className="mt-2 text-sm text-slate-600">Configurez les parcours, leurs cibles simples ou composées, les positions de tir et les instantanés historiques.</p>
+            <p className="mt-2 text-sm text-slate-600">Définissez le nombre de cibles ou choisissez l’entraînement libre, puis préparez les cibles simples ou composées.</p>
             <Link href={`/activites/${activityId}/parcours`} className="mt-4 inline-block text-sm font-semibold text-blue-800 underline">Configurer les parcours →</Link>
           </div>
           <div className="rounded-xl border border-blue-200 bg-white p-5">
