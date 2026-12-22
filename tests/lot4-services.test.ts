@@ -11,7 +11,7 @@ import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
-import { addArcherToActivity, completeTrainingActivity, updateCompetitionParticipantRegistration } from "@/lib/data/activity-service";
+import { addArcherToActivity, completeTrainingActivity, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 
@@ -246,7 +246,7 @@ test("V1 score cible : first_hit retient la première flèche touchante, pas la 
   assert.equal(calculateTargetLaneScore("first_hit", targetLanes, otherLane, pointsFor), 0);
 });
 
-test("V1 entraînement : la clôture est idempotente et refuse les compétitions", async () => {
+test("V1 entraînement : les clôtures et réouvertures sont historisées sans écrasement", async () => {
   await resetDatabase();
   await seed();
   await withAppTransaction(["activities"], "readwrite", async (tx) => {
@@ -257,7 +257,28 @@ test("V1 entraînement : la clôture est idempotente et refuse les compétitions
 
   const completed = await completeTrainingActivity("activity-1");
   assert.equal(completed.status, "completed");
-  assert.equal((await completeTrainingActivity("activity-1")).updatedAt, completed.updatedAt);
+  assert.equal(completed.closureHistory?.length, 1);
+  assert.ok(completed.closureHistory?.[0].completedAt);
+  assert.equal((await completeTrainingActivity("activity-1")).updatedAt, completed.updatedAt, "une double clôture ne crée pas de doublon");
+
+  const reopened = await updateTrainingActivity("activity-1", {
+    title: completed.title, description: completed.description, location: completed.location,
+    startsAt: completed.startsAt, endsAt: completed.endsAt, status: "in_progress",
+    scoringEnabled: completed.scoringEnabled !== false,
+  });
+  assert.equal(reopened.status, "in_progress");
+  assert.ok(reopened.closureHistory?.[0].reopenedAt);
+  assert.ok(reopened.closureHistory?.[0].completedAt, "la date de clôture initiale est conservée");
+
+  const completedAgain = await completeTrainingActivity("activity-1");
+  assert.equal(completedAgain.closureHistory?.length, 2);
+  assert.ok(completedAgain.closureHistory?.[1].completedAt);
+
+  await assert.rejects(updateTrainingActivity("activity-1", {
+    title: completedAgain.title, description: completedAgain.description, location: completedAgain.location,
+    startsAt: completedAgain.startsAt, endsAt: completedAgain.endsAt, status: "cancelled",
+    scoringEnabled: completedAgain.scoringEnabled !== false,
+  }), /doit d'abord être réouvert/);
 
   await resetDatabase();
   await seed();
