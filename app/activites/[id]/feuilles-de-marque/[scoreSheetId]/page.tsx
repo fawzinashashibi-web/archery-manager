@@ -263,6 +263,7 @@ function IndividualScoreSheetContent() {
       scoreAggregation: selected.scoreAggregation ?? "sum",
       spotCounting: selected.spotCounting,
       arrowScoringOverrides: selected.arrowScoringOverrides ?? [],
+      additionalRules: selected.additionalRules,
     };
   }, [rulesetSnapshot, sheet?.shootingFormatId]);
 
