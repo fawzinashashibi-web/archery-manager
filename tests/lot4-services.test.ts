@@ -1557,7 +1557,7 @@ test("V1 : deux positions d'un même composant constituent deux unités de tir d
     id: "two-shoot-third-position", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-1", targetPositionId: "position-c",
     result: "hit", hitZoneId: "zone-1",
-  }), /maximum 2 composant(s) de comptabilisation/);
+  }), /maximum 2 composant\\(s\\) de comptabilisation/);
 });
 
 test("V1 : le seed met à niveau les anciennes références Two-shoot sans écraser les autres personnalisations", async () => {
