@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = await fs.readFile(new URL("../lib/data/shooting-configuration.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { resolveShootingConfiguration, resolveArrowPoints, resolveShootingUnitArrowLimit, resolveMaximumShootingUnits, resolveSequenceArrowNumber, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
+const { resolveShootingConfiguration, resolveArrowPoints, resolveShootingUnitArrowLimit, resolveMaximumShootingUnits, resolveMaximumTotalArrows, resolveSequenceArrowNumber, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
 test("component-position values override target, format, and ruleset defaults", () => {
   const resolved = resolveShootingConfiguration({
@@ -129,4 +129,12 @@ test("arrow quotas are distributed across component-position shooting units", ()
   assert.equal(resolveSequenceArrowNumber(positions, 1, 1), 2, "the second position is the second arrow in the target sequence");
   assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 1 }, { arrowsAllowed: 1 }, { arrowsAllowed: 1 }], 2, 1), 3, "the third Animal Round position receives the third-arrow scale");
   assert.equal(resolveSequenceArrowNumber([{ arrowsAllowed: 2 }], 0, 2), 2, "two arrows on one unit retain their local sequence rank");
+});
+
+test("legacy frozen Two-shoot snapshots receive the safe distribution fallback", () => {
+  const legacy = { code: "TWO_SHOOT", arrowsPerShootingUnit: 2 };
+  assert.equal(resolveMaximumShootingUnits(legacy), 2);
+  assert.equal(resolveMaximumTotalArrows(legacy), 2);
+  assert.equal(resolveShootingUnitArrowLimit(legacy, 1), 2);
+  assert.equal(resolveShootingUnitArrowLimit(legacy, 2), 1);
 });
