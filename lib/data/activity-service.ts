@@ -580,7 +580,9 @@ export async function addArcherToActivity(
         await requestToPromise(store.put(restored));
         return restored;
       }
-      throw new Error("Cet archer participe déjà à cet entraînement.");
+      throw new Error(isCompetition
+        ? "Cet archer est déjà inscrit à cette compétition."
+        : "Cet archer participe déjà à cet entraînement.");
     }
 
     const now = new Date().toISOString();
