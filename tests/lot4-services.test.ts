@@ -1027,7 +1027,7 @@ test("V1 parcours Open collectif : validation individuelle puis collective avec 
   const early = sheets.find((sheet) => sheet.activityParticipantId === "participant-1")!;
   const full = sheets.find((sheet) => sheet.activityParticipantId === "participant-2")!;
   const withdrawnSheet: ScoreSheet = {
-    ...early, id: "withdrawn-sheet", activityParticipantId: "participant-withdrawn",
+    ...early, id: "withdrawn-sheet", entryKey: "withdrawn-test-entry", activityParticipantId: "participant-withdrawn",
     archerIdentity: { firstName: "Noé", lastName: "Retiré" }, status: "in_progress",
   };
   await withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
