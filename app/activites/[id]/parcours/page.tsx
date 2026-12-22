@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Activity, ActivityCourse, ActivityTarget, ActivityTargetComponent, ActivityTargetShootingConfiguration } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteTargetShootingConfiguration, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveTargetShootingConfiguration, updateActivityCourse } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, deleteTargetShootingConfiguration, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveTargetComponent, saveTargetShootingConfiguration, updateActivityCourse } from "@/lib/data/course-service";
 import { getRulesetData } from "@/lib/data/ruleset-service";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import type { ActivityCourseData } from "@/lib/data/course-service";
