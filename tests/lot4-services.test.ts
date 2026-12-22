@@ -231,10 +231,9 @@ test("V1 entraînement : le service recalcule score, spots, cibles et flèches d
   assert.equal(savedSummary.spotCount, 1);
   assert.equal(savedSummary.targetsShot, 1);
   assert.equal(savedSummary.arrowsShot, 2);
-  await assert.rejects(
-    saveScoreSheetSummary(sheet.id, { scoreTotal: 999, spotCount: 1 }),
-    /ne correspond pas aux flèches enregistrées/,
-  );
+  const recalculated = await saveScoreSheetSummary(sheet.id, { scoreTotal: 999, spotCount: 99 });
+  assert.equal(recalculated.scoreTotal, 10, "le service recalcule le score depuis les flèches");
+  assert.equal(recalculated.spotCount, 1, "le service recalcule les spots depuis les flèches");
 
   const completed = await setScoreSheetEntryStatus(sheet.id, "completed");
   assert.equal(completed.scoreTotal, 10);
