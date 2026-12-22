@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, ScoreSheet, ShotRecord } from "@/lib/models";
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
-import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
+import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
@@ -991,4 +991,45 @@ test("V1 entraînement Open : validation du nombre partagé de cibles et invalid
   const updatedCourse = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1");
   assert.equal(updatedCourse?.validatedTargetCount, undefined);
   assert.equal(updatedCourse?.targetCountValidatedAt, undefined);
+});
+
+
+test("V1 parcours Open collectif : validation individuelle puis collective avec nombre de cibles propre à chaque archer", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityCourses", "activityParticipants", "activityCourseSnapshots"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training", status: "completed" }));
+    const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
+    await requestToPromise(tx.objectStore("activityParticipants").add({
+      id: "participant-2", activityId: "activity-1", visitorIdentity: { firstName: "Camille", lastName: "Parti tôt" },
+      identitySnapshot: { firstName: "Camille", lastName: "Parti tôt" }, status: "present", createdAt: activity.createdAt,
+    }));
+    const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get("course-snapshot-1")) as ActivityCourseSnapshot;
+    await requestToPromise(tx.objectStore("activityCourseSnapshots").put({
+      ...snapshot,
+      targets: [...snapshot.targets, {
+        target: { id: "target-2", activityId: "activity-1", courseId: "course-1", number: "2", kind: "simple" as const, targetTypeId: "type-1", createdAt: activity.createdAt },
+        components: [], positions: [], componentPositions: [], shootingConfigurations: [],
+      }],
+    }));
+  });
+  const sheets = await createMissingTrainingScoreSheets("activity-1", "course-1");
+  assert.equal(sheets.length, 2);
+  const early = sheets.find((sheet) => sheet.activityParticipantId === "participant-1")!;
+  const full = sheets.find((sheet) => sheet.activityParticipantId === "participant-2")!;
+  await saveShotRecord({ id: "early-shot", scoreSheetId: early.id, targetId: "target-1", shotNumber: 1, result: "miss" });
+  await saveShotRecord({ id: "full-shot-1", scoreSheetId: full.id, targetId: "target-1", shotNumber: 1, result: "miss" });
+  await saveShotRecord({ id: "full-shot-2", scoreSheetId: full.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+
+  const earlyCompleted = await setScoreSheetEntryStatus(early.id, "completed");
+  assert.equal(earlyCompleted.validatedTargetCount, 1);
+  const batch = await completeTrainingScoreSheets("activity-1", "course-1");
+  assert.equal(batch.length, 1);
+  assert.equal(batch[0].id, full.id);
+  assert.equal(batch[0].validatedTargetCount, 2);
+  const saved = await getAllRecords("scoreSheets");
+  assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, 1);
+  assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, 2);
 });
