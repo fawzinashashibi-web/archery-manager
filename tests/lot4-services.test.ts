@@ -1797,6 +1797,13 @@ test("V1 parcours à nombre défini : le nombre de cibles est respecté avant la
     }));
   });
 
+  await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    snapshot.targets = [];
+    await requestToPromise(store.put(snapshot));
+  });
+
   await assert.rejects(createMissingTrainingScoreSheets("activity-1", "course-1"), /Renseignez les 1 cibles prévues/);
   await saveActivityTarget({
     id: "target-fixed-1", activityId: "activity-1", courseId: "course-1",
