@@ -60,15 +60,15 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   if (selectedFormat && scoringComponents.length > resolveMaximumShootingUnits(selectedFormat)) {
     throw new Error(`Ce format autorise au maximum ${resolveMaximumShootingUnits(selectedFormat)} composant(s) de comptabilisation par cible.`);
   }
-  const shootingUnit = scoringComponents.find((unit) =>
+  const scoringComponent = scoringComponents.find((unit) =>
     (unit.componentId ?? "") === (shot.targetComponentId ?? "") &&
     (unit.positionId ?? "") === (shot.targetPositionId ?? "")
   );
-  if (!shootingUnit) throw new Error("La flèche doit être associée à un composant de comptabilisation valide.");
-  const unitArrowLimits = scoringComponents.map((unit) => unit.arrowsAllowed);
-  const shootingUnitIndex = scoringComponents.indexOf(shootingUnit);
-  const arrowsAllowed = unitArrowLimits[shootingUnitIndex] ?? 0;
-  const totalArrowsAllowed = unitArrowLimits.reduce((total, limit) => total + limit, 0);
+  if (!scoringComponent) throw new Error("La flèche doit être associée à un composant de comptabilisation valide.");
+  const componentArrowLimits = scoringComponents.map((unit) => unit.arrowsAllowed);
+  const scoringComponentIndex = scoringComponents.indexOf(scoringComponent);
+  const arrowsAllowed = componentArrowLimits[scoringComponentIndex] ?? 0;
+  const totalArrowsAllowed = componentArrowLimits.reduce((total, limit) => total + limit, 0);
   const maxTotalArrows = selectedFormat ? resolveMaximumTotalArrows(selectedFormat) : undefined;
   if (typeof maxTotalArrows === "number" && selectedFormat?.arrowsMode === "fixed" && totalArrowsAllowed !== maxTotalArrows) {
     throw new Error(`La répartition doit prévoir exactement ${maxTotalArrows} flèche(s) pour ce format.`);
@@ -77,8 +77,8 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error(`La répartition dépasse le maximum de ${maxTotalArrows} flèche(s) du format.`);
   }
   const scoringShotNumber = resolveSequenceArrowNumber(
-    unitArrowLimits.map((arrowsAllowed) => ({ arrowsAllowed })),
-    shootingUnitIndex,
+    componentArrowLimits.map((arrowsAllowed) => ({ arrowsAllowed })),
+    scoringComponentIndex,
     shot.shotNumber,
   );
   if (arrowsAllowed > 0 && shot.shotNumber > arrowsAllowed) {
