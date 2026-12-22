@@ -1035,4 +1035,12 @@ test("V1 parcours Open collectif : validation individuelle puis collective avec 
   const saved = await getAllRecords("scoreSheets");
   assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, 1);
   assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, 2);
+
+  await saveShotRecord({ id: "early-shot-2", scoreSheetId: early.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+  let editedEarly = (await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)!;
+  assert.equal(editedEarly.validatedTargetCount, 2, "le nombre personnel se recalcule après une modification post-validation");
+  const { deleteShotRecord } = await import("@/lib/data/shot-record-service");
+  await deleteShotRecord("early-shot-2");
+  editedEarly = (await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)!;
+  assert.equal(editedEarly.validatedTargetCount, 1, "le nombre personnel diminue après suppression d'une saisie");
 });
