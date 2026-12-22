@@ -18,7 +18,7 @@ import type {
 } from "@/lib/models";
 import { readCapturedLegacyValue } from "@/lib/data/legacy-migration";
 import { getLocalCalendarDate } from "@/lib/models";
-import { getOrganization } from "@/lib/data/organization-service";
+import { ensureOrganizationDataReady, getOrganization } from "@/lib/data/organization-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import {
   getAllRecords,
@@ -83,7 +83,10 @@ export type CreateTrainingActivityInput = {
 export type UpdateTrainingActivityInput = Pick<
   Activity,
   "title" | "description" | "location" | "startsAt" | "endsAt" | "status" | "scoringEnabled"
->;
+> & {
+  /** undefined = conserver l'organisation actuelle ; null = retirer l'organisation. */
+  organizationId?: string | null;
+};
 
 export type CreateVisitorInput = ActivityParticipantVisitorIdentity;
 
@@ -511,12 +514,18 @@ export async function updateTrainingActivity(
     throw new Error("La date de fin ne peut pas précéder la date de début.");
   }
 
-  return withAppTransaction(["activities"], "readwrite", async (transaction) => {
+  if (input.organizationId !== undefined) await ensureOrganizationDataReady();
+  return withAppTransaction(input.organizationId !== undefined ? ["activities", "organizations"] : ["activities"], "readwrite", async (transaction) => {
     const store = transaction.objectStore("activities");
     const current = await requestToPromise(store.get(activityId)) as Activity | undefined;
     if (!current) throw new Error("Cet entraînement n'existe plus.");
     if (current.type !== "individual_training" && current.type !== "collective_training") {
       throw new Error("Cette activité n'est pas modifiable dans la V1 des entraînements.");
+    }
+    const nextOrganizationId = input.organizationId === undefined ? current.organizationId : optionalString(input.organizationId);
+    if (nextOrganizationId && nextOrganizationId !== current.organizationId) {
+      const organization = await requestToPromise(transaction.objectStore("organizations").get(nextOrganizationId)) as Organization | undefined;
+      if (!organization || !organization.isActive) throw new Error("L'organisation sélectionnée est introuvable ou inactive.");
     }
     const now = new Date().toISOString();
     if (current.status === "cancelled" && input.status !== "cancelled") {
@@ -543,6 +552,7 @@ export async function updateTrainingActivity(
       title: input.title.trim(),
       description: optionalString(input.description),
       location: optionalString(input.location),
+      organizationId: nextOrganizationId,
       startsAt: new Date(input.startsAt).toISOString(),
       endsAt: input.endsAt ? new Date(input.endsAt).toISOString() : undefined,
       status: input.status,
