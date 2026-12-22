@@ -219,6 +219,10 @@ test("V1 entraînement : le service recalcule score, spots, cibles et flèches d
     targetComponentId: "component-1", shotNumber: 2, result: "hit",
     hitZoneId: "zone-spot", isSpot: true,
   });
+  await saveShotRecord({
+    id: "training-not-shot", scoreSheetId: sheet.id, targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 3, result: "not_shot",
+  });
 
   const savedSummary = await saveScoreSheetSummary(sheet.id, {
     scoreTotal: 10, spotCount: 1, targetsShot: 1, arrowsShot: 2,
@@ -237,6 +241,11 @@ test("V1 entraînement : le service recalcule score, spots, cibles et flèches d
   assert.equal(completed.spotCount, 1);
   assert.equal(completed.targetsShot, 1);
   assert.equal(completed.arrowsShot, 2);
+  await deleteShotRecord("training-not-shot");
+  const invalidated = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
+  assert.equal(invalidated.scoreTotal, undefined);
+  assert.equal(invalidated.targetsShot, undefined);
+  assert.equal(invalidated.arrowsShot, undefined);
 });
 
 test("V1 entraînement : le bilan retient une seule feuille simple par participant et parcours", () => {
