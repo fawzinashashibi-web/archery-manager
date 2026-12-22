@@ -178,7 +178,7 @@ function ActivityCoursesContent() {
   function addShootingConfiguration(event: FormEvent, target: ActivityTarget) {
     event.preventDefault(); if (!shootingFormatId) return;
     const previous = data.shootingConfigurations.find((item) => item.id === shootingEditId);
-    const value: ActivityTargetShootingConfiguration = { id: previous?.id ?? newId(), activityTargetId: target.id, shootingFormatId, arrowsAllowed: shootingArrows ? Number(shootingArrows) : undefined, stopAfterScoringHit: shootingStopAfterHit === "" ? undefined : shootingStopAfterHit === "true", scoreAggregation: shootingAggregation ? shootingAggregation as ActivityTargetShootingConfiguration["scoreAggregation"] : undefined, createdAt: previous?.createdAt ?? stamp(), updatedAt: stamp() };
+    const value: ActivityTargetShootingConfiguration = { id: previous?.id ?? newId(), activityTargetId: target.id, shootingFormatId, arrowsAllowed: shootingArrows ? Number(shootingArrows) : undefined, stopAfterScoringHit: activity.type === "collective_training" || shootingStopAfterHit === "" ? undefined : shootingStopAfterHit === "true", scoreAggregation: activity.type === "collective_training" || !shootingAggregation ? undefined : shootingAggregation as ActivityTargetShootingConfiguration["scoreAggregation"], createdAt: previous?.createdAt ?? stamp(), updatedAt: stamp() };
     void run(() => saveTargetShootingConfiguration(value), previous ? "Adaptation de tir modifiée." : "Configuration de tir enregistrée.").then(() => { setShootingArrows(""); setShootingStopAfterHit(""); setShootingAggregation(""); setShootingEditId(""); });
   }
   function moveTarget(targetId: string, delta: -1 | 1) {
