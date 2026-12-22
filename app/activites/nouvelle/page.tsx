@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { Organization } from "@/lib/models";
+import { listOrganizations } from "@/lib/data/organization-service";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +22,9 @@ export default function NewActivityPage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [type, setType] = useState<TrainingActivityType>("collective_training");
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [organizationId, setOrganizationId] = useState("");
+  const [loadingOrganizations, setLoadingOrganizations] = useState(true);
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [startsAt, setStartsAt] = useState("");
@@ -39,6 +44,18 @@ export default function NewActivityPage() {
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void listOrganizations().then((items) => {
+      if (active) setOrganizations(items.filter((item) => item.isActive));
+    }).catch((loadError: unknown) => {
+      if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger les organisations.");
+    }).finally(() => {
+      if (active) setLoadingOrganizations(false);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -76,6 +93,7 @@ export default function NewActivityPage() {
       const activity = await createTrainingActivity({
         title,
         type,
+        organizationId: organizationId || undefined,
         description,
         location,
         startsAt: new Date(startsAt).toISOString(),
@@ -91,7 +109,7 @@ export default function NewActivityPage() {
   }
 
   const individualNeedsArcher = type === "individual_training";
-  const canSubmit = !submitting && (!individualNeedsArcher || Boolean(selectedArcher)) && !loadingArchers;
+  const canSubmit = !submitting && !loadingOrganizations && (!individualNeedsArcher || Boolean(selectedArcher)) && !loadingArchers;
 
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
@@ -111,6 +129,15 @@ export default function NewActivityPage() {
           <div>
             <label htmlFor="activity-title" className="mb-2 block text-sm font-medium">Nom de l&apos;entraînement *</label>
             <input id="activity-title" type="text" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={120} className="w-full rounded-lg border border-slate-300 p-3" placeholder="Ex. Entraînement du samedi matin" />
+          </div>
+
+          <div>
+            <label htmlFor="activity-organization" className="mb-2 block text-sm font-medium">Organisation organisatrice (facultatif)</label>
+            <select id="activity-organization" value={organizationId} onChange={(event) => setOrganizationId(event.target.value)} disabled={loadingOrganizations} className="w-full rounded-lg border border-slate-300 bg-white p-3 disabled:opacity-50">
+              <option value="">{loadingOrganizations ? "Chargement des organisations…" : "Aucune organisation (ex. archer indépendant)"}</option>
+              {organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}{organization.city ? ` — ${organization.city}` : ""}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-slate-500">Le logo de cette organisation pourra figurer sur les feuilles de marque. Pour un entraînement individuel indépendant, laissez ce champ vide.</p>
           </div>
 
           <div>
