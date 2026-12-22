@@ -72,6 +72,7 @@ type TargetView = {
   id: string;
   number: string;
   name: string;
+  componentCount: number;
   lanes: Lane[];
   stopAfterScoringHit: boolean;
   scoreAggregation: "sum" | "first_hit";
@@ -152,6 +153,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
         id: target.id,
         number: target.number,
         name: displayName,
+        componentCount: target.kind === "simple" ? 1 : componentList.length,
         lanes,
         stopAfterScoringHit: targetShootingConfig?.stopAfterScoringHit ?? format?.stopAfterScoringHit ?? false,
         scoreAggregation: targetShootingConfig?.scoreAggregation ?? format?.scoreAggregation ?? "sum",
@@ -520,7 +522,7 @@ function IndividualScoreSheetContent() {
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                  <div><h3 className="font-bold">Cible {target.number}</h3><p className="text-sm text-gray-600">{target.name}</p></div>
+                  <div><h3 className="font-bold">Cible {target.number}</h3><p className="text-sm text-gray-600">{target.name} · {target.componentCount} composant(s)</p></div>
                   <p className="font-semibold">{targetPoints} points · {targetSpots} spot(s)</p>
                 </div>
                 {target.lanes.map((lane) => {
