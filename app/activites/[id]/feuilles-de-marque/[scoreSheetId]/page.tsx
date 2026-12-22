@@ -133,7 +133,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
         id: target.id,
         number: target.number,
         name: displayName,
-        componentCount: target.kind === "composite" ? lanes.length : 1,
+        componentCount: target.kind === "composite" ? components.length : 1,
         lanes,
         stopAfterScoringHit: targetShootingConfig?.stopAfterScoringHit ?? format?.stopAfterScoringHit ?? false,
         scoreAggregation: targetShootingConfig?.scoreAggregation ?? format?.scoreAggregation ?? "sum",
@@ -566,7 +566,17 @@ function IndividualScoreSheetContent() {
           ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
           {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n&apos;ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
           {rulesetDateMismatch && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La date de l&apos;activité a changé depuis l&apos;association du règlement. Cette feuille conserve son ancien instantané ; réassociez le règlement au parcours avant de créer de nouvelles feuilles.</p>}
-          {format && <div className="mt-3 space-y-1 text-sm text-gray-600"><p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de comptabilisation · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>{format.description && <p>{format.description}</p>}</div>}
+          {format && (
+            <div className="mt-3 space-y-2 text-sm text-gray-600">
+              <p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de comptabilisation · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>
+              {format.description && (
+                <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <summary className="cursor-pointer select-none font-semibold text-blue-800">Infos règles</summary>
+                  <p className="mt-3 whitespace-pre-line text-slate-700">{format.description}</p>
+                </details>
+              )}
+            </div>
+          )}
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
