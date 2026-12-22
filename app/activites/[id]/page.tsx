@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Activity, ActivityStatus } from "@/lib/models";
-import { getActivity, getActivityParticipants, updateTrainingActivity } from "@/lib/data/activity-service";
+import { completeTrainingActivity, getActivity, getActivityParticipants, updateTrainingActivity } from "@/lib/data/activity-service";
 
 const activityTypeLabels: Record<string, string> = {
   individual_training: "Entraînement individuel",
@@ -88,6 +88,24 @@ function ActivityDetailContent() {
     return Number.isNaN(date.getTime()) ? activity.startsAt : date.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
   }, [activity]);
 
+  async function endTraining() {
+    if (!activity || !isTraining || activity.status === "completed" || activity.status === "cancelled") return;
+    if (!window.confirm("Terminer cet entraînement ? Les fiches de marque resteront consultables et modifiables après la clôture.")) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const completed = await completeTrainingActivity(activityId);
+      setActivity(completed);
+      setStatus(completed.status);
+      setMessage("L’entraînement est terminé. Les fiches restent modifiables à tout moment.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de clôturer l’entraînement.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveActivity(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -143,7 +161,10 @@ function ActivityDetailContent() {
             <p className="mt-2 text-sm text-slate-500">{formattedStart}</p>
           </div>
           {isTraining && !editing && (
-            <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Modifier l&apos;entraînement</button>
+            <div className="flex flex-wrap gap-2">
+              {activity.status !== "completed" && activity.status !== "cancelled" && <button type="button" onClick={() => void endTraining()} disabled={saving} className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Terminer l&apos;entraînement</button>}
+              <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Modifier l&apos;entraînement</button>
+            </div>
           )}
         </div>
 
@@ -211,7 +232,7 @@ function ActivityDetailContent() {
           </div>
           <div className="rounded-xl border border-blue-200 bg-white p-5">
             <h2 className="text-lg font-semibold">Feuilles de marque</h2>
-            <p className="mt-2 text-sm text-slate-600">Consultez les feuilles déjà créées pour cette activité. La saisie des flèches et le calcul final restent dans le lot 4.</p>
+            <p className="mt-2 text-sm text-slate-600">Consultez les résultats enregistrés. Ouvrir une fiche permet aussi de la modifier, même après la clôture de l’entraînement.</p>
             <Link href={`/activites/${activityId}/feuilles-de-marque`} className="mt-4 inline-block text-sm font-semibold text-blue-800 underline">Ouvrir les feuilles →</Link>
           </div>
         </section>
