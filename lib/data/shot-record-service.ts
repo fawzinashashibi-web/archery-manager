@@ -26,6 +26,30 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error(`Ce format autorise au maximum ${maxComponents} composant(s) par cible.`);
   }
   const targetConfiguration = target.shootingConfigurations.find((item) => item.configuration.shootingFormatId === sheet.shootingFormatId)?.configuration;
+  const stopAfterScoringHit = targetConfiguration?.stopAfterScoringHit ?? selectedFormat?.stopAfterScoringHit ?? false;
+  if (stopAfterScoringHit) {
+    const records = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+    const sameShootingUnit = records.filter((record) =>
+      record.id !== shot.id && record.targetId === shot.targetId &&
+      (target.components.length > 0
+        ? (record.targetComponentId ?? "") === (shot.targetComponentId ?? "")
+        : true)
+    );
+    const positionOrder = (positionId?: string): number => {
+      if (!positionId) return 0;
+      if (target.components.length > 0) {
+        return target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === positionId)?.order ?? 0;
+      }
+      return target.positions.find((item) => item.id === positionId)?.order ?? 0;
+    };
+    const ordered = [...sameShootingUnit, shot].sort((left, right) =>
+      positionOrder(left.targetPositionId) - positionOrder(right.targetPositionId) || left.shotNumber - right.shotNumber
+    );
+    const firstHitIndex = ordered.findIndex((record) => record.result === "hit" && Boolean(record.hitZoneId));
+    if (firstHitIndex >= 0 && ordered.slice(firstHitIndex + 1).length > 0) {
+      throw new Error("Le tir doit s'arrêter après le premier impact marquant sur cette composante.");
+    }
+  }
   const componentPosition = shot.targetComponentId && shot.targetPositionId
     ? target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === shot.targetPositionId)
     : undefined;
