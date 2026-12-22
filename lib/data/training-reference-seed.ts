@@ -14,7 +14,7 @@ import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
  * Les identifiants sont stables et les enregistrements existants ne sont jamais
  * écrasés : les personnalisations de l'utilisateur restent prioritaires.
  *
- * Ces deux référentiels sont des configurations de départ. Ils ne prétendent
+ * Ces référentiels sont des configurations de départ. Ils ne prétendent
  * pas remplacer la publication officielle et datée des règlements fédéraux.
  */
 const CREATED_AT = "2026-01-01T00:00:00.000Z";
