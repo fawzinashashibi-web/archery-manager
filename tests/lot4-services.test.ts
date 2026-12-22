@@ -1626,7 +1626,7 @@ test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initiali
   }, before);
 });
 
-test("V1 : deux positions d'un même composant constituent deux unités de tir distinctes en Two-shoot", async () => {
+test("V1 Two-shoot : deux voies configurées constituent deux composants de comptabilisation", async () => {
   await resetDatabase();
   await seed();
   const sheet = await createScoreSheet({
