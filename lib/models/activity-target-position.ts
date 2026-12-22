@@ -1,13 +1,14 @@
+/** Voie de score distincte ; le modèle historique conserve le nom « position ». */
 export type ActivityTargetPosition = {
   id: string;
 
   // Cible numérotée concernée.
   activityTargetId: string;
 
-  // Ordre de la position dans la séquence de tir.
+  // Ordre de cette voie de comptabilisation dans la séquence de score.
   order: number;
 
-  // Identifiant ou nom affiché : A, B, C, 1, 2, etc.
+  // Identifiant de voie : A, B, C, 1, 2, etc. Ce n'est pas un pas de tir.
   code: string;
 
   name?: string;
