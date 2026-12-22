@@ -86,6 +86,13 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   ));
   const shootingUnitIndex = shootingUnits.indexOf(shootingUnit);
   const arrowsAllowed = unitArrowLimits[shootingUnitIndex] ?? 0;
+  const totalArrowsAllowed = unitArrowLimits.reduce((total, limit) => total + limit, 0);
+  if (selectedFormat?.arrowsMode === "fixed" && totalArrowsAllowed !== selectedFormat.arrowsPerShootingUnit) {
+    throw new Error(`La répartition doit prévoir exactement ${selectedFormat.arrowsPerShootingUnit} flèche(s) pour ce format.`);
+  }
+  if (selectedFormat?.arrowsMode === "up_to" && totalArrowsAllowed > selectedFormat.arrowsPerShootingUnit) {
+    throw new Error(`La répartition dépasse le maximum de ${selectedFormat.arrowsPerShootingUnit} flèche(s) du format.`);
+  }
   const scoringShotNumber = resolveSequenceArrowNumber(
     unitArrowLimits.map((arrowsAllowed) => ({ arrowsAllowed })),
     shootingUnitIndex,
