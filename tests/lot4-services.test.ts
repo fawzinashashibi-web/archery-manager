@@ -18,6 +18,7 @@ import { addArcherToActivity, deleteVisitorParticipationData, completeTrainingAc
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
+import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
@@ -1751,3 +1752,30 @@ test("V1 : le seed met à niveau les anciennes références Two-shoot sans écra
   assert.equal(ruleset?.name, "Two-shoot FFTL");
 });
 
+
+test("V1 : une cible composée crée une voie de score par composant sans position de tir", () => {
+  const target = {
+    target: {
+      id: "target-composite",
+      activityId: "activity-1",
+      courseId: "course-1",
+      number: "1",
+      name: "Lynx grimpant",
+      kind: "composite",
+      compositeType: "other",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+    components: [
+      { component: { id: "component-a", activityTargetId: "target-composite", order: 1, targetTypeId: "type-1", name: "Composant 1", createdAt: "2026-01-01T00:00:00.000Z" } },
+      { component: { id: "component-b", activityTargetId: "target-composite", order: 2, targetTypeId: "type-1", name: "Composant 2", createdAt: "2026-01-01T00:00:00.000Z" } },
+    ],
+    positions: [],
+    componentPositions: [],
+    shootingConfigurations: [],
+  } as import("@/lib/models").ActivityTargetSnapshot;
+
+  const lanes = buildTrainingScoringLanes(target);
+  assert.equal(lanes.length, 2);
+  assert.deepEqual(lanes.map((lane) => lane.componentId), ["component-a", "component-b"]);
+  assert.deepEqual(lanes.map((lane) => lane.positionId), [undefined, undefined]);
+});
