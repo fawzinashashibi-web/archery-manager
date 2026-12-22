@@ -59,16 +59,16 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     if (positions.length) {
       for (const position of positions) scoringComponents.push({ positionId: position.id });
     } else {
-      shootingUnits.push({});
+      scoringComponents.push({});
     }
   } else {
     const components = target.components.slice().sort((a, b) => a.component.order - b.component.order);
     for (const { component } of components) {
       const links = target.componentPositions.filter((item) => item.targetComponentId === component.id).sort((a, b) => a.order - b.order);
       if (links.length) {
-        for (const link of links) shootingUnits.push({ componentId: component.id, positionId: link.targetPositionId });
+        for (const link of links) scoringComponents.push({ componentId: component.id, positionId: link.targetPositionId });
       } else {
-        shootingUnits.push({ componentId: component.id });
+        scoringComponents.push({ componentId: component.id });
       }
     }
   }
@@ -85,7 +85,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     : undefined;
   const unitArrowLimits = scoringComponents.map((unit) => resolveShootingUnitArrowLimit(
     selectedFormat,
-    shootingUnits.length,
+    scoringComponents.length,
     componentPositionForUnit(unit)?.arrowsAllowed ?? targetConfiguration?.arrowsAllowed,
   ));
   const shootingUnitIndex = scoringComponents.indexOf(shootingUnit);
