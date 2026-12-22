@@ -1431,6 +1431,6 @@ test("V1 : le service interdit toute flèche après le premier impact d'une comp
     id: "animal-arrow-after-hit", scoreSheetId: sheet.id, shotNumber: 2,
     targetId: "target-1", targetComponentId: "component-1",
     result: "miss",
-  }), /arrêter le tir après le premier impact/);
+  }), /s'arrêter après le premier impact/);
 });
 
