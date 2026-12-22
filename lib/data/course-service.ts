@@ -1,4 +1,5 @@
 import type {
+  Activity,
   ActivityCourse,
   ActivityCourseSnapshot,
   ActivityRulesetSnapshot,
@@ -20,6 +21,7 @@ import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { ensureActivityDataReady, getActivity } from "@/lib/data/activity-service";
 import { getAllRecords, getRecordByKey, getRecordsByIndex } from "@/lib/data/repository";
 import type { AppStoreName } from "@/lib/data/database-schema";
+import { isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 
 const COURSE_MIGRATION_KEY = "lot3-course-configuration-v1";
 const COURSE_STORES: AppStoreName[] = [
@@ -234,7 +236,7 @@ function legacyRulesetSnapshot(value: unknown, now: string): ActivityRulesetSnap
     const categoryId = text(raw.id); const code = text(raw.code); const name = text(raw.name);
     return categoryId && code && name ? [{ id: categoryId, code, name, description: text(raw.description), criteria: record(raw.criteria) ? raw.criteria : undefined }] : [];
   });
-  return { id, courseId, rulesetId, rulesetName: text(value.rulesetName) ?? "Règlement historique", rulesetVersion: text(value.rulesetVersion) ?? "1", federationId: text(value.federationId), capturedAt: text(value.capturedAt) ?? now, scoringRuleValidity: value.scoringRuleValidity === "complete" ? "complete" : "unknown_legacy", createdAt: text(value.createdAt) ?? now, configuration: { categories, scoringRules, targetZones, targetTypes, targetConfigurations, shootingFormats, additionalRules } };
+  return { id, courseId, rulesetId, rulesetName: text(value.rulesetName) ?? "Règlement historique", rulesetVersion: text(value.rulesetVersion) ?? "1", federationId: text(value.federationId), capturedAt: text(value.capturedAt) ?? now, activityDate: text(value.activityDate), scoringRuleValidity: value.scoringRuleValidity === "complete" && text(value.activityDate) ? "complete" : "unknown_legacy", createdAt: text(value.createdAt) ?? now, configuration: { categories, scoringRules, targetZones, targetTypes, targetConfigurations, shootingFormats, additionalRules } };
 }
 
 /** Captures the browser's legacy data, then imports it once without deleting source keys. */
@@ -730,18 +732,39 @@ export async function deleteTargetShootingConfiguration(configurationId: string)
 export async function associateRulesetWithCourse(courseId: string, rulesetId: string, scoringCategoryId?: string, shootingFormatId?: string): Promise<ActivityRulesetSnapshot> {
   await ensureCourseDataReady();
   if (readLegacyScoreSheets().some((sheet) => sheet.courseId === courseId && !sheet.courseSnapshotId)) throw new Error("Une feuille historique n'a pas d'instantané de parcours associé ; son règlement ne peut pas être remplacé.");
-  return withAppTransaction([...new Set<AppStoreName>([...COURSE_MUTATION_STORES, "rulesets", "rulesetCategories", "scoringRules", "targetZones", "targetTypes", "targetConfigurations", "shootingFormats"])], "readwrite", async (tx) => {
+  return withAppTransaction([...new Set<AppStoreName>([...COURSE_MUTATION_STORES, "activities", "rulesets", "rulesetCategories", "scoringRules", "targetZones", "targetTypes", "targetConfigurations", "shootingFormats"])], "readwrite", async (tx) => {
     const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
     const ruleset = await requestToPromise(tx.objectStore("rulesets").get(rulesetId)) as Ruleset | undefined;
     if (!course || !ruleset || ruleset.status !== "active") throw new Error("Choisissez un règlement actif et un parcours existant.");
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (!activity) throw new Error("L'activité associée à ce parcours est introuvable.");
+    const activityStart = new Date(activity.startsAt);
+    if (Number.isNaN(activityStart.getTime())) throw new Error("La date de l'activité est invalide.");
+    const activityDate = [
+      activityStart.getFullYear(),
+      String(activityStart.getMonth() + 1).padStart(2, "0"),
+      String(activityStart.getDate()).padStart(2, "0"),
+    ].join("-");
+    if (!isDateWithinValidityPeriod(activityDate, ruleset.effectiveFrom, ruleset.effectiveTo)) {
+      throw new Error("Ce règlement n'est pas valide à la date prévue de l'activité.");
+    }
     const [categories, scoringRules, targetZones, targetTypes, targetConfigurations, formats] = await Promise.all([
       all<RulesetCategory>(tx, "rulesetCategories"), all<ScoringRule>(tx, "scoringRules"),
       all<TargetZone>(tx, "targetZones"), all<TargetType>(tx, "targetTypes"),
       all<TargetConfiguration>(tx, "targetConfigurations"), all<ShootingFormat>(tx, "shootingFormats"),
     ]);
-    const activeCategories = categories.filter((item) => item.rulesetId === rulesetId && item.isActive);
-    if (scoringCategoryId && !activeCategories.some((item) => item.id === scoringCategoryId)) throw new Error("La catégorie choisie n'est pas active dans ce règlement.");
-    const applicableRules = scoringRules.filter((item) => item.rulesetId === rulesetId);
+    const activeCategories = categories.filter((item) =>
+      item.rulesetId === rulesetId &&
+      item.isActive &&
+      isDateWithinValidityPeriod(activityDate, item.effectiveFrom, item.effectiveTo)
+    );
+    if (scoringCategoryId && !activeCategories.some((item) => item.id === scoringCategoryId)) throw new Error("La catégorie choisie n'est pas active à la date de cette activité.");
+    const activeCategoryIds = new Set(activeCategories.map((item) => item.id));
+    const applicableRules = scoringRules.filter((item) =>
+      item.rulesetId === rulesetId &&
+      activeCategoryIds.has(item.categoryId) &&
+      isDateWithinValidityPeriod(activityDate, item.effectiveFrom, item.effectiveTo)
+    );
     if (!activeCategories.length || !applicableRules.length) throw new Error("Le règlement doit avoir une catégorie active et un barème avant association.");
     for (const rule of applicableRules) {
       if (!activeCategories.some((item) => item.id === rule.categoryId) || !targetZones.some((item) => item.id === rule.targetZoneId && item.targetTypeId === rule.targetTypeId)) throw new Error("Le barème contient une catégorie ou une zone incohérente.");
@@ -752,9 +775,9 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
     const now = new Date().toISOString();
     const snapshot: ActivityRulesetSnapshot = {
       id: crypto.randomUUID(), courseId, rulesetId, rulesetName: ruleset.name,
-      rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: now, scoringRuleValidity: "complete", createdAt: now,
+      rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: now, activityDate, scoringRuleValidity: "complete", createdAt: now,
       configuration: {
-        categories: activeCategories.map(({ id, code, name, description, criteria }) => ({ id, code, name, description, criteria })),
+        categories: activeCategories.map(({ id, code, name, description, criteria, effectiveFrom, effectiveTo }) => ({ id, code, name, description, criteria, effectiveFrom, effectiveTo })),
         scoringRules: applicableRules.map((item) => ({ id: item.id, categoryId: item.categoryId, targetTypeId: item.targetTypeId, targetZoneId: item.targetZoneId, result: "hit", points: item.points, effectiveFrom: item.effectiveFrom, effectiveTo: item.effectiveTo })),
         targetZones: targetZones.filter((item) => usedTypeIds.has(item.targetTypeId)).map(({ id, targetTypeId, code, name, description, order, isSpot }) => ({ id, targetTypeId, code, name, description, order, isSpot })),
         targetTypes: targetTypes.filter((item) => usedTypeIds.has(item.id)).map(({ id, code, name, description, category }) => ({ id, code, name, description, category })),
