@@ -41,7 +41,7 @@ async function resetDatabase(): Promise<void> {
 async function seed(components = [{ id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" }]) {
   const activity: Activity = { id: "activity-1", title: "Test", type: "competition", status: "planned", startsAt: "2026-01-01T00:00:00.000Z", scoringEnabled: true, createdAt: "2026-01-01T00:00:00.000Z" };
   const course: ActivityCourse = { id: "course-1", activityId: activity.id, name: "Parcours", order: 1, configurationSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", createdAt: activity.createdAt };
-  const participant: ActivityParticipant = { id: "participant-1", activityId: activity.id, visitorIdentity: { firstName: "Zoé", lastName: "Visiteur" }, identitySnapshot: { firstName: "Zoé", lastName: "Visiteur" }, status: "present", createdAt: activity.createdAt };
+  const participant: ActivityParticipant = { id: "participant-1", activityId: activity.id, visitorIdentity: { firstName: "Zoé", lastName: "Visiteur" }, identitySnapshot: { firstName: "Zoé", lastName: "Visiteur" }, competitionRegistrationSnapshot: { organizationId: "club-1", organizationName: "Compagnie historique", licenseNumber: "FFTL-OLD", recordedAt: activity.createdAt }, status: "present", createdAt: activity.createdAt };
   const rulesetSnapshot: ActivityRulesetSnapshot = {
     id: "rules-snapshot-1", courseId: course.id, rulesetId: "ruleset-1", rulesetName: "Test", rulesetVersion: "1", capturedAt: activity.createdAt, createdAt: activity.createdAt,
     configuration: { categories: [{ id: "category-1", code: "C1", name: "Catégorie" }], scoringRules: [{ id: "rule-max", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-1", result: "hit", points: 10 }, { id: "rule-max-spot", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-spot", result: "hit", points: 10 }, { id: "rule-injured", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-injured", result: "hit", points: 5 }], targetZones: [{ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone maximale", order: 1 }, { id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot maximal", order: 2, isSpot: true }, { id: "zone-injured", targetTypeId: "type-1", code: "BL", name: "Blessé", order: 3 }], targetTypes: [{ id: "type-1", code: "T1", name: "Cible", category: "3d" }], shootingFormats: [{ id: "format-1", name: "Format", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "sum", spotCounting: { enabled: false } }] },
@@ -100,13 +100,12 @@ test("V1 compétition : club et licence sont figés sur la feuille et verrouill�
     licenseNumber: "FFTL-12345",
     updatedByPersonId: "organizer-1",
   });
-  assert.deepEqual(participant.competitionRegistrationSnapshot, {
-    organizationId: "club-1",
-    organizationName: "Compagnie historique",
-    licenseNumber: "FFTL-12345",
-    recordedAt: participant.competitionRegistrationSnapshot?.recordedAt,
-    lastUpdatedByPersonId: "organizer-1",
-  });
+  assert.equal(participant.competitionRegistrationSnapshot?.organizationId, "club-1");
+  assert.equal(participant.competitionRegistrationSnapshot?.organizationName, "Compagnie historique");
+  assert.equal(participant.competitionRegistrationSnapshot?.licenseNumber, "FFTL-12345");
+  assert.equal(participant.competitionRegistrationSnapshot?.recordedAt, "2026-01-01T00:00:00.000Z");
+  assert.ok(participant.competitionRegistrationSnapshot?.lastUpdatedAt);
+  assert.equal(participant.competitionRegistrationSnapshot?.lastUpdatedByPersonId, "organizer-1");
 
   const sheet = await createScoreSheet({
     activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
