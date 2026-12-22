@@ -117,9 +117,13 @@ test("V1 entraînement : les feuilles restent créables et modifiables après la
 });
 
 
-test("V1 entraînement : les spots sont comptés même si le format ne les prévoit pas", async () => {
+test("V1 : un spot exige le score maximal de la flèche et reste limité à un par composant", async () => {
   await resetDatabase();
-  await seed();
+  await seed([
+    { id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "component-2", activityTargetId: "target-1", order: 2, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "component-3", activityTargetId: "target-1", order: 3, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+  ]);
   const sheet = await createScoreSheet({
     activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
     courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
@@ -137,24 +141,28 @@ test("V1 entraînement : les spots sont comptés même si le format ne les prév
     targetId: "target-1", targetComponentId: "component-1",
     result: "hit", hitZoneId: "zone-1", isSpot: true,
   });
-  await saveShotRecord({
-    id: "second-spot", scoreSheetId: sheet.id, shotNumber: 2,
+  await assert.rejects(saveShotRecord({
+    id: "second-spot-same-component", scoreSheetId: sheet.id, shotNumber: 2,
     targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-spot", isSpot: true,
+  }), /Un seul spot/);
+  await assert.rejects(saveShotRecord({
+    id: "injured-spot", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-2",
+    result: "hit", hitZoneId: "zone-injured", isSpot: true,
+  }), /score maximal/);
+  await saveShotRecord({
+    id: "spot-second-component", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-2",
     result: "hit", hitZoneId: "zone-spot", isSpot: true,
   });
   await assert.rejects(saveShotRecord({
-    id: "injured-spot", scoreSheetId: sheet.id, shotNumber: 3,
-    targetId: "target-1", targetComponentId: "component-1",
-    result: "hit", hitZoneId: "zone-injured", isSpot: true,
-  }), /score maximal/);
-  await assert.rejects(saveShotRecord({
-    id: "miss-spot", scoreSheetId: sheet.id, shotNumber: 3,
-    targetId: "target-1", targetComponentId: "component-1",
+    id: "miss-spot", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-3",
     result: "miss", isSpot: true,
   }), /spot doit correspondre à un impact/);
   assert.equal((await listShotRecords(sheet.id)).filter((shot) => shot.isSpot).length, 2);
 });
-
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
   await resetDatabase();
   await seed();
