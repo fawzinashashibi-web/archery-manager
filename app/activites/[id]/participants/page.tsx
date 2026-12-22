@@ -7,6 +7,9 @@ import type { Activity, ActivityParticipant, ActivityParticipantStatus } from "@
 import {
   addArcherToActivity,
   addVisitorToActivity,
+  getCompetitionRegistrationOptions,
+  updateCompetitionParticipantRegistration,
+  type CompetitionRegistrationOption,
   getActivity,
   getActivityParticipants,
   getParticipantIdentity,
@@ -35,6 +38,8 @@ function ActivityParticipantsContent() {
   const [activity, setActivity] = useState<Activity | null>(null);
   const [archers, setArchers] = useState<AvailableArcher[]>([]);
   const [participants, setParticipants] = useState<ActivityParticipant[]>([]);
+  const [registrationOptions, setRegistrationOptions] = useState<Record<string, CompetitionRegistrationOption[]>>({});
+  const [registrationDrafts, setRegistrationDrafts] = useState<Record<string, { organizationId: string; licenseNumber: string }>>({});
   const [search, setSearch] = useState("");
   const [showVisitorForm, setShowVisitorForm] = useState(false);
   const [visitorFirstName, setVisitorFirstName] = useState("");
@@ -47,6 +52,26 @@ function ActivityParticipantsContent() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  async function loadCompetitionRegistrationChoices(foundActivity: Activity | undefined, foundParticipants: ActivityParticipant[]) {
+    if (!foundActivity || (foundActivity.type !== "competition" && foundActivity.type !== "friendly_competition")) {
+      setRegistrationOptions({});
+      setRegistrationDrafts({});
+      return;
+    }
+    const rows = await Promise.all(foundParticipants.map(async (participant) => [
+      participant.id,
+      participant.archerProfileId ? await getCompetitionRegistrationOptions(foundActivity.id, participant.id) : [],
+    ] as const));
+    setRegistrationOptions(Object.fromEntries(rows));
+    setRegistrationDrafts(Object.fromEntries(foundParticipants.map((participant) => [
+      participant.id,
+      {
+        organizationId: participant.competitionRegistrationSnapshot?.organizationId ?? "",
+        licenseNumber: participant.competitionRegistrationSnapshot?.licenseNumber ?? "",
+      },
+    ])));
+  }
+
   async function reload() {
     const [foundActivity, foundParticipants, foundArchers] = await Promise.all([
       getActivity(activityId),
@@ -56,6 +81,7 @@ function ActivityParticipantsContent() {
     setActivity(foundActivity ?? null);
     setParticipants(foundParticipants);
     setArchers(foundArchers);
+    await loadCompetitionRegistrationChoices(foundActivity, foundParticipants);
   }
 
   useEffect(() => {
@@ -71,6 +97,8 @@ function ActivityParticipantsContent() {
         setActivity(foundActivity ?? null);
         setParticipants(foundParticipants);
         setArchers(foundArchers);
+        await loadCompetitionRegistrationChoices(foundActivity, foundParticipants);
+        if (!active) return;
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger les participants.");
       } finally {
@@ -100,6 +128,8 @@ function ActivityParticipantsContent() {
   }, [archers, activeProfileIds, search]);
 
   const isCollectiveTraining = activity?.type === "collective_training";
+  const isCompetition = activity?.type === "competition" || activity?.type === "friendly_competition";
+  const canEditCompetitionRegistration = Boolean(isCompetition && activity && !["in_progress", "completed", "cancelled"].includes(activity.status) && Number.isFinite(new Date(activity.startsAt).getTime()) && Date.now() < new Date(activity.startsAt).getTime());
   const canEditParticipants = isCollectiveTraining && activity?.status !== "completed" && activity?.status !== "cancelled";
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
 
@@ -142,6 +172,29 @@ function ActivityParticipantsContent() {
       setMessage("Le visiteur a été ajouté à cette séance. Aucune fiche permanente n'a été créée.");
     } catch (addError) {
       setError(addError instanceof Error ? addError.message : "Impossible d'ajouter ce visiteur.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveCompetitionRegistration(participant: ActivityParticipant) {
+    const draft = registrationDrafts[participant.id];
+    if (!draft?.organizationId || !draft.licenseNumber) {
+      setError("Sélectionnez le club et le numéro de licence déclarés par l'archer.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      await updateCompetitionParticipantRegistration(activityId, participant.id, {
+        organizationId: draft.organizationId,
+        licenseNumber: draft.licenseNumber,
+      });
+      await reload();
+      setMessage("Les informations d'inscription ont été enregistrées. Elles sont figées sur les feuilles de marque créées.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Impossible d'enregistrer l'inscription.");
     } finally {
       setSaving(false);
     }
@@ -190,7 +243,8 @@ function ActivityParticipantsContent() {
         {error && <div role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {message && <div role="status" className="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</div>}
 
-        {!isTraining && <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Cette activité n&apos;est pas un entraînement V1. Ses anciens participants sont conservés en lecture seule ; la gestion des compétitions sera reprise en V2.</div>}
+        {isCompetition && <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Pour chaque compétiteur, vérifiez le club et le numéro de licence déclarés à l&apos;inscription. Toute correction doit passer par l&apos;organisateur et n&apos;est possible qu&apos;avant le début de la compétition.</div>}
+        {!isTraining && !isCompetition && <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Cette activité historique est conservée en lecture seule.</div>}
 
         {activity.type === "individual_training" && (
           <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Un entraînement individuel est associé à un seul archer, choisi lors de sa création. La fiche de cet archer reste indépendante de la séance.</div>
@@ -220,6 +274,26 @@ function ActivityParticipantsContent() {
                       <p className="mt-1 text-xs text-slate-500">{isVisitor ? "Visiteur — identité limitée à cette séance" : linkedArcher?.recordStatus === "provisional" ? "Archer enregistré — fiche provisoire" : "Archer enregistré"}</p>
                       {identity?.email && <p className="mt-1 text-xs text-slate-500">{identity.email}</p>}
                       {participant.arrivedAt && participant.status === "present" && <p className="mt-1 text-xs text-green-700">Présent depuis le {new Date(participant.arrivedAt).toLocaleString("fr-FR")}</p>}
+                      {isCompetition && participant.archerProfileId && (
+                        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                          <p className="text-xs font-semibold text-slate-700">Club et licence déclarés à l&apos;inscription</p>
+                          {participant.competitionRegistrationSnapshot && <p className="mt-1 text-sm">{participant.competitionRegistrationSnapshot.organizationName} · Licence {participant.competitionRegistrationSnapshot.licenseNumber}</p>}
+                          {canEditCompetitionRegistration ? (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <select aria-label={`Club d'inscription de ${identity?.firstName ?? "l'archer"}`} value={registrationDrafts[participant.id]?.organizationId ?? ""} onChange={(event) => setRegistrationDrafts((current) => ({ ...current, [participant.id]: { organizationId: event.target.value, licenseNumber: "" } }))} className="min-w-48 rounded border border-slate-300 bg-white px-2 py-2 text-sm">
+                                <option value="">Choisir le club</option>
+                                {(registrationOptions[participant.id] ?? []).map((option) => <option key={option.organizationId} value={option.organizationId}>{option.organizationName}</option>)}
+                              </select>
+                              <select aria-label={`Licence de ${identity?.firstName ?? "l'archer"}`} value={registrationDrafts[participant.id]?.licenseNumber ?? ""} onChange={(event) => setRegistrationDrafts((current) => ({ ...current, [participant.id]: { organizationId: current[participant.id]?.organizationId ?? "", licenseNumber: event.target.value } }))} disabled={!registrationDrafts[participant.id]?.organizationId} className="min-w-40 rounded border border-slate-300 bg-white px-2 py-2 text-sm">
+                                <option value="">Choisir la licence</option>
+                                {(registrationOptions[participant.id] ?? []).find((option) => option.organizationId === registrationDrafts[participant.id]?.organizationId)?.licenseNumbers.map((number) => <option key={number} value={number}>{number}</option>)}
+                              </select>
+                              <button type="button" disabled={saving || !registrationDrafts[participant.id]?.organizationId || !registrationDrafts[participant.id]?.licenseNumber} onClick={() => void handleSaveCompetitionRegistration(participant)} className="rounded bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Enregistrer / corriger</button>
+                            </div>
+                          ) : <p className="mt-2 text-xs text-slate-500">Inscription verrouillée : la compétition a commencé ou sa date de début est atteinte.</p>}
+                          {!registrationOptions[participant.id]?.length && <p className="mt-2 text-xs text-amber-800">Aucun couple club/licence actif n&apos;a été trouvé dans le profil de cet archer.</p>}
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusClasses[participant.status]}`}>{statusLabels[participant.status]}</span>
