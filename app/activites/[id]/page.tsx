@@ -3,10 +3,11 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { Activity, ActivityStatus, ScoreSheet } from "@/lib/models";
+import type { Activity, ActivityStatus, Organization, ScoreSheet } from "@/lib/models";
 import { completeTrainingActivity, getActivity, getActivityParticipants, updateTrainingActivity } from "@/lib/data/activity-service";
 import { getActivityCourseData } from "@/lib/data/course-service";
 import { listScoreSheetsForCourse, selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
+import { listOrganizations } from "@/lib/data/organization-service";
 
 const activityTypeLabels: Record<string, string> = {
   individual_training: "Entraînement individuel",
@@ -52,6 +53,21 @@ function ActivityDetailContent() {
   const [endsAt, setEndsAt] = useState("");
   const [status, setStatus] = useState<ActivityStatus>("planned");
   const [scoringEnabled, setScoringEnabled] = useState(true);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
+  const [loadingOrganizations, setLoadingOrganizations] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void listOrganizations().then((items) => {
+      if (active) setOrganizations(items);
+    }).catch((loadError: unknown) => {
+      if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger les organisations.");
+    }).finally(() => {
+      if (active) setLoadingOrganizations(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -83,6 +99,7 @@ function ActivityDetailContent() {
         setEndsAt(localDateTime(foundActivity.endsAt));
         setStatus(foundActivity.status);
         setScoringEnabled(foundActivity.scoringEnabled !== false);
+        setSelectedOrganizationId(foundActivity.organizationId ?? "");
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger cet entraînement.");
       } finally {
@@ -144,6 +161,7 @@ function ActivityDetailContent() {
         endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
         status,
         scoringEnabled,
+        organizationId: selectedOrganizationId || null,
       });
       setActivity(updated);
       setEditing(false);
@@ -209,6 +227,14 @@ function ActivityDetailContent() {
             <div>
               <label htmlFor="detail-location" className="mb-1 block text-sm font-medium">Lieu</label>
               <input id="detail-location" value={location} onChange={(event) => setLocation(event.target.value)} className="w-full rounded-lg border border-slate-300 p-3" />
+            </div>
+            <div>
+              <label htmlFor="detail-organization" className="mb-1 block text-sm font-medium">Organisation organisatrice</label>
+              <select id="detail-organization" value={selectedOrganizationId} onChange={(event) => setSelectedOrganizationId(event.target.value)} disabled={loadingOrganizations} className="w-full rounded-lg border border-slate-300 bg-white p-3 disabled:opacity-50">
+                <option value="">{loadingOrganizations ? "Chargement des organisations…" : "Aucune organisation (ex. archer indépendant)"}</option>
+                {organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}{organization.isActive ? "" : " — inactive"}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-slate-500">Le logo de l&apos;organisation pourra figurer sur les feuilles de marque.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label htmlFor="detail-start" className="mb-1 block text-sm font-medium">Début *</label><input id="detail-start" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required className="w-full rounded-lg border border-slate-300 p-3" /></div>
