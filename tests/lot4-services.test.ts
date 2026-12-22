@@ -959,11 +959,14 @@ test("lot 4 Ensemble A ter: les nouvelles fiches restent en divergence si elles 
 test("V1 entraînement Open : validation du nombre partagé de cibles et invalidation après ajout", async () => {
   await resetDatabase();
   await seed();
-  await withAppTransaction(["activities", "activityCourses"], "readwrite", async (tx) => {
+  await withAppTransaction(["activities", "activityCourses", "targetTypes"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
     const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: activity.createdAt,
+    }));
   });
 
   await saveActivityTarget({
