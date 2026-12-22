@@ -571,14 +571,9 @@ function IndividualScoreSheetContent() {
             const targetSpots = targetLanes.reduce((sum, item) => sum + item.shots.filter((shot) => shot.isSpot).length, 0);
             return (
               <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                  <div><h3 className="font-bold">Cible {target.number}</h3><p className="text-sm text-gray-600">{target.name} · {target.componentCount} composant(s) de comptabilisation</p></div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-sm font-semibold">Cible : {targetPoints} pt · Cumul : {cumulativeScore} pt · {targetSpots} spot(s)</p>
-                    {targetValidated ? <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800" aria-label={`Cible ${target.number} validée`}>✓ Validée</span>
-                      : editable ? <button type="button" onClick={() => void validateTarget(target.id)} disabled={saving} className="rounded-lg border border-emerald-700 px-3 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Valider</button>
-                        : <span className="text-xs text-gray-500">Non validée</span>}
-                  </div>
+                <div className="border-b pb-3">
+                  <h3 className="font-bold">Cible {target.number} · {target.name}</h3>
+                  {target.componentCount > 1 && <p className="text-sm text-gray-600">{target.componentCount} composants · un score calculé par composant</p>}
                 </div>
                 {target.lanes.map((lane) => {
                   const entries = laneShots(lane);
@@ -595,12 +590,12 @@ function IndividualScoreSheetContent() {
                         return (
                           <div key={number} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_110px] sm:items-center">
                             <p className="text-sm font-medium">Flèche {scoringArrowNumber(lane, number)}</p>
-                            <select value={value} disabled={!editable || !format || saving} onChange={(event) => void persistShot(lane, number, event.target.value)} className="w-full rounded border p-2 text-sm">
-                              <option value="">Non renseignée</option>
-                              <option value="__MISS__">Manquée — 0 point</option>
-                              <option value="__NOT_SHOT__">Non tirée</option>
-                              {laneZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name} — {pointsForZone(lane, number, zone.id)} point(s)</option>)}
-                            </select>
+                            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Score de la flèche ${scoringArrowNumber(lane, number)}`}>
+                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="" checked={!value} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "")} />Non renseignée</label>
+                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />0 · Manquée</label>
+                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__NOT_SHOT__" checked={value === "__NOT_SHOT__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__NOT_SHOT__")} />Non tirée</label>
+                              {laneZones.map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{pointsForZone(lane, number, zone.id)} pt · {zone.name}</span></label>)}
+                            </div>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "Non tirée" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
                               {entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
@@ -611,6 +606,12 @@ function IndividualScoreSheetContent() {
                     </div>
                   );
                 })}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                  <p className="text-sm font-semibold">Score cible : {targetPoints} pt · Cumul : {cumulativeScore} pt · {targetSpots} spot(s)</p>
+                  {targetValidated ? <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800" aria-label={`Cible ${target.number} validée`}>✓ Validée</span>
+                    : editable ? <button type="button" onClick={() => void validateTarget(target.id)} disabled={saving} className="rounded-lg border border-emerald-700 px-3 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Valider</button>
+                      : <span className="text-xs text-gray-500">Non validée</span>}
+                </div>
               </div>
             );
           })}
