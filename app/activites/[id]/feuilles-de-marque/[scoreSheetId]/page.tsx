@@ -48,6 +48,7 @@ type SnapshotZone = {
 
 type FormatView = {
   id: string;
+  code: string;
   name: string;
   description?: string;
   arrowsPerShootingUnit: number;
@@ -255,6 +256,7 @@ function IndividualScoreSheetContent() {
     if (!selected) return null;
     return {
       id: selected.id,
+      code: selected.code,
       name: selected.name,
       description: selected.description,
       arrowsPerShootingUnit: selected.arrowsPerShootingUnit,
