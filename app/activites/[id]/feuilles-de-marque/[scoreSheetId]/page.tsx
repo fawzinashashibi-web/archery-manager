@@ -451,7 +451,7 @@ function IndividualScoreSheetContent() {
       <div className="flex flex-wrap justify-between gap-3 print:hidden">
         <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">← Retour aux feuilles de marque</Link>
         <div className="flex gap-2">
-          <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>
+          {(!isTraining || activity.status === "completed") && <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>}
           {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving || (activity.type === "collective_training" && courseSnapshot.course.targetMode === "open" && !courseSnapshot.course.targetCountValidatedAt)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
         </div>
       </div>
