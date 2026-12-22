@@ -9,6 +9,7 @@ import type {
   OfficialScore,
   ManualPelotonScoreSheet,
   ScoreSheet,
+  ShotRecord,
   ActivityParticipantStatus,
   ActivityParticipantVisitorIdentity,
   ActivityStatus,
