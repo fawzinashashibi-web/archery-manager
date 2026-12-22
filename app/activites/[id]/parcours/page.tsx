@@ -101,7 +101,6 @@ function ActivityCoursesContent() {
       if (imageAssetId) assetIds.add(imageAssetId);
     });
 
-    setMediaUrls({});
     void Promise.all([...assetIds].map(async (assetId) => {
       const result = await createMediaObjectUrl(assetId);
       if (!result) return [assetId, ""] as const;
