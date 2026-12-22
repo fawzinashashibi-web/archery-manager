@@ -351,7 +351,9 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
       ...(status === "incomplete" ? { incompleteAt: now } : {}),
       ...(status === "completed" ? { completedAt: now } : {}),
     };
-    if (status === "completed" && course?.targetMode === "open") {
+    if (activity?.type === "collective_training") {
+      delete updated.validatedTargetCount;
+    } else if (status === "completed" && course?.targetMode === "open") {
       const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(current.id)) as ShotRecord[];
       updated.validatedTargetCount = new Set(shots.map((shot) => shot.targetId)).size;
     } else if (status !== "completed") {
@@ -382,9 +384,11 @@ export async function completeTrainingScoreSheets(activityId: string, courseId: 
     const completed: ScoreSheet[] = [];
     for (const sheet of pending) {
       const updated: ScoreSheet = { ...sheet, status: "completed", completedAt: now, updatedAt: now };
-      if (course.targetMode === "open") {
+      if (course.targetMode === "open" && activity.type !== "collective_training") {
         const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
         updated.validatedTargetCount = new Set(shots.map((shot) => shot.targetId)).size;
+      } else {
+        delete updated.validatedTargetCount;
       }
       await requestToPromise(tx.objectStore("scoreSheets").put(updated));
       completed.push(updated);
