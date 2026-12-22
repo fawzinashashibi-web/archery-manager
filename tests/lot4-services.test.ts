@@ -635,6 +635,7 @@ test("lot 4 Ensemble A bis: snapshots de règlement conservent les dates de vali
   assert.equal(hasCompleteScoringRuleValidity({ ...persisted, scoringRuleValidity: undefined }), false);
   assert.equal(hasCompleteScoringRuleValidity({ ...persisted, scoringRuleValidity: "unknown_legacy" }), false);
   assert.equal(hasCompleteScoringRuleValidity({ ...persisted, activityDate: undefined, scoringRuleValidity: "complete" }), false);
+  assert.equal(hasCompleteScoringRuleValidity({ ...persisted, activityDate: "2026-02-30", scoringRuleValidity: "complete" }), false);
 });
 
 test("lot 4 Ensemble A bis: requestId atomique et contestations multiples", async () => {
