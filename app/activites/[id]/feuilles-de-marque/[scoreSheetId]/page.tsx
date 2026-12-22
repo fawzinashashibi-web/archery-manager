@@ -151,7 +151,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
         stopAfterScoringHit: targetShootingConfig?.stopAfterScoringHit ?? format?.stopAfterScoringHit ?? false,
         scoreAggregation: targetShootingConfig?.scoreAggregation ?? format?.scoreAggregation ?? "sum",
         spotCounting: {
-          enabled: targetShootingConfig?.spotCounting?.enabled ?? format?.spotCounting.enabled ?? false,
+          enabled: true,
           maxPerComponent: targetShootingConfig?.spotCounting?.maxPerComponent ?? format?.spotCounting.maxPerComponent,
         },
       };
@@ -278,9 +278,8 @@ function IndividualScoreSheetContent() {
     for (const target of targets) {
       const laneScores = target.lanes.map((lane) => {
         const entries = laneShots(lane);
-        if (target.spotCounting.enabled) {
-          spotCount += entries.filter((entry) => entry.isSpot).length;
-        }
+        // Le décompte informatif des spots est systématique, indépendamment du règlement.
+        spotCount += entries.filter((entry) => entry.isSpot).length;
         return entries.reduce((sum, entry) => sum + pointsFor(lane, entry), 0);
       });
       score += target.scoreAggregation === "highest"
@@ -339,17 +338,7 @@ function IndividualScoreSheetContent() {
       return;
     }
     const targetConfig = targets.find((item) => item.id === lane.targetId);
-    if (!targetConfig?.spotCounting.enabled) return;
-    const maxSpots = targetConfig.spotCounting.maxPerComponent ?? 1;
-    const spotsOnPhysicalComponent = shots.filter((item) =>
-      item.targetId === lane.targetId &&
-      (item.targetComponentId ?? "") === (lane.componentId ?? "") &&
-      item.isSpot && item.id !== previous.id
-    ).length;
-    if (checked && spotsOnPhysicalComponent >= maxSpots) {
-      setError(`Le règlement autorise au maximum ${maxSpots} spot(s) sur cet élément.`);
-      return;
-    }
+
     setSaving(true);
     setError("");
     try {
@@ -449,7 +438,7 @@ function IndividualScoreSheetContent() {
               <div><p className="text-xs text-gray-500">Format de tir</p><p className="font-semibold">{format?.name ?? "Non renseigné"}</p></div>
             </div>
           ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
-          {format && <p className="mt-3 text-sm text-gray-600">{format.arrowsPerShootingUnit} flèche(s) par unité · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Spots : {format.spotCounting.enabled ? "oui" : "non"}</p>}
+          {format && <p className="mt-3 text-sm text-gray-600">{format.arrowsPerShootingUnit} flèche(s) par unité · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>}
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
@@ -500,7 +489,7 @@ function IndividualScoreSheetContent() {
                             </select>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "Non tirée" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
-                              {target.spotCounting.enabled && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
+                              {entry?.result === "hit" && zones.find((zone) => zone.id === entry.hitZoneId)?.isSpot && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
                             </div>
                           </div>
                         );
@@ -515,7 +504,7 @@ function IndividualScoreSheetContent() {
 
         <section className="rounded-lg border-2 border-gray-800 p-4">
           <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-bold">TOTAL</h2><p className="text-2xl font-bold">{totals.score} points</p></div>
-          {format?.spotCounting.enabled && <p className="mt-2 text-right font-semibold">{totals.spotCount} spot(s)</p>}
+          <p className="mt-2 text-right font-semibold">{totals.spotCount} spot(s)</p>
           <p className="mt-2 text-xs text-gray-500">Les flèches non renseignées restent distinctes des flèches manquées (0 point). Les spots sont comptés séparément et n&apos;ajoutent aucun point.</p>
         </section>
       </article>
