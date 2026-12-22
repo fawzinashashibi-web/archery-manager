@@ -3,8 +3,10 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { Activity, ActivityStatus } from "@/lib/models";
+import type { Activity, ActivityStatus, ScoreSheet } from "@/lib/models";
 import { completeTrainingActivity, getActivity, getActivityParticipants, updateTrainingActivity } from "@/lib/data/activity-service";
+import { getActivityCourseData } from "@/lib/data/course-service";
+import { listScoreSheetsForCourse } from "@/lib/data/score-sheet-service";
 
 const activityTypeLabels: Record<string, string> = {
   individual_training: "Entraînement individuel",
@@ -35,6 +37,8 @@ function ActivityDetailContent() {
   const [activity, setActivity] = useState<Activity | null>(null);
   const [participantCount, setParticipantCount] = useState(0);
   const [presentCount, setPresentCount] = useState(0);
+  const [courseCount, setCourseCount] = useState(0);
+  const [scoreSheets, setScoreSheets] = useState<ScoreSheet[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -52,9 +56,10 @@ function ActivityDetailContent() {
     let active = true;
     async function load() {
       try {
-        const [foundActivity, participants] = await Promise.all([
+        const [foundActivity, participants, courseData] = await Promise.all([
           getActivity(activityId),
           getActivityParticipants(activityId),
+          getActivityCourseData(activityId),
         ]);
         if (!active) return;
         if (!foundActivity) {
@@ -64,6 +69,10 @@ function ActivityDetailContent() {
         setActivity(foundActivity);
         setParticipantCount(participants.filter((item) => item.status !== "withdrawn").length);
         setPresentCount(participants.filter((item) => item.status === "present").length);
+        setCourseCount(courseData.courses.length);
+        const sheetsByCourse = await Promise.all(courseData.courses.map((course) => listScoreSheetsForCourse(activityId, course.id)));
+        if (!active) return;
+        setScoreSheets(sheetsByCourse.flat());
         setTitle(foundActivity.title);
         setDescription(foundActivity.description ?? "");
         setLocation(foundActivity.location ?? "");
@@ -82,6 +91,12 @@ function ActivityDetailContent() {
   }, [activityId]);
 
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training";
+  const completedSheets = scoreSheets.filter((sheet) => ["completed", "submitted", "verified", "validated", "corrected"].includes(sheet.status));
+  const incompleteSheets = scoreSheets.filter((sheet) => sheet.status === "incomplete");
+  const inProgressSheets = scoreSheets.filter((sheet) => sheet.status === "in_progress");
+  const missingSheets = Math.max(0, participantCount * courseCount - scoreSheets.length);
+  const totalRecordedScore = scoreSheets.reduce((total, sheet) => total + (sheet.scoreTotal ?? 0), 0);
+  const totalRecordedSpots = scoreSheets.reduce((total, sheet) => total + (sheet.spotCount ?? 0), 0);
   const formattedStart = useMemo(() => {
     if (!activity) return "";
     const date = new Date(activity.startsAt);
@@ -207,6 +222,26 @@ function ActivityDetailContent() {
             <div className="rounded-xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">État</p><p className="mt-2 text-lg font-semibold">{statusLabels[activity.status]}</p></div>
             <div className="rounded-xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Participants actifs</p><p className="mt-2 text-3xl font-bold">{participantCount}</p></div>
             <div className="rounded-xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Présents</p><p className="mt-2 text-3xl font-bold">{presentCount}</p></div>
+          </section>
+        )}
+
+        {!editing && isTraining && (
+          <section className="mt-5 rounded-xl border border-blue-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">Bilan des feuilles de marque</h2>
+            <p className="mt-1 text-sm text-slate-600">État des saisies pour l’ensemble des parcours. La clôture de l’entraînement n’empêche pas de compléter ou corriger une feuille.</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Parcours</p><p className="mt-1 text-2xl font-bold">{courseCount}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Feuilles créées</p><p className="mt-1 text-2xl font-bold">{scoreSheets.length}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Terminées / transmises</p><p className="mt-1 text-2xl font-bold">{completedSheets.length}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Incomplètes</p><p className="mt-1 text-2xl font-bold">{incompleteSheets.length}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">En cours</p><p className="mt-1 text-2xl font-bold">{inProgressSheets.length}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Manquantes estimées</p><p className="mt-1 text-2xl font-bold">{missingSheets}</p></div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              <p className="text-sm text-slate-700">Total enregistré : <strong>{totalRecordedScore} points</strong> · <strong>{totalRecordedSpots} spots</strong></p>
+              <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm font-semibold text-blue-800 underline">Consulter et modifier les feuilles →</Link>
+            </div>
+            {missingSheets > 0 && <p className="mt-3 text-sm text-amber-800">Certaines feuilles ne sont pas encore créées. Vous pouvez clôturer l’entraînement : les fiches manquantes ou incomplètes pourront être traitées ensuite.</p>}
           </section>
         )}
 
