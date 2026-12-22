@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot } from "@/lib/models";
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
-import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
+import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
@@ -59,6 +59,33 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   });
   return { activity, course, participant, courseSnapshot };
 }
+
+test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    const participant: ActivityParticipant = {
+      id: "participant-archer", activityId: "activity-1", archerProfileId: "archer-profile-1",
+      identitySnapshot: { firstName: "Alex", lastName: "Archer" }, status: "present", createdAt: activity.createdAt,
+    };
+    const withdrawn: ActivityParticipant = {
+      id: "participant-withdrawn", activityId: "activity-1",
+      visitorIdentity: { firstName: "Sam", lastName: "Absent" },
+      identitySnapshot: { firstName: "Sam", lastName: "Absent" }, status: "withdrawn", createdAt: activity.createdAt,
+    };
+    await requestToPromise(tx.objectStore("activityParticipants").add(participant));
+    await requestToPromise(tx.objectStore("activityParticipants").add(withdrawn));
+  });
+  const created = await createMissingTrainingScoreSheets("activity-1", "course-1");
+  assert.equal(created.length, 2);
+  assert.equal(created.find((sheet) => sheet.activityParticipantId === "participant-1")?.archerIdentity?.lastName, "Visiteur");
+  assert.equal(created.find((sheet) => sheet.activityParticipantId === "participant-archer")?.archerProfileId, "archer-profile-1");
+  assert.ok(created.every((sheet) => sheet.status === "in_progress" && sheet.shootingFormatId === "format-1" && sheet.scoringCategoryId === "category-1"));
+  assert.deepEqual(await createMissingTrainingScoreSheets("activity-1", "course-1"), []);
+  assert.equal((await getAllRecords("scoreSheets")).length, 2);
+});
 
 test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, migration et concurrence", async (t) => {
   await t.test("saisies indépendantes visiteur, tirs, réception concurrente, corrections et contestation append-only", async () => {
