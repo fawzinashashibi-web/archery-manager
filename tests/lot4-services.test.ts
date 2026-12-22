@@ -459,7 +459,7 @@ test("V1 visiteur : suppression après clôture limitée à ses données tempora
   };
   const memberSheet: ScoreSheet = {
     id: "member-sheet", activityId: "activity-1", courseId: "course-1",
-    activityParticipantId: member.id, archerProfileId: member.archerProfileId,
+    activityParticipantId: member.id, archerProfileId: "member-archer",
     archerIdentity: { firstName: "Alex", lastName: "Membre" },
     markingRole: "single", status: "completed", createdAt: "2026-01-01T10:00:00.000Z",
   };
@@ -478,12 +478,12 @@ test("V1 visiteur : suppression après clôture limitée à ses données tempora
     await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
   });
   await deleteVisitorParticipationData("activity-1", "participant-1");
-  assert.equal(await getRecordByKey("activityParticipants", "participant-1"), undefined);
-  assert.equal(await getRecordByKey("scoreSheets", visitorSheet.id), undefined);
-  assert.equal(await getRecordByKey("shotRecords", "visitor-shot"), undefined);
-  assert.ok(await getRecordByKey("activityParticipants", member.id));
-  assert.ok(await getRecordByKey("scoreSheets", memberSheet.id));
-  assert.ok(await getRecordByKey("shotRecords", "member-shot"));
+  assert.equal((await getAllRecords("activityParticipants")).some((item) => item.id === "participant-1"), false);
+  assert.equal((await getAllRecords("scoreSheets")).some((item) => item.id === visitorSheet.id), false);
+  assert.equal((await getAllRecords("shotRecords")).some((item) => item.id === "visitor-shot"), false);
+  assert.equal((await getAllRecords("activityParticipants")).some((item) => item.id === member.id), true);
+  assert.equal((await getAllRecords("scoreSheets")).some((item) => item.id === memberSheet.id), true);
+  assert.equal((await getAllRecords("shotRecords")).some((item) => item.id === "member-shot"), true);
 });
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
   await resetDatabase();
