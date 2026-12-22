@@ -25,7 +25,8 @@ import {
   saveShotRecord,
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
-import { resolveArrowPoints, resolveSequenceArrowNumber, resolveShootingUnitArrowLimit, selectShootingFormat } from "@/lib/data/shooting-configuration";
+import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
+import { resolveArrowPoints, resolveSequenceArrowNumber, selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import { getOrganization } from "@/lib/data/organization-service";
 
@@ -107,51 +108,23 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
   return snapshot.targets
     .slice()
     .sort((a, b) => a.target.number.localeCompare(b.target.number, undefined, { numeric: true }))
-    .map(({ target, targetType, components, positions, componentPositions, shootingConfigurations }) => {
-      const componentList = components.slice().sort((a, b) => a.component.order - b.component.order);
-      const lanes: Lane[] = [];
+    .map((targetSnapshot) => {
+      const { target, targetType, components, shootingConfigurations } = targetSnapshot;
       const targetShootingConfig = shootingConfigurations.find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
-      const shootingUnitCount = target.kind === "simple"
-        ? Math.max(positions.length, 1)
-        : componentList.reduce((count, component) => count + Math.max(componentPositions.filter((item) => item.targetComponentId === component.component.id).length, 1), 0);
-      const defaultArrows = resolveShootingUnitArrowLimit(format ?? undefined, shootingUnitCount, targetShootingConfig?.arrowsAllowed);
-      const addLane = (componentId: string | undefined, targetTypeId: string, positionId: string | undefined, title: string, arrowsAllowed?: number, componentOrder = 0, positionOrder = 0) => {
-        lanes.push({
-          id: [target.id, componentId ?? "target", positionId ?? "all"].join(":"),
+      const lanes: Lane[] = buildTrainingScoringLanes(targetSnapshot, format ?? undefined).map((scoringLane, index) => {
+        const componentName = components.find((item) => item.component.id === scoringLane.componentId)?.component.name;
+        return {
+          id: [target.id, scoringLane.componentId ?? "target", scoringLane.positionId ?? "all"].join(":"),
           targetId: target.id,
-          componentId,
-          positionId,
-          targetTypeId,
-          title,
-          arrowsAllowed: resolveShootingUnitArrowLimit(format ?? undefined, shootingUnitCount, arrowsAllowed ?? targetShootingConfig?.arrowsAllowed) || defaultArrows,
-          componentOrder,
-          positionOrder,
-        });
-      };
-
-      if (target.kind === "simple") {
-        const orderedPositions = positions.slice().sort((a, b) => a.order - b.order);
-        if (orderedPositions.length) {
-          for (const position of orderedPositions) addLane(undefined, target.targetTypeId, position.id, `Composant ${lanes.length + 1}`, undefined, 0, position.order);
-        } else {
-          addLane(undefined, target.targetTypeId, undefined, "Composant 1");
-        }
-      } else {
-        for (const component of componentList) {
-          const linked = componentPositions
-            .filter((item) => item.targetComponentId === component.component.id)
-            .sort((a, b) => a.order - b.order);
-          const componentName = component.component.name || `Élément ${component.component.order}`;
-          if (linked.length) {
-            for (const link of linked) {
-              addLane(component.component.id, component.component.targetTypeId, link.targetPositionId, `Composant ${lanes.length + 1} — ${componentName}`, link.arrowsAllowed, component.component.order, link.order);
-            }
-          } else {
-            addLane(component.component.id, component.component.targetTypeId, undefined, `Composant ${lanes.length + 1} — ${componentName}`, undefined, component.component.order, 0);
-          }
-        }
-      }
-
+          componentId: scoringLane.componentId,
+          positionId: scoringLane.positionId,
+          targetTypeId: scoringLane.targetTypeId,
+          title: `Composant ${index + 1}${componentName ? ` — ${componentName}` : ""}`,
+          arrowsAllowed: scoringLane.arrowsAllowed,
+          componentOrder: scoringLane.componentOrder,
+          positionOrder: scoringLane.positionOrder,
+        };
+      });
       const displayName = target.kind === "simple"
         ? targetType?.name ?? targetTypes.find((item) => item.id === target.targetTypeId)?.name ?? "Cible"
         : target.compositeType === "herd" ? "Troupeau"
