@@ -460,8 +460,10 @@ test("V1 entraînement : les feuilles restent créables et modifiables après la
 
   const savedSheet = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
   assert.equal(savedSheet.status, "completed");
-  assert.equal(savedSheet.scoreTotal, 12);
-  assert.equal(savedSheet.spotCount, 1);
+  assert.equal(savedSheet.scoreTotal, 10, "le service recalcule les points depuis la zone réellement enregistrée");
+  assert.equal(savedSheet.spotCount, 0, "un spot non coché ne doit pas être ajouté au total");
+  assert.equal(savedSheet.targetsShot, 1);
+  assert.equal(savedSheet.arrowsShot, 1);
   assert.equal((await listShotRecords(sheet.id))[0].notes, "Correction après clôture");
 });
 
