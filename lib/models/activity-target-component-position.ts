@@ -4,13 +4,13 @@ export type ActivityTargetComponentPosition = {
   // Composant physique concerné.
   targetComponentId: string;
 
-  // Position de tir associée.
+  // Voie de comptabilisation associée (ce lien ne représente pas un pas de tir).
   targetPositionId: string;
 
-  // Ordre de passage sur ce composant.
+  // Ordre de ce composant de comptabilisation dans la séquence.
   order: number;
 
-  // Nombre de flèches autorisées pour cette association.
+  // Nombre de flèches autorisées pour ce composant de comptabilisation.
   // La valeur peut être précisée par le format de tir
   // ou par la configuration particulière de la cible.
   arrowsAllowed?: number;
