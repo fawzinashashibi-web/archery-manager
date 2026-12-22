@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot } from "@/lib/models";
+import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, ShotRecord } from "@/lib/models";
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
@@ -12,6 +12,7 @@ import { getAllRecords } from "@/lib/data/repository";
 import { associateRulesetWithCourse } from "@/lib/data/course-service";
 import { completeTrainingActivity } from "@/lib/data/activity-service";
 import { hasCompleteScoringRuleValidity } from "@/lib/models/activity-ruleset-snapshot";
+import { calculateTargetScore } from "@/lib/data/target-score-calculation";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
@@ -61,6 +62,21 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   return { activity, course, participant, courseSnapshot };
 }
 
+
+test("V1 score cible : first_hit retient la première flèche touchante, pas la mieux notée", () => {
+  const lane = { id: "component-1" };
+  const shots: ShotRecord[] = [
+    { id: "arrow-1", scoreSheetId: "sheet-1", targetId: "target-1", targetComponentId: "component-1", shotNumber: 1, result: "miss", createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "arrow-2", scoreSheetId: "sheet-1", targetId: "target-1", targetComponentId: "component-1", shotNumber: 2, result: "hit", hitZoneId: "zone-wounded", createdAt: "2026-01-01T00:00:01.000Z" },
+    { id: "arrow-3", scoreSheetId: "sheet-1", targetId: "target-1", targetComponentId: "component-1", shotNumber: 3, result: "hit", hitZoneId: "zone-kill", createdAt: "2026-01-01T00:00:02.000Z" },
+  ];
+  const pointsByZone: Record<string, number> = { "zone-wounded": 14, "zone-kill": 20 };
+  const pointsFor = (_lane: typeof lane, shot: ShotRecord) =>
+    shot.result === "hit" && shot.hitZoneId ? pointsByZone[shot.hitZoneId] ?? 0 : 0;
+
+  assert.equal(calculateTargetScore("first_hit", [{ lane, shots }], pointsFor), 14);
+  assert.equal(calculateTargetScore("sum", [{ lane, shots }], pointsFor), 34);
+});
 
 test("V1 entraînement : la clôture est idempotente et refuse les compétitions", async () => {
   await resetDatabase();
