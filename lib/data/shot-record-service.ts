@@ -157,7 +157,7 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
     await requestToPromise(store.put(record));
     const updatedSheet: ScoreSheet = {
       ...sheet,
-      ...(input.targetId ? { validatedTargetIds: (sheet.validatedTargetIds ?? []).filter((id) => id !== input.targetId) } : {}),
+      ...(input.targetId || previous?.targetId ? { validatedTargetIds: (sheet.validatedTargetIds ?? []).filter((id) => id !== input.targetId && id !== previous?.targetId) } : {}),
       updatedAt: now,
     };
     if (activity?.type === "collective_training") {
