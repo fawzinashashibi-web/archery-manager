@@ -101,17 +101,6 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     if (selectedScore === undefined || maximumScore === undefined || maximumScore <= 0 || selectedScore !== maximumScore) {
       throw new Error("Un spot n'est autorisé que sur une zone donnant le score maximal pour cette flèche.");
     }
-    // Un seul spot par composant physique, toutes positions et toutes flèches confondues.
-    const records = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-    const anotherSpotOnComponent = records.some((record) =>
-      record.id !== shot.id &&
-      record.isSpot &&
-      record.targetId === shot.targetId &&
-      (record.targetComponentId ?? "") === (shot.targetComponentId ?? "")
-    );
-    if (anotherSpotOnComponent) {
-      throw new Error("Un seul spot peut être validé par composant.");
-    }
   }
 }
 
