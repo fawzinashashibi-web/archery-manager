@@ -271,7 +271,7 @@ function ActivityScoreSheetsContent() {
                               <div className="min-w-32 text-sm text-slate-700">
                                 <p className="font-semibold">{sheet.scoreTotal === undefined ? "Score non calculé" : `${sheet.scoreTotal} points`}</p>
                                 <p className="text-xs text-slate-500">{sheet.spotCount === undefined ? "Spots non calculés" : `${sheet.spotCount} spot(s)`}</p>
-                                <p className="text-xs text-slate-500">{sheet.targetsShot ?? 0} cible(s) · {sheet.arrowsShot ?? 0} flèche(s) tirée(s)</p>
+                                <p className="text-xs text-slate-500">{sheet.targetsShot === undefined ? "Cibles non calculées" : `${sheet.targetsShot} cible(s)`} · {sheet.arrowsShot === undefined ? "Flèches non calculées" : `${sheet.arrowsShot} flèche(s) tirée(s)`}</p>
                               </div>
                               <Link href={`/activites/${activityId}/feuilles-de-marque/${sheet.id}`} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">Ouvrir la feuille</Link>
                               {isTraining && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button type="button" onClick={() => void validateOneSheet(sheet)} disabled={Boolean(validatingSheetId) || isValidating || activity.scoringEnabled === false || (activity.type === "collective_training" && selectedCourse?.targetMode === "open" && !selectedCourse.targetCountValidatedAt)} className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-800 disabled:opacity-50">{validatingSheetId === sheet.id ? "Validation..." : "Valider cette fiche"}</button>}
