@@ -1198,8 +1198,11 @@ test("V1 participants : la réinscription d'un archer retiré actualise son heur
   assert.equal(restored.status, "present");
   assert.notEqual(restored.arrivedAt, previousArrival);
   assert.ok(restored.arrivedAt);
-  const firstReturnArrival = restored.arrivedAt;
-  await updateActivityParticipantStatus("activity-1", restored.id, "withdrawn");
+  const previousReturnArrival = "2026-01-02T08:00:00.000Z";
+  await withAppTransaction(["activityParticipants"], "readwrite", async (tx) => {
+    const current = await requestToPromise(tx.objectStore("activityParticipants").get(restored.id)) as ActivityParticipant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({ ...current, status: "withdrawn", arrivedAt: previousReturnArrival }));
+  });
   const presentAgain = await updateActivityParticipantStatus("activity-1", restored.id, "present");
-  assert.notEqual(presentAgain.arrivedAt, firstReturnArrival, "un retour à l'état présent reçoit une nouvelle heure d'arrivée");
+  assert.notEqual(presentAgain.arrivedAt, previousReturnArrival, "un retour à l'état présent reçoit une nouvelle heure d'arrivée");
 });
