@@ -966,6 +966,15 @@ test("V1 entraînement Open : validation du nombre partagé de cibles et invalid
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
   });
 
+  await saveActivityTarget({
+    id: "target-1",
+    activityId: "activity-1",
+    courseId: "course-1",
+    number: "1",
+    kind: "simple",
+    targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
   const validated = await validateOpenCourseTargetCount("course-1");
   assert.equal(validated.validatedTargetCount, 1);
   assert.ok(validated.targetCountValidatedAt);
