@@ -321,7 +321,7 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
       requestToPromise(tx.objectStore("activityRulesetSnapshots").get(sheet.rulesetSnapshotId)) as Promise<ActivityRulesetSnapshot | undefined>,
     ]);
     if (!activity || !course || !participant || !courseSnapshot || !rulesetSnapshot || activity.id !== sheet.activityId || course.activityId !== activity.id || participant.activityId !== activity.id || participant.id !== sheet.activityParticipantId) throw new Error("Les relations de l'activité, du parcours, du participant ou des snapshots sont invalides.");
-    validateSnapshots(course, courseSnapshot, rulesetSnapshot, { activityId: sheet.activityId, courseId: sheet.courseId, courseSnapshotId: sheet.courseSnapshotId, rulesetSnapshotId: sheet.rulesetSnapshotId, shootingFormatId: sheet.shootingFormatId, scoringCategoryId: sheet.scoringCategoryId, activityParticipantId: sheet.activityParticipantId });
+    validateSnapshots(course, courseSnapshot, rulesetSnapshot, { activityId: sheet.activityId, courseId: sheet.courseId, courseSnapshotId: sheet.courseSnapshotId, rulesetSnapshotId: sheet.rulesetSnapshotId, shootingFormatId: sheet.shootingFormatId, scoringCategoryId: sheet.scoringCategoryId });
     if (sheet.archerProfileId !== participant.archerProfileId || JSON.stringify(sheet.archerIdentity) !== JSON.stringify(identityFor(participant))) throw new Error("L'identité historique de la feuille ne correspond pas au participant.");
     if (!receivedByPersonId.trim() || !submittedByPersonId.trim()) throw new Error("Les identités de soumission et réception sont obligatoires.");
     if (sheet.markingRole === "single") {
