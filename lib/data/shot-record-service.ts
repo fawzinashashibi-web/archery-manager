@@ -1,5 +1,6 @@
 import type { ActivityCourseSnapshot, ScoreSheet, ShotRecord, ShotResult } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
+import { resolveMaximumShootingUnits, resolveShootingUnitArrowLimit } from "@/lib/data/shooting-configuration";
 
 export type SaveShotRecordInput = Omit<ShotRecord, "createdAt" | "updatedAt">;
 
@@ -47,15 +48,6 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
       throw new Error("Le tir doit s'arrêter après le premier impact marquant sur la cible.");
     }
   }
-  const componentPosition = shot.targetComponentId && shot.targetPositionId
-    ? target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === shot.targetPositionId)
-    : undefined;
-  const arrowsAllowed = componentPosition?.arrowsAllowed
-    ?? targetConfiguration?.arrowsAllowed
-    ?? selectedFormat?.arrowsPerShootingUnit;
-  if (arrowsAllowed !== undefined && shot.shotNumber > arrowsAllowed) {
-    throw new Error(`Le format autorise au maximum ${arrowsAllowed} flèche(s) pour cet élément de cible.`);
-  }
   if (shot.isSpot && target.components.length > 0 && !shot.targetComponentId) {
     throw new Error("Un spot sur une cible composée doit être associé à un composant physique.");
   }
@@ -66,6 +58,35 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error("Cette position n'est pas associée au composant sélectionné.");
   }
   if (shot.targetPositionId && target.components.length > 0 && !shot.targetComponentId) throw new Error("Une position de cible composée exige un composant physique.");
+  const shootingUnits = target.target.kind === "simple"
+    ? (target.positions.length
+      ? target.positions.slice().sort((a, b) => a.order - b.order).map((position) => ({ componentId: undefined, positionId: position.id }))
+      : [{ componentId: undefined, positionId: undefined }])
+    : target.components.slice().sort((a, b) => a.component.order - b.component.order).flatMap(({ component }) => {
+      const links = target.componentPositions.filter((item) => item.targetComponentId === component.id).sort((a, b) => a.order - b.order);
+      return links.length
+        ? links.map((link) => ({ componentId: component.id, positionId: link.targetPositionId }))
+        : [{ componentId: component.id, positionId: undefined }];
+    });
+  if (selectedFormat && shootingUnits.length > resolveMaximumShootingUnits(selectedFormat)) {
+    throw new Error(`Ce format autorise au maximum ${resolveMaximumShootingUnits(selectedFormat)} unité(s) de tir par cible.`);
+  }
+  const shootingUnit = shootingUnits.find((unit) =>
+    (unit.componentId ?? "") === (shot.targetComponentId ?? "") &&
+    (unit.positionId ?? "") === (shot.targetPositionId ?? "")
+  );
+  if (!shootingUnit) throw new Error("La flèche doit être associée à une unité de tir valide (composant et position).");
+  const componentPosition = shot.targetComponentId && shot.targetPositionId
+    ? target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === shot.targetPositionId)
+    : undefined;
+  const arrowsAllowed = resolveShootingUnitArrowLimit(
+    selectedFormat,
+    shootingUnits.length,
+    componentPosition?.arrowsAllowed ?? targetConfiguration?.arrowsAllowed,
+  );
+  if (arrowsAllowed > 0 && shot.shotNumber > arrowsAllowed) {
+    throw new Error(`Le format autorise au maximum ${arrowsAllowed} flèche(s) pour cette unité de tir.`);
+  }
   let selectedZone: { id: string; targetTypeId: string; isSpot?: boolean } | undefined;
   if (shot.hitZoneId) {
     const typeId = shot.targetComponentId
