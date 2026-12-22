@@ -456,6 +456,7 @@ function IndividualScoreSheetContent() {
   const currentActivityDate = getLocalCalendarDate(activity.startsAt);
   const rulesetDateMismatch = Boolean(rulesetSnapshot?.activityDate && currentActivityDate && rulesetSnapshot.activityDate !== currentActivityDate);
   const title = isCompetition ? `Score Sheet: ${activity.title}` : "Training Score Sheet";
+  let cumulativeScore = 0;
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
@@ -526,9 +527,7 @@ function IndividualScoreSheetContent() {
             <p className="text-sm text-gray-600">{targets.length} cible(s) · Chaque modification est enregistrée dans IndexedDB.</p>
           </div>
           {!format && <p className="rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Aucun format de tir n&apos;est présent dans l&apos;instantané. La saisie est désactivée.</p>}
-          {(() => {
-            let cumulativeScore = 0;
-            return targets.map((target) => {
+          {targets.map((target) => {
             const targetLanes = target.lanes.map((lane) => ({ lane, shots: laneShots(lane) }));
             const targetPoints = calculateTargetScore(target.scoreAggregation, targetLanes, pointsFor);
             cumulativeScore += targetPoints;
@@ -578,8 +577,7 @@ function IndividualScoreSheetContent() {
                 })}
               </div>
             );
-          });
-          })()}
+          })}
         </section>
 
         <section className="rounded-lg border-2 border-gray-800 p-4">
