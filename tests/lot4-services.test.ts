@@ -114,6 +114,20 @@ test("V1 compétition : club et licence sont figés sur la feuille et verrouill�
   });
   assert.deepEqual(sheet.competitionRegistrationSnapshot, participant.competitionRegistrationSnapshot);
 
+  await withAppTransaction(["licenses"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("licenses").add({
+      id: "license-2", membershipId: "membership-1", federationId: "fed-fftl",
+      number: "FFTL-67890", status: "active", startDate: "2020-01-01", createdAt: new Date().toISOString(),
+    }));
+  });
+  const correctedParticipant = await updateCompetitionParticipantRegistration("activity-1", "participant-1", {
+    organizationId: "club-1",
+    licenseNumber: "FFTL-67890",
+    updatedByPersonId: "organizer-1",
+  });
+  assert.equal(correctedParticipant.competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
+  assert.equal((await getAllRecords("scoreSheets"))[0].competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
+
   await withAppTransaction(["activities"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
     await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "in_progress" }));
@@ -124,7 +138,7 @@ test("V1 compétition : club et licence sont figés sur la feuille et verrouill�
     }),
     /verrouillées : la compétition a commencé/,
   );
-  assert.deepEqual((await getAllRecords("scoreSheets"))[0].competitionRegistrationSnapshot, sheet.competitionRegistrationSnapshot);
+  assert.equal((await getAllRecords("scoreSheets"))[0].competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
 });
 
 test("V1 entraînement : le bilan retient une seule feuille simple par participant et parcours", () => {
