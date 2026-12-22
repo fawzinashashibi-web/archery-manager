@@ -29,25 +29,22 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const stopAfterScoringHit = targetConfiguration?.stopAfterScoringHit ?? selectedFormat?.stopAfterScoringHit ?? false;
   if (stopAfterScoringHit) {
     const records = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-    const sameShootingUnit = records.filter((record) =>
-      record.id !== shot.id && record.targetId === shot.targetId &&
-      (target.components.length > 0
-        ? (record.targetComponentId ?? "") === (shot.targetComponentId ?? "")
-        : true)
-    );
-    const positionOrder = (positionId?: string): number => {
-      if (!positionId) return 0;
-      if (target.components.length > 0) {
-        return target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === positionId)?.order ?? 0;
-      }
-      return target.positions.find((item) => item.id === positionId)?.order ?? 0;
+    const sameTarget = records.filter((record) => record.id !== shot.id && record.targetId === shot.targetId);
+    const sequenceOrder = (record: ShotRecord | SaveShotRecordInput): [number, number, number] => {
+      const componentOrder = target.components.find((item) => item.component.id === record.targetComponentId)?.component.order ?? 0;
+      const positionOrder = target.components.length > 0
+        ? target.componentPositions.find((item) => item.targetComponentId === record.targetComponentId && item.targetPositionId === record.targetPositionId)?.order ?? 0
+        : target.positions.find((item) => item.id === record.targetPositionId)?.order ?? 0;
+      return [componentOrder, positionOrder, record.shotNumber];
     };
-    const ordered = [...sameShootingUnit, shot].sort((left, right) =>
-      positionOrder(left.targetPositionId) - positionOrder(right.targetPositionId) || left.shotNumber - right.shotNumber
-    );
+    const ordered = [...sameTarget, shot].sort((left, right) => {
+      const a = sequenceOrder(left);
+      const b = sequenceOrder(right);
+      return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    });
     const firstHitIndex = ordered.findIndex((record) => record.result === "hit" && Boolean(record.hitZoneId));
     if (firstHitIndex >= 0 && ordered.slice(firstHitIndex + 1).length > 0) {
-      throw new Error("Le tir doit s'arrêter après le premier impact marquant sur cette composante.");
+      throw new Error("Le tir doit s'arrêter après le premier impact marquant sur la cible.");
     }
   }
   const componentPosition = shot.targetComponentId && shot.targetPositionId
