@@ -1783,3 +1783,31 @@ test("V1 : une cible créée compte même si aucune flèche n'est renseignée", 
   assert.equal(summary.targetsShot, 1);
   assert.equal(summary.arrowsShot, 0);
 });
+
+test("V1 parcours à nombre défini : le nombre de cibles est respecté avant la création des feuilles", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityCourses", "targetTypes"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "fixed", targetCount: 1 }));
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: activity.createdAt,
+    }));
+  });
+
+  await assert.rejects(createMissingTrainingScoreSheets("activity-1", "course-1"), /Renseignez les 1 cibles prévues/);
+  await saveActivityTarget({
+    id: "target-fixed-1", activityId: "activity-1", courseId: "course-1",
+    number: "1", name: "Lynx grimpant", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
+  const sheets = await createMissingTrainingScoreSheets("activity-1", "course-1");
+  assert.equal(sheets.length, 1);
+  await assert.rejects(saveActivityTarget({
+    id: "target-fixed-2", activityId: "activity-1", courseId: "course-1",
+    number: "2", name: "Renard", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  }), /déjà les 1 cibles prévues/);
+});
