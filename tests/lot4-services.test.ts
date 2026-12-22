@@ -116,6 +116,42 @@ test("V1 entraînement : les feuilles restent créables et modifiables après la
   assert.equal((await listShotRecords(sheet.id))[0].notes, "Correction après clôture");
 });
 
+
+test("V1 entraînement : les spots respectent les zones et limites du règlement figé", async () => {
+  await resetDatabase();
+  await seed();
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    snapshot.rulesetSnapshot!.configuration.targetZones.push({
+      id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot", order: 2, isSpot: true,
+    });
+    await requestToPromise(store.put(snapshot));
+  });
+
+  await assert.rejects(saveShotRecord({
+    id: "invalid-spot-zone", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-1", isSpot: true,
+  }), /n'est pas définie comme un spot/);
+
+  await saveShotRecord({
+    id: "first-spot", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-spot", isSpot: true,
+  });
+  await assert.rejects(saveShotRecord({
+    id: "second-spot", scoreSheetId: sheet.id, shotNumber: 2,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-spot", isSpot: true,
+  }), /au maximum 1 spot/);
+});
+
 test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif, y compris les visiteurs", async () => {
   await resetDatabase();
   await seed();
