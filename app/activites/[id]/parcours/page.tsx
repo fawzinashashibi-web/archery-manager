@@ -224,7 +224,7 @@ function ActivityCoursesContent() {
                     ? <p className="font-medium text-green-800">Parcours validé le {new Date(course.targetsValidatedAt).toLocaleString("fr-FR")}.</p>
                     : <p className="text-slate-700">{targets.length === course.targetCount ? "Toutes les cibles sont renseignées. Vous pouvez valider le parcours." : `Il reste ${Math.max(0, course.targetCount - targets.length)} cible(s) à renseigner avant validation.`}</p>}
                 </div>
-                <Button type="button" disabled={saving || targets.length !== course.targetCount || !course.rulesetSnapshotId || Boolean(course.targetsValidatedAt)} className="bg-blue-700 text-white" onClick={() => void run(() => validateActivityCourseTargets(course.id), "Parcours validé. Il est prêt à être utilisé.")}>Valider le parcours</Button>
+                <Button type="button" disabled={saving || targets.length !== course.targetCount || !course.rulesetSnapshotId || !course.scoringCategoryId || Boolean(course.targetsValidatedAt)} className="bg-blue-700 text-white" onClick={() => void run(() => validateActivityCourseTargets(course.id), "Parcours validé. Il est prêt à être utilisé.")}>Valider le parcours</Button>
               </div>
             )}
             <div className="space-y-4">{targets.map((target, targetIndex) => {
