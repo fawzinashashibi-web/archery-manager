@@ -1457,10 +1457,14 @@ test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initiali
   assert.equal(animal.arrowsMode, "up_to");
   assert.equal(animal.stopAfterScoringHit, true);
   assert.equal(animal.scoreAggregation, "first_hit");
+  assert.equal(animal.additionalRules?.maxShootingUnits, 3);
+  assert.deepEqual(animal.additionalRules?.shootingUnitArrowDistribution, { singleUnit: 3, multipleUnits: 1 });
   assert.ok(fftl);
   assert.equal(fftl.arrowsPerShootingUnit, 2);
   assert.equal(fftl.scoreAggregation, "sum");
   assert.equal(fftl.stopAfterScoringHit, false);
+  assert.equal(fftl.additionalRules?.maxShootingUnits, 2);
+  assert.deepEqual(fftl.additionalRules?.shootingUnitArrowDistribution, { singleUnit: 2, multipleUnits: 1 });
   assert.ok(ffta);
   assert.equal(ffta.arrowsPerShootingUnit, 2);
   assert.equal(ffta.scoreAggregation, "sum");
