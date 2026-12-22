@@ -248,6 +248,12 @@ test("V1 score cible : first_hit retient la première flèche touchante, pas la 
   assert.equal(calculateTargetScore("first_hit", targetLanes, pointsFor), 14);
   assert.equal(calculateTargetLaneScore("first_hit", targetLanes, lane, pointsFor), 14);
   assert.equal(calculateTargetLaneScore("first_hit", targetLanes, otherLane, pointsFor), 0);
+  const progressionLanes = [
+    { lane, shots: [{ ...shots[1], id: "component-one-second-arrow", shotNumber: 2 }] },
+    { lane: otherLane, shots: [{ ...shots[2], id: "component-two-first-arrow", shotNumber: 1 }] },
+  ];
+  assert.equal(calculateTargetScore("first_hit", progressionLanes, pointsFor), 14, "la progression des composantes prime sur le numéro local de flèche");
+  assert.equal(calculateTargetLaneScore("first_hit", progressionLanes, lane, pointsFor), 14);
 });
 
 test("V1 entraînement : les clôtures et réouvertures sont historisées sans écrasement", async () => {
