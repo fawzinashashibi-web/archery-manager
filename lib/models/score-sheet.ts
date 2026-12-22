@@ -46,7 +46,7 @@ type ScoreSheetBase = {
   scoreTotal?: number;
   spotCount?: number;
 
-  /** Nombre de cibles effectivement tirées lors de la validation individuelle d’un parcours Open. */
+  /** Ancien décompte individuel Open conservé pour compatibilité ; le collectif utilise le total du parcours partagé. */
   validatedTargetCount?: number;
 
   /** Club et numéro de licence déclarés à l'inscription, figés sur la feuille. */
