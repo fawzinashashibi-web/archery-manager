@@ -499,7 +499,7 @@ function IndividualScoreSheetContent() {
         </section>
 
         <section className="flex flex-wrap justify-between gap-3 rounded-lg bg-gray-50 p-3">
-          <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p>{sheet.status === "completed" && isTraining && <p className="mt-1 text-xs text-emerald-700">Modification toujours autorisée pour cet entraînement</p>}</div>
+          <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p>{sheet.status === "completed" && isTraining && <p className="mt-1 text-xs text-emerald-700">Modification toujours autorisée pour cet entraînement</p>}{sheet.status === "completed" && courseSnapshot.course.targetMode === "open" && <p className="mt-1 text-xs text-indigo-700">Nombre personnel de cibles validées : {sheet.validatedTargetCount ?? 0}</p>}</div>
           <div><p className="text-xs text-gray-500">Enregistrement</p><p className="font-semibold">{saving ? "Sauvegarde…" : "Automatique dans la base locale"}</p></div>
         </section>
 
