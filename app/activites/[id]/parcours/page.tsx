@@ -201,14 +201,20 @@ function ActivityCoursesContent() {
     setError("");
   }
 
-  function duplicateAndEdit(item: ActivityCourse) {
-    let created: ActivityCourse | null = null;
-    void run(async () => {
-      created = await duplicateCourse(item.id);
-      return created.id;
-    }, "Parcours dupliqué. Vous pouvez maintenant le renommer et modifier sa configuration.").then(() => {
-      if (created) openCourseEdit(created);
-    });
+  async function duplicateAndEdit(item: ActivityCourse) {
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const created = await duplicateCourse(item.id);
+      await reload(created.id);
+      openCourseEdit(created);
+      setNotice("Parcours dupliqué. Vous pouvez maintenant le renommer et modifier sa configuration.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "La duplication du parcours a échoué.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function removeCourse(item: ActivityCourse) {
