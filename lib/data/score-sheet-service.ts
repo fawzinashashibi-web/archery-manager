@@ -219,9 +219,14 @@ export type TrainingScoreSheetSelection = {
 };
 
 /** Selects one current single-entry sheet per participant and course for training reports. */
-export function selectCanonicalTrainingScoreSheets(sheets: ScoreSheet[]): TrainingScoreSheetSelection {
+export function selectCanonicalTrainingScoreSheets(
+  sheets: ScoreSheet[],
+  eligibleParticipantIds?: readonly string[],
+): TrainingScoreSheetSelection {
+  const eligible = eligibleParticipantIds ? new Set(eligibleParticipantIds) : undefined;
   const candidates = sheets.filter((sheet) =>
     Boolean(sheet.activityParticipantId) &&
+    (!eligible || eligible.has(sheet.activityParticipantId!)) &&
     (sheet.markingRole ?? "single") === "single" &&
     !sheet.revisionOfScoreSheetId &&
     !sheet.correctionRoundId
