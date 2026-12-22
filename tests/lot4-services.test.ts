@@ -10,7 +10,7 @@ import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/c
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
-import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, saveTargetShootingConfiguration, validateOpenCourseTargetCount } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, saveTargetShootingConfiguration } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
@@ -1178,7 +1178,7 @@ test("lot 4 Ensemble A ter: les nouvelles fiches restent en divergence si elles 
 });
 
 
-test("V1 entraînement Open : le parcours commun est verrouillé après validation", async () => {
+test("V1 entraînement libre : le parcours commun est verrouillé après clôture", async () => {
   await resetDatabase();
   await seed();
   await withAppTransaction(["activities", "activityCourses", "targetTypes"], "readwrite", async (tx) => {
@@ -1200,9 +1200,6 @@ test("V1 entraînement Open : le parcours commun est verrouillé après validati
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
     await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
   });
-  const validated = await validateOpenCourseTargetCount("course-1");
-  assert.equal(validated.validatedTargetCount, 1);
-  assert.ok(validated.targetCountValidatedAt);
 
   await assert.rejects(saveActivityTarget({
     id: "target-2", activityId: "activity-1", courseId: "course-1",
@@ -1210,12 +1207,12 @@ test("V1 entraînement Open : le parcours commun est verrouillé après validati
     createdAt: new Date().toISOString(),
   }), /verrouillé après la clôture/);
   const updatedCourse = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1");
-  assert.equal(updatedCourse?.validatedTargetCount, 1);
-  assert.ok(updatedCourse?.targetCountValidatedAt);
+  assert.equal(updatedCourse?.validatedTargetCount, undefined);
+  assert.equal(updatedCourse?.targetCountValidatedAt, undefined);
 });
 
 
-test("V1 parcours Open collectif : toutes les feuilles partagent les mêmes cibles et le même total", async () => {
+test("V1 entraînement libre collectif : les cibles ajoutées sont partagées sans validation de total", async () => {
   await resetDatabase();
   await seed();
   await withAppTransaction(["activities", "activityCourses", "activityParticipants", "targetTypes"], "readwrite", async (tx) => {
@@ -1276,21 +1273,19 @@ test("V1 parcours Open collectif : toutes les feuilles partagent les mêmes cibl
   assert.equal(sharedSnapshot.targets.length, 2);
 
   await saveShotRecord({ id: "full-shot-2", scoreSheetId: full.id, targetId: "target-2", shotNumber: 1, result: "miss" });
-  await assert.rejects(setScoreSheetEntryStatus(early.id, "completed"), /Validez d'abord le nombre final commun/);
+  const earlyCompletedBeforeClosure = await setScoreSheetEntryStatus(early.id, "completed");
+  assert.equal(earlyCompletedBeforeClosure.status, "completed");
 
   await withAppTransaction(["activities"], "readwrite", async (tx) => {
     const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
     await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
   });
-  const validated = await validateOpenCourseTargetCount("course-1");
-  assert.equal(validated.validatedTargetCount, 2);
-  assert.ok(validated.targetCountValidatedAt);
 
   course = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1")!;
   saved = await getAllRecords("scoreSheets");
   assert.ok(saved.filter((sheet) => sheet.activityId === "activity-1").every((sheet) => sheet.courseSnapshotId === course.configurationSnapshotId));
   const finalSnapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === course.configurationSnapshotId)!;
-  assert.equal(finalSnapshot.course.validatedTargetCount, 2);
+  assert.equal(finalSnapshot.course.validatedTargetCount, undefined);
   assert.equal(finalSnapshot.targets.length, 2);
 
   const earlyCompleted = await setScoreSheetEntryStatus(early.id, "completed");
