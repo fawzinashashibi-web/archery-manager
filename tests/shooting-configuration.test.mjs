@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = await fs.readFile(new URL("../lib/data/shooting-configuration.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { resolveShootingConfiguration, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
+const { resolveShootingConfiguration, resolveArrowPoints, selectShootingFormat } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
 test("component-position values override target, format, and ruleset defaults", () => {
   const resolved = resolveShootingConfiguration({
@@ -55,4 +55,41 @@ test("a score sheet selects only its exact frozen shooting format", () => {
   assert.equal(selectShootingFormat(formats, "format-b"), formats[1]);
   assert.equal(selectShootingFormat(formats, "missing-format"), undefined, "a missing reference must not fall back to another format");
   assert.equal(selectShootingFormat(formats), undefined, "an absent reference must remain unresolved");
+});
+
+test("FFTA Two-shoot applies the distinct first- and second-arrow scale", () => {
+  const format = {
+    arrowScoringOverrides: [
+      { shotNumber: 2, targetZoneId: "vital-kill", points: 15 },
+      { shotNumber: 2, targetZoneId: "kill", points: 15 },
+      { shotNumber: 2, targetZoneId: "wounded", points: 10 },
+    ],
+  };
+  const rules = [
+    { categoryId: "all", targetTypeId: "3d", targetZoneId: "vital-kill", points: 20 },
+    { categoryId: "all", targetTypeId: "3d", targetZoneId: "kill", points: 20 },
+    { categoryId: "all", targetTypeId: "3d", targetZoneId: "wounded", points: 15 },
+  ];
+  const score = (shotNumber, zone) => resolveArrowPoints({
+    format, rules, categoryId: "all", targetTypeId: "3d", targetZoneId: zone, shotNumber,
+  });
+  assert.equal(score(1, "kill"), 20);
+  assert.equal(score(1, "vital-kill"), 20);
+  assert.equal(score(1, "wounded"), 15);
+  assert.equal(score(2, "kill"), 15);
+  assert.equal(score(2, "vital-kill"), 15);
+  assert.equal(score(2, "wounded"), 10);
+});
+
+test("FFTL Two-shoot retains its fixed 10/8/5 scale on both arrows", () => {
+  const rules = [
+    { categoryId: "all", targetTypeId: "3d", targetZoneId: "vital-kill", points: 10 },
+    { categoryId: "all", targetTypeId: "3d", targetZoneId: "kill", points: 8 },
+    { categoryId: "all", targetTypeId: "3d", targetZoneId: "wounded", points: 5 },
+  ];
+  for (const shotNumber of [1, 2]) {
+    assert.equal(resolveArrowPoints({ rules, categoryId: "all", targetTypeId: "3d", targetZoneId: "vital-kill", shotNumber }), 10);
+    assert.equal(resolveArrowPoints({ rules, categoryId: "all", targetTypeId: "3d", targetZoneId: "kill", shotNumber }), 8);
+    assert.equal(resolveArrowPoints({ rules, categoryId: "all", targetTypeId: "3d", targetZoneId: "wounded", shotNumber }), 5);
+  }
 });
