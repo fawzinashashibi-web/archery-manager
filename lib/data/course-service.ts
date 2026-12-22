@@ -548,6 +548,20 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
 }
 
 
+export async function validateActivityCourseTargets(courseId: string): Promise<ActivityCourse> {
+  return withCourseMutation(courseId, async (tx, course) => {
+    if ((course.targetMode ?? "fixed") === "open") throw new Error("Un parcours Open ne se valide pas depuis la configuration des cibles.");
+    if (!course.rulesetId || !course.rulesetSnapshotId || !course.shootingFormatId) throw new Error("Validez d'abord le règlement et le format de tir du parcours.");
+    if (!Number.isInteger(course.targetCount) || !course.targetCount || course.targetCount < 1) throw new Error("Le nombre de cibles prévu doit être défini.");
+    const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
+    if (targets.length !== course.targetCount) throw new Error(`Le parcours doit contenir exactement ${course.targetCount} cibles avant validation (actuellement ${targets.length}).`);
+    const now = new Date().toISOString();
+    const validated = { ...course, targetsValidatedAt: now, updatedAt: now };
+    await requestToPromise(tx.objectStore("activityCourses").put(validated));
+    return validated;
+  });
+}
+
 export async function reorderActivityCourses(activityId: string, orderedCourseIds: string[]): Promise<void> {
   await ensureCourseDataReady();
   await withAppTransaction([...SNAPSHOT_READ_STORES, "activityCourseSnapshots"], "readwrite", async (tx) => {
@@ -613,6 +627,7 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
     if (!existing && course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) throw new Error(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
     const now = new Date().toISOString();
     await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: target.number.trim(), updatedAt: now }));
+    if (course.targetsValidatedAt) await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetsValidatedAt: undefined, updatedAt: now }));
     if (course.targetMode === "open" && course.targetCountValidatedAt) {
       await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: now }));
     }
@@ -663,6 +678,7 @@ export async function saveActivityTargetWithComponents(
     }
     await requestToPromise(targetStore.put({ ...target, number: target.number.trim(), updatedAt: now }));
     for (const component of components) await requestToPromise(componentStore.put({ ...component, updatedAt: now }));
+    if (course.targetsValidatedAt) await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetsValidatedAt: undefined, updatedAt: now }));
     if (course.targetMode === "open" && course.targetCountValidatedAt) {
       await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: now }));
     }
@@ -688,6 +704,7 @@ export async function deleteActivityTarget(targetId: string): Promise<void> {
     for (const item of (await all<ActivityTargetPosition>(tx, "activityTargetPositions")).filter((row) => row.activityTargetId === targetId)) await requestToPromise(tx.objectStore("activityTargetPositions").delete(item.id));
     for (const item of (await all<ActivityTargetShootingConfiguration>(tx, "activityTargetShootingConfigurations")).filter((row) => row.activityTargetId === targetId)) await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").delete(item.id));
     await requestToPromise(tx.objectStore("activityTargets").delete(targetId));
+    if (course.targetsValidatedAt) await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetsValidatedAt: undefined, updatedAt: new Date().toISOString() }));
     if (course.targetMode === "open" && course.targetCountValidatedAt) {
       await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: new Date().toISOString() }));
     }
@@ -707,6 +724,8 @@ export async function reorderActivityTargets(courseId: string, orderedTargetIds:
       const target = targets.find((item) => item.id === id)!;
       await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: String(index + 1), updatedAt: new Date().toISOString() }));
     }
+    const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
+    if (course?.targetsValidatedAt) await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetsValidatedAt: undefined, updatedAt: new Date().toISOString() }));
   });
 }
 
