@@ -1,6 +1,6 @@
 import type { ActivityCourseSnapshot, ScoreSheet, ShotRecord, ShotResult } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
-import { resolveMaximumShootingUnits, resolveShootingUnitArrowLimit } from "@/lib/data/shooting-configuration";
+import { resolveMaximumShootingUnits, resolveSequenceArrowNumber, resolveShootingUnitArrowLimit } from "@/lib/data/shooting-configuration";
 
 export type SaveShotRecordInput = Omit<ShotRecord, "createdAt" | "updatedAt">;
 
@@ -76,13 +76,20 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     (unit.positionId ?? "") === (shot.targetPositionId ?? "")
   );
   if (!shootingUnit) throw new Error("La flèche doit être associée à une unité de tir valide (composant et position).");
-  const componentPosition = shot.targetComponentId && shot.targetPositionId
-    ? target.componentPositions.find((item) => item.targetComponentId === shot.targetComponentId && item.targetPositionId === shot.targetPositionId)
+  const componentPositionForUnit = (unit: { componentId?: string; positionId?: string }) => unit.componentId && unit.positionId
+    ? target.componentPositions.find((item) => item.targetComponentId === unit.componentId && item.targetPositionId === unit.positionId)
     : undefined;
-  const arrowsAllowed = resolveShootingUnitArrowLimit(
+  const unitArrowLimits = shootingUnits.map((unit) => resolveShootingUnitArrowLimit(
     selectedFormat,
     shootingUnits.length,
-    componentPosition?.arrowsAllowed ?? targetConfiguration?.arrowsAllowed,
+    componentPositionForUnit(unit)?.arrowsAllowed ?? targetConfiguration?.arrowsAllowed,
+  ));
+  const shootingUnitIndex = shootingUnits.indexOf(shootingUnit);
+  const arrowsAllowed = unitArrowLimits[shootingUnitIndex] ?? 0;
+  const scoringShotNumber = resolveSequenceArrowNumber(
+    unitArrowLimits.map((arrowsAllowed) => ({ arrowsAllowed })),
+    shootingUnitIndex,
+    shot.shotNumber,
   );
   if (arrowsAllowed > 0 && shot.shotNumber > arrowsAllowed) {
     throw new Error(`Le format autorise au maximum ${arrowsAllowed} flèche(s) pour cette unité de tir.`);
@@ -102,7 +109,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     const ruleset = snapshot.rulesetSnapshot;
     const zones = ruleset.configuration.targetZones.filter((zone) => zone.targetTypeId === selectedZone!.targetTypeId && zone.id);
     const pointsForZone = (zoneId: string): number | undefined => {
-      const override = selectedFormat?.arrowScoringOverrides?.find((item) => item.shotNumber === shot.shotNumber && item.targetZoneId === zoneId);
+      const override = selectedFormat?.arrowScoringOverrides?.find((item) => item.shotNumber === scoringShotNumber && item.targetZoneId === zoneId);
       if (override) return override.points;
       const matching = ruleset.configuration.scoringRules.filter((rule) =>
         rule.categoryId === sheet.scoringCategoryId &&
@@ -110,7 +117,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
         rule.targetZoneId === zoneId &&
         rule.result === "hit"
       );
-      return matching.find((rule) => rule.shotNumber === shot.shotNumber)?.points
+      return matching.find((rule) => rule.shotNumber === scoringShotNumber)?.points
         ?? matching.find((rule) => rule.shotNumber === undefined)?.points;
     };
     const possibleScores = zones.map((zone) => pointsForZone(zone.id!)).filter((points): points is number => typeof points === "number");
