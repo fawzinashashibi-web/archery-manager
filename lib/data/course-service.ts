@@ -391,7 +391,7 @@ async function captureCourseSnapshot(tx: IDBTransaction, courseId: string): Prom
 }
 
 const COURSE_MUTATION_STORES = [...new Set<AppStoreName>([
-  ...SNAPSHOT_READ_STORES, "activityTargetComponents", "activityTargetComponentPositions",
+  ...SNAPSHOT_READ_STORES, "activities", "activityTargetComponents", "activityTargetComponentPositions",
   "activityTargetShootingConfigurations", "shotRecords", "scoreSheets", "mediaAssets",
 ])];
 
@@ -758,6 +758,13 @@ export async function saveTargetShootingConfiguration(configuration: ActivityTar
     const format = await requestToPromise(tx.objectStore("shootingFormats").get(configuration.shootingFormatId)) as ShootingFormat | undefined;
     if (!format) throw new Error("Le format de tir choisi n'existe pas.");
     if (course.rulesetId && format.rulesetId !== course.rulesetId) throw new Error("Le format de tir doit appartenir au règlement associé au parcours.");
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (activity?.type === "collective_training") {
+      if (!course.shootingFormatId) throw new Error("Associez d'abord le format de tir unique au parcours collectif.");
+      if (configuration.shootingFormatId !== course.shootingFormatId) {
+        throw new Error("Toutes les cibles d'un entraînement collectif doivent utiliser le format de tir unique du parcours.");
+      }
+    }
     if (configuration.arrowsAllowed !== undefined && (!Number.isInteger(configuration.arrowsAllowed) || configuration.arrowsAllowed < 1)) throw new Error("Le nombre de flèches doit être un entier positif.");
     const rows = (await all<ActivityTargetShootingConfiguration>(tx, "activityTargetShootingConfigurations")).filter((item) => item.activityTargetId === configuration.activityTargetId && item.id !== configuration.id);
     if (rows.some((item) => item.shootingFormatId === configuration.shootingFormatId)) throw new Error("Ce format est déjà configuré pour cette cible.");
@@ -819,6 +826,9 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
     }
     const selectedFormat = shootingFormatId ? formats.find((item) => item.id === shootingFormatId && item.rulesetId === rulesetId && item.isActive) : undefined;
     if (shootingFormatId && !selectedFormat) throw new Error("Le format choisi doit être actif et rattaché à ce règlement.");
+    if (activity.type === "collective_training" && !selectedFormat) {
+      throw new Error("Un entraînement collectif doit utiliser un format de tir unique associé à son parcours.");
+    }
     const usedTypeIds = new Set(applicableRules.map((item) => item.targetTypeId));
     const now = new Date().toISOString();
     const snapshot: ActivityRulesetSnapshot = {
@@ -835,6 +845,18 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
       },
     };
     await requestToPromise(tx.objectStore("activityRulesetSnapshots").add(snapshot));
+    if (activity.type === "collective_training" && selectedFormat) {
+      const courseTargetIds = new Set((await all<ActivityTarget>(tx, "activityTargets")).filter((item) => item.courseId === courseId).map((item) => item.id));
+      const targetConfigurationsForCourse = (await all<ActivityTargetShootingConfiguration>(tx, "activityTargetShootingConfigurations"))
+        .filter((item) => courseTargetIds.has(item.activityTargetId));
+      for (const configuration of targetConfigurationsForCourse) {
+        if (configuration.shootingFormatId !== selectedFormat.id) {
+          await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").put({
+            ...configuration, shootingFormatId: selectedFormat.id, updatedAt: now,
+          }));
+        }
+      }
+    }
     const updated = { ...course, rulesetId, rulesetVersion: ruleset.version, rulesetSnapshotId: snapshot.id, scoringCategoryId, shootingFormatId: selectedFormat?.id, updatedAt: now };
     await requestToPromise(tx.objectStore("activityCourses").put(updated));
     await captureCourseSnapshot(tx, courseId);
