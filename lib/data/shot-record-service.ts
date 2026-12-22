@@ -53,6 +53,8 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     throw new Error("Cette position n'est pas associée au composant sélectionné.");
   }
   if (shot.targetPositionId && target.components.length > 0 && !shot.targetComponentId) throw new Error("Une position de cible composée exige un composant physique.");
+  // Chaque association composant-voie est un composant de comptabilisation distinct.
+  // Le nombre de pas de tir n'intervient jamais dans les quotas ni dans le score.
   const scoringComponents: Array<{ componentId?: string; positionId?: string }> = [];
   if (target.target.kind === "simple") {
     const positions = target.positions.slice().sort((a, b) => a.order - b.order);
@@ -104,7 +106,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     shot.shotNumber,
   );
   if (arrowsAllowed > 0 && shot.shotNumber > arrowsAllowed) {
-    throw new Error(`Le format autorise au maximum ${arrowsAllowed} flèche(s) pour cette unité de tir.`);
+    throw new Error(`Le format autorise au maximum ${arrowsAllowed} flèche(s) pour ce composant de comptabilisation.`);
   }
   let selectedZone: { id: string; targetTypeId: string; isSpot?: boolean } | undefined;
   if (shot.hitZoneId) {
@@ -162,8 +164,8 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
     await validateReferences(tx, sheet, input);
     const store = tx.objectStore("shotRecords");
     const existing = await requestToPromise(store.index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-    // Le numéro de flèche est local à une cible (et à son élément physique),
-    // pas global à toute la feuille : chaque cible recommence à la flèche 1.
+    // Le numéro stocké est local au composant de comptabilisation ; l'écran affiche
+    // son rang global dans la séquence de la cible (Flèche 1, 2, 3). Chaque cible recommence à 1.
     const duplicate = existing.find((shot) =>
       shot.id !== input.id &&
       shot.targetId === input.targetId &&
@@ -171,7 +173,7 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
       (shot.targetPositionId ?? "") === (input.targetPositionId ?? "") &&
       shot.shotNumber === input.shotNumber
     );
-    if (duplicate) throw new Error("Ce numéro de flèche existe déjà pour cette cible et cet élément.");
+    if (duplicate) throw new Error("Ce numéro de flèche existe déjà pour ce composant de comptabilisation.");
     const previous = await requestToPromise(store.get(input.id)) as ShotRecord | undefined;
     if (previous && previous.scoreSheetId !== sheet.id) throw new Error("Un tir ne peut pas être déplacé entre deux feuilles.");
     const now = new Date().toISOString();
