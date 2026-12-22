@@ -266,7 +266,7 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
         requestToPromise(tx.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
         requestToPromise(tx.objectStore("activityCourses").get(courseId)) as Promise<ActivityCourse | undefined>,
       ]);
-      if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
+      if (!activity) throw new Error("Activité introuvable.");
       if (activity.type !== "individual_training" && activity.type !== "collective_training" && activity.type !== "open_training") {
         throw new Error("La création groupée de feuilles est réservée aux entraînements.");
       }
@@ -363,18 +363,12 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
 
 /** Pause/reprise locale et clôture de la saisie avant soumission. */
 export async function setScoreSheetEntryStatus(id: string, status: "in_progress" | "incomplete" | "completed", actorPersonId?: string): Promise<ScoreSheet> {
-  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const store = tx.objectStore("scoreSheets");
     const current = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!current) throw new Error("Feuille de saisie introuvable.");
-    const [activity, course] = await Promise.all([
-      requestToPromise(tx.objectStore("activities").get(current.activityId)) as Promise<Activity | undefined>,
-      requestToPromise(tx.objectStore("activityCourses").get(current.courseId)) as Promise<ActivityCourse | undefined>,
-    ]);
+    const activity = await requestToPromise(tx.objectStore("activities").get(current.activityId)) as Activity | undefined;
     if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
-    if (status === "completed" && activity?.type === "collective_training" && course?.targetMode === "open" && (activity.status !== "completed" || !course.targetCountValidatedAt)) {
-      throw new Error("Validez d'abord le nombre final commun de cibles du parcours Open après la clôture de l'entraînement.");
-    }
     if (current.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== current.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
@@ -395,13 +389,6 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
         arrowsShot: calculated.arrowsShot,
       } : {}),
     };
-    if (activity?.type === "collective_training") {
-      delete updated.validatedTargetCount;
-    } else if (status === "completed" && course?.targetMode === "open" && calculated) {
-      updated.validatedTargetCount = calculated.targetsShot;
-    } else if (status !== "completed") {
-      delete updated.validatedTargetCount;
-    }
     await requestToPromise(store.put(updated));
     return updated;
   });
@@ -409,18 +396,14 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
 
 /** Valide en une opération toutes les feuilles individuelles encore ouvertes d’un parcours d’entraînement. */
 export async function completeTrainingScoreSheets(activityId: string, courseId: string): Promise<ScoreSheet[]> {
-  return withAppTransaction(["activities", "activityCourses", "activityParticipants", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
-    const [activity, course, participants] = await Promise.all([
+  return withAppTransaction(["activities", "activityParticipants", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
+    const [activity, participants] = await Promise.all([
       requestToPromise(tx.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
-      requestToPromise(tx.objectStore("activityCourses").get(courseId)) as Promise<ActivityCourse | undefined>,
       requestToPromise(tx.objectStore("activityParticipants").index("activityId").getAll(activityId)) as Promise<ActivityParticipant[]>,
     ]);
-    if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
+    if (!activity) throw new Error("Activité introuvable.");
     if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) throw new Error("La validation groupée est réservée aux entraînements.");
     if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cet entraînement.");
-    if (activity.type === "collective_training" && course.targetMode === "open" && (activity.status !== "completed" || !course.targetCountValidatedAt)) {
-      throw new Error("Validez d'abord le nombre final commun de cibles du parcours Open après la clôture de l'entraînement.");
-    }
     const allSheets = (await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[])
       .filter((sheet) => sheet.activityId === activityId);
     const eligibleParticipantIds = participants.filter((participant) => participant.status !== "withdrawn").map((participant) => participant.id);
@@ -441,11 +424,6 @@ export async function completeTrainingScoreSheets(activityId: string, courseId: 
         targetsShot: calculated.targetsShot,
         arrowsShot: calculated.arrowsShot,
       };
-      if (course.targetMode === "open" && activity.type !== "collective_training") {
-        updated.validatedTargetCount = calculated.targetsShot;
-      } else {
-        delete updated.validatedTargetCount;
-      }
       await requestToPromise(tx.objectStore("scoreSheets").put(updated));
       completed.push(updated);
     }
