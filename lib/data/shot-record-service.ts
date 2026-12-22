@@ -229,6 +229,8 @@ export async function deleteShotRecord(id: string): Promise<void> {
     }
     delete updatedSheet.scoreTotal;
     delete updatedSheet.spotCount;
+    delete updatedSheet.targetsShot;
+    delete updatedSheet.arrowsShot;
     await requestToPromise(tx.objectStore("scoreSheets").put(updatedSheet));
   });
 }
