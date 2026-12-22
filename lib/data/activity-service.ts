@@ -620,7 +620,7 @@ export async function addArcherToActivity(
         const restored: ActivityParticipant = {
           ...existingParticipant,
           status: isCompetition ? "registered" : "present",
-          arrivedAt: isCompetition ? undefined : existingParticipant.arrivedAt ?? new Date().toISOString(),
+          arrivedAt: isCompetition ? undefined : new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
         await requestToPromise(store.put(restored));
