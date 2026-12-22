@@ -395,6 +395,11 @@ test("lot 4 Ensemble A ter: nouvelle ronde conjointe append-only, concordance pu
     submitScoreSheet(revisedCountermarker.id, { scoreTotal: 12, spotCount: 2 }, "organizer", "revision-counter", "counter-person"),
   ]);
   assert.ok(revisedReceipts.some((item) => item.status === "pending_validation"));
+  const revisedOrganizerEvents = (await getAllRecords("scoreWorkflowNotifications")).filter((item) => item.type === "submitted_to_organizer");
+  assert.equal(revisedOrganizerEvents.length, 1, "la paire corrigée concordante est également transmise à l'organisateur");
+  assert.deepEqual(revisedOrganizerEvents[0].scoreSheetIds?.slice().sort(), [revisedMarker.id, revisedCountermarker.id].sort());
+  assert.equal(revisedOrganizerEvents[0].payload.score, 12);
+  assert.equal(revisedOrganizerEvents[0].payload.spotCount, 2);
   assert.ok((await listScoreWorkflowNotifications("marker-person")).some((item) => item.type === "revision_requested"));
   assert.ok((await listScoreWorkflowNotifications("counter-person")).some((item) => item.type === "revision_received"));
   assert.equal((await getAllRecords("officialScores"))[0].status, "disputed");
