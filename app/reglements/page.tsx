@@ -67,13 +67,20 @@ export default function RulesetsPage() {
   useEffect(() => {
     let active = true;
     const revokers: Array<() => void> = [];
+    setMediaUrls({});
     void Promise.all(data.targetConfigurations.filter((item) => item.imageAssetId).map(async (item) => {
       const result = await createMediaObjectUrl(item.imageAssetId!);
       if (!result) return [item.id, ""] as const;
-      revokers.push(result.revoke);
+      if (active) revokers.push(result.revoke);
+      else result.revoke();
       return [item.id, result.url] as const;
-    })).then((entries) => { if (active) setMediaUrls(Object.fromEntries(entries.filter(([, url]) => Boolean(url)))); });
-    return () => { active = false; revokers.forEach((revoke) => revoke()); };
+    })).then((entries) => {
+      if (active) setMediaUrls(Object.fromEntries(entries.filter(([, url]) => Boolean(url))));
+    });
+    return () => {
+      active = false;
+      revokers.forEach((revoke) => revoke());
+    };
   }, [data.targetConfigurations]);
 
   const categories = useMemo(() => data.categories.filter((item) => item.rulesetId === selectedRulesetId), [data.categories, selectedRulesetId]);
