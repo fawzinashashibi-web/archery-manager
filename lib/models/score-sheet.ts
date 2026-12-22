@@ -1,3 +1,5 @@
+import type { CompetitionRegistrationSnapshot } from "@/lib/models/activity-participant";
+
 export type ScoreSheetStatus =
   | "in_progress"
   | "completed"
@@ -82,6 +84,8 @@ export type ScoreSheet = ScoreSheetBase &
     | {
         archerProfileId: string;
         archerIdentity?: ScoreSheetArcherIdentity;
+  /** Club et numéro de licence déclarés à l'inscription, figés sur la feuille. */
+  competitionRegistrationSnapshot?: CompetitionRegistrationSnapshot;
       }
     | {
         archerProfileId?: undefined;
