@@ -209,9 +209,9 @@ function ActivityScoreSheetsContent() {
                   <button type="button" onClick={() => void createMissingSheets()} disabled={missingSheetsCount === 0 || isCreating || activity.scoringEnabled === false} className="mt-3 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-gray-300">
                     {isCreating ? "Création..." : `Créer les feuilles manquantes (${missingSheetsCount})`}
                   </button>
-                  {selectedCourse?.targetMode === "open" && (
+                  {isTraining && (
                     <div className="mt-5 rounded-lg border border-indigo-200 bg-indigo-50 p-4">
-                      <p className="text-sm text-indigo-950">En parcours Open collectif, chaque fiche est validée séparément sur le nombre de cibles effectivement renseignées pour cet archer. Un archer ayant quitté le peloton plus tôt conserve donc son propre total.</p>
+                      <p className="text-sm text-indigo-950">{selectedCourse?.targetMode === "open" ? "En parcours Open collectif, chaque fiche est validée séparément sur le nombre de cibles effectivement renseignées pour cet archer. Un archer ayant quitté le peloton plus tôt conserve donc son propre total." : "Vous pouvez valider chaque fiche individuellement ou valider en une seule opération toutes les fiches encore en cours ou incomplètes de ce parcours."}</p>
                       <button type="button" onClick={() => void validateAllSheets()} disabled={isValidating || Boolean(validatingSheetId) || activity.scoringEnabled === false || !visibleSheets.some((sheet) => sheet.status === "in_progress" || sheet.status === "incomplete")} className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">{isValidating ? "Validation en cours..." : "Valider toutes les fiches en attente"}</button>
                     </div>
                   )}
@@ -249,7 +249,7 @@ function ActivityScoreSheetsContent() {
                                 <p className="text-xs text-slate-500">{sheet.spotCount === undefined ? "Spots non calculés" : `${sheet.spotCount} spot(s)`}</p>
                               </div>
                               <Link href={`/activites/${activityId}/feuilles-de-marque/${sheet.id}`} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">Ouvrir la feuille</Link>
-                              {selectedCourse?.targetMode === "open" && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button type="button" onClick={() => void validateOneSheet(sheet)} disabled={Boolean(validatingSheetId) || isValidating || activity.scoringEnabled === false} className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-800 disabled:opacity-50">{validatingSheetId === sheet.id ? "Validation..." : "Valider cette fiche"}</button>}
+                              {isTraining && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button type="button" onClick={() => void validateOneSheet(sheet)} disabled={Boolean(validatingSheetId) || isValidating || activity.scoringEnabled === false} className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-800 disabled:opacity-50">{validatingSheetId === sheet.id ? "Validation..." : "Valider cette fiche"}</button>}
                             </>
                           ) : <span className="text-sm text-gray-500">Feuille non créée</span>}
                         </div>
