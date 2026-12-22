@@ -180,6 +180,36 @@ function legacyTargetType(value: unknown, now: string): TargetType | undefined {
   return { id, code: text(value.code) ?? id, name, description: text(value.description), category, federationId: text(value.federationId), rulesetId: text(value.rulesetId), isActive: value.isActive !== false, createdAt: text(value.createdAt) ?? now, updatedAt: text(value.updatedAt) };
 }
 
+function legacyTargetConfiguration(value: unknown, now: string): TargetConfiguration | undefined {
+  if (!record(value)) return undefined;
+  const id = text(value.id);
+  const targetTypeId = text(value.targetTypeId);
+  const name = text(value.name);
+  if (!id || !targetTypeId || !name) return undefined;
+  const width = Number(value.width);
+  const height = Number(value.height);
+  const dimensionUnit: TargetConfiguration["dimensionUnit"] =
+    value.dimensionUnit === "mm" || value.dimensionUnit === "cm" || value.dimensionUnit === "m" || value.dimensionUnit === "inch"
+      ? value.dimensionUnit
+      : undefined;
+  return {
+    id,
+    targetTypeId,
+    code: text(value.code) ?? id,
+    name,
+    description: text(value.description),
+    imageUrl: text(value.imageUrl),
+    imageAssetId: text(value.imageAssetId),
+    width: Number.isFinite(width) && width > 0 ? width : undefined,
+    height: Number.isFinite(height) && height > 0 ? height : undefined,
+    dimensionUnit,
+    properties: record(value.properties) ? value.properties : undefined,
+    isActive: value.isActive !== false,
+    createdAt: text(value.createdAt) ?? now,
+    updatedAt: text(value.updatedAt),
+  };
+}
+
 function legacyTargetZone(value: unknown, now: string): TargetZone | undefined {
   if (!record(value)) return undefined;
   const id = text(value.id); const targetTypeId = text(value.targetTypeId); const code = text(value.code); const name = text(value.name);
@@ -254,21 +284,21 @@ export async function ensureCourseDataReady(): Promise<void> {
     const keys: LegacyLocalStorageKey[] = [
       "archery-manager-activity-courses", "archery-manager-activity-targets",
       "archery-manager-rulesets", "archery-manager-ruleset-categories",
-      "archery-manager-target-types", "archery-manager-target-zones",
+      "archery-manager-target-types", "archery-manager-target-configurations", "archery-manager-target-zones",
       "archery-manager-scoring-rules", "archery-manager-shooting-formats",
       "archery-manager-activity-ruleset-snapshots",
     ];
     const legacy = await Promise.all(keys.map((key) => readCapturedLegacyValue<unknown>(key, [])));
-    const [rawCourses, rawTargets, rawRulesets, rawCategories, rawTypes, rawZones, rawScoring, rawFormats, rawSnapshots] = legacy.map(legacyArray);
+    const [rawCourses, rawTargets, rawRulesets, rawCategories, rawTypes, rawTargetConfigurations, rawZones, rawScoring, rawFormats, rawSnapshots] = legacy.map(legacyArray);
     const now = new Date().toISOString();
     await withAppTransaction(COURSE_STORES, "readwrite", async (tx) => {
       const metadata = tx.objectStore("metadata");
       if (await requestToPromise(metadata.get(COURSE_MIGRATION_KEY))) return;
       const readAll = <T>(storeName: AppStoreName) => requestToPromise(tx.objectStore(storeName).getAll()) as Promise<T[]>;
-      const [oldCourses, oldTargets, rulesets, categories, targetTypes, targetZones, scoringRules, formats, snapshots] = await Promise.all([
+      const [oldCourses, oldTargets, rulesets, categories, targetTypes, targetConfigurations, targetZones, scoringRules, formats, snapshots] = await Promise.all([
         readAll<ActivityCourse>("activityCourses"), readAll<ActivityTarget>("activityTargets"),
         readAll<Ruleset>("rulesets"), readAll<RulesetCategory>("rulesetCategories"),
-        readAll<TargetType>("targetTypes"), readAll<TargetZone>("targetZones"),
+        readAll<TargetType>("targetTypes"), readAll<TargetConfiguration>("targetConfigurations"), readAll<TargetZone>("targetZones"),
         readAll<ScoringRule>("scoringRules"), readAll<ShootingFormat>("shootingFormats"),
         readAll<ActivityRulesetSnapshot>("activityRulesetSnapshots"),
       ]);
@@ -295,6 +325,7 @@ export async function ensureCourseDataReady(): Promise<void> {
       const normRulesets = rawRulesets.filter(record) as unknown as Ruleset[];
       const normCategories = rawCategories.map((item) => legacyRulesetCategory(item, now)).filter((item): item is RulesetCategory => Boolean(item));
       const normTypes = rawTypes.map((item) => legacyTargetType(item, now)).filter((item): item is TargetType => Boolean(item));
+      const normTargetConfigurations = rawTargetConfigurations.map((item) => legacyTargetConfiguration(item, now)).filter((item): item is TargetConfiguration => Boolean(item));
       const normZones = rawZones.map((item) => legacyTargetZone(item, now)).filter((item): item is TargetZone => Boolean(item));
       const normScoring = rawScoring.map((item) => legacyScoringRule(item, now)).filter((item): item is ScoringRule => Boolean(item));
       const normFormats = rawFormats.map((item) => legacyShootingFormat(item, now)).filter((item): item is ShootingFormat => Boolean(item));
@@ -312,6 +343,7 @@ export async function ensureCourseDataReady(): Promise<void> {
       await insertMissing("rulesets", rulesets, normRulesets);
       await insertMissing("rulesetCategories", categories, normCategories);
       await insertMissing("targetTypes", targetTypes, normTypes);
+      await insertMissing("targetConfigurations", targetConfigurations, normTargetConfigurations);
       await insertMissing("targetZones", targetZones, normZones);
       await insertMissing("scoringRules", scoringRules, normScoring);
       await insertMissing("shootingFormats", formats, normFormats);
