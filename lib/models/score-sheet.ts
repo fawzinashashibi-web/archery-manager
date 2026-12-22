@@ -52,7 +52,7 @@ type ScoreSheetBase = {
   /** Target IDs explicitly checked and validated by the marker. */
   validatedTargetIds?: string[];
 
-  /** Ancien décompte individuel Open conservé pour compatibilité ; le collectif utilise le total du parcours partagé. */
+  /** @deprecated Anciennes données conservées pour compatibilité ; le nombre de cibles est désormais celui du parcours. */
   validatedTargetCount?: number;
 
   /** Club et numéro de licence déclarés à l'inscription, figés sur la feuille. */
