@@ -66,6 +66,8 @@ type Lane = {
   targetTypeId: string;
   title: string;
   arrowsAllowed: number;
+  componentOrder: number;
+  positionOrder: number;
 };
 
 type TargetView = {
@@ -108,7 +110,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
       const lanes: Lane[] = [];
       const targetShootingConfig = shootingConfigurations.find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
       const defaultArrows = targetShootingConfig?.arrowsAllowed ?? format?.arrowsPerShootingUnit ?? 0;
-      const addLane = (componentId: string | undefined, targetTypeId: string, positionId: string | undefined, title: string, arrowsAllowed?: number) => {
+      const addLane = (componentId: string | undefined, targetTypeId: string, positionId: string | undefined, title: string, arrowsAllowed?: number, componentOrder = 0, positionOrder = 0) => {
         lanes.push({
           id: [target.id, componentId ?? "target", positionId ?? "all"].join(":"),
           targetId: target.id,
@@ -117,13 +119,15 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
           targetTypeId,
           title,
           arrowsAllowed: arrowsAllowed && arrowsAllowed > 0 ? arrowsAllowed : defaultArrows,
+          componentOrder,
+          positionOrder,
         });
       };
 
       if (target.kind === "simple") {
         const orderedPositions = positions.slice().sort((a, b) => a.order - b.order);
         if (orderedPositions.length) {
-          for (const position of orderedPositions) addLane(undefined, target.targetTypeId, position.id, position.name || position.code);
+          for (const position of orderedPositions) addLane(undefined, target.targetTypeId, position.id, position.name || position.code, undefined, 0, position.order);
         } else {
           addLane(undefined, target.targetTypeId, undefined, "Flèches");
         }
@@ -136,10 +140,10 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
           if (linked.length) {
             for (const link of linked) {
               const position = positions.find((item) => item.id === link.targetPositionId);
-              addLane(component.component.id, component.component.targetTypeId, link.targetPositionId, `${componentName} · ${position?.name || position?.code || "Position"}`, link.arrowsAllowed);
+              addLane(component.component.id, component.component.targetTypeId, link.targetPositionId, `${componentName} · ${position?.name || position?.code || "Position"}`, link.arrowsAllowed, component.component.order, link.order);
             }
           } else {
-            addLane(component.component.id, component.component.targetTypeId, undefined, componentName);
+            addLane(component.component.id, component.component.targetTypeId, undefined, componentName, undefined, component.component.order, 0);
           }
         }
       }
