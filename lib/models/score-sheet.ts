@@ -49,6 +49,8 @@ type ScoreSheetBase = {
   targetsShot?: number;
   /** Number of arrows actually shot; explicitly unshot arrows are excluded. */
   arrowsShot?: number;
+  /** Target IDs explicitly checked and validated by the marker. */
+  validatedTargetIds?: string[];
 
   /** Ancien décompte individuel Open conservé pour compatibilité ; le collectif utilise le total du parcours partagé. */
   validatedTargetCount?: number;
