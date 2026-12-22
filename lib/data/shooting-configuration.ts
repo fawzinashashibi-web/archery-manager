@@ -1,6 +1,6 @@
 import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, ActivityTargetShootingConfiguration, ShootingFormat } from "@/lib/models";
 
-/** Resolves the arrow quota for one component-position shooting unit. */
+/** Resolves the arrow quota for one scoring component in the target sequence. */
 type ShootingFormatMetadata = {
   code?: string;
   name?: string;
@@ -46,9 +46,9 @@ export function resolveSequenceArrowNumber(
   return units.slice(0, unitIndex).reduce((total, unit) => total + unit.arrowsAllowed, 0) + shotNumber;
 }
 
-/** Maximum number of component-position units supported by the selected format. */
+/** Maximum number of scoring components; legacy maxShootingUnits remains a fallback. */
 export function resolveMaximumShootingUnits(format: ShootingFormatMetadata): number {
-  const configured = format.additionalRules?.maxShootingUnits;
+  const configured = format.additionalRules?.maxComponents ?? format.additionalRules?.maxShootingUnits;
   if (typeof configured === "number" && Number.isInteger(configured) && configured > 0) return configured;
   if (isAnimalRoundFormat(format)) return 3;
   if (isTwoShootFormat(format)) return 2;
