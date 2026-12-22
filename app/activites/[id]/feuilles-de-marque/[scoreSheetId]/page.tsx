@@ -381,14 +381,14 @@ function IndividualScoreSheetContent() {
   const summarySheetStatus = sheet?.status;
 
   useEffect(() => {
-    if (!summarySheetId || (summarySheetStatus !== "in_progress" && summarySheetStatus !== "incomplete" && !(isTraining && summarySheetStatus === "completed"))) return;
+    if (activity?.scoringEnabled === false || !summarySheetId || (summarySheetStatus !== "in_progress" && summarySheetStatus !== "incomplete" && !(isTraining && summarySheetStatus === "completed"))) return;
     const timer = window.setTimeout(() => {
       void saveScoreSheetSummary(summarySheetId, { scoreTotal: totals.score, spotCount: totals.spotCount }).then(setSheet).catch((reason) => {
         setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le total.");
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [summarySheetId, summarySheetStatus, isTraining, totals.score, totals.spotCount]);
+  }, [summarySheetId, summarySheetStatus, isTraining, activity?.scoringEnabled, totals.score, totals.spotCount]);
 
   async function completeSheet() {
     if (!sheet || !window.confirm("Marquer cette feuille comme terminée ?")) return;
@@ -411,7 +411,7 @@ function IndividualScoreSheetContent() {
     return <main className="space-y-4 p-6"><h1 className="text-xl font-bold">Feuille de marque introuvable</h1><p className="text-gray-600">La fiche ou l&apos;un de ses instantanés historiques est absent.</p><Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-blue-700">Retour aux feuilles de marque</Link></main>;
   }
 
-  const editable = sheet.status === "in_progress" || sheet.status === "incomplete" || (isTraining && sheet.markingRole === "single" && sheet.status === "completed");
+  const editable = activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete" || (isTraining && sheet.markingRole === "single" && sheet.status === "completed"));
   const title = isCompetition ? `Score Sheet: ${activity.title}` : "Training Score Sheet";
 
   return (
@@ -420,7 +420,7 @@ function IndividualScoreSheetContent() {
         <Link href={`/activites/${activityId}/feuilles-de-marque`} className="text-sm text-blue-700">← Retour aux feuilles de marque</Link>
         <div className="flex gap-2">
           <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>
-          {(sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
+          {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
         </div>
       </div>
 
@@ -463,6 +463,8 @@ function IndividualScoreSheetContent() {
           <div><p className="text-xs text-gray-500">État de la feuille</p><p className="font-semibold">{statusLabel(sheet.status)}</p>{sheet.status === "completed" && isTraining && <p className="mt-1 text-xs text-emerald-700">Modification toujours autorisée pour cet entraînement</p>}</div>
           <div><p className="text-xs text-gray-500">Enregistrement</p><p className="font-semibold">{saving ? "Sauvegarde…" : "Automatique dans la base locale"}</p></div>
         </section>
+
+        {activity.scoringEnabled === false && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La saisie des scores est désactivée pour cette activité. Cette feuille est consultable, mais ses données ne peuvent pas être modifiées.</p>}
 
         {error && <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
