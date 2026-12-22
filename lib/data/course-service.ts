@@ -21,7 +21,7 @@ import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { ensureActivityDataReady, getActivity } from "@/lib/data/activity-service";
 import { getAllRecords, getRecordByKey, getRecordsByIndex } from "@/lib/data/repository";
 import type { AppStoreName } from "@/lib/data/database-schema";
-import { isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
+import { getLocalCalendarDate, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 
 const COURSE_MIGRATION_KEY = "lot3-course-configuration-v1";
 const COURSE_STORES: AppStoreName[] = [
@@ -738,13 +738,8 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
     if (!course || !ruleset || ruleset.status !== "active") throw new Error("Choisissez un règlement actif et un parcours existant.");
     const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
     if (!activity) throw new Error("L'activité associée à ce parcours est introuvable.");
-    const activityStart = new Date(activity.startsAt);
-    if (Number.isNaN(activityStart.getTime())) throw new Error("La date de l'activité est invalide.");
-    const activityDate = [
-      activityStart.getFullYear(),
-      String(activityStart.getMonth() + 1).padStart(2, "0"),
-      String(activityStart.getDate()).padStart(2, "0"),
-    ].join("-");
+    const activityDate = getLocalCalendarDate(activity.startsAt);
+    if (!activityDate) throw new Error("La date de l'activité est invalide.");
     if (!isDateWithinValidityPeriod(activityDate, ruleset.effectiveFrom, ruleset.effectiveTo)) {
       throw new Error("Ce règlement n'est pas valide à la date prévue de l'activité.");
     }
