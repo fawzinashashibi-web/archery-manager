@@ -498,7 +498,7 @@ function IndividualScoreSheetContent() {
                               <option value="">Non renseignée</option>
                               <option value="__MISS__">Manquée — 0 point</option>
                               <option value="__NOT_SHOT__">Non tirée</option>
-                              {laneZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name} — {scoringRules.find((rule) => rule.categoryId === categoryId && rule.targetTypeId === lane.targetTypeId && rule.targetZoneId === zone.id)?.points ?? 0} point(s)</option>)}
+                              {laneZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name} — {pointsForZone(lane, number, zone.id)} point(s)</option>)}
                             </select>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "Non tirée" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
