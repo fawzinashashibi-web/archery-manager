@@ -9,7 +9,7 @@ import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/c
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
-import { associateRulesetWithCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, saveActivityTarget, validateOpenCourseTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
 import { addArcherToActivity, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
@@ -1223,4 +1223,29 @@ test("V1 organisations : la migration ne remplace jamais une organisation déjà
   ]));
   await ensureOrganizationDataReady();
   assert.equal((await getOrganization("org-vincennes"))?.name, "Nom déjà enregistré dans IndexedDB");
+});
+
+
+test("V1 entraînement collectif : un seul parcours commun, sans création ni duplication supplémentaire", async () => {
+  await resetDatabase();
+  const activity = await createTrainingActivity({
+    title: "Entraînement collectif à parcours unique",
+    type: "collective_training",
+    startsAt: "2026-12-22T09:00:00.000Z",
+    scoringEnabled: true,
+  });
+  const course = await createActivityCourse({
+    activityId: activity.id,
+    name: "Parcours collectif",
+    targetCount: 3,
+    targetMode: "fixed",
+  });
+  await assert.rejects(createActivityCourse({
+    activityId: activity.id,
+    name: "Deuxième parcours interdit",
+    targetCount: 2,
+    targetMode: "fixed",
+  }), /un seul parcours commun/);
+  await assert.rejects(duplicateCourse(course.id), /un seul parcours commun/);
+  assert.equal((await getAllRecords("activityCourses")).filter((item) => item.activityId === activity.id).length, 1);
 });
