@@ -30,7 +30,7 @@ function entryKey(input: CreateScoreSheetInput, role: ScoreSheetMarkingRole): st
   return `${input.activityId}:${input.courseId}:${input.activityParticipantId}:${role}`;
 }
 
-type SnapshotValidationInput = Pick<CreateScoreSheetInput, "activityId" | "courseId" | "shootingFormatId" | "scoringCategoryId">;
+type SnapshotValidationInput = Pick<CreateScoreSheetInput, "activityId" | "courseId" | "courseSnapshotId" | "rulesetSnapshotId" | "shootingFormatId" | "scoringCategoryId">;
 
 function validateSnapshots(course: ActivityCourse, courseSnapshot: ActivityCourseSnapshot, rulesetSnapshot: ActivityRulesetSnapshot, input: SnapshotValidationInput): void {
   if (course.activityId !== input.activityId || course.id !== input.courseId) throw new Error("Le parcours n'appartient pas à cette activité.");
