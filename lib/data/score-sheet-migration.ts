@@ -125,8 +125,10 @@ export async function migrateLegacyScoreSheets(): Promise<ScoreSheetMigrationSum
       const rulesetSnapshotId = string(row.rulesetSnapshotId) ?? courseSnapshot.rulesetSnapshot?.id;
       const rulesetSnapshot = rulesetSnapshotId ? await requestToPromise(rulesSnapshotsStore.get(rulesetSnapshotId)) as import("@/lib/models").ActivityRulesetSnapshot | undefined : undefined;
       if (!rulesetSnapshot || rulesetSnapshot.courseId !== courseId || courseSnapshot.rulesetSnapshot?.id !== rulesetSnapshot.id) { summary.invalidRelations++; summary.unresolvedSheets++; summary.issues.push(`${id}: snapshot historique de règlement absent ou incohérent.`); continue; }
-      const shootingFormatId = string(row.shootingFormatId) ?? course.shootingFormatId;
-      const scoringCategoryId = string(row.scoringCategoryId) ?? course.scoringCategoryId;
+      // Les références de calcul doivent provenir de la feuille ou de son snapshot immuable.
+      // Le parcours courant est mutable et ne constitue jamais une preuve historique.
+      const shootingFormatId = string(row.shootingFormatId) ?? string(courseSnapshot.course.shootingFormatId);
+      const scoringCategoryId = string(row.scoringCategoryId) ?? string(courseSnapshot.course.scoringCategoryId);
       if (!shootingFormatId || !scoringCategoryId || !(rulesetSnapshot.configuration.shootingFormats ?? []).some((format) => format.id === shootingFormatId) || !(rulesetSnapshot.configuration.categories ?? []).some((category) => category.id === scoringCategoryId)) { summary.invalidRelations++; summary.unresolvedSheets++; summary.issues.push(`${id}: format ou catégorie absent du snapshot historique.`); continue; }
       const sheet = {
         id, kind: "entry", markingRole: "single",
