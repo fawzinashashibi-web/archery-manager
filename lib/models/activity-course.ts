@@ -9,8 +9,15 @@ export type ActivityCourse = {
   // Ordre du parcours dans l'activité.
   order: number;
 
-  // Nombre de cibles prévues, si connu.
+  // Mode de parcours : nombre fixé à l’avance ou parcours Open évolutif.
+  targetMode?: "fixed" | "open";
+
+  // Nombre de cibles prévu pour un parcours fixe.
   targetCount?: number;
+
+  // Validation finale du nombre de cibles effectivement tirées en mode Open.
+  validatedTargetCount?: number;
+  targetCountValidatedAt?: string;
 
   // Règlement sportif applicable à ce parcours.
   rulesetId?: string;
