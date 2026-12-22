@@ -548,6 +548,10 @@ export async function deleteActivityCourse(courseId: string): Promise<void> {
   await withAppTransaction(COURSE_MUTATION_STORES, "readwrite", async (tx) => {
     const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
     if (!course) return;
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (activity?.type === "collective_training" && (activity.status === "completed" || activity.status === "cancelled")) {
+      throw new Error("Le parcours commun est verrouillé après la clôture de l'entraînement.");
+    }
     const sheets = await all<{ courseId: string }>(tx, "scoreSheets");
     if (sheets.some((sheet) => sheet.courseId === courseId)) throw new Error("Ce parcours est référencé par une feuille de marque et ne peut pas être supprimé.");
     const targets = (await all<ActivityTarget>(tx, "activityTargets")).filter((item) => item.courseId === courseId);
@@ -818,6 +822,9 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
     if (!course || !ruleset || ruleset.status !== "active") throw new Error("Choisissez un règlement actif et un parcours existant.");
     const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
     if (!activity) throw new Error("L'activité associée à ce parcours est introuvable.");
+    if (activity.type === "collective_training" && (activity.status === "completed" || activity.status === "cancelled")) {
+      throw new Error("Le parcours commun est verrouillé après la clôture de l'entraînement.");
+    }
     const activityDate = getLocalCalendarDate(activity.startsAt);
     if (!activityDate) throw new Error("La date de l'activité est invalide.");
     if (!isDateWithinValidityPeriod(activityDate, ruleset.effectiveFrom, ruleset.effectiveTo)) {
