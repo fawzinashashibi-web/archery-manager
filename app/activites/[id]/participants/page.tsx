@@ -256,7 +256,7 @@ function ActivityParticipantsContent() {
         <section className="mt-7 rounded-xl bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-semibold">Participants de la séance</h2>
+              <h2 className="text-xl font-semibold">{isCompetition ? "Compétiteurs inscrits" : "Participants de la séance"}</h2>
               <p className="mt-1 text-sm text-slate-500">{activeParticipants.length} participant(s) actif(s) · {participants.length - activeParticipants.length} retrait(s)</p>
             </div>
             <button type="button" onClick={() => void reload()} disabled={saving} className="text-sm font-medium text-amber-800 underline">Actualiser</button>
