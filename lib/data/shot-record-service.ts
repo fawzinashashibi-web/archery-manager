@@ -26,19 +26,8 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   }
   if (shot.isSpot) {
     if (!selectedZone?.isSpot) throw new Error("La zone sélectionnée n'est pas définie comme un spot dans l'instantané du règlement.");
-    const format = snapshot?.rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
-    const targetConfiguration = target.shootingConfigurations.find((item) => item.configuration.shootingFormatId === sheet.shootingFormatId)?.configuration;
-    const spotEnabled = targetConfiguration?.spotCounting?.enabled ?? format?.spotCounting?.enabled ?? false;
-    if (!spotEnabled) throw new Error("Le comptage des spots est désactivé pour cette cible.");
-    const maxSpots = targetConfiguration?.spotCounting?.maxPerComponent ?? format?.spotCounting?.maxPerComponent ?? 1;
-    const records = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-    const existingSpots = records.filter((record) =>
-      record.id !== shot.id &&
-      record.targetId === shot.targetId &&
-      (record.targetComponentId ?? "") === (shot.targetComponentId ?? "") &&
-      record.isSpot
-    ).length;
-    if (existingSpots >= maxSpots) throw new Error(`Le règlement autorise au maximum ${maxSpots} spot(s) sur cet élément.`);
+    // Le caractère spot de la zone est conservé dans l'instantané, mais son
+    // décompte est informatif : aucune option ni limite du format ne le bloque.
   }
 }
 
