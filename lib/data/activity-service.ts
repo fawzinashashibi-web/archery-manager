@@ -517,6 +517,23 @@ export async function updateTrainingActivity(
   });
 }
 
+export async function completeTrainingActivity(activityId: string): Promise<Activity> {
+  await ensureActivityDataReady();
+  return withAppTransaction(["activities"], "readwrite", async (transaction) => {
+    const store = transaction.objectStore("activities");
+    const current = await requestToPromise(store.get(activityId)) as Activity | undefined;
+    if (!current) throw new Error("Cet entraînement n'existe plus.");
+    if (!["individual_training", "collective_training", "open_training"].includes(current.type)) {
+      throw new Error("Seul un entraînement peut être clôturé par cette action.");
+    }
+    if (current.status === "cancelled") throw new Error("Un entraînement annulé ne peut pas être clôturé.");
+    if (current.status === "completed") return current;
+    const updated: Activity = { ...current, status: "completed", updatedAt: new Date().toISOString() };
+    await requestToPromise(store.put(updated));
+    return updated;
+  });
+}
+
 export async function addArcherToActivity(
   activityId: string,
   archerId: string,
