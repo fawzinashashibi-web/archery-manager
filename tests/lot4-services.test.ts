@@ -2026,9 +2026,9 @@ test("V1 entraînement individuel à nombre fixe : une fiche vierge suit les cib
   }
 
   let savedSheet = (await getAllRecords("scoreSheets")).find((item) => item.id === sheet.id)!;
-  let currentCourse = (await getAllRecords("activityCourses")).find((item) => item.id === course.id)!;
+  const currentCourse = (await getAllRecords("activityCourses")).find((item) => item.id === course.id)!;
   assert.equal(savedSheet.courseSnapshotId, currentCourse.configurationSnapshotId);
-  let snapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === savedSheet.courseSnapshotId)!;
+  const snapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === savedSheet.courseSnapshotId)!;
   assert.equal(snapshot.targets.length, 4, "la fiche vierge doit intégrer les quatre cibles du parcours individuel");
 
   await saveShotRecord({
