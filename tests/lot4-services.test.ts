@@ -1269,6 +1269,11 @@ test("V1 entraînement collectif : toutes les cibles utilisent le format unique 
         isActive: true, createdAt,
       }));
     }
+    await requestToPromise(tx.objectStore("shootingFormats").put({
+      id: "format-inactive", rulesetId: "ruleset-1", code: "inactive", name: "Format inactif",
+      arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "sum",
+      spotCounting: { enabled: false }, isActive: false, createdAt,
+    }));
   });
   const base = {
     activityTargetId: "target-1", arrowsAllowed: 3, createdAt,
@@ -1280,6 +1285,9 @@ test("V1 entraînement collectif : toutes les cibles utilisent le format unique 
     const course = await requestToPromise(tx.objectStore("activityCourses").get("course-1")) as ActivityCourse;
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, shootingFormatId: "format-1" }));
   });
+  await assert.rejects(saveTargetShootingConfiguration({
+    ...base, id: "inactive-format", shootingFormatId: "format-inactive",
+  }), /n'est plus actif/);
   await assert.rejects(saveTargetShootingConfiguration({
     ...base, id: "wrong-format", shootingFormatId: "format-2",
   }), /format de tir unique/);
