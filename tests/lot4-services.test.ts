@@ -449,7 +449,7 @@ test("lot 4 Ensemble A: feuilles, double marquage, correction, contestation, mig
 
   await t.test("création avec profil et prévention transactionnelle du doublon participant/parcours", async () => {
     await resetDatabase(); await seed();
-    const profileParticipant: ActivityParticipant = { id: "participant-archer", activityId: "activity-1", archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Alex", lastName: "Archer" }, status: "present", createdAt: "2026-01-01T00:00:00.000Z" };
+    const profileParticipant: ActivityParticipant = { id: "participant-archer", activityId: "activity-1", archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Alex", lastName: "Archer" }, competitionRegistrationSnapshot: { organizationId: "club-1", organizationName: "Compagnie historique", licenseNumber: "FFTL-12345", recordedAt: "2026-01-01T00:00:00.000Z" }, status: "present", createdAt: "2026-01-01T00:00:00.000Z" };
     await withAppTransaction(["activityParticipants"], "readwrite", (tx) => requestToPromise(tx.objectStore("activityParticipants").add(profileParticipant)));
     const input = { activityId: "activity-1", courseId: "course-1", activityParticipantId: profileParticipant.id, courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" };
     const sheet = await createScoreSheet(input);
