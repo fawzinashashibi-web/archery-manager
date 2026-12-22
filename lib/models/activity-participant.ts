@@ -33,6 +33,19 @@ export type ActivityParticipantVisitorIdentity = {
   phone?: string;
 };
 
+/**
+ * Données déclarées à l'inscription d'une compétition. Le nom du club est
+ * copié afin que l'en-tête reste stable même si l'organisation est renommée.
+ */
+export type CompetitionRegistrationSnapshot = {
+  organizationId: string;
+  organizationName: string;
+  licenseNumber: string;
+  recordedAt: string;
+  lastUpdatedAt?: string;
+  lastUpdatedByPersonId?: string;
+};
+
 type ActivityParticipantBase = {
   id: string;
   activityId: string;
@@ -49,6 +62,9 @@ type ActivityParticipantBase = {
   // Copie de l'identité au moment de la participation. Facultative pour
   // conserver la compatibilité des enregistrements historiques antérieurs.
   identitySnapshot?: ActivityParticipantIdentitySnapshot;
+
+  // Présent uniquement pour une inscription en compétition ; figé au départ.
+  competitionRegistrationSnapshot?: CompetitionRegistrationSnapshot;
 
   createdAt: string;
   updatedAt?: string;
