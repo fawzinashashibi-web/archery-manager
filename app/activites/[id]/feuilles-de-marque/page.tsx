@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import type { Activity, ActivityCourse, ActivityParticipant, ActivityTarget, ScoreSheet } from "@/lib/models";
 import { getActivity, getActivityParticipants } from "@/lib/data/activity-service";
 import { getActivityCourseData } from "@/lib/data/course-service";
-import { createMissingTrainingScoreSheets, listScoreSheetsForCourse } from "@/lib/data/score-sheet-service";
+import { createMissingTrainingScoreSheets, listScoreSheetsForCourse, selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 
 function statusLabel(status: ScoreSheet["status"]): string {
   const labels: Record<ScoreSheet["status"], string> = {
@@ -102,12 +102,14 @@ function ActivityScoreSheetsContent() {
     () => participants.filter((participant) => participant.status !== "withdrawn"),
     [participants],
   );
+  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
+  const trainingSheetSelection = useMemo(() => selectCanonicalTrainingScoreSheets(scoreSheets), [scoreSheets]);
+  const visibleSheets = isTraining ? trainingSheetSelection.sheets : scoreSheets;
   const sheetsByParticipant = useMemo(
-    () => new Map(scoreSheets.filter((sheet) => sheet.activityParticipantId).map((sheet) => [sheet.activityParticipantId!, sheet])),
-    [scoreSheets],
+    () => new Map(visibleSheets.filter((sheet) => sheet.activityParticipantId).map((sheet) => [sheet.activityParticipantId!, sheet])),
+    [visibleSheets],
   );
   const missingSheetsCount = eligibleParticipants.filter((participant) => !sheetsByParticipant.has(participant.id)).length;
-  const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
 
   async function createMissingSheets() {
     if (!selectedCourse || isCreating) return;
@@ -164,10 +166,11 @@ function ActivityScoreSheetsContent() {
                 <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="rounded-lg bg-slate-50 p-4"><p className="text-sm text-gray-500">Participants</p><p className="mt-1 text-2xl font-bold">{eligibleParticipants.length}</p></div>
                   <div className="rounded-lg bg-slate-50 p-4"><p className="text-sm text-gray-500">Cibles du parcours</p><p className="mt-1 text-2xl font-bold">{courseTargets.length}</p></div>
-                  <div className="rounded-lg bg-slate-50 p-4"><p className="text-sm text-gray-500">Feuilles créées</p><p className="mt-1 text-2xl font-bold">{scoreSheets.length}</p></div>
+                  <div className="rounded-lg bg-slate-50 p-4"><p className="text-sm text-gray-500">Feuilles créées</p><p className="mt-1 text-2xl font-bold">{sheetsByParticipant.size}</p></div>
                 </div>
               )}
 
+              {isTraining && trainingSheetSelection.duplicateCount > 0 && <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{trainingSheetSelection.duplicateCount} feuille(s) supplémentaire(s) détectée(s). Une seule feuille par participant est retenue pour ce parcours.</p>}
               {isTraining ? (
                 <div className="mt-5 border-t border-gray-100 pt-5">
                   <p className="text-sm text-gray-600">Une feuille individuelle est créée pour chaque participant actif, y compris les visiteurs sans profil permanent.</p>
