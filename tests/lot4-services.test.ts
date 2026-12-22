@@ -1176,3 +1176,26 @@ test("V1 médias : le nettoyage conserve les images sélectionnées dans un form
   const remaining = await getAllRecords("mediaAssets");
   assert.deepEqual(remaining.map((item) => item.id), ["staged-image"]);
 });
+
+
+test("V1 participants : la réinscription d'un archer retiré actualise son heure d'arrivée", async () => {
+  await resetDatabase();
+  localValues.set("archers", JSON.stringify([
+    { id: "archer-returning", firstName: "Alex", lastName: "Retour", recordStatus: "complete" },
+  ]));
+  await seed();
+  const previousArrival = "2026-01-01T08:00:00.000Z";
+  await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({
+      ...participant, archerProfileId: "archer-returning", visitorIdentity: undefined,
+      status: "withdrawn", arrivedAt: previousArrival,
+    }));
+  });
+  const restored = await addArcherToActivity("activity-1", "archer-returning");
+  assert.equal(restored.status, "present");
+  assert.notEqual(restored.arrivedAt, previousArrival);
+  assert.ok(restored.arrivedAt);
+});
