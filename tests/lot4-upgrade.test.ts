@@ -28,7 +28,7 @@ function openVersionThree(name: string): Promise<IDBDatabase> {
 }
 
 test("version 3 to 4 adds score workflow notifications and indexes without losing old sheets or shots", async () => {
-  assert.equal(APP_DATABASE_VERSION, 4);
+  assert.ok(APP_DATABASE_VERSION >= 4, "the current database schema must include the version 4 migration");
   const name = `archery-lot4-upgrade-${crypto.randomUUID()}`;
   const v3 = await openVersionThree(name);
   const seed = v3.transaction(["scoreSheets", "shotRecords"], "readwrite");
