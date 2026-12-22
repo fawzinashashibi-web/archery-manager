@@ -463,7 +463,7 @@ async function withCourseMutation<T>(courseId: string, operation: (tx: IDBTransa
     }
     const result = await operation(tx, course);
     const snapshot = await captureCourseSnapshot(tx, courseId);
-    if (activity?.type === "collective_training") {
+    if (activity && (activity.type === "collective_training" || (course.targetMode === "open" && ["individual_training", "open_training"].includes(activity.type)))) {
       const sheets = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
       const now = new Date().toISOString();
       for (const sheet of sheets) {
