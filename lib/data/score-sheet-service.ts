@@ -267,12 +267,14 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
 
 export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, actorPersonId?: string): Promise<ScoreSheet> {
   validateSummary(summary);
-  return withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "scoreSheets"], "readwrite", async (tx) => {
     const store = tx.objectStore("scoreSheets");
     const sheet = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!sheet) throw new Error("Feuille de saisie introuvable.");
+    const activity = await requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Activity | undefined;
+    const editableTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type) && sheet.markingRole === "single");
     if (sheet.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== sheet.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
-    if (sheet.status !== "in_progress" && sheet.status !== "incomplete") throw new Error("La feuille n'est plus modifiable.");
+    if (sheet.status !== "in_progress" && sheet.status !== "incomplete" && !(editableTraining && sheet.status === "completed")) throw new Error("La feuille n'est plus modifiable.");
     const updated = { ...sheet, scoreTotal: summary.scoreTotal, spotCount: summary.spotCount, updatedAt: new Date().toISOString() };
     await requestToPromise(store.put(updated));
     return updated;
