@@ -2,6 +2,10 @@ import type {
   Activity,
   ActivityParticipant,
   ActivityParticipantIdentitySnapshot,
+  CompetitionRegistrationSnapshot,
+  License,
+  Membership,
+  Organization,
   ActivityParticipantStatus,
   ActivityParticipantVisitorIdentity,
   ActivityStatus,
@@ -625,6 +629,104 @@ export async function addVisitorToActivity(
     await requestToPromise(transaction.objectStore("activityParticipants").add(participant));
     return participant;
   });
+}
+
+export type UpdateCompetitionRegistrationInput = {
+  organizationId: string;
+  licenseNumber: string;
+  updatedByPersonId?: string;
+};
+
+/**
+ * Enregistre ou corrige les données de club et de licence déclarées à
+ * l'inscription. Cette opération est réservée à l'organisateur avant le début
+ * effectif de la compétition.
+ */
+export async function updateCompetitionParticipantRegistration(
+  activityId: string,
+  participantId: string,
+  input: UpdateCompetitionRegistrationInput,
+): Promise<ActivityParticipant> {
+  await ensureActivityDataReady();
+  const organizationId = input.organizationId.trim();
+  const licenseNumber = input.licenseNumber.trim();
+  if (!organizationId || !licenseNumber) {
+    throw new Error("Le club d'affiliation et le numéro de licence sont obligatoires.");
+  }
+
+  return withAppTransaction(
+    ["activities", "activityParticipants", "memberships", "licenses", "organizations"],
+    "readwrite",
+    async (transaction) => {
+      const [activity, participant, organization] = await Promise.all([
+        requestToPromise(transaction.objectStore("activities").get(activityId)) as Promise<Activity | undefined>,
+        requestToPromise(transaction.objectStore("activityParticipants").get(participantId)) as Promise<ActivityParticipant | undefined>,
+        requestToPromise(transaction.objectStore("organizations").get(organizationId)) as Promise<Organization | undefined>,
+      ]);
+      if (!activity || !participant || participant.activityId !== activityId) {
+        throw new Error("Compétition ou participant introuvable.");
+      }
+      if (activity.type !== "competition" && activity.type !== "friendly_competition") {
+        throw new Error("Ces informations d'inscription sont réservées aux compétitions.");
+      }
+      const startsAt = new Date(activity.startsAt).getTime();
+      if (activity.status === "in_progress" || activity.status === "completed" || activity.status === "cancelled" || !Number.isFinite(startsAt) || Date.now() >= startsAt) {
+        throw new Error("Les informations d'inscription sont verrouillées : la compétition a commencé.");
+      }
+      if (!participant.archerProfileId) {
+        throw new Error("Un profil d'archer est nécessaire pour vérifier le club et la licence.");
+      }
+      if (participant.status === "withdrawn") {
+        throw new Error("Un participant retiré ne peut pas modifier son inscription.");
+      }
+      if (!organization || !organization.isActive) {
+        throw new Error("Le club sélectionné n'existe pas ou n'est plus actif.");
+      }
+
+      const activityDate = new Date(activity.startsAt).toISOString().slice(0, 10);
+      const memberships = await requestToPromise(
+        transaction.objectStore("memberships").index("archerProfileId").getAll(participant.archerProfileId),
+      ) as Membership[];
+      const membership = memberships.find((item) =>
+        item.organizationId === organizationId &&
+        item.status === "active" &&
+        (!item.startDate || item.startDate <= activityDate) &&
+        (!item.endDate || item.endDate >= activityDate)
+      );
+      if (!membership) {
+        throw new Error("L'archer ne possède pas d'affiliation active à ce club à la date de la compétition.");
+      }
+      const licenses = await requestToPromise(
+        transaction.objectStore("licenses").index("membershipId").getAll(membership.id),
+      ) as License[];
+      const license = licenses.find((item) =>
+        item.number.trim() === licenseNumber &&
+        item.status === "active" &&
+        (!item.startDate || item.startDate <= activityDate) &&
+        (!item.endDate || item.endDate >= activityDate)
+      );
+      if (!license) {
+        throw new Error("Ce numéro de licence n'est pas actif pour le club et la date de la compétition.");
+      }
+
+      const now = new Date().toISOString();
+      const snapshot: CompetitionRegistrationSnapshot = {
+        organizationId: organization.id,
+        organizationName: organization.name,
+        licenseNumber,
+        recordedAt: participant.competitionRegistrationSnapshot?.recordedAt ?? now,
+        lastUpdatedAt: participant.competitionRegistrationSnapshot ? now : undefined,
+        lastUpdatedByPersonId: input.updatedByPersonId,
+      };
+      const updated: ActivityParticipant = {
+        ...participant,
+        competitionRegistrationSnapshot: snapshot,
+        updatedAt: now,
+      };
+      await requestToPromise(transaction.objectStore("activityParticipants").put(updated));
+      return updated;
+    },
+  );
 }
 
 export async function updateActivityParticipantStatus(
