@@ -12,6 +12,13 @@ export type ActivityStatus =
   | "completed"
   | "cancelled";
 
+/** Une clôture d’entraînement et sa réouverture éventuelle. */
+export type ActivityClosureRecord = {
+  /** Absent uniquement pour une clôture antérieure à l’historisation. */
+  completedAt?: string;
+  reopenedAt?: string;
+};
+
 export type Activity = {
   id: string;
 
@@ -32,6 +39,9 @@ export type Activity = {
 
   // La saisie des scores peut être désactivée.
   scoringEnabled?: boolean;
+
+  // Historique append-only des clôtures et réouvertures d’entraînement.
+  closureHistory?: ActivityClosureRecord[];
 
   createdAt: string;
   updatedAt?: string;
