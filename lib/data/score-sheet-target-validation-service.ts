@@ -1,4 +1,4 @@
-import type { Activity, ActivityCourseSnapshot, ScoreSheet, ShotRecord } from "@/lib/models";
+import type { Activity, ActivityCourse, ActivityCourseSnapshot, ScoreSheet, ShotRecord } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 
 /** Persists the marker's explicit visual check. An empty target is validatable and scores zero. */
@@ -58,13 +58,13 @@ export async function setScoreSheetTargetCountValidated(
       if (!sheet) throw new Error("Feuille de saisie introuvable.");
       const [activity, course, snapshot, shots] = await Promise.all([
         requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Promise<Activity | undefined>,
-        requestToPromise(tx.objectStore("activityCourses").get(sheet.courseId)) as Promise<import("@/lib/models").ActivityCourse | undefined>,
+        requestToPromise(tx.objectStore("activityCourses").get(sheet.courseId)) as Promise<ActivityCourse | undefined>,
         sheet.courseSnapshotId
           ? requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId)) as Promise<ActivityCourseSnapshot | undefined>
           : Promise.resolve(undefined),
         requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as Promise<ShotRecord[]>,
       ]);
-      if (activity?.type !== "collective_training" || course?.targetMode !== "open") {
+      if (activity?.type !== "collective_training" || course?.activityId !== sheet.activityId || course.targetMode !== "open") {
         throw new Error("La validation individuelle du nombre de cibles concerne un parcours Open collectif.");
       }
       if (activity.scoringEnabled === false || !["in_progress", "incomplete"].includes(sheet.status)) {
