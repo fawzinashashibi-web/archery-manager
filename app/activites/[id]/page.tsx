@@ -41,6 +41,7 @@ function ActivityDetailContent() {
   const [presentCount, setPresentCount] = useState(0);
   const [courseCount, setCourseCount] = useState(0);
   const [unvalidatedOpenCourseCount, setUnvalidatedOpenCourseCount] = useState(0);
+  const [unvalidatedOpenSheetCount, setUnvalidatedOpenSheetCount] = useState(0);
   const [scoreSheets, setScoreSheets] = useState<ScoreSheet[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -95,6 +96,16 @@ function ActivityDetailContent() {
           : 0);
         const sheetsByCourse = await Promise.all(courseData.courses.map((course) => listScoreSheetsForCourse(activityId, course.id)));
         if (!active) return;
+        setUnvalidatedOpenSheetCount(foundActivity.type === "individual_training"
+          ? courseData.courses.reduce((total, course, index) => {
+            if (course.targetMode !== "open") return total;
+            const courseSheets = sheetsByCourse[index] ?? [];
+            return total + activeParticipants.filter((participant) => !courseSheets.some((sheet) =>
+              sheet.activityParticipantId === participant.id && Boolean(sheet.validatedTargetCount)
+              && (sheet.markingRole === undefined || sheet.markingRole === "single") && !sheet.revisionOfScoreSheetId,
+            )).length;
+          }, 0)
+          : 0);
         setScoreSheets(sheetsByCourse.flat());
         setTitle(foundActivity.title);
         setDescription(foundActivity.description ?? "");
@@ -217,6 +228,7 @@ function ActivityDetailContent() {
         </div>
 
         {isTraining && activity.type === "collective_training" && unvalidatedOpenCourseCount > 0 && <div className="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><strong>Validation Open nécessaire.</strong> Le marqueur doit confirmer le nombre final commun de cibles pour {unvalidatedOpenCourseCount} parcours Open avant de clôturer l’entraînement. <Link href={`/activites/${activityId}/parcours`} className="ml-1 font-semibold underline">Valider les parcours</Link>.</div>}
+        {isTraining && activity.type === "individual_training" && unvalidatedOpenSheetCount > 0 && <div className="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><strong>Validation Open nécessaire.</strong> Le marqueur doit confirmer le nombre final de cibles sur {unvalidatedOpenSheetCount} feuille(s) individuelle(s) avant de clôturer l’entraînement. <Link href={`/activites/${activityId}/feuilles-de-marque`} className="ml-1 font-semibold underline">Ouvrir les feuilles de marque</Link>.</div>}
         {error && <div role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {message && <div role="status" className="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</div>}
 
