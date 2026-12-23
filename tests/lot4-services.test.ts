@@ -17,7 +17,7 @@ import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-servi
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
 import { addArcherToActivity, deleteVisitorParticipationData, deleteTrainingActivity, deleteTrainingActivityForArcher, listTrainingActivitiesForArcher, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
-import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
+import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization, updateOrganizationAffiliationStartDate } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes, calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
@@ -1517,9 +1517,13 @@ test("V1 organisations : migration IndexedDB, création, modification et histori
   const affiliation = await addOrganizationAffiliation(created.id, "fed-fftl", "2026-01-15");
   await assert.rejects(addOrganizationAffiliation(created.id, "fed-fftl", "2026-02-01"), /déjà active/);
   await assert.rejects(endOrganizationAffiliation(affiliation.id, "2026-01-14"), /ne peut pas précéder/);
+  const correctedDate = await updateOrganizationAffiliationStartDate(affiliation.id, "2026-01-10");
+  assert.equal(correctedDate.startDate, "2026-01-10");
+  await assert.rejects(updateOrganizationAffiliationStartDate(affiliation.id, "date-invalide"), /date de début est invalide/);
   const ended = await endOrganizationAffiliation(affiliation.id, "2026-02-01");
   assert.equal(ended.status, "ended");
   assert.equal(ended.endDate, "2026-02-01");
+  await assert.rejects(updateOrganizationAffiliationStartDate(affiliation.id, "2026-02-02"), /postérieure à la date de fin/);
   assert.equal((await listOrganizationAffiliations(created.id))[0].status, "ended");
   const inactive = await updateOrganization({ ...changed, isActive: false });
   await assert.rejects(addOrganizationAffiliation(inactive.id, "fed-ffta", "2026-03-01"), /organisation inactive/);
