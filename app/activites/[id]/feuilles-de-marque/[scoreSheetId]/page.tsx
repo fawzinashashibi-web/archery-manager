@@ -653,7 +653,10 @@ function IndividualScoreSheetContent() {
                     format,
                     rulesetSnapshot?.rulesetName,
                   ).filter((zone): zone is SnapshotZone => typeof zone.id === "string")
-                    .filter((zone) => pointsForZone(lane, 1, zone.id) > 0);
+                    .filter((zone) => Array.from(
+                      { length: lane.arrowsAllowed },
+                      (_, index) => pointsForZone(lane, index + 1, zone.id),
+                    ).some((points) => points > 0));
                   return (
                     <div key={lane.id} className="mt-4 rounded-lg bg-gray-50 p-3">
                       <div className="mb-3 flex flex-wrap justify-between gap-2"><h4 className="font-semibold">{lane.title}</h4><p className="text-sm font-semibold">{lanePoints} points · {laneSpots} spot(s)</p></div>
