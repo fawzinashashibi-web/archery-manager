@@ -338,7 +338,7 @@ async function calculateStoredTrainingSummary(tx: IDBTransaction, sheet: ScoreSh
     || snapshot.rulesetSnapshot?.id !== sheet.rulesetSnapshotId) {
     throw new Error("L'instantané figé ne correspond pas aux références historiques de la feuille.");
   }
-  return calculateTrainingScoreSummary(snapshot, sheet.shootingFormatId, sheet.scoringCategoryId, shots);
+  return calculateTrainingScoreSummary(snapshot, sheet.shootingFormatId, sheet.scoringCategoryId, shots, sheet.validatedTargetCount);
 }
 
 export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, actorPersonId?: string): Promise<ScoreSheet> {
@@ -371,16 +371,23 @@ export async function saveScoreSheetSummary(id: string, summary: ScoreSummary, a
 
 /** Pause/reprise locale et clôture de la saisie avant soumission. */
 export async function setScoreSheetEntryStatus(id: string, status: "in_progress" | "incomplete" | "completed", actorPersonId?: string): Promise<ScoreSheet> {
-  return withAppTransaction(["activities", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const store = tx.objectStore("scoreSheets");
     const current = await requestToPromise(store.get(id)) as ScoreSheet | undefined;
     if (!current) throw new Error("Feuille de saisie introuvable.");
-    const activity = await requestToPromise(tx.objectStore("activities").get(current.activityId)) as Activity | undefined;
+    const [activity, course] = await Promise.all([
+      requestToPromise(tx.objectStore("activities").get(current.activityId)) as Promise<Activity | undefined>,
+      requestToPromise(tx.objectStore("activityCourses").get(current.courseId)) as Promise<ActivityCourse | undefined>,
+    ]);
     if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     if (current.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== current.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
     const isTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type));
+    if (status === "completed" && activity?.type === "collective_training" && course?.targetMode === "open"
+      && !current.validatedTargetCount && !course.validatedTargetCount) {
+      throw new Error("Le nombre final de cibles doit être validé pour cet archer avant de terminer sa feuille.");
+    }
     const calculated = status !== "in_progress" && isTraining ? await calculateStoredTrainingSummary(tx, current) : undefined;
     const updated: ScoreSheet = {
       ...current,
@@ -413,6 +420,9 @@ export async function completeTrainingScoreSheets(activityId: string, courseId: 
     if (!activity || !course || course.activityId !== activityId) throw new Error("Activité ou parcours introuvable.");
     if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) throw new Error("La validation groupée est réservée aux entraînements.");
     if (activity.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cet entraînement.");
+    if (activity.type === "collective_training" && course.targetMode === "open" && !course.validatedTargetCount) {
+      throw new Error("Validez d'abord le nombre final commun de cibles du parcours Open.");
+    }
     const allSheets = (await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[])
       .filter((sheet) => sheet.activityId === activityId);
     const eligibleParticipantIds = participants.filter((participant) => participant.status !== "withdrawn").map((participant) => participant.id);
