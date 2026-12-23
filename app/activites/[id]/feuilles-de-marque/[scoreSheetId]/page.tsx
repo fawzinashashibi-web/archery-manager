@@ -284,8 +284,9 @@ function IndividualScoreSheetContent() {
     return resolveSequenceArrowNumber(target.lanes, unitIndex, shotNumber);
   }, [targets]);
 
-  const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) =>
-    resolveArrowPoints({
+  const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) => {
+    try {
+      return resolveArrowPoints({
       format: format ?? undefined,
       rules: scoringRules.filter((rule) =>
         (rule as SnapshotRule & { result?: string }).result !== "miss" &&
@@ -294,8 +295,16 @@ function IndividualScoreSheetContent() {
       categoryId,
       targetTypeId: lane.targetTypeId,
       targetZoneId: zoneId,
+      categoryId: categoryId || undefined,
+      categoryIds: categories.map((category) => category.id),
+      targetTypeId: lane.targetTypeId,
+      targetZoneId: zoneId,
       shotNumber: scoringArrowNumber(lane, shotNumber),
-    }), [categoryId, format, scoringArrowNumber, scoringRules, zones]);
+      });
+    } catch {
+      return 0;
+    }
+  }, [categories, categoryId, format, scoringArrowNumber, scoringRules, zones]);
 
   const pointsFor = useCallback((lane: Lane, shot: ShotRecord) => {
     if (shot.result !== "hit" || !shot.hitZoneId) return 0;
