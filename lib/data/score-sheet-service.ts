@@ -383,8 +383,10 @@ export async function setScoreSheetEntryStatus(id: string, status: "in_progress"
     if (current.status !== "in_progress" && current.status !== "incomplete" && current.status !== "completed") throw new Error("Une feuille soumise ne peut plus être reprise ou modifiée.");
     const now = new Date().toISOString();
     const isTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type));
-    if (status === "completed" && activity?.type === "collective_training" && course?.targetMode === "open"
-      && !current.validatedTargetCount && (!course.validatedTargetCount || !course.targetCountValidatedAt)) {
+    const openTraining = Boolean(activity && ["individual_training", "collective_training"].includes(activity.type) && course?.targetMode === "open");
+    const sharedCountValidated = Boolean(course?.validatedTargetCount && course.targetCountValidatedAt);
+    if (status === "completed" && openTraining && !current.validatedTargetCount
+      && !(activity?.type === "collective_training" && sharedCountValidated)) {
       throw new Error("Le nombre final de cibles doit être validé pour cet archer avant de terminer sa feuille.");
     }
     const calculated = status !== "in_progress" && isTraining ? await calculateStoredTrainingSummary(tx, current) : undefined;
