@@ -102,7 +102,8 @@ export function calculateTrainingScoreSummary(
   }
   const spotZoneIds = new Set(ruleset.configuration.targetZones.filter((zone) => zone.isSpot || zone.code.trim().toLocaleUpperCase("fr") === "SPOT").map((zone) => zone.id));
   const scoringRules = ruleset.configuration.scoringRules.filter((rule) => rule.result === "hit" && !spotZoneIds.has(rule.targetZoneId));
-  const finalTargetCount = targetCountOverride ?? snapshot.course.validatedTargetCount;
+  const courseFinalTargetCount = snapshot.course.targetCountValidatedAt ? snapshot.course.validatedTargetCount : undefined;
+  const finalTargetCount = targetCountOverride ?? courseFinalTargetCount;
   if (finalTargetCount !== undefined && (!Number.isInteger(finalTargetCount) || finalTargetCount < 1 || finalTargetCount > snapshot.targets.length)) {
     throw new Error("Le nombre final de cibles validé est incohérent avec l'instantané du parcours.");
   }
