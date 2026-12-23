@@ -178,7 +178,7 @@ function ActivityScoreSheetsContent() {
         for (const sheet of pendingSheets) {
           if (sheet.validatedTargetCount) continue;
           const count = targetCountInputs[sheet.id];
-          if (!count) throw new Error(`Indiquez le nombre final de cibles pour ${participantName(eligibleParticipants.find((participant) => participant.id === sheet.activityParticipantId) ?? participants[0])} avant la validation groupée.`);
+          if (!count) throw new Error(`Indiquez le nombre final de cibles pour la feuille de ${sheet.archerIdentity ? `${sheet.archerIdentity.firstName} ${sheet.archerIdentity.lastName}` : "cet archer"} avant la validation groupée.`);
           await setScoreSheetTargetCountValidated(sheet.id, Number(count));
         }
       }
