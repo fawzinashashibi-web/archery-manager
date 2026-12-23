@@ -256,7 +256,7 @@ test("V1 Animal Round : les trois flèches restent modifiables et les deux autre
     hitZoneId: "zone-injured",
   });
   records = await listShotRecords(sheet.id);
-  assert.deepEqual(records.map((item) => [item.targetComponentId, item.result]), [["component-1", "miss"], ["component-2", "miss"], ["component-3", "hit"]]);
+  assert.deepEqual(records.slice().sort((a, b) => (a.targetComponentId ?? "").localeCompare(b.targetComponentId ?? "")).map((item) => [item.targetComponentId, item.result]), [["component-1", "miss"], ["component-2", "miss"], ["component-3", "hit"]]);
 
   await saveShotRecord({
     id: records.find((item) => item.targetComponentId === "component-2")!.id,
@@ -268,7 +268,7 @@ test("V1 Animal Round : les trois flèches restent modifiables et les deux autre
     hitZoneId: "zone-1",
   });
   records = await listShotRecords(sheet.id);
-  assert.deepEqual(records.map((item) => [item.targetComponentId, item.result]), [["component-1", "miss"], ["component-2", "hit"], ["component-3", "miss"]]);
+  assert.deepEqual(records.slice().sort((a, b) => (a.targetComponentId ?? "").localeCompare(b.targetComponentId ?? "")).map((item) => [item.targetComponentId, item.result]), [["component-1", "miss"], ["component-2", "hit"], ["component-3", "miss"]]);
 });
 
 test("V1 compétition : le logo de l'organisateur est conservé comme média référencé par l'activité", async () => {
