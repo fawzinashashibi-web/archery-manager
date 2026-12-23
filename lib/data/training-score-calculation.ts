@@ -91,6 +91,7 @@ export function calculateTrainingScoreSummary(
   shootingFormatId: string,
   scoringCategoryId: string | undefined,
   shots: readonly ShotRecord[],
+  targetCountOverride?: number,
 ): TrainingScoreSummary {
   const ruleset = snapshot.rulesetSnapshot;
   const format = ruleset?.configuration.shootingFormats?.find((item) => item.id === shootingFormatId);
@@ -101,11 +102,17 @@ export function calculateTrainingScoreSummary(
   }
   const spotZoneIds = new Set(ruleset.configuration.targetZones.filter((zone) => zone.isSpot || zone.code.trim().toLocaleUpperCase("fr") === "SPOT").map((zone) => zone.id));
   const scoringRules = ruleset.configuration.scoringRules.filter((rule) => rule.result === "hit" && !spotZoneIds.has(rule.targetZoneId));
-  const targets = snapshot.targets;
+  const finalTargetCount = targetCountOverride ?? snapshot.course.validatedTargetCount;
+  if (finalTargetCount !== undefined && (!Number.isInteger(finalTargetCount) || finalTargetCount < 1 || finalTargetCount > snapshot.targets.length)) {
+    throw new Error("Le nombre final de cibles validé est incohérent avec l'instantané du parcours.");
+  }
+  const targets = finalTargetCount === undefined
+    ? snapshot.targets
+    : snapshot.targets.slice().sort((a, b) => a.target.number.localeCompare(b.target.number, undefined, { numeric: true })).slice(0, finalTargetCount);
   const targetIds = new Set(targets.map((item) => item.target.id));
   for (const shot of shots) {
     if (shot.targetId && !targetIds.has(shot.targetId)) {
-      throw new Error("Une flèche référence une cible absente de l'instantané figé de la feuille.");
+      throw new Error("Une flèche référence une cible située au-delà du nombre final validé ou absente de l'instantané figé.");
     }
   }
 
