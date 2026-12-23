@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Activity } from "@/lib/models";
-import { listActivities } from "@/lib/data/activity-service";
+import { deleteTrainingActivity, listActivities } from "@/lib/data/activity-service";
 
 const activityTypeLabels: Record<string, string> = {
   individual_training: "Entraînement individuel",
@@ -31,6 +31,7 @@ export default function ActivitiesPage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState("");
 
   const loadActivities = useCallback(async () => {
     setLoading(true);
@@ -64,6 +65,20 @@ export default function ActivitiesPage() {
       window.removeEventListener("focus", handleFocus);
     };
   }, [loadActivities]);
+
+  async function removeActivity(activity: Activity) {
+    if (!window.confirm(`Supprimer définitivement « ${activity.title} » et toutes les participations, feuilles de marque et données de tir associées ? Cette action ne peut pas être annulée.`)) return;
+    setDeletingId(activity.id);
+    setError("");
+    try {
+      await deleteTrainingActivity(activity.id);
+      await loadActivities();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de supprimer cette séance.");
+    } finally {
+      setDeletingId("");
+    }
+  }
 
   const trainingActivities = activities.filter((activity) =>
     activity.type === "individual_training" || activity.type === "collective_training" || activity.type === "open_training",
@@ -108,21 +123,25 @@ export default function ActivitiesPage() {
           ) : (
             <div className="mt-4 space-y-4">
               {trainingActivities.map((activity) => (
-                <Link key={activity.id} href={`/activites/${activity.id}`} className="block rounded-xl bg-white p-6 shadow-sm transition hover:shadow-md">
+                <article key={activity.id} className="rounded-xl bg-white p-6 shadow-sm transition hover:shadow-md">
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0">
+                    <Link href={`/activites/${activity.id}`} className="min-w-0 flex-1">
                       <h3 className="text-lg font-semibold">{activity.title}</h3>
                       <p className="mt-1 text-sm text-amber-700">{activityTypeLabels[activity.type] ?? activity.type}</p>
                       <p className="mt-3 text-sm text-slate-500">{formatDate(activity.startsAt)}</p>
                       {activity.location && <p className="mt-1 text-sm text-slate-500">📍 {activity.location}</p>}
                       {activity.description && <p className="mt-3 text-sm text-slate-600">{activity.description}</p>}
-                    </div>
-                    <div className="flex items-center gap-3">
+                    </Link>
+                    <div className="flex shrink-0 flex-wrap items-center gap-3">
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">{statusLabels[activity.status] ?? activity.status}</span>
-                      <span className="text-sm font-medium text-amber-700">Consulter →</span>
+                      <Link href={`/activites/${activity.id}`} className="text-sm font-medium text-amber-700">Consulter →</Link>
+                      <button type="button" onClick={() => void removeActivity(activity)} disabled={deletingId === activity.id}
+                        className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">
+                        {deletingId === activity.id ? "Suppression…" : "Supprimer"}
+                      </button>
                     </div>
                   </div>
-                </Link>
+                </article>
               ))}
             </div>
           )}

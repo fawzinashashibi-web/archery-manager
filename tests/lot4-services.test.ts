@@ -16,7 +16,7 @@ import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getA
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
-import { addArcherToActivity, deleteVisitorParticipationData, deleteTrainingActivityForArcher, listTrainingActivitiesForArcher, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
+import { addArcherToActivity, deleteVisitorParticipationData, deleteTrainingActivity, deleteTrainingActivityForArcher, listTrainingActivitiesForArcher, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
@@ -2609,6 +2609,38 @@ test("V1 entraînement individuel : l'archer peut supprimer toute sa séance et 
   assert.equal((await getAllRecords("scoreSheets")).some((item) => item.id === sheet.id), false);
   assert.equal((await getAllRecords("shotRecords")).some((item) => item.id === "individual-session-shot"), false);
   assert.equal((await getAllRecords("personalActivityRecords")).some((item) => item.id === personal.id), false);
+});
+
+
+test("V1 Activités : le gestionnaire peut supprimer une séance complète et toutes ses données", async () => {
+  await resetDatabase();
+  const { activity, course, participant } = await seed();
+  await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    await requestToPromise(tx.objectStore("activityParticipants").put({
+      ...participant, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
+    }));
+  });
+  const sheet = await createScoreSheet({
+    activityId: activity.id, courseId: course.id, activityParticipantId: participant.id,
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await saveShotRecord({ id: "manager-delete-shot", scoreSheetId: sheet.id, targetId: "target-1", targetComponentId: "component-1", shotNumber: 1, result: "miss" });
+  await setScoreSheetEntryStatus(sheet.id, "completed");
+  const personal = await saveTrainingScoreSheetToPersonalActivities(sheet.id);
+  await deleteTrainingActivity(activity.id);
+  for (const [store, id] of [
+    ["activities", activity.id],
+    ["activityParticipants", participant.id],
+    ["activityCourses", course.id],
+    ["scoreSheets", sheet.id],
+    ["shotRecords", "manager-delete-shot"],
+    ["personalActivityRecords", personal.id],
+  ] as const) {
+    assert.equal((await getAllRecords(store)).some((record) => record.id === id), false, `${store} record should be deleted`);
+  }
+  await assert.rejects(deleteTrainingActivity(activity.id), /introuvable ou ne peut pas être supprimée/);
 });
 
 test("V1 entraînement collectif : supprimer sa séance depuis son compte ne touche qu'à sa participation", async () => {
