@@ -140,6 +140,7 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
     ]);
     if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     const editableTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type) && sheet.markingRole === "single");
+    if (editableTraining && !input.targetId) throw new Error("Chaque flèche d’un entraînement doit être rattachée à une cible du parcours.");
     if (sheet.revisionOfScoreSheetId && (!actorPersonId || actorPersonId !== sheet.recordedByPersonId)) throw new Error("Seul le marqueur responsable peut modifier cette fiche corrigée.");
     if (sheet.status !== "in_progress" && sheet.status !== "incomplete" && !(editableTraining && sheet.status === "completed")) throw new Error("Cette feuille ne peut plus être modifiée.");
     await validateReferences(tx, sheet, input);
