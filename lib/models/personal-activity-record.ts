@@ -26,6 +26,4 @@ export type PersonalActivityRecord = {
   arrowsShot: number;
   shootingFormatName?: string;
   shootingFormatCode?: string;
-  scoringCategoryCode?: string;
-  scoringCategoryName?: string;
 };
