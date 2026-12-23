@@ -12,7 +12,7 @@ import type {
   ShotRecord,
   TargetType,
 } from "@/lib/models";
-import { getActivity } from "@/lib/data/activity-service";
+import { getActivity, updateCompetitionOrganizerLogo } from "@/lib/data/activity-service";
 import { getActivityCourseData, saveActivityTarget, saveActivityTargetWithComponents } from "@/lib/data/course-service";
 import {
   getScoreSheet,
@@ -30,7 +30,7 @@ import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/targe
 import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
 import { getTrainingScoreFormatKind, selectTrainingScoreZones } from "@/lib/data/training-score-options";
 import { resolveArrowPoints, resolveSequenceArrowNumber, selectShootingFormat } from "@/lib/data/shooting-configuration";
-import { createMediaObjectUrl } from "@/lib/data/media-service";
+import { createMediaObjectUrl, deleteMediaAssetIfUnreferenced, importImageFile } from "@/lib/data/media-service";
 import { getOrganization } from "@/lib/data/organization-service";
 
 type SnapshotRule = {
@@ -163,6 +163,7 @@ function IndividualScoreSheetContent() {
   const [error, setError] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [logoAlt, setLogoAlt] = useState("Logo de l'organisateur");
+  const [logoUploading, setLogoUploading] = useState(false);
   const [nextTargetName, setNextTargetName] = useState("");
   const [individualTargetCount, setIndividualTargetCount] = useState("");
   const [nextTargetKind, setNextTargetKind] = useState<"simple" | "composite">("simple");
@@ -184,21 +185,22 @@ function IndividualScoreSheetContent() {
           getPersonalActivityRecordBySourceSheet(scoreSheetId),
         ]);
         if (!active) return;
-        if (currentActivity?.organizationId) {
+        let logoAssetId = currentActivity?.organizerLogoMediaAssetId;
+        let currentLogoAlt = currentActivity?.title ?? "Logo de l'organisateur";
+        if (!logoAssetId && currentActivity?.organizationId) {
           const organization = await getOrganization(currentActivity.organizationId);
-          if (organization?.logoMediaAssetId) {
-            const logo = await createMediaObjectUrl(organization.logoMediaAssetId);
-            if (!active) {
-              logo?.revoke();
-              return;
-            }
-            setLogoUrl(logo?.url ?? "");
-            setLogoAlt(organization.name);
-            revokeLogo = logo?.revoke;
-          } else {
-            setLogoUrl("");
-            setLogoAlt("Logo de l'organisateur");
+          logoAssetId = organization?.logoMediaAssetId;
+          currentLogoAlt = organization?.name ?? currentLogoAlt;
+        }
+        if (logoAssetId) {
+          const logo = await createMediaObjectUrl(logoAssetId);
+          if (!active) {
+            logo?.revoke();
+            return;
           }
+          setLogoUrl(logo?.url ?? "");
+          setLogoAlt(currentLogoAlt);
+          revokeLogo = logo?.revoke;
         } else {
           setLogoUrl("");
           setLogoAlt("Logo de l'organisateur");
@@ -230,7 +232,42 @@ function IndividualScoreSheetContent() {
       active = false;
       revokeLogo?.();
     };
-  }, [activityId, scoreSheetId]);
+  }, [activityId, scoreSheetId, activity?.organizerLogoMediaAssetId]);
+
+  async function handleCompetitionLogoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !activity || (activity.type !== "competition" && activity.type !== "friendly_competition") || logoUploading) return;
+    setLogoUploading(true);
+    setError("");
+    try {
+      const previousLogoId = activity.organizerLogoMediaAssetId;
+      const asset = await importImageFile(file);
+      const updated = await updateCompetitionOrganizerLogo(activity.id, asset.id);
+      setActivity(updated);
+      if (previousLogoId && previousLogoId !== asset.id) await deleteMediaAssetIfUnreferenced(previousLogoId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le logo de la compétition.");
+    } finally {
+      setLogoUploading(false);
+    }
+  }
+
+  async function removeCompetitionLogo() {
+    if (!activity?.organizerLogoMediaAssetId || logoUploading) return;
+    setLogoUploading(true);
+    setError("");
+    try {
+      const previousLogoId = activity.organizerLogoMediaAssetId;
+      const updated = await updateCompetitionOrganizerLogo(activity.id, undefined);
+      setActivity(updated);
+      await deleteMediaAssetIfUnreferenced(previousLogoId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de retirer le logo de la compétition.");
+    } finally {
+      setLogoUploading(false);
+    }
+  }
 
   const format = useMemo<FormatView | null>(() => {
     const formats = rulesetSnapshot?.configuration.shootingFormats ?? [];
@@ -357,7 +394,8 @@ function IndividualScoreSheetContent() {
         const result = value === "__MISS__" ? "miss" as const : "hit" as const;
         const hitZoneId = result === "hit" ? value : undefined;
         const targetConfig = targets.find((item) => item.id === lane.targetId);
-        if (targetConfig?.stopAfterScoringHit) {
+        const isAnimalRound = getTrainingScoreFormatKind(format, rulesetSnapshot?.rulesetName) === "animal_round";
+      if (targetConfig?.stopAfterScoringHit && !isAnimalRound) {
           const currentOrder = [lane.componentOrder, lane.positionOrder, number];
           const compareOrder = (left: number[], right: number[]) => left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
           const orderForShot = (item: ShotRecord) => {
@@ -390,7 +428,7 @@ function IndividualScoreSheetContent() {
           hitZoneId,
           isSpot: result === "hit" && previous?.isSpot === true && Boolean(hitZoneId && isMaximumScoringZone(lane, number, hitZoneId)),
         });
-        setShots((current) => [...current.filter((item) => item.id !== record.id), record]);
+        setShots(await listShotRecords(sheet.id));
         setSheet((current) => current ? { ...current, validatedTargetIds: (current.validatedTargetIds ?? []).filter((id) => id !== lane.targetId) } : current);
       }
     } catch (reason) {
@@ -584,10 +622,22 @@ function IndividualScoreSheetContent() {
 
       <article className="space-y-6 rounded-xl border bg-white p-5 print:border-0 print:p-0">
         <header className="flex items-center gap-4 border-b-2 border-gray-800 pb-4">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center">
-            {logoUrl
-              ? <img src={logoUrl} alt={logoAlt} className="h-20 w-20 object-contain" />
-              : <div className="flex h-20 w-20 items-center justify-center border border-dashed text-center text-xs text-gray-500">Logo de l&apos;organisateur</div>}
+          <div className="flex shrink-0 flex-col items-center gap-2">
+            <div className="flex h-20 w-20 items-center justify-center">
+              {logoUrl
+                ? <img src={logoUrl} alt={logoAlt} className="h-20 w-20 object-contain" />
+                : <div className="flex h-20 w-20 items-center justify-center border border-dashed text-center text-xs text-gray-500">Logo de l&apos;organisateur</div>}
+            </div>
+            {isCompetition && (
+              <div className="space-y-1 text-center print:hidden">
+                <label className="block cursor-pointer text-xs font-semibold text-blue-700 underline">
+                  {logoUploading ? "Chargement…" : activity.organizerLogoMediaAssetId ? "Changer le logo" : "Importer le logo"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={logoUploading} onChange={(event) => void handleCompetitionLogoChange(event)} className="sr-only" />
+                </label>
+                {activity.organizerLogoMediaAssetId && <button type="button" onClick={() => void removeCompetitionLogo()} disabled={logoUploading} className="block w-full text-xs text-red-700 underline disabled:opacity-50">Retirer</button>}
+                <p className="text-[10px] text-gray-500">Organisateur · 10 Mo max.</p>
+              </div>
+            )}
           </div>
           <div>
             <h1 className="text-xl font-bold">{title}</h1>
