@@ -1313,8 +1313,9 @@ test("V1 entraînement individuel Open : le marqueur valide le nombre final de c
   }), /nombre final de cibles sur chaque feuille/);
   const validated = await setScoreSheetTargetCountValidated(sheet.id, 1);
   assert.equal(validated.validatedTargetCount, 1);
-  const completedSheet = await setScoreSheetEntryStatus(sheet.id, "completed");
-  assert.equal(completedSheet.targetsShot, 1);
+  const completedSheets = await completeTrainingScoreSheets(activity.id, course.id);
+  assert.equal(completedSheets.length, 1);
+  assert.equal(completedSheets[0].targetsShot, 1);
   const completedActivity = await completeTrainingActivity(activity.id);
   assert.equal(completedActivity.status, "completed");
 });
