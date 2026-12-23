@@ -144,14 +144,11 @@ function validateResult(result: ShotResult): void {
 
 export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?: string): Promise<ShotRecord> {
   validateResult(input.result);
-  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "scoreSheets", "shotRecords", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const sheets = tx.objectStore("scoreSheets");
     const sheet = await requestToPromise(sheets.get(input.scoreSheetId)) as ScoreSheet | undefined;
     if (!sheet) throw new Error("Feuille de saisie introuvable.");
-    const [activity, course] = await Promise.all([
-      requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Promise<import("@/lib/models").Activity | undefined>,
-      requestToPromise(tx.objectStore("activityCourses").get(sheet.courseId)) as Promise<import("@/lib/models").ActivityCourse | undefined>,
-    ]);
+    const activity = await requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as import("@/lib/models").Activity | undefined;
     if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     const editableTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type) && sheet.markingRole === "single");
     if (editableTraining && !input.targetId) throw new Error("Chaque flèche d’un entraînement doit être rattachée à une cible du parcours.");
@@ -180,12 +177,6 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
       ...(input.targetId || previous?.targetId ? { validatedTargetIds: (sheet.validatedTargetIds ?? []).filter((id) => id !== input.targetId && id !== previous?.targetId) } : {}),
       updatedAt: now,
     };
-    if (activity?.type === "collective_training") {
-      delete updatedSheet.validatedTargetCount;
-    } else if (sheet.status === "completed" && course?.targetMode === "open") {
-      const refreshedShots = [...existing.filter((shot) => shot.id !== record.id), record];
-      updatedSheet.validatedTargetCount = new Set(refreshedShots.filter((shot) => shot.result !== "not_shot" && shot.targetId).map((shot) => shot.targetId)).size;
-    }
     delete updatedSheet.scoreTotal;
     delete updatedSheet.spotCount;
     delete updatedSheet.targetsShot;
@@ -207,15 +198,14 @@ export async function listShotRecords(scoreSheetId: string): Promise<ShotRecord[
 }
 
 export async function deleteShotRecord(id: string): Promise<void> {
-  return withAppTransaction(["activities", "activityCourses", "scoreSheets", "shotRecords"], "readwrite", async (tx) => {
+  return withAppTransaction(["activities", "scoreSheets", "shotRecords"], "readwrite", async (tx) => {
     const store = tx.objectStore("shotRecords");
     const shot = await requestToPromise(store.get(id)) as ShotRecord | undefined;
     if (!shot) return;
     const sheet = await requestToPromise(tx.objectStore("scoreSheets").get(shot.scoreSheetId)) as ScoreSheet | undefined;
-    const [activity, course] = sheet ? await Promise.all([
-      requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Promise<import("@/lib/models").Activity | undefined>,
-      requestToPromise(tx.objectStore("activityCourses").get(sheet.courseId)) as Promise<import("@/lib/models").ActivityCourse | undefined>,
-    ]) : [undefined, undefined];
+    const activity = sheet
+      ? await requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as import("@/lib/models").Activity | undefined
+      : undefined;
     if (activity?.scoringEnabled === false) throw new Error("La saisie des scores est désactivée pour cette activité.");
     const editableTraining = Boolean(activity && ["individual_training", "collective_training", "open_training"].includes(activity.type) && sheet?.markingRole === "single");
     if (!sheet || (sheet.status !== "in_progress" && sheet.status !== "incomplete" && !(editableTraining && sheet.status === "completed"))) throw new Error("Cette feuille ne peut plus être modifiée.");
@@ -225,12 +215,6 @@ export async function deleteShotRecord(id: string): Promise<void> {
       ...(shot.targetId ? { validatedTargetIds: (sheet.validatedTargetIds ?? []).filter((id) => id !== shot.targetId) } : {}),
       updatedAt: new Date().toISOString(),
     };
-    if (activity?.type === "collective_training") {
-      delete updatedSheet.validatedTargetCount;
-    } else if (sheet.status === "completed" && course?.targetMode === "open") {
-      const remainingShots = await requestToPromise(store.index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
-      updatedSheet.validatedTargetCount = new Set(remainingShots.filter((entry) => entry.result !== "not_shot" && entry.targetId).map((entry) => entry.targetId)).size;
-    }
     delete updatedSheet.scoreTotal;
     delete updatedSheet.spotCount;
     delete updatedSheet.targetsShot;
