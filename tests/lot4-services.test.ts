@@ -1359,6 +1359,14 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
     title: "Test", startsAt: "2026-01-01T00:00:00.000Z", status: "completed", scoringEnabled: true,
   }), /nombre final commun de cibles/);
   await validateOpenTrainingTargetCount("course-1", 2);
+  await saveActivityTarget({
+    id: "target-3", activityId: "activity-1", courseId: "course-1",
+    number: "3", name: "Cible 3 ajoutée après une première validation", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
+  assert.equal((await getAllRecords("activityCourses")).find((item) => item.id === "course-1")?.validatedTargetCount, undefined, "ajouter une cible invalide l'ancienne validation commune");
+  await assert.rejects(completeTrainingActivity("activity-1"), /nombre final commun de cibles/);
+  await validateOpenTrainingTargetCount("course-1", 2);
   const completedActivity = await completeTrainingActivity("activity-1");
   assert.equal(completedActivity.status, "completed");
 
@@ -1369,7 +1377,8 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
   assert.ok(course.targetCountValidatedAt);
   const finalSnapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === course.configurationSnapshotId)!;
   assert.equal(finalSnapshot.course.validatedTargetCount, 2);
-  assert.equal(finalSnapshot.targets.length, 2);
+  assert.equal(finalSnapshot.targets.length, 3);
+  assert.equal(finalSnapshot.course.validatedTargetCount, 2, "le nombre final peut être inférieur aux cibles ajoutées au parcours");
 
   const earlyCompleted = await setScoreSheetEntryStatus(early.id, "completed");
   assert.equal(earlyCompleted.validatedTargetCount, 2);
