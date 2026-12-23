@@ -1348,7 +1348,7 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
   assert.equal(sharedSnapshot.targets.length, 2);
 
   await saveShotRecord({ id: "full-shot-2", scoreSheetId: full.id, targetId: "target-2", shotNumber: 1, result: "miss" });
-  await assert.rejects(setScoreSheetEntryStatus(early.id, "completed"), /nombre de cibles doit être validé/);
+  await assert.rejects(setScoreSheetEntryStatus(early.id, "completed"), /nombre final de cibles doit être validé/);
   const earlyWithIndividualCount = await setScoreSheetTargetCountValidated(early.id, 2);
   assert.equal(earlyWithIndividualCount.validatedTargetCount, 2);
   const earlyCompletedBeforeClosure = await setScoreSheetEntryStatus(early.id, "completed");
