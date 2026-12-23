@@ -20,6 +20,7 @@ import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataR
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes, calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
+import { selectTrainingScoreZones } from "@/lib/data/training-score-options";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
@@ -31,6 +32,27 @@ const localStorageMock = {
   get length() { return localValues.size; },
 };
 Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: localStorageMock } });
+test("V1 fiches de marque : les choix de score sont strictement filtrés par format", () => {
+  const zones = [
+    { id: "animal-kill", targetTypeId: "3d", code: "KILL", name: "Kill", order: 1 },
+    { id: "animal-wound", targetTypeId: "3d", code: "WOUND", name: "Wound", order: 2 },
+    { id: "two-vital", targetTypeId: "3d", code: "VITAL_KILL", name: "Vital Kill", order: 3 },
+    { id: "two-kill", targetTypeId: "3d", code: "TWO_KILL", name: "Kill", order: 4 },
+    { id: "two-wound", targetTypeId: "3d", code: "WOUNDED", name: "Wounded", order: 5 },
+    { id: "spot", targetTypeId: "3d", code: "SPOT", name: "Spot", order: 6, isSpot: true },
+    { id: "other-target", targetTypeId: "paper", code: "KILL", name: "Kill", order: 1 },
+  ];
+
+  const animal = selectTrainingScoreZones(zones, "3d", { code: "IFAA_ANIMAL_ROUND", name: "Animal Round" });
+  assert.deepEqual(animal.map((zone) => zone.id), ["animal-kill", "animal-wound"]);
+
+  const twoShoot = selectTrainingScoreZones(zones, "3d", { code: "TWO_SHOOT_FFTL", name: "Two-shoot FFTL" });
+  assert.deepEqual(twoShoot.map((zone) => zone.id), ["two-vital", "two-kill", "two-wound"]);
+
+  const legacyAnimal = selectTrainingScoreZones(zones, "3d", { name: "" }, "IFAA Animal Round");
+  assert.deepEqual(legacyAnimal.map((zone) => zone.id), ["animal-kill", "animal-wound"]);
+});
+
 
 async function resetDatabase(): Promise<void> {
   closeAppDatabase();
