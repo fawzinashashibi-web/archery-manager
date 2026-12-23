@@ -36,6 +36,11 @@ function LatestTrainingResultsContent() {
           <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Mes Activités · Entraînements</p>
           <h1 className="mt-2 text-2xl font-bold">Derniers résultats</h1>
           <p className="mt-2 text-sm text-slate-600">Choisissez le nombre de fiches récentes à afficher. Sélectionnez une vignette pour ouvrir la copie personnelle de la feuille de marque.</p>
+          <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Rubriques des activités">
+            <Link href={`/archers/${archerProfileId}/activites`} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Historique</Link>
+            <span className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Derniers résultats</span>
+            <Link href={`/archers/${archerProfileId}/activites/graphiques`} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Graphiques</Link>
+          </nav>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <label htmlFor="result-count" className="text-sm font-semibold">Nombre de résultats :</label>
             <input id="result-count" type="number" min={1} max={50} step={1} value={resultCount}
