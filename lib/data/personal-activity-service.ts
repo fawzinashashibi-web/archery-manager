@@ -8,8 +8,6 @@ export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: s
     "readwrite",
     async (tx) => {
       const records = tx.objectStore("personalActivityRecords");
-      const existing = await requestToPromise(records.index("sourceScoreSheetId").get(scoreSheetId)) as PersonalActivityRecord | undefined;
-      if (existing) return existing;
       const sheet = await requestToPromise(tx.objectStore("scoreSheets").get(scoreSheetId)) as ScoreSheet | undefined;
       if (!sheet) throw new Error("La feuille de marque est introuvable.");
       if (!sheet.archerProfileId) throw new Error("Un visiteur sans fiche d'archer ne peut pas enregistrer de fiche dans Mes Activités.");
@@ -29,6 +27,16 @@ export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: s
       if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) throw new Error("Seules les feuilles d'entraînement peuvent être enregistrées dans Mes Activités.");
       if (courseSnapshot.activityId !== activity.id || courseSnapshot.courseId !== sheet.courseId || rulesetSnapshot.courseId !== sheet.courseId) {
         throw new Error("Les instantanés ne correspondent pas au parcours et à l'activité de la feuille.");
+      }
+      // Idempotency is checked only after validating the source sheet and its
+      // participant ownership. Otherwise a caller who knows another sheet ID
+      // could retrieve an existing personal copy without passing authorization.
+      const existing = await requestToPromise(records.index("sourceScoreSheetId").get(scoreSheetId)) as PersonalActivityRecord | undefined;
+      if (existing) {
+        if (existing.archerProfileId !== sheet.archerProfileId || existing.sourceScoreSheetId !== sheet.id) {
+          throw new Error("La copie personnelle existante ne correspond pas au propriétaire de la feuille source.");
+        }
+        return existing;
       }
       const personalSheetId = crypto.randomUUID();
       const personalSheet: ScoreSheet = { ...structuredClone(sheet), id: personalSheetId };
