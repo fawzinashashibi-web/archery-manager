@@ -2388,13 +2388,15 @@ function ArcherProfileContent() {
               </div>
             </section>
 
-            {/* HISTORIQUE */}
+            {/* ACTIVITÉS PERSONNELLES */}
             <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-semibold">Historique</h2>
+              <h2 className="text-xl font-semibold">Activités</h2>
               <p className="mt-3 text-sm text-slate-500">
-                Les entraînements, compétitions et résultats seront affichés ici
-                dans les prochaines étapes.
+                Retrouvez les fiches d'entraînement que l'archer a volontairement conservées.
               </p>
+              <Link href={`/archers/${id}/activites`} className="mt-4 inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                Ouvrir Mes Activités
+              </Link>
             </section>
           </>
         )}
