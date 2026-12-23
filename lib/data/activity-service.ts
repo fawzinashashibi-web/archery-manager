@@ -519,7 +519,7 @@ export async function updateTrainingActivity(
   }
 
   if (input.organizationId !== undefined) await ensureOrganizationDataReady();
-  return withAppTransaction(input.organizationId !== undefined ? ["activities", "activityCourses", "organizations"] : ["activities", "activityCourses"], "readwrite", async (transaction) => {
+  return withAppTransaction(input.organizationId !== undefined ? ["activities", "activityCourses", "activityParticipants", "scoreSheets", "organizations"] : ["activities", "activityCourses", "activityParticipants", "scoreSheets"], "readwrite", async (transaction) => {
     const store = transaction.objectStore("activities");
     const current = await requestToPromise(store.get(activityId)) as Activity | undefined;
     if (!current) throw new Error("Cet entraînement n'existe plus.");
@@ -538,11 +538,26 @@ export async function updateTrainingActivity(
     if (current.status === "completed" && input.status === "cancelled") {
       throw new Error("Un entraînement terminé doit d'abord être réouvert avant de pouvoir être annulé.");
     }
-    if (current.status !== "completed" && input.status === "completed" && current.type === "collective_training") {
+    if (current.status !== "completed" && input.status === "completed") {
       const courses = await requestToPromise(transaction.objectStore("activityCourses").index("activityId").getAll(activityId)) as ActivityCourse[];
-      const unvalidated = courses.filter((course) => course.targetMode === "open" && (!course.validatedTargetCount || !course.targetCountValidatedAt));
-      if (unvalidated.length) {
-        throw new Error("Avant de clôturer l'entraînement, le marqueur doit valider le nombre final commun de cibles de chaque parcours Open.");
+      const openCourses = courses.filter((course) => course.targetMode === "open");
+      if (current.type === "collective_training") {
+        const unvalidated = openCourses.filter((course) => !course.validatedTargetCount || !course.targetCountValidatedAt);
+        if (unvalidated.length) {
+          throw new Error("Avant de clôturer l'entraînement, le marqueur doit valider le nombre final commun de cibles de chaque parcours Open.");
+        }
+      } else if (current.type === "individual_training" && openCourses.length) {
+        const participants = await requestToPromise(transaction.objectStore("activityParticipants").index("activityId").getAll(activityId)) as ActivityParticipant[];
+        const activeParticipants = participants.filter((participant) => participant.status !== "withdrawn");
+        const allSheets = await requestToPromise(transaction.objectStore("scoreSheets").index("activityId").getAll(activityId)) as ScoreSheet[];
+        const missingValidation = openCourses.some((course) => activeParticipants.some((participant) =>
+          !allSheets.some((sheet) => sheet.courseId === course.id && sheet.activityParticipantId === participant.id
+            && (sheet.markingRole === undefined || sheet.markingRole === "single")
+            && !sheet.revisionOfScoreSheetId && Boolean(sheet.validatedTargetCount)),
+        ));
+        if (missingValidation) {
+          throw new Error("Avant de clôturer l'entraînement individuel Open, le marqueur doit valider le nombre final de cibles sur chaque feuille.");
+        }
       }
     }
     const closureHistory = [...(current.closureHistory ?? [])];
@@ -578,7 +593,7 @@ export async function updateTrainingActivity(
 
 export async function completeTrainingActivity(activityId: string): Promise<Activity> {
   await ensureActivityDataReady();
-  return withAppTransaction(["activities", "activityCourses"], "readwrite", async (transaction) => {
+  return withAppTransaction(["activities", "activityCourses", "activityParticipants", "scoreSheets"], "readwrite", async (transaction) => {
     const store = transaction.objectStore("activities");
     const current = await requestToPromise(store.get(activityId)) as Activity | undefined;
     if (!current) throw new Error("Cet entraînement n'existe plus.");
@@ -587,12 +602,24 @@ export async function completeTrainingActivity(activityId: string): Promise<Acti
     }
     if (current.status === "cancelled") throw new Error("Un entraînement annulé ne peut pas être clôturé.");
     if (current.status === "completed") return current;
+    const courses = await requestToPromise(transaction.objectStore("activityCourses").index("activityId").getAll(activityId)) as ActivityCourse[];
+    const openCourses = courses.filter((course) => course.targetMode === "open");
     if (current.type === "collective_training") {
-      const courses = await requestToPromise(transaction.objectStore("activityCourses").index("activityId").getAll(activityId)) as ActivityCourse[];
-      const openCourses = courses.filter((course) => course.targetMode === "open");
       const unvalidated = openCourses.filter((course) => !course.validatedTargetCount || !course.targetCountValidatedAt);
       if (unvalidated.length) {
         throw new Error("Avant de clôturer l'entraînement, le marqueur doit valider le nombre final commun de cibles de chaque parcours Open.");
+      }
+    } else if (current.type === "individual_training" && openCourses.length) {
+      const participants = await requestToPromise(transaction.objectStore("activityParticipants").index("activityId").getAll(activityId)) as ActivityParticipant[];
+      const activeParticipants = participants.filter((participant) => participant.status !== "withdrawn");
+      const allSheets = await requestToPromise(transaction.objectStore("scoreSheets").index("activityId").getAll(activityId)) as ScoreSheet[];
+      const missingValidation = openCourses.some((course) => activeParticipants.some((participant) =>
+        !allSheets.some((sheet) => sheet.courseId === course.id && sheet.activityParticipantId === participant.id
+          && (sheet.markingRole === undefined || sheet.markingRole === "single")
+          && !sheet.revisionOfScoreSheetId && Boolean(sheet.validatedTargetCount)),
+      ));
+      if (missingValidation) {
+        throw new Error("Avant de clôturer l'entraînement individuel Open, le marqueur doit valider le nombre final de cibles sur chaque feuille.");
       }
     }
     const now = new Date().toISOString();
