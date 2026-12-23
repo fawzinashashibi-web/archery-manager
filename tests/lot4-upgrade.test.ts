@@ -67,9 +67,10 @@ test("version 5 to 6 ajoute le registre personnel sans altérer les feuilles exi
     const opening = indexedDB.open(name, 5);
     opening.onupgradeneeded = () => {
       const database = opening.result;
-      for (const storeName of APP_STORE_NAMES.filter((store) => store !== "personalActivityRecords")) {
+      for (const storeName of APP_STORE_NAMES.filter((store) => store !== "personalActivityRecords" && store !== "archerCompetitionRecordRemovals")) {
         const objectStore = database.createObjectStore(storeName, { keyPath: APP_STORE_KEY_PATHS[storeName] ?? "id" });
-        for (const index of APP_STORE_INDEXES[storeName] ?? []) objectStore.createIndex(index.name, index.keyPath, index.options ?? { unique: false });
+        const indexes = (APP_STORE_INDEXES[storeName] ?? []).filter((index) => !(storeName === "officialScores" && index.name === "archerProfileId"));
+        for (const index of indexes) objectStore.createIndex(index.name, index.keyPath, index.options ?? { unique: false });
       }
     };
     opening.onsuccess = () => resolve(opening.result);
@@ -107,7 +108,8 @@ test("version 6 to 7 adds archer-owned competition result removals without delet
       const database = opening.result;
       for (const storeName of APP_STORE_NAMES.filter((store) => store !== "archerCompetitionRecordRemovals")) {
         const objectStore = database.createObjectStore(storeName, { keyPath: APP_STORE_KEY_PATHS[storeName] ?? "id" });
-        for (const index of APP_STORE_INDEXES[storeName] ?? []) objectStore.createIndex(index.name, index.keyPath, index.options ?? { unique: false });
+        const indexes = (APP_STORE_INDEXES[storeName] ?? []).filter((index) => !(storeName === "officialScores" && index.name === "archerProfileId"));
+        for (const index of indexes) objectStore.createIndex(index.name, index.keyPath, index.options ?? { unique: false });
       }
     };
     opening.onsuccess = () => resolve(opening.result);
@@ -135,6 +137,7 @@ test("version 6 to 7 adds archer-owned competition result removals without delet
   assert.deepEqual(await request(tx.objectStore("officialScores").get("official-kept")), { id: "official-kept", archerProfileId: "archer-1", officialScore: 42 });
   assert.deepEqual(await request(tx.objectStore("scoreSheets").get("organizer-sheet-kept")), { id: "organizer-sheet-kept", activityId: "competition-1" });
   assert.ok(tx.objectStore("archerCompetitionRecordRemovals").indexNames.contains("archerProfileId"));
+  assert.ok(tx.objectStore("officialScores").indexNames.contains("archerProfileId"), "the archer index is added to existing official results");
   v7.close();
   await request(indexedDB.deleteDatabase(name));
 });

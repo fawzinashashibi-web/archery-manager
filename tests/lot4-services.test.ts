@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, PersonalActivityRecord, ScoreSheet, ShotRecord } from "@/lib/models";
+import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, PersonalActivityRecord, OfficialScore, ScoreSheet, ShotRecord } from "@/lib/models";
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, deleteTrainingScoreSheetForArcher, listValidatedTrainingScoreSheetsForArcher, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
