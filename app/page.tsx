@@ -15,7 +15,7 @@ const menu = [
   { label: "Activités", href: "/activites" },
   {
     label: "Entraînement",
-    href: "/entrainement/nouvelle-feuille",
+    href: "/activites",
   },
   { label: "Résultats et classements", href: "/activites" },
   { label: "Statistiques", href: "/activites" },
