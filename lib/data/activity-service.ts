@@ -1,5 +1,6 @@
 import type {
   Activity,
+  ActivityCourse,
   ActivityParticipant,
   ActivityParticipantIdentitySnapshot,
   CompetitionRegistrationSnapshot,
