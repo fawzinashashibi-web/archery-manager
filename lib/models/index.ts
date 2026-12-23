@@ -20,6 +20,7 @@ export { getLocalCalendarDate, hasCompleteScoringRuleValidity, isDateWithinValid
 export type { ActivityRulesetSnapshot, ShootingFormatSnapshot, ScoringRuleSnapshot, ScoringRuleValidityStatus } from "./activity-ruleset-snapshot";
 
 export type { ScoreSheet, ScoreSheetStatus, ScoreSheetArcherIdentity, ScoreSheetMarkingRole } from "./score-sheet";
+export type { PersonalActivityRecord } from "./personal-activity-record";
 export type { ShotRecord, ShotResult } from "./shot-record";
 export type { OfficialScore, OfficialScoreStatus, ScoreSheetReceipt, ScoreSheetReceiptResolution, ScoreWorkflowNotification } from "./official-score";
 export type { CompetitionScoreCorrection, CompetitionScoreCorrectionField } from "./competition-score-correction";
