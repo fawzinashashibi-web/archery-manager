@@ -7,10 +7,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   createTrainingActivity,
-  listAvailableArchers,
-  type AvailableArcher,
   type TrainingActivityType,
 } from "@/lib/data/activity-service";
+import {
+  ARCHER_DIRECTORY_CHANGED_EVENT,
+  listActiveArchers,
+  type AvailableArcher,
+} from "@/lib/data/archer-directory-service";
 
 function toLocalDateTimeValue(date: Date): string {
   const offset = date.getTimezoneOffset();
@@ -61,23 +64,34 @@ export default function NewActivityPage() {
   useEffect(() => {
     if (type !== "individual_training") return;
     let active = true;
-    Promise.resolve()
-      .then(() => {
-        if (active) setLoadingArchers(true);
-        return listAvailableArchers();
-      })
-      .then((result) => {
+
+    async function refreshArchers() {
+      if (active) setLoadingArchers(true);
+      try {
+        const result = await listActiveArchers();
         if (!active) return;
         setArchers(result);
-        setIndividualArcherId((current) => current || result[0]?.id || "");
-      })
-      .catch((loadError: unknown) => {
+        setIndividualArcherId((current) =>
+          result.some((item) => item.id === current) ? current : result[0]?.id || "",
+        );
+      } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "Impossible de charger les archers.");
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoadingArchers(false);
-      });
-    return () => { active = false; };
+      }
+    }
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "archers" || event.key === null) void refreshArchers();
+    };
+    void refreshArchers();
+    window.addEventListener(ARCHER_DIRECTORY_CHANGED_EVENT, refreshArchers);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      active = false;
+      window.removeEventListener(ARCHER_DIRECTORY_CHANGED_EVENT, refreshArchers);
+      window.removeEventListener("storage", handleStorage);
+    };
   }, [type]);
 
   const selectedArcher = useMemo(
