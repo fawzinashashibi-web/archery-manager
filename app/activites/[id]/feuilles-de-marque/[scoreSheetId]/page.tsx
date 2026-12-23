@@ -28,6 +28,7 @@ import {
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
+import { selectTrainingScoreZones } from "@/lib/data/training-score-options";
 import { resolveArrowPoints, resolveSequenceArrowNumber, selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import { getOrganization } from "@/lib/data/organization-service";
@@ -645,33 +646,14 @@ function IndividualScoreSheetContent() {
                     || (normalizedFormatName.startsWith("two-shoot") && !normalizedFormatName.includes("ffta"));
                   const isTwoShootFFTA = format?.code === "TWO_SHOOT_FFTA" || normalizedFormatName.includes("two-shoot-ffta");
                   const isTwoShoot = isTwoShootFFTL || isTwoShootFFTA;
-                  const targetTypeZones = zones
-                    .filter((zone) => zone.targetTypeId === lane.targetTypeId)
-                    .filter((zone) => {
-                      const code = zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
-                      const name = zone.name.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
-                      if (zone.isSpot || code.includes("SPOT") || name === "spot") return false;
-                      if (["NOT_RECORDED", "UNSPECIFIED", "NOT_SHOT", "NON_RENSEIGNEE", "NON_RENSEIGNE", "NON_TIREE"].includes(code)) return false;
-                      if (name.includes("non renseigne") || name.includes("non tiree") || name.includes("non tire")) return false;
-                      return true;
-                    });
                   const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
-                  const preferredCodes = isAnimalRound
-                    ? ["KILL", "WOUND"]
-                    : isTwoShoot
-                      ? [
-                          "VITAL_KILL",
-                          targetTypeZones.some((zone) => zoneCode(zone) === "TWO_KILL") ? "TWO_KILL" : "KILL",
-                          targetTypeZones.some((zone) => zoneCode(zone) === "WOUNDED") ? "WOUNDED" : "WOUND",
-                        ]
-                      : undefined;
-                  // Une seule zone par notion de score. Les anciens choix et les scores nuls sont exclus.
-                  const laneZones = (preferredCodes
-                    ? preferredCodes.map((code) => targetTypeZones.find((zone) => zone.code.trim().toUpperCase() === code)).filter((zone): zone is SnapshotZone => Boolean(zone))
-                    : targetTypeZones
-                    )
-                    .filter((zone) => pointsForZone(lane, 1, zone.id) > 0)
-                    .sort((a, b) => a.order - b.order);
+                  const laneZones = selectTrainingScoreZones(
+                    zones,
+                    lane.targetTypeId,
+                    format,
+                    rulesetSnapshot?.rulesetName,
+                  ).filter((zone): zone is SnapshotZone => typeof zone.id === "string")
+                    .filter((zone) => pointsForZone(lane, 1, zone.id) > 0);
                   return (
                     <div key={lane.id} className="mt-4 rounded-lg bg-gray-50 p-3">
                       <div className="mb-3 flex flex-wrap justify-between gap-2"><h4 className="font-semibold">{lane.title}</h4><p className="text-sm font-semibold">{lanePoints} points · {laneSpots} spot(s)</p></div>
