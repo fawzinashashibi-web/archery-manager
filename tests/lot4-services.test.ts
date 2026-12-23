@@ -75,7 +75,7 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   const participant: ActivityParticipant = { id: "participant-1", activityId: activity.id, visitorIdentity: { firstName: "Zoé", lastName: "Visiteur" }, identitySnapshot: { firstName: "Zoé", lastName: "Visiteur" }, competitionRegistrationSnapshot: { organizationId: "club-1", organizationName: "Compagnie historique", licenseNumber: "FFTL-OLD", recordedAt: activity.createdAt }, status: "present", createdAt: activity.createdAt };
   const rulesetSnapshot: ActivityRulesetSnapshot = {
     id: "rules-snapshot-1", courseId: course.id, rulesetId: "ruleset-1", rulesetName: "Test", rulesetVersion: "1", capturedAt: activity.createdAt, createdAt: activity.createdAt,
-    configuration: { categories: [{ id: "category-1", code: "C1", name: "Catégorie" }], scoringRules: [{ id: "rule-max", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-1", result: "hit", points: 10 }, { id: "rule-max-spot", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-spot", result: "hit", points: 10 }, { id: "rule-injured", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-injured", result: "hit", points: 5 }], targetZones: [{ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone maximale", order: 1 }, { id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot maximal", order: 2, isSpot: true }, { id: "zone-injured", targetTypeId: "type-1", code: "BL", name: "Blessé", order: 3 }], targetTypes: [{ id: "type-1", code: "T1", name: "Cible", category: "3d" }], shootingFormats: [{ id: "format-1", name: "Format", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "sum", spotCounting: { enabled: false } }] },
+    configuration: { categories: [{ id: "category-1", code: "C1", name: "Catégorie" }], scoringRules: [{ id: "rule-max", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-1", result: "hit", points: 10 }, { id: "rule-injured", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-injured", result: "hit", points: 5 }], targetZones: [{ id: "zone-1", targetTypeId: "type-1", code: "Z1", name: "Zone maximale", order: 1 }, { id: "zone-spot", targetTypeId: "type-1", code: "SP", name: "Spot maximal", order: 2, isSpot: true }, { id: "zone-injured", targetTypeId: "type-1", code: "BL", name: "Blessé", order: 3 }], targetTypes: [{ id: "type-1", code: "T1", name: "Cible", category: "3d" }], shootingFormats: [{ id: "format-1", name: "Format", arrowsPerShootingUnit: 3, stopAfterScoringHit: false, scoreAggregation: "sum", spotCounting: { enabled: false } }] },
   };
   const courseSnapshot: ActivityCourseSnapshot = {
     id: "course-snapshot-1", activityId: activity.id, courseId: course.id, capturedAt: activity.createdAt, createdAt: activity.createdAt,
@@ -619,7 +619,7 @@ test("V1 : chaque spot exige le score maximal de la flèche, sans quota par comp
   await saveShotRecord({
     id: "second-spot-same-component", scoreSheetId: sheet.id, shotNumber: 2,
     targetId: "target-1", targetComponentId: "component-1",
-    result: "hit", hitZoneId: "zone-spot", isSpot: true,
+    result: "hit", hitZoneId: "zone-1", isSpot: true,
   });
   await assert.rejects(saveShotRecord({
     id: "injured-spot", scoreSheetId: sheet.id, shotNumber: 1,
@@ -1660,14 +1660,14 @@ test("V1 : les référentiels Animal Round, Two-shoot FFTL et FFTA sont initiali
     { shotNumber: 2, targetZoneId: "seed-zone-two-vital-kill", points: 15 },
     { shotNumber: 2, targetZoneId: "seed-zone-two-kill", points: 15 },
     { shotNumber: 2, targetZoneId: "seed-zone-two-wounded", points: 10 },
-    { shotNumber: 2, targetZoneId: "seed-zone-spot", points: 15 },
   ]);
   const seededRules = await getAllRecords("scoringRules");
   const fftaRules = seededRules.filter((rule) => rule.rulesetId === ffta.rulesetId);
   assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-two-vital-kill")?.points, 20);
   assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 20);
   assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-two-wounded")?.points, 15);
-  assert.equal(fftaRules.find((rule) => rule.targetZoneId === "seed-zone-spot")?.points, 20);
+  assert.equal(fftaRules.some((rule) => rule.targetZoneId === "seed-zone-spot"), false, "le spot ne possède aucune règle de score");
+  assert.equal(seededRules.some((rule) => ["seed-animal-spot", "seed-two-spot", "seed-two-ffta-spot"].includes(rule.id)), false);
   const before = {
     formats: (await getAllRecords("shootingFormats")).length,
     rulesets: (await getAllRecords("rulesets")).length,
