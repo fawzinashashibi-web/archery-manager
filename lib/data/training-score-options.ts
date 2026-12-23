@@ -45,7 +45,9 @@ export function selectTrainingScoreZones(
   }
 
   if (isTwoShoot) {
-    const find = (...codes: string[]) => candidates.find((zone) => codes.includes(normalize(zone.code)));
+    const find = (primaryCode: string, legacyCode?: string) =>
+      candidates.find((zone) => normalize(zone.code) === primaryCode)
+      ?? (legacyCode ? candidates.find((zone) => normalize(zone.code) === legacyCode) : undefined);
     const selected = [
       find("VITAL_KILL"),
       find("TWO_KILL", "KILL"),
