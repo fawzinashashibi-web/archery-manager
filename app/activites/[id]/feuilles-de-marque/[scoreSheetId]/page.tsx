@@ -637,15 +637,12 @@ function IndividualScoreSheetContent() {
                   const entries = laneShots(lane);
                   const lanePoints = calculateTargetLaneScore(target.scoreAggregation, targetLanes, lane, pointsFor);
                   const laneSpots = entries.filter((shot) => shot.isSpot).length;
-                  // Les anciens instantanés peuvent ne pas avoir le code normalisé du format.
-                  // On reconnaît donc aussi son nom, et le code historique TWO_SHOOT.
-                  const normalizedFormatName = format?.name.trim().toLocaleLowerCase("fr").replace(/[\s_]+/g, "-") ?? "";
-                  const isAnimalRound = format?.code === "IFAA_ANIMAL_ROUND"
-                    || normalizedFormatName.includes("animal round");
-                  const isTwoShootFFTL = ["TWO_SHOOT", "TWO_SHOOT_FFTL"].includes(format?.code ?? "")
-                    || (normalizedFormatName.startsWith("two-shoot") && !normalizedFormatName.includes("ffta"));
-                  const isTwoShootFFTA = format?.code === "TWO_SHOOT_FFTA" || normalizedFormatName.includes("two-shoot-ffta");
-                  const isTwoShoot = isTwoShootFFTL || isTwoShootFFTA;
+                  // Le nom du règlement complète les anciens instantanés dont le format
+                  // ne possède pas encore de code stable.
+                  const normalizedFormatIdentity = [format?.code, format?.name, rulesetSnapshot?.rulesetName]
+                    .join(" ").toLocaleLowerCase("fr").replace(/[\\s_]+/g, "-");
+                  const isAnimalRound = normalizedFormatIdentity.includes("animal-round");
+                  const isTwoShoot = normalizedFormatIdentity.includes("two-shoot");
                   const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
                   const laneZones = selectTrainingScoreZones(
                     zones,
