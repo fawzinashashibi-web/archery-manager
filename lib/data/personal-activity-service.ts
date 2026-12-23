@@ -67,3 +67,11 @@ export async function deletePersonalActivityRecord(archerProfileId: string, reco
     await requestToPromise(store.delete(recordId));
   });
 }
+
+
+export async function getPersonalActivityRecordById(archerProfileId: string, recordId: string): Promise<PersonalActivityRecord | undefined> {
+  return withAppTransaction(["personalActivityRecords"], "readonly", async (tx) => {
+    const record = await requestToPromise(tx.objectStore("personalActivityRecords").get(recordId)) as PersonalActivityRecord | undefined;
+    return record?.archerProfileId === archerProfileId ? record : undefined;
+  });
+}
