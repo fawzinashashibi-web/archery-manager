@@ -749,3 +749,44 @@ export async function deleteTrainingScoreSheetForArcher(archerProfileId: string,
     },
   );
 }
+
+export type ArcherAvailableTrainingScoreSheet = {
+  sheet: ScoreSheet;
+  activityTitle: string;
+  courseName: string;
+};
+
+/** Feuilles d'entraînement clôturées et accessibles depuis le compte de l'archer. */
+export async function listValidatedTrainingScoreSheetsForArcher(archerProfileId: string): Promise<ArcherAvailableTrainingScoreSheet[]> {
+  if (!archerProfileId.trim()) return [];
+  return withAppTransaction(
+    ["activities", "scoreSheets", "activityCourseSnapshots"],
+    "readonly",
+    async (tx) => {
+      const [activities, sheets, snapshots] = await Promise.all([
+        requestToPromise(tx.objectStore("activities").getAll()) as Promise<Activity[]>,
+        requestToPromise(tx.objectStore("scoreSheets").index("archerProfileId").getAll(archerProfileId)) as Promise<ScoreSheet[]>,
+        requestToPromise(tx.objectStore("activityCourseSnapshots").getAll()) as Promise<ActivityCourseSnapshot[]>,
+      ]);
+      const trainingActivities = new Map(
+        activities
+          .filter((activity) => ["individual_training", "collective_training", "open_training"].includes(activity.type))
+          .map((activity) => [activity.id, activity]),
+      );
+      const snapshotById = new Map(snapshots.map((snapshot) => [snapshot.id, snapshot]));
+      return sheets
+        .filter((sheet) => sheet.status === "completed" && (sheet.markingRole ?? "single") === "single"
+          && !sheet.revisionOfScoreSheetId && !sheet.correctionRoundId && trainingActivities.has(sheet.activityId))
+        .flatMap((sheet) => {
+          const activity = trainingActivities.get(sheet.activityId);
+          const snapshot = sheet.courseSnapshotId ? snapshotById.get(sheet.courseSnapshotId) : undefined;
+          if (!activity || !snapshot || snapshot.activityId !== activity.id || snapshot.courseId !== sheet.courseId) return [];
+          return [{ sheet, activityTitle: activity.title, courseName: snapshot.course.name }];
+        })
+        .sort((left, right) =>
+          (right.sheet.completedAt ?? right.sheet.updatedAt ?? right.sheet.createdAt)
+            .localeCompare(left.sheet.completedAt ?? left.sheet.updatedAt ?? left.sheet.createdAt),
+        );
+    },
+  );
+}
