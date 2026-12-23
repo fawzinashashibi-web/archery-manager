@@ -243,7 +243,7 @@ test("V1 Animal Round : les trois flèches restent modifiables et les deux autre
 
   // Corriger ensuite le rang de la flèche marquante : l'ancien impact devient Miss.
   await saveShotRecord({
-    id: "animal-arrow-3",
+    id: records.find((item) => item.shotNumber === 3)!.id,
     scoreSheetId: sheet.id,
     targetId: "target-1",
     targetComponentId: "component-1",
@@ -255,7 +255,7 @@ test("V1 Animal Round : les trois flèches restent modifiables et les deux autre
   assert.deepEqual(records.map((item) => [item.shotNumber, item.result]), [[1, "miss"], [2, "miss"], [3, "hit"]]);
 
   await saveShotRecord({
-    id: "animal-arrow-2",
+    id: records.find((item) => item.shotNumber === 2)!.id,
     scoreSheetId: sheet.id,
     targetId: "target-1",
     targetComponentId: "component-1",
