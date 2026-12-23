@@ -1901,12 +1901,23 @@ test("V1 entraînement : la catégorie est facultative et le score n'est calcul�
     await requestToPromise(tx.objectStore("activityCourseSnapshots").put({
       ...currentSnapshot,
       course: { ...currentSnapshot.course, scoringCategoryId: undefined },
-      rulesetSnapshot: sharedSnapshot.rulesetSnapshot,
+      rulesetSnapshot: {
+        ...ruleset,
+        configuration: {
+          ...ruleset.configuration,
+          categories: [...(ruleset.configuration.categories ?? [])],
+          scoringRules: [...ruleset.configuration.scoringRules],
+        },
+      },
     }));
     const storedRuleset = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get("rules-snapshot-1")) as ActivityRulesetSnapshot;
     await requestToPromise(tx.objectStore("activityRulesetSnapshots").put({
       ...storedRuleset,
-      configuration: sharedSnapshot.rulesetSnapshot!.configuration,
+      configuration: {
+        ...ruleset.configuration,
+        categories: [...(ruleset.configuration.categories ?? [])],
+        scoringRules: [...ruleset.configuration.scoringRules],
+      },
     }));
   });
   const sheets = await createMissingTrainingScoreSheets("activity-1", "course-1");
