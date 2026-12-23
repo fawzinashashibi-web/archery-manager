@@ -2222,14 +2222,22 @@ test("V1 Mes Activités : refuse une feuille dont le participant appartient à u
     courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
     shootingFormatId: "format-1", scoringCategoryId: "category-1",
   });
-  await withAppTransaction(["scoreSheets", "activityParticipants"], "readwrite", async (tx) => {
+  await withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
     const source = await requestToPromise(tx.objectStore("scoreSheets").get(sheet.id)) as ScoreSheet;
     await requestToPromise(tx.objectStore("scoreSheets").put({ ...source, status: "completed" }));
+  });
+  const personalCopy = await saveTrainingScoreSheetToPersonalActivities(sheet.id);
+  assert.equal(personalCopy.archerProfileId, "archer-profile-1");
+  await withAppTransaction(["activityParticipants"], "readwrite", async (tx) => {
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     await requestToPromise(tx.objectStore("activityParticipants").put({ ...participant, archerProfileId: "another-archer" }));
   });
-  await assert.rejects(saveTrainingScoreSheetToPersonalActivities(sheet.id), /ne correspond pas au profil de l'archer/);
-  assert.equal((await getAllRecords("personalActivityRecords")).length, 0);
+  await assert.rejects(
+    saveTrainingScoreSheetToPersonalActivities(sheet.id),
+    /ne correspond pas au profil de l'archer/,
+    "une nouvelle demande ne doit pas révéler une copie existante après rupture du rattachement propriétaire",
+  );
+  assert.equal((await getAllRecords("personalActivityRecords")).length, 1, "la copie existante reste intacte");
 });
 
 test("V1 feuilles d'entraînement : l'archer peut supprimer sa feuille, ses tirs et sa copie personnelle", async () => {
