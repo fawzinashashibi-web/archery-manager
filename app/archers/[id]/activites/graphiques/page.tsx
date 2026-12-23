@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { PersonalActivityRecord } from "@/lib/models";
@@ -15,7 +15,7 @@ function dateLabel(value: string): string {
   return Number.isNaN(date.getTime()) ? "Date inconnue" : date.toLocaleDateString("fr-FR");
 }
 
-export default function ArcherActivityChartsPage() {
+function ArcherActivityChartsPageContent() {
   const params = useParams<{ id: string }>();
   const archerProfileId = params.id;
   const [records, setRecords] = useState<PersonalActivityRecord[]>([]);
@@ -116,4 +116,9 @@ export default function ArcherActivityChartsPage() {
       </div>
     </main>
   );
+}
+
+
+export default function ArcherActivityChartsPage() {
+  return <Suspense fallback={<main className="min-h-screen bg-slate-50 p-8 text-slate-600">Chargement…</main>}><ArcherActivityChartsPageContent /></Suspense>;
 }
