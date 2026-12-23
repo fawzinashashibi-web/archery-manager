@@ -21,7 +21,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   if (!snapshot) throw new Error("L'instantané du parcours est absent.");
   const target = snapshot.targets.find((item) => item.target.id === shot.targetId);
   if (!target) throw new Error("La cible n'existe pas dans l'instantané figé de la feuille.");
-  const validatedTargetCount = sheet.validatedTargetCount ?? snapshot.course.validatedTargetCount;
+  const validatedTargetCount = sheet.validatedTargetCount ?? (snapshot.course.targetCountValidatedAt ? snapshot.course.validatedTargetCount : undefined);
   if (validatedTargetCount !== undefined) {
     const orderedTargets = snapshot.targets.slice().sort((a, b) =>
       a.target.number.localeCompare(b.target.number, undefined, { numeric: true }),
