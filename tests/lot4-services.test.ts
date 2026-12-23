@@ -2204,6 +2204,34 @@ test("V1 Mes Activités : sauvegarde volontaire et copie indépendante d'une feu
   assert.ok((await getAllRecords("scoreSheets")).some((item) => item.id === sheet.id), "la suppression de la copie ne supprime pas la feuille source");
 });
 
+test("V1 Mes Activités : refuse une feuille dont le participant appartient à un autre archer", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+    const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({
+      ...participant, archerProfileId: "archer-profile-1",
+      identitySnapshot: { firstName: "Alex", lastName: "Archer" },
+      visitorIdentity: undefined,
+    }));
+  });
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await withAppTransaction(["scoreSheets", "activityParticipants"], "readwrite", async (tx) => {
+    const source = await requestToPromise(tx.objectStore("scoreSheets").get(sheet.id)) as ScoreSheet;
+    await requestToPromise(tx.objectStore("scoreSheets").put({ ...source, status: "completed" }));
+    const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({ ...participant, archerProfileId: "another-archer" }));
+  });
+  await assert.rejects(saveTrainingScoreSheetToPersonalActivities(sheet.id), /ne correspond pas au profil de l'archer/);
+  assert.equal((await getAllRecords("personalActivityRecords")).length, 0);
+});
+
 test("V1 feuilles d'entraînement : l'archer peut supprimer sa feuille, ses tirs et sa copie personnelle", async () => {
   await resetDatabase();
   await seed();
