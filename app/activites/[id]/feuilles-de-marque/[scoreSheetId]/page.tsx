@@ -660,10 +660,10 @@ function IndividualScoreSheetContent() {
                     const lanePoints = calculateTargetLaneScore(target.scoreAggregation, targetLanes, lane, pointsFor);
                     const laneSpots = entries.filter((shot) => shot.isSpot).length;
                     const normalizedFormatIdentity = [format?.code, format?.name, rulesetSnapshot?.rulesetName]
-                      .join(" ").toLocaleLowerCase("fr").replace(/[\\s_]+/g, "-");
+                      .join(" ").toLocaleLowerCase("fr").replace(/[\s_]+/g, "-");
                     const isAnimalRound = normalizedFormatIdentity.includes("animal-round");
                     const isTwoShoot = normalizedFormatIdentity.includes("two-shoot");
-                    const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
+                    const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\s-]+/g, "_");
                     const laneZones = selectTrainingScoreZones(
                       zones,
                       lane.targetTypeId,
