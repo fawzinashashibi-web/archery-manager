@@ -56,8 +56,11 @@ test("V1 fiches de marque : seuls les scores autorisés par Animal Round et Two-
   const twoShootFfta = selectTrainingScoreZones(zones, "3d", { code: "TWO_SHOOT_FFTA", name: "Two-shoot FFTA" });
   assert.deepEqual(twoShootFfta.map((zone) => zone.id), ["two-vital", "two-kill", "two-wound"]);
 
-  // Sans format associé, ne jamais afficher le catalogue complet de zones :
-  // cela provoquait précisément le mélange Animal Round / Two-shoot.
+  // Le nom du règlement suffit à reconnaître un format si son ID est absent.
+  const animalWithoutFormatId = selectTrainingScoreZones(zones, "3d", null, "IFAA Animal Round");
+  assert.deepEqual(animalWithoutFormatId.map((zone) => zone.id), ["animal-kill", "animal-wound"]);
+
+  // Sans format ni nom de règlement, ne jamais afficher le catalogue complet.
   assert.deepEqual(selectTrainingScoreZones(zones, "3d", null), []);
 });
 
