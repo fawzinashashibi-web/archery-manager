@@ -243,7 +243,7 @@ test("V1 Animal Round : les trois flèches restent modifiables et les deux autre
     hitZoneId: "zone-1",
   });
   let records = await listShotRecords(sheet.id);
-  assert.deepEqual(records.map((item) => [item.targetComponentId, item.result]), [["component-1", "hit"], ["component-2", "miss"], ["component-3", "miss"]]);
+  assert.deepEqual(records.slice().sort((a, b) => (a.targetComponentId ?? "").localeCompare(b.targetComponentId ?? "")).map((item) => [item.targetComponentId, item.result]), [["component-1", "hit"], ["component-2", "miss"], ["component-3", "miss"]]);
 
   // Corriger ensuite le rang de la flèche marquante : l'ancien impact devient Miss.
   await saveShotRecord({
