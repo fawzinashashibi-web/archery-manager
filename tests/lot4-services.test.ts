@@ -5,6 +5,7 @@ import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticip
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
+import { deletePersonalActivityRecord, getPersonalActivityRecordBySourceSheet, listPersonalActivityRecords, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
 import { setScoreSheetTargetValidated } from "@/lib/data/score-sheet-target-validation-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
@@ -2094,4 +2095,47 @@ test("V1 parcours individuel : la duplication copie les cibles et composants san
   const refreshed = await getActivityCourseData(activity.id);
   assert.equal(refreshed.targets.find((item) => item.id === target.id)?.name, "Cible source modifiée");
   assert.equal(refreshed.targets.find((item) => item.id === copiedTarget.id)?.name, "Cible source");
+});
+
+
+test("V1 Mes Activités : sauvegarde volontaire et copie indépendante d'une feuille validée", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training", title: "Entraînement du mercredi" }));
+    const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+    const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({ ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" } }));
+  });
+  const sheet = await createScoreSheet({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
+  await withAppTransaction(["scoreSheets"], "readwrite", async (tx) => {
+    const source = await requestToPromise(tx.objectStore("scoreSheets").get(sheet.id)) as ScoreSheet;
+    await requestToPromise(tx.objectStore("scoreSheets").put({ ...source, status: "completed", scoreTotal: 10, spotCount: 1, targetsShot: 1, arrowsShot: 1 }));
+  });
+  assert.equal(await getPersonalActivityRecordBySourceSheet(sheet.id), undefined, "une feuille validée n'est pas ajoutée automatiquement");
+  const saved = await saveTrainingScoreSheetToPersonalActivities(sheet.id);
+  assert.equal(saved.archerProfileId, "archer-profile-1");
+  assert.equal(saved.scoreTotal, 10);
+  assert.notEqual(saved.scoreSheetSnapshot.id, sheet.id);
+  assert.equal(saved.courseSnapshot.course.name, "Parcours");
+  assert.equal(saved.rulesetSnapshot.rulesetName, "Test");
+  assert.equal((await listPersonalActivityRecords("archer-profile-1")).length, 1);
+  assert.equal((await saveTrainingScoreSheetToPersonalActivities(sheet.id)).id, saved.id, "une seconde demande ne crée pas de doublon");
+  await withAppTransaction(["activities", "scoreSheets", "activityCourseSnapshots"], "readwrite", async (tx) => {
+    const source = await requestToPromise(tx.objectStore("scoreSheets").get(sheet.id)) as ScoreSheet;
+    await requestToPromise(tx.objectStore("scoreSheets").put({ ...source, scoreTotal: 99 }));
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, title: "Titre modifié" }));
+    const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get("course-snapshot-1")) as ActivityCourseSnapshot;
+    await requestToPromise(tx.objectStore("activityCourseSnapshots").put({ ...snapshot, course: { ...snapshot.course, name: "Parcours modifié" } }));
+  });
+  const personal = (await listPersonalActivityRecords("archer-profile-1"))[0];
+  assert.equal(personal.scoreTotal, 10);
+  assert.equal(personal.activityTitle, "Entraînement du mercredi");
+  assert.equal(personal.courseSnapshot.course.name, "Parcours");
+  await assert.rejects(deletePersonalActivityRecord("another-archer", saved.id), /n'appartient pas/);
+  await deletePersonalActivityRecord("archer-profile-1", saved.id);
+  assert.equal((await listPersonalActivityRecords("archer-profile-1")).length, 0);
+  assert.ok(await getPersonalActivityRecordBySourceSheet(sheet.id), "la suppression de la copie ne supprime pas la feuille source");
 });
