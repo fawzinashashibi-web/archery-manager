@@ -30,14 +30,21 @@ function PersonalActivityDetailContent() {
   }, [archerProfileId, params.recordId]);
 
   const zones = record?.rulesetSnapshot.configuration.targetZones ?? [];
-  const targets = useMemo(() => record?.courseSnapshot.targets ?? [], [record]);
+  const targets = useMemo(() => {
+    if (!record) return [];
+    const finalCount = record.scoreSheetSnapshot.validatedTargetCount ?? record.courseSnapshot.course.validatedTargetCount;
+    const ordered = record.courseSnapshot.targets.slice().sort((a, b) =>
+      a.target.number.localeCompare(b.target.number, undefined, { numeric: true }),
+    );
+    return finalCount === undefined ? ordered : ordered.slice(0, finalCount);
+  }, [record]);
   const shotsByTarget = useMemo(() => {
     const grouped = new Map<string, ShotRecord[]>();
     if (!record) return grouped;
     const shootingFormat = record.rulesetSnapshot.configuration.shootingFormats?.find(
       (item) => item.id === record.scoreSheetSnapshot.shootingFormatId,
     );
-    for (const targetSnapshot of record.courseSnapshot.targets) {
+    for (const targetSnapshot of targets) {
       const lanes = buildTrainingScoringLanes(targetSnapshot, shootingFormat);
       const arrowRank = (shot: ShotRecord) => {
         const laneIndex = lanes.findIndex((lane) =>
@@ -54,7 +61,7 @@ function PersonalActivityDetailContent() {
     const unassigned = record.shots.filter((shot) => !shot.targetId);
     if (unassigned.length) grouped.set("__unassigned__", unassigned);
     return grouped;
-  }, [record]);
+  }, [record, targets]);
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-900 md:p-8">
