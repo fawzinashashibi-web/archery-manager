@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { PersonalActivityRecord, ShotRecord } from "@/lib/models";
 import { getPersonalActivityRecordById } from "@/lib/data/personal-activity-service";
+import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
+import { resolveSequenceArrowNumber } from "@/lib/data/shooting-configuration";
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -32,11 +34,25 @@ function PersonalActivityDetailContent() {
   const shotsByTarget = useMemo(() => {
     const grouped = new Map<string, ShotRecord[]>();
     if (!record) return grouped;
-    for (const shot of record.shots) {
-      const key = shot.targetId ?? "__unassigned__";
-      grouped.set(key, [...(grouped.get(key) ?? []), shot]);
+    const shootingFormat = record.rulesetSnapshot.configuration.shootingFormats?.find(
+      (item) => item.id === record.scoreSheetSnapshot.shootingFormatId,
+    );
+    for (const targetSnapshot of record.courseSnapshot.targets) {
+      const lanes = buildTrainingScoringLanes(targetSnapshot, shootingFormat);
+      const arrowRank = (shot: ShotRecord) => {
+        const laneIndex = lanes.findIndex((lane) =>
+          (lane.componentId ?? "") === (shot.targetComponentId ?? "") &&
+          (lane.positionId ?? "") === (shot.targetPositionId ?? ""),
+        );
+        return resolveSequenceArrowNumber(lanes, laneIndex, shot.shotNumber);
+      };
+      const targetShots = record.shots
+        .filter((shot) => shot.targetId === targetSnapshot.target.id)
+        .sort((a, b) => arrowRank(a) - arrowRank(b));
+      grouped.set(targetSnapshot.target.id, targetShots);
     }
-    for (const shots of grouped.values()) shots.sort((a, b) => a.shotNumber - b.shotNumber);
+    const unassigned = record.shots.filter((shot) => !shot.targetId);
+    if (unassigned.length) grouped.set("__unassigned__", unassigned);
     return grouped;
   }, [record]);
 
@@ -80,7 +96,7 @@ function PersonalActivityDetailContent() {
                             const zone = zones.find((item) => item.id === shot.hitZoneId);
                             const result = shot.result === "miss" ? "Manqué" : shot.result === "not_shot" ? "Non tirée" : zone?.name ?? "Touché";
                             return <div key={shot.id} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-2 text-sm">
-                              <span className="font-medium">Flèche {shot.shotNumber}{component ? ` · ${component.component.name}` : ""}</span>
+                              <span className="font-medium">Flèche {(() => { const lanes = buildTrainingScoringLanes(targetSnapshot, record.rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === record.scoreSheetSnapshot.shootingFormatId)); const laneIndex = lanes.findIndex((lane) => (lane.componentId ?? "") === (shot.targetComponentId ?? "") && (lane.positionId ?? "") === (shot.targetPositionId ?? "")); return resolveSequenceArrowNumber(lanes, laneIndex, shot.shotNumber); })()}{component ? ` · ${component.component.name}` : ""}</span>
                               <span className="text-right">{result}{shot.isSpot ? " · Spot" : ""}</span>
                             </div>;
                           })}
