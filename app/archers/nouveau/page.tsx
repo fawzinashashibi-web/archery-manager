@@ -3,10 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import {
-  federations,
-  organizations as referenceOrganizations,
-} from "@/lib/data/references";
+import { federations } from "@/lib/data/references";
+import { listOrganizations } from "@/lib/data/organization-service";
 import type {
   Bow,
   BowFamily,
@@ -97,9 +95,7 @@ export default function NewArcherPage() {
     Record<string, string>
   >({});
 
-  const [organizations, setOrganizations] = useState<Organization[]>(
-    referenceOrganizations
-  );
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
 
   const [bows, setBows] = useState<Bow[]>([]);
   const [arrowSets, setArrowSets] = useState<ArrowSet[]>([]);
@@ -107,30 +103,11 @@ export default function NewArcherPage() {
   const submissionInProgress = useRef(false);
 
   useEffect(() => {
+    async function loadArchiveDraft() {
     try {
-      const stored = JSON.parse(
-        localStorage.getItem("organizations") || "[]"
-      );
+      const availableOrganizations = await listOrganizations();
+      setOrganizations(availableOrganizations);
 
-      if (Array.isArray(stored)) {
-        const merged = [
-          ...referenceOrganizations,
-          ...stored.filter(
-            (item: Organization) =>
-              !referenceOrganizations.some(
-                (reference) => reference.id === item.id
-              )
-          ),
-        ];
-        setOrganizations(merged);
-      }
-    } catch {
-      setOrganizations(referenceOrganizations);
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
       const rawDraft = localStorage.getItem("archerDraftFromArchive");
       if (!rawDraft) return;
 
@@ -166,22 +143,6 @@ export default function NewArcherPage() {
           ? draft.archiveHistory
           : []
       );
-
-      const storedOrganizations = JSON.parse(
-        localStorage.getItem("organizations") || "[]"
-      );
-
-      const availableOrganizations = [
-        ...referenceOrganizations,
-        ...(Array.isArray(storedOrganizations)
-          ? storedOrganizations.filter(
-              (item: Organization) =>
-                !referenceOrganizations.some(
-                  (reference) => reference.id === item.id
-                )
-            )
-          : []),
-      ];
 
       const previousMemberships = Array.isArray(draft.previousMemberships)
         ? draft.previousMemberships
@@ -302,11 +263,16 @@ export default function NewArcherPage() {
       setMessage(
         "Fiche préremplie depuis une archive. Vérifiez individuellement les anciennes affiliations et licences avant de les reprendre."
       );
-    } catch {
+    } catch (error) {
       setMessage(
-        "Le brouillon issu de l'archive n'a pas pu être lu. Vous pouvez créer une fiche manuellement."
+        error instanceof Error
+          ? error.message
+          : "Le brouillon issu de l'archive n'a pas pu être lu. Vous pouvez créer une fiche manuellement."
       );
     }
+    }
+
+    void loadArchiveDraft();
   }, []);
 
   function markArchiveFieldAsVerified(fieldId: string) {
