@@ -638,7 +638,7 @@ function IndividualScoreSheetContent() {
                   const laneSpots = entries.filter((shot) => shot.isSpot).length;
                   // Les anciens instantanés peuvent ne pas avoir le code normalisé du format.
                   // On reconnaît donc aussi son nom, et le code historique TWO_SHOOT.
-                  const normalizedFormatName = format?.name.trim().toLocaleLowerCase("fr") ?? "";
+                  const normalizedFormatName = format?.name.trim().toLocaleLowerCase("fr").replace(/[\\s_]+/g, "-") ?? "";
                   const isAnimalRound = format?.code === "IFAA_ANIMAL_ROUND"
                     || normalizedFormatName.includes("animal round");
                   const isTwoShoot = ["TWO_SHOOT", "TWO_SHOOT_FFTL", "TWO_SHOOT_FFTA"].includes(format?.code ?? "")
@@ -702,7 +702,7 @@ function IndividualScoreSheetContent() {
         <section className="rounded-lg border-2 border-gray-800 p-4">
           <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-bold">TOTAL</h2><p className="text-2xl font-bold">{totals.score} points</p></div>
           <div className="mt-2 grid gap-2 text-right text-sm sm:grid-cols-3"><p>{totals.targetsShot} cible(s) au parcours</p><p>{totals.arrowsShot} flèche(s) tirée(s)</p><p className="font-semibold">{totals.spotCount} spot(s)</p></div>
-          <p className="mt-2 text-xs text-gray-500">Les flèches non renseignées restent distinctes des flèches manquées (0 point). Les spots sont comptés séparément et n&apos;ajoutent aucun point.</p>
+          <p className="mt-2 text-xs text-gray-500">Une flèche laissée vide n’est pas comptée comme une flèche manquée (0 point). Les spots sont comptés séparément et n’ajoutent aucun point.</p>
         </section>
       </article>
     </main>
