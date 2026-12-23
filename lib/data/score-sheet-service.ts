@@ -11,7 +11,7 @@ export type CreateScoreSheetInput = {
   courseSnapshotId: string;
   rulesetSnapshotId: string;
   shootingFormatId: string;
-  scoringCategoryId: string;
+  scoringCategoryId?: string;
   recordedByPersonId?: string;
   markerPersonId?: string;
   countermarkerPersonId?: string;
@@ -42,7 +42,7 @@ function validateSnapshots(course: ActivityCourse, courseSnapshot: ActivityCours
   const formatIds = new Set((rulesetSnapshot.configuration.shootingFormats ?? []).map((format) => format.id));
   const categoryIds = new Set((rulesetSnapshot.configuration.categories ?? []).map((category) => category.id));
   if (!formatIds.has(input.shootingFormatId)) throw new Error("Le format de tir n'existe pas dans l'instantané historique.");
-  if (!categoryIds.has(input.scoringCategoryId)) throw new Error("La catégorie n'existe pas dans l'instantané historique.");
+  if (input.scoringCategoryId && !categoryIds.has(input.scoringCategoryId)) throw new Error("La catégorie n'existe pas dans l'instantané historique.");
 }
 
 function assertOfficialReferences(official: OfficialScore, sheet: ScoreSheet, counterpart?: ScoreSheet): void {
@@ -105,6 +105,7 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
     validateSnapshots(course, courseSnapshot, rulesetSnapshot, input);
     const identity = identityFor(participant);
     const isCompetition = activity.type === "competition" || activity.type === "friendly_competition";
+    if (isCompetition && !input.scoringCategoryId) throw new Error("La catégorie du compétiteur doit être renseignée avant la création de la feuille de compétition.");
     if (isCompetition && !participant.competitionRegistrationSnapshot) {
       throw new Error("Les informations de club et de licence doivent être confirmées par l'organisateur avant la création de la feuille de compétition.");
     }
@@ -291,8 +292,8 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
       const categories = rulesetSnapshot.configuration.categories ?? [];
       const shootingFormatId = courseSnapshot.course.shootingFormatId ?? (formats.length === 1 ? formats[0].id : undefined);
       const scoringCategoryId = courseSnapshot.course.scoringCategoryId ?? (categories.length === 1 ? categories[0].id : undefined);
-      if (!shootingFormatId || !scoringCategoryId) throw new Error("Le parcours doit définir un format de tir et une catégorie sans ambiguïté dans ses instantanés.");
-      const inputBase = { activityId, courseId, courseSnapshotId, rulesetSnapshotId, shootingFormatId, scoringCategoryId };
+      if (!shootingFormatId) throw new Error("Le parcours doit définir un format de tir dans son instantané.");
+      const inputBase = { activityId, courseId, courseSnapshotId, rulesetSnapshotId, shootingFormatId, ...(scoringCategoryId ? { scoringCategoryId } : {}) };
       validateSnapshots(course, courseSnapshot, rulesetSnapshot, inputBase);
       const participants = await requestToPromise(tx.objectStore("activityParticipants").index("activityId").getAll(activityId)) as ActivityParticipant[];
       const sheetsStore = tx.objectStore("scoreSheets");
@@ -309,7 +310,8 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
           id: crypto.randomUUID(), kind: "entry", markingRole: "single", entryKey: key,
           activityId, courseId, activityParticipantId: participant.id,
           ...(participant.archerProfileId ? { archerProfileId: participant.archerProfileId } : {}),
-          archerIdentity: identity, courseSnapshotId, rulesetSnapshotId, shootingFormatId, scoringCategoryId,
+          archerIdentity: identity, courseSnapshotId, rulesetSnapshotId, shootingFormatId,
+          ...(scoringCategoryId ? { scoringCategoryId } : {}),
           status: "in_progress", createdAt: now,
         };
         await requestToPromise(sheetsStore.add(sheet));
@@ -321,7 +323,7 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
 }
 
 async function calculateStoredTrainingSummary(tx: IDBTransaction, sheet: ScoreSheet): Promise<ReturnType<typeof calculateTrainingScoreSummary>> {
-  if (!sheet.courseSnapshotId || !sheet.shootingFormatId || !sheet.scoringCategoryId) {
+  if (!sheet.courseSnapshotId || !sheet.shootingFormatId) {
     throw new Error("La feuille ne possède pas les références nécessaires au calcul du score.");
   }
   const [snapshot, shots] = await Promise.all([
