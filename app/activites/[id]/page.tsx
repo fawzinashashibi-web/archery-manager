@@ -96,7 +96,7 @@ function ActivityDetailContent() {
           : 0);
         const sheetsByCourse = await Promise.all(courseData.courses.map((course) => listScoreSheetsForCourse(activityId, course.id)));
         if (!active) return;
-        setUnvalidatedOpenSheetCount(foundActivity.type === "individual_training"
+        setUnvalidatedOpenSheetCount(foundActivity.type === "individual_training" && foundActivity.scoringEnabled !== false
           ? courseData.courses.reduce((total, course, index) => {
             if (course.targetMode !== "open") return total;
             const courseSheets = selectCanonicalTrainingScoreSheets(
