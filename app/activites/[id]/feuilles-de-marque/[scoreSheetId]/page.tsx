@@ -167,6 +167,7 @@ function IndividualScoreSheetContent() {
   const [nextTargetKind, setNextTargetKind] = useState<"simple" | "composite">("simple");
   const [nextTargetComponentCount, setNextTargetComponentCount] = useState("2");
   const [personalRecordSaved, setPersonalRecordSaved] = useState(false);
+  const [showRuleInfo, setShowRuleInfo] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -597,10 +598,19 @@ function IndividualScoreSheetContent() {
             <div className="mt-3 space-y-2 text-sm text-gray-600">
               <p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de comptabilisation · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>
               {format.description && (
-                <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <summary className="cursor-pointer select-none font-semibold text-blue-800">Infos règles</summary>
-                  <p className="mt-3 whitespace-pre-line text-slate-700">{format.description}</p>
-                </details>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    aria-expanded={showRuleInfo}
+                    onClick={() => setShowRuleInfo((current) => !current)}
+                    className="rounded-lg border border-blue-700 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50"
+                  >
+                    {showRuleInfo ? "Masquer les infos règles" : "Infos règles"}
+                  </button>
+                  {showRuleInfo && (
+                    <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 whitespace-pre-line text-slate-700">{format.description}</p>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -624,67 +634,96 @@ function IndividualScoreSheetContent() {
           {targets.map((target, targetIndex) => {
             const targetLanes = target.lanes.map((lane) => ({ lane, shots: laneShots(lane) }));
             const targetPoints = calculateTargetScore(target.scoreAggregation, targetLanes, pointsFor);
-            const cumulativeScore = targets.slice(0, targetIndex).reduce((sum, previousTarget) => {
+            const cumulativeScore = targets.slice(0, targetIndex + 1).reduce((sum, previousTarget) => {
               const previousLanes = previousTarget.lanes.map((lane) => ({ lane, shots: laneShots(lane) }));
               return sum + calculateTargetScore(previousTarget.scoreAggregation, previousLanes, pointsFor);
-            }, targetPoints);
+            }, 0);
             const targetValidated = sheet.validatedTargetIds?.includes(target.id) ?? false;
             const targetSpots = targetLanes.reduce((sum, item) => sum + item.shots.filter((shot) => shot.isSpot).length, 0);
             return (
-              <div key={target.id} className="mb-4 break-inside-avoid rounded-lg border p-4">
-                <div className="border-b pb-3">
-                  <h3 className="font-bold">Cible {target.number} · {target.name}</h3>
-                  {target.componentCount > 1 && <p className="text-sm text-gray-600">{target.componentCount} composants · un score calculé par composant</p>}
+              <div key={target.id} className="mb-3 overflow-hidden rounded-lg border bg-white break-inside-avoid">
+                <div className="grid gap-3 border-b bg-slate-50 p-3 md:grid-cols-[minmax(150px,1fr)_auto] md:items-center">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cible {target.number}</p>
+                    <h3 className="font-bold">{target.name}</h3>
+                    {target.componentCount > 1 && <p className="text-xs text-slate-600">{target.componentCount} composants de comptabilisation</p>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <p><span className="text-slate-500">Score cible</span> <strong>{targetPoints} pt</strong></p>
+                    <p><span className="text-slate-500">Cumul</span> <strong>{cumulativeScore} pt</strong></p>
+                    <p><span className="text-slate-500">Spots</span> <strong>{targetSpots}</strong></p>
+                  </div>
                 </div>
-                {target.lanes.map((lane) => {
-                  const entries = laneShots(lane);
-                  const lanePoints = calculateTargetLaneScore(target.scoreAggregation, targetLanes, lane, pointsFor);
-                  const laneSpots = entries.filter((shot) => shot.isSpot).length;
-                  // Le nom du règlement complète les anciens instantanés dont le format
-                  // ne possède pas encore de code stable.
-                  const normalizedFormatIdentity = [format?.code, format?.name, rulesetSnapshot?.rulesetName]
-                    .join(" ").toLocaleLowerCase("fr").replace(/[\s_]+/g, "-");
-                  const isAnimalRound = normalizedFormatIdentity.includes("animal-round");
-                  const isTwoShoot = normalizedFormatIdentity.includes("two-shoot");
-                  const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\s-]+/g, "_");
-                  const laneZones = selectTrainingScoreZones(
-                    zones,
-                    lane.targetTypeId,
-                    format,
-                    rulesetSnapshot?.rulesetName,
-                  ).filter((zone): zone is SnapshotZone => typeof zone.id === "string")
-                    .filter((zone) => Array.from(
-                      { length: lane.arrowsAllowed },
-                      (_, index) => pointsForZone(lane, index + 1, zone.id),
-                    ).some((points) => points > 0));
-                  return (
-                    <div key={lane.id} className="mt-4 rounded-lg bg-gray-50 p-3">
-                      <div className="mb-3 flex flex-wrap justify-between gap-2"><h4 className="font-semibold">{lane.title}</h4><p className="text-sm font-semibold">{lanePoints} points · {laneSpots} spot(s)</p></div>
-                      {Array.from({ length: lane.arrowsAllowed }, (_, index) => {
-                        const number = index + 1;
-                        const entry = shotFor(lane, number);
-                        const value = entry?.result === "miss" ? "__MISS__" : entry?.result === "not_shot" ? "" : entry?.hitZoneId ?? "";
-                        return (
-                          <div key={number} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_110px] sm:items-center">
-                            <p className="text-sm font-medium">Flèche {scoringArrowNumber(lane, number)}</p>
-                            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Score de la flèche ${scoringArrowNumber(lane, number)}`}>
-                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />Miss · 0 pt</label>
-                              {laneZones.filter((zone) => pointsForZone(lane, number, zone.id) > 0).map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{zoneCode(zone) === "WOUND" || zoneCode(zone) === "WOUNDED" ? "Wound" : zoneCode(zone) === "VITAL_KILL" ? "Vital kill" : zoneCode(zone) === "TWO_KILL" || zoneCode(zone) === "KILL" ? "Kill" : zone.name} · {pointsForZone(lane, number, zone.id)} pt</span></label>)}
-                            </div>
-                            <div className="flex items-center justify-between gap-2 text-sm">
-                              <span className="font-semibold">{entry?.result === "not_shot" ? "—" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
-                              {(isAnimalRound || isTwoShoot) && entry?.result === "hit" && <label className="flex items-center gap-1"><input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} /><span>Spot</span></label>}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                <div className="divide-y">
+                  {target.lanes.map((lane) => {
+                    const entries = laneShots(lane);
+                    const lanePoints = calculateTargetLaneScore(target.scoreAggregation, targetLanes, lane, pointsFor);
+                    const laneSpots = entries.filter((shot) => shot.isSpot).length;
+                    const normalizedFormatIdentity = [format?.code, format?.name, rulesetSnapshot?.rulesetName]
+                      .join(" ").toLocaleLowerCase("fr").replace(/[\\s_]+/g, "-");
+                    const isAnimalRound = normalizedFormatIdentity.includes("animal-round");
+                    const isTwoShoot = normalizedFormatIdentity.includes("two-shoot");
+                    const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
+                    const laneZones = selectTrainingScoreZones(
+                      zones,
+                      lane.targetTypeId,
+                      format,
+                      rulesetSnapshot?.rulesetName,
+                    ).filter((zone): zone is SnapshotZone => typeof zone.id === "string")
+                      .filter((zone) => Array.from(
+                        { length: lane.arrowsAllowed },
+                        (_, index) => pointsForZone(lane, index + 1, zone.id),
+                      ).some((points) => points > 0));
+                    return (
+                      <div key={lane.id} className="grid gap-3 p-3 lg:grid-cols-[minmax(130px,0.7fr)_minmax(0,3fr)_minmax(110px,0.5fr)] lg:items-center">
+                        <div>
+                          <h4 className="text-sm font-semibold">{lane.title}</h4>
+                          <p className="text-xs text-slate-500">{lanePoints} pt · {laneSpots} spot(s)</p>
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                          {Array.from({ length: lane.arrowsAllowed }, (_, index) => {
+                            const number = index + 1;
+                            const sequenceNumber = scoringArrowNumber(lane, number);
+                            const entry = shotFor(lane, number);
+                            const value = entry?.result === "miss" ? "__MISS__" : entry?.result === "not_shot" ? "" : entry?.hitZoneId ?? "";
+                            return (
+                              <div key={number} className="min-w-0 rounded-md border bg-slate-50 p-2">
+                                <p className="mb-2 text-xs font-bold text-slate-700">Flèche {sequenceNumber}</p>
+                                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Score de la flèche ${sequenceNumber}`}>
+                                  <label className="flex items-center gap-1 rounded border bg-white px-2 py-1 text-xs">
+                                    <input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />
+                                    Miss · 0
+                                  </label>
+                                  {laneZones.filter((zone) => pointsForZone(lane, number, zone.id) > 0).map((zone) => (
+                                    <label key={zone.id} className="flex items-center gap-1 rounded border bg-white px-2 py-1 text-xs">
+                                      <input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} />
+                                      <span>{zoneCode(zone) === "WOUND" || zoneCode(zone) === "WOUNDED" ? "Wound" : zoneCode(zone) === "VITAL_KILL" ? "Vital kill" : zoneCode(zone) === "TWO_KILL" || zoneCode(zone) === "KILL" ? "Kill" : zone.name} · {pointsForZone(lane, number, zone.id)} pt</span>
+                                    </label>
+                                  ))}
+                                </div>
+                                {(isAnimalRound || isTwoShoot) && (
+                                  <label className="mt-2 inline-flex items-center gap-1 text-xs">
+                                    <input type="checkbox" checked={Boolean(entry?.isSpot)} disabled={!editable || !entry || entry.result !== "hit" || !entry.hitZoneId || !isMaximumScoringZone(lane, number, entry.hitZoneId) || saving} onChange={(event) => void toggleSpot(lane, number, event.target.checked)} />
+                                    Spot
+                                  </label>
+                                )}
+                                <p className="mt-1 text-xs font-semibold text-slate-600">{entry?.result === "not_shot" ? "—" : entry ? `${pointsFor(lane, entry)} pt` : "Non renseignée"}</p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex items-center justify-start gap-2 text-sm lg:justify-end">
+                          <span className="text-slate-500">Sous-total</span>
+                          <strong>{lanePoints} pt</strong>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
                   <p className="text-sm font-semibold">Score cible : {targetPoints} pt · Cumul : {cumulativeScore} pt · {targetSpots} spot(s)</p>
                   {targetValidated ? <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800" aria-label={`Cible ${target.number} validée`}>✓ Validée</span>
-                    : editable ? <button type="button" onClick={() => void validateTarget(target.id)} disabled={saving} className="rounded-lg border border-emerald-700 px-3 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Valider</button>
+                    : editable ? <button type="button" onClick={() => void validateTarget(target.id)} disabled={saving} className="rounded-lg border border-emerald-700 px-3 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Valider la cible</button>
                       : <span className="text-xs text-gray-500">Non validée</span>}
                 </div>
               </div>
