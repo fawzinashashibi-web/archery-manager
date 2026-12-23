@@ -28,6 +28,22 @@ import {
   getRecordsByIndex,
 } from "@/lib/data/repository";
 
+function canonicalTrainingSheetForParticipant(
+  sheets: ScoreSheet[],
+  courseId: string,
+  participantId: string,
+): ScoreSheet | undefined {
+  return sheets
+    .filter((sheet) => sheet.courseId === courseId && sheet.activityParticipantId === participantId
+      && (sheet.markingRole ?? "single") === "single" && !sheet.revisionOfScoreSheetId && !sheet.correctionRoundId)
+    .sort((left, right) => {
+      const leftDate = new Date(left.updatedAt ?? left.createdAt).getTime() || 0;
+      const rightDate = new Date(right.updatedAt ?? right.createdAt).getTime() || 0;
+      return leftDate - rightDate || left.id.localeCompare(right.id);
+    })
+    .at(-1);
+}
+
 const LEGACY_ACTIVITIES_KEY = "archery-manager-activities";
 const LEGACY_PARTICIPANTS_KEY = "archery-manager-activity-participants";
 const LEGACY_ARCHERS_KEY = "archers";
@@ -551,9 +567,7 @@ export async function updateTrainingActivity(
         const activeParticipants = participants.filter((participant) => participant.status !== "withdrawn");
         const allSheets = await requestToPromise(transaction.objectStore("scoreSheets").index("activityId").getAll(activityId)) as ScoreSheet[];
         const missingValidation = openCourses.some((course) => activeParticipants.some((participant) =>
-          !allSheets.some((sheet) => sheet.courseId === course.id && sheet.activityParticipantId === participant.id
-            && (sheet.markingRole === undefined || sheet.markingRole === "single")
-            && !sheet.revisionOfScoreSheetId && Boolean(sheet.validatedTargetCount)),
+          !canonicalTrainingSheetForParticipant(allSheets, course.id, participant.id)?.validatedTargetCount,
         ));
         if (missingValidation) {
           throw new Error("Avant de clôturer l'entraînement individuel Open, le marqueur doit valider le nombre final de cibles sur chaque feuille.");
@@ -614,9 +628,7 @@ export async function completeTrainingActivity(activityId: string): Promise<Acti
       const activeParticipants = participants.filter((participant) => participant.status !== "withdrawn");
       const allSheets = await requestToPromise(transaction.objectStore("scoreSheets").index("activityId").getAll(activityId)) as ScoreSheet[];
       const missingValidation = openCourses.some((course) => activeParticipants.some((participant) =>
-        !allSheets.some((sheet) => sheet.courseId === course.id && sheet.activityParticipantId === participant.id
-          && (sheet.markingRole === undefined || sheet.markingRole === "single")
-          && !sheet.revisionOfScoreSheetId && Boolean(sheet.validatedTargetCount)),
+        !canonicalTrainingSheetForParticipant(allSheets, course.id, participant.id)?.validatedTargetCount,
       ));
       if (missingValidation) {
         throw new Error("Avant de clôturer l'entraînement individuel Open, le marqueur doit valider le nombre final de cibles sur chaque feuille.");
