@@ -7,6 +7,7 @@ import type { Activity, ActivityCourse, ActivityParticipant, ActivityTarget, Sco
 import { getActivity, getActivityParticipants } from "@/lib/data/activity-service";
 import { getActivityCourseData } from "@/lib/data/course-service";
 import { completeTrainingScoreSheets, createMissingTrainingScoreSheets, listScoreSheetsForCourse, selectCanonicalTrainingScoreSheets, setScoreSheetEntryStatus } from "@/lib/data/score-sheet-service";
+import { setScoreSheetTargetCountValidated } from "@/lib/data/score-sheet-target-validation-service";
 
 function statusLabel(status: ScoreSheet["status"]): string {
   const labels: Record<ScoreSheet["status"], string> = {
@@ -43,6 +44,7 @@ function ActivityScoreSheetsContent() {
   const [validatingCourseId, setValidatingCourseId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [courseErrors, setCourseErrors] = useState<Record<string, string>>({});
+  const [targetCountInputs, setTargetCountInputs] = useState<Record<string, string>>({});
 
   const refreshCourseSheets = useCallback(async (courseId: string) => {
     const records = await listScoreSheetsForCourse(activityId, courseId);
@@ -149,6 +151,12 @@ function ActivityScoreSheetsContent() {
     setValidatingSheetId(sheet.id);
     setError("");
     try {
+      const course = courses.find((item) => item.id === courseId);
+      if (activity?.type === "individual_training" && course?.targetMode === "open" && !sheet.validatedTargetCount) {
+        const count = targetCountInputs[sheet.id];
+        if (!count) throw new Error("Indiquez le nombre de cibles effectivement tirées avant de valider cette feuille.");
+        await setScoreSheetTargetCountValidated(sheet.id, Number(count));
+      }
       await setScoreSheetEntryStatus(sheet.id, "completed");
       await refreshCourseSheets(courseId);
     } catch (reason) {
@@ -165,6 +173,15 @@ function ActivityScoreSheetsContent() {
     setValidatingCourseId(course.id);
     setError("");
     try {
+      if (activity?.type === "individual_training" && course.targetMode === "open") {
+        const pendingSheets = courseSheets(course.id).filter((sheet) => sheet.status === "in_progress" || sheet.status === "incomplete");
+        for (const sheet of pendingSheets) {
+          if (sheet.validatedTargetCount) continue;
+          const count = targetCountInputs[sheet.id];
+          if (!count) throw new Error(`Indiquez le nombre final de cibles pour ${participantName(eligibleParticipants.find((participant) => participant.id === sheet.activityParticipantId) ?? participants[0])} avant la validation groupée.`);
+          await setScoreSheetTargetCountValidated(sheet.id, Number(count));
+        }
+      }
       const completed = await completeTrainingScoreSheets(activityId, course.id);
       await refreshCourseSheets(course.id);
       if (completed.length === 0) setError("Aucune fiche en attente de validation.");
@@ -272,6 +289,8 @@ function ActivityScoreSheetsContent() {
                                     <p className="font-semibold">{sheet.scoreTotal === undefined ? "Score non calculé" : `${sheet.scoreTotal} points`}</p>
                                     <p className="text-xs text-slate-500">{sheet.spotCount === undefined ? "Spots non calculés" : `${sheet.spotCount} spot(s)`}</p>
                                     <p className="text-xs text-slate-500">{sheet.targetsShot === undefined ? "Cibles non calculées" : `${sheet.targetsShot} cible(s)`} · {sheet.arrowsShot === undefined ? "Flèches non calculées" : `${sheet.arrowsShot} flèche(s) tirée(s)`}</p>
+                                    {activity.type === "individual_training" && course.targetMode === "open" && (sheet.status === "in_progress" || sheet.status === "incomplete") && !sheet.validatedTargetCount && <label className="mt-2 block text-xs font-medium text-slate-700">Nombre final de cibles<input type="number" min="1" max={courseTargets.length} value={targetCountInputs[sheet.id] ?? ""} onChange={(event) => setTargetCountInputs((current) => ({ ...current, [sheet.id]: event.target.value }))} className="mt-1 block w-28 rounded border px-2 py-1 text-sm" /></label>}
+                                    {sheet.validatedTargetCount !== undefined && <p className="mt-1 text-xs font-semibold text-emerald-700">{sheet.validatedTargetCount} cible(s) validée(s) pour cet archer</p>}
                                   </div>
                                   <Link href={`/activites/${activityId}/feuilles-de-marque/${sheet.id}`} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">Ouvrir la feuille</Link>
                                   {(sheet.status === "in_progress" || sheet.status === "incomplete") && <button type="button" onClick={() => void validateOneSheet(course.id, sheet)} disabled={Boolean(validatingSheetId) || Boolean(validatingCourseId) || activity.scoringEnabled === false} className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-800 disabled:opacity-50">{validatingSheetId === sheet.id ? "Validation..." : "Valider cette fiche"}</button>}
