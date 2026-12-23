@@ -98,7 +98,8 @@ export function calculateTrainingScoreSummary(
   if (!ruleset.configuration.categories?.some((category) => category.id === scoringCategoryId)) {
     throw new Error("La catégorie de score est absente de l'instantané figé de la feuille.");
   }
-  const scoringRules = ruleset.configuration.scoringRules.filter((rule) => rule.result === "hit");
+  const spotZoneIds = new Set(ruleset.configuration.targetZones.filter((zone) => zone.isSpot || zone.code.trim().toLocaleUpperCase("fr") === "SPOT").map((zone) => zone.id));
+  const scoringRules = ruleset.configuration.scoringRules.filter((rule) => rule.result === "hit" && !spotZoneIds.has(rule.targetZoneId));
   const targets = snapshot.targets;
   const targetIds = new Set(targets.map((item) => item.target.id));
   for (const shot of shots) {
