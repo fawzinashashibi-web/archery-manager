@@ -467,8 +467,10 @@ async function withCourseMutation<T>(courseId: string, operation: (tx: IDBTransa
     if (activity && ["individual_training", "collective_training", "open_training"].includes(activity.type)) {
       const sheets = await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[];
       const now = new Date().toISOString();
-      const sharedCourse = activity.type === "collective_training"
-        || (course.targetMode === "open" && ["individual_training", "open_training"].includes(activity.type));
+      // Seul un entraînement collectif partage l'évolution Open entre toutes
+      // les feuilles, y compris celles déjà commencées. En individuel, une fiche
+      // ayant déjà reçu un tir conserve son instantané historique.
+      const sharedCourse = activity.type === "collective_training" || activity.type === "open_training";
       for (const sheet of sheets) {
         if (sheet.activityId !== activity.id || sheet.courseSnapshotId === snapshot.id) continue;
         if (sharedCourse) {
