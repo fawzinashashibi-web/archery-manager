@@ -1287,6 +1287,38 @@ test("V1 entraînement libre : le parcours commun est verrouillé après clôtur
 });
 
 
+test("V1 entraînement individuel Open : le marqueur valide le nombre final de cibles de la feuille", async () => {
+  await resetDatabase();
+  const { activity, course, participant } = await seed();
+  await withAppTransaction(["activities", "activityCourses", "activityTargets", "targetTypes"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training", status: "in_progress" }));
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: activity.createdAt,
+    }));
+  });
+  await saveActivityTarget({
+    id: "target-1", activityId: activity.id, courseId: course.id,
+    number: "1", name: "Cible 1", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
+  const sheets = await createMissingTrainingScoreSheets(activity.id, course.id);
+  assert.equal(sheets.length, 1);
+  const sheet = sheets[0];
+  await saveShotRecord({ id: "individual-open-shot", scoreSheetId: sheet.id, targetId: "target-1", shotNumber: 1, result: "miss" });
+  await assert.rejects(setScoreSheetEntryStatus(sheet.id, "completed"), /nombre final de cibles doit être validé/);
+  await assert.rejects(completeTrainingActivity(activity.id), /nombre final de cibles sur chaque feuille/);
+  await assert.rejects(updateTrainingActivity(activity.id, {
+    title: "Entraînement Open", startsAt: activity.startsAt, status: "completed", scoringEnabled: true,
+  }), /nombre final de cibles sur chaque feuille/);
+  const validated = await setScoreSheetTargetCountValidated(sheet.id, 1);
+  assert.equal(validated.validatedTargetCount, 1);
+  const completedSheet = await setScoreSheetEntryStatus(sheet.id, "completed");
+  assert.equal(completedSheet.targetsShot, 1);
+  const completedActivity = await completeTrainingActivity(activity.id);
+  assert.equal(completedActivity.status, "completed");
+});
+
 test("V1 entraînement libre collectif : parcours partagé et validation unique du nombre final commun", async () => {
   await resetDatabase();
   await seed();
