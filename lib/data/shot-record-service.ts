@@ -91,13 +91,18 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
       : target.target.targetTypeId;
     selectedZone = snapshot?.rulesetSnapshot?.configuration.targetZones?.find((zone) => zone.id === shot.hitZoneId && (!typeId || zone.targetTypeId === typeId)) as typeof selectedZone;
     if (!selectedZone) throw new Error("La zone ne correspond pas au type de cible de l'instantané.");
+    if (selectedZone.isSpot || selectedZone.code.trim().toLocaleUpperCase("fr") === "SPOT") {
+      throw new Error("Le spot est une information séparée et ne peut pas être choisi comme zone de score.");
+    }
   }
   if (shot.isSpot) {
     if (shot.result !== "hit" || !shot.hitZoneId || !selectedZone || !snapshot?.rulesetSnapshot) {
       throw new Error("Un spot ne peut être attribué qu'à une flèche ayant obtenu le score maximal.");
     }
     const ruleset = snapshot.rulesetSnapshot;
-    const zones = ruleset.configuration.targetZones.filter((zone) => zone.targetTypeId === selectedZone!.targetTypeId && zone.id);
+    const zones = ruleset.configuration.targetZones.filter((zone) =>
+      zone.targetTypeId === selectedZone!.targetTypeId && zone.id && !zone.isSpot && zone.code.trim().toLocaleUpperCase("fr") !== "SPOT"
+    );
     const pointsForZone = (zoneId: string): number | undefined => {
       const override = selectedFormat?.arrowScoringOverrides?.find((item) => item.shotNumber === scoringShotNumber && item.targetZoneId === zoneId);
       if (override) return override.points;
