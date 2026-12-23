@@ -648,11 +648,6 @@ function IndividualScoreSheetContent() {
                     <h3 className="font-bold">{target.name}</h3>
                     {target.componentCount > 1 && <p className="text-xs text-slate-600">{target.componentCount} composants de comptabilisation</p>}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                    <p><span className="text-slate-500">Score cible</span> <strong>{targetPoints} pt</strong></p>
-                    <p><span className="text-slate-500">Cumul</span> <strong>{cumulativeScore} pt</strong></p>
-                    <p><span className="text-slate-500">Spots</span> <strong>{targetSpots}</strong></p>
-                  </div>
                 </div>
                 <div className="divide-y">
                   {target.lanes.map((lane) => {
