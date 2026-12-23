@@ -84,7 +84,7 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   if (arrowsAllowed > 0 && shot.shotNumber > arrowsAllowed) {
     throw new Error(`Le format autorise au maximum ${arrowsAllowed} flèche(s) pour ce composant de comptabilisation.`);
   }
-  let selectedZone: { id: string; targetTypeId: string; isSpot?: boolean } | undefined;
+  let selectedZone: { id: string; targetTypeId: string; code: string; isSpot?: boolean } | undefined;
   if (shot.hitZoneId) {
     const typeId = shot.targetComponentId
       ? target.components.find((item) => item.component.id === shot.targetComponentId)?.component.targetTypeId
