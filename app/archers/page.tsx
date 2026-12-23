@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { notifyArcherDirectoryChanged } from "@/lib/data/archer-directory-service";
 import { useEffect, useState } from "react";
 
 type License = {
@@ -646,6 +647,7 @@ export default function ArchersPage() {
       // Enregistrer l'archive et retirer la fiche des effectifs actifs.
       localStorage.setItem("archivedArchers", archiveData);
       localStorage.setItem("archers", activeData);
+      notifyArcherDirectoryChanged();
 
       /*
        * Suppression des équipements associés à la fiche active.
