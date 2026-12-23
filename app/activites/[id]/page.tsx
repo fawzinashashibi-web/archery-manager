@@ -40,6 +40,7 @@ function ActivityDetailContent() {
   const [activeParticipantIds, setActiveParticipantIds] = useState<string[]>([]);
   const [presentCount, setPresentCount] = useState(0);
   const [courseCount, setCourseCount] = useState(0);
+  const [unvalidatedOpenCourseCount, setUnvalidatedOpenCourseCount] = useState(0);
   const [scoreSheets, setScoreSheets] = useState<ScoreSheet[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -89,6 +90,9 @@ function ActivityDetailContent() {
         setActiveParticipantIds(activeParticipants.map((item) => item.id));
         setPresentCount(participants.filter((item) => item.status === "present").length);
         setCourseCount(courseData.courses.length);
+        setUnvalidatedOpenCourseCount(foundActivity.type === "collective_training"
+          ? courseData.courses.filter((course) => course.targetMode === "open" && (!course.validatedTargetCount || !course.targetCountValidatedAt)).length
+          : 0);
         const sheetsByCourse = await Promise.all(courseData.courses.map((course) => listScoreSheetsForCourse(activityId, course.id)));
         if (!active) return;
         setScoreSheets(sheetsByCourse.flat());
@@ -212,6 +216,7 @@ function ActivityDetailContent() {
           )}
         </div>
 
+        {isTraining && activity.type === "collective_training" && unvalidatedOpenCourseCount > 0 && <div className="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><strong>Validation Open nécessaire.</strong> Le marqueur doit confirmer le nombre final commun de cibles pour {unvalidatedOpenCourseCount} parcours Open avant de clôturer l’entraînement. <Link href={`/activites/${activityId}/parcours`} className="ml-1 font-semibold underline">Valider les parcours</Link>.</div>}
         {error && <div role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {message && <div role="status" className="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</div>}
 
