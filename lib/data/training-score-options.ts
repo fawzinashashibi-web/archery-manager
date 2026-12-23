@@ -13,7 +13,7 @@ export type TrainingScoreFormat = {
 };
 
 function normalize(value: string | undefined): string {
-  return (value ?? "").trim().toLocaleUpperCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[\\s-]+/g, "_");
+  return (value ?? "").trim().toLocaleUpperCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, "_");
 }
 
 /**
