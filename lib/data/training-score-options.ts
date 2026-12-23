@@ -13,14 +13,29 @@ export type TrainingScoreFormat = {
 };
 
 function normalize(value: string | undefined): string {
-  return (value ?? "").trim().toLocaleUpperCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, "_");
+  return (value ?? "")
+    .trim()
+    .toLocaleUpperCase("fr")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function formatKind(format?: TrainingScoreFormat | null, rulesetName?: string): "animal_round" | "two_shoot" | "other" | "unknown" {
+  if (!format) return "unknown";
+  const identity = [format.code, format.name, rulesetName].map(normalize).filter(Boolean).join("_");
+  const compact = identity.replace(/_/g, "");
+  if (compact.includes("ANIMALROUND")) return "animal_round";
+  if (compact.includes("TWOSHOOT")) return "two_shoot";
+  return "other";
 }
 
 /**
- * Returns only score zones belonging to the selected training format.
- * The reference store can contain zones for several rulesets on the same
- * target type, so filtering by target type alone is never sufficient.
- * Spot is deliberately excluded: it is recorded by its own checkbox.
+ * Liste blanche des zones de score de la feuille d'entraînement.
+ * Animal Round : Kill et Wound (Miss est un choix fixe de l'écran).
+ * Two-shoot : Vital Kill, Kill et Wound (Miss est un choix fixe).
+ * Spot n'est jamais une zone de score : il reste une case indépendante.
  */
 export function selectTrainingScoreZones(
   zones: readonly TrainingScoreZone[],
@@ -28,32 +43,32 @@ export function selectTrainingScoreZones(
   format?: TrainingScoreFormat | null,
   rulesetName?: string,
 ): TrainingScoreZone[] {
-  const identity = [format?.code, format?.name, rulesetName].map(normalize).join("_");
-  const isAnimalRound = identity.includes("ANIMAL_ROUND");
-  const isTwoShoot = identity.includes("TWO_SHOOT");
+  const kind = formatKind(format, rulesetName);
+  if (kind === "unknown") return [];
 
   const candidates = zones
     .filter((zone) => zone.targetTypeId === targetTypeId)
-    .filter((zone) => !zone.isSpot && normalize(zone.code) !== "SPOT" && normalize(zone.name) !== "SPOT");
+    .filter((zone) => {
+      const code = normalize(zone.code);
+      const name = normalize(zone.name);
+      return !zone.isSpot && code !== "SPOT" && name !== "SPOT" && !code.includes("SPOT");
+    });
 
-  if (isAnimalRound) {
-    const allowed = ["KILL", "WOUND"];
-    return allowed
+  if (kind === "animal_round") {
+    return ["KILL", "WOUND"]
       .map((code) => candidates.find((zone) => normalize(zone.code) === code))
-      .filter((zone): zone is TrainingScoreZone => Boolean(zone))
-      .sort((a, b) => a.order - b.order);
+      .filter((zone): zone is TrainingScoreZone => Boolean(zone));
   }
 
-  if (isTwoShoot) {
-    const find = (primaryCode: string, legacyCode?: string) =>
-      candidates.find((zone) => normalize(zone.code) === primaryCode)
-      ?? (legacyCode ? candidates.find((zone) => normalize(zone.code) === legacyCode) : undefined);
-    const selected = [
-      find("VITAL_KILL"),
-      find("TWO_KILL", "KILL"),
-      find("WOUNDED", "WOUND"),
+  if (kind === "two_shoot") {
+    const find = (codes: string[]) =>
+      codes.map((code) => candidates.find((zone) => normalize(zone.code) === code))
+        .find((zone): zone is TrainingScoreZone => Boolean(zone));
+    return [
+      find(["VITAL_KILL"]),
+      find(["TWO_KILL", "KILL"]),
+      find(["WOUNDED", "WOUND"]),
     ].filter((zone): zone is TrainingScoreZone => Boolean(zone));
-    return selected.sort((a, b) => a.order - b.order);
   }
 
   return candidates.sort((a, b) => a.order - b.order);
