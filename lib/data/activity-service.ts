@@ -17,6 +17,7 @@ import type {
   ActivityType,
   ArcherProfile,
   Person,
+  PersonalActivityRecord,
 } from "@/lib/models";
 import { readCapturedLegacyValue } from "@/lib/data/legacy-migration";
 import { getLocalCalendarDate } from "@/lib/models";
