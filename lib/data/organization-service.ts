@@ -178,6 +178,20 @@ export async function addOrganizationAffiliation(organizationId: string, federat
   });
   return affiliation;
 }
+export async function updateOrganizationAffiliationStartDate(affiliationId: string, startDate: string): Promise<OrganizationFederationAffiliation> {
+  await ensureOrganizationDataReady();
+  if (!isCalendarDate(startDate)) throw new Error("La date de début est invalide.");
+  return withAppTransaction(["organizationFederationAffiliations"], "readwrite", async (tx) => {
+    const store = tx.objectStore("organizationFederationAffiliations");
+    const current = await requestToPromise(store.get(affiliationId)) as OrganizationFederationAffiliation | undefined;
+    if (!current) throw new Error("Affiliation introuvable.");
+    if (current.endDate && startDate > current.endDate) throw new Error("La date de début ne peut pas être postérieure à la date de fin.");
+    const updated: OrganizationFederationAffiliation = { ...current, startDate, updatedAt: new Date().toISOString() };
+    await requestToPromise(store.put(updated));
+    return updated;
+  });
+}
+
 export async function endOrganizationAffiliation(affiliationId: string, endDate = localCalendarDate()): Promise<OrganizationFederationAffiliation> {
   await ensureOrganizationDataReady();
   if (!isCalendarDate(endDate)) throw new Error("La date de fin est invalide.");
