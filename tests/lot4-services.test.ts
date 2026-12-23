@@ -16,7 +16,7 @@ import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getA
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
-import { addArcherToActivity, deleteVisitorParticipationData, deleteTrainingActivity, deleteTrainingActivityForArcher, listTrainingActivitiesForArcher, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
+import { addArcherToActivity, deleteVisitorParticipationData, deleteTrainingActivity, deleteTrainingActivityForArcher, listTrainingActivitiesForArcher, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity, updateCompetitionOrganizerLogo } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization, updateOrganizationAffiliationStartDate } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
@@ -190,6 +190,103 @@ async function seed(components = [{ id: "component-1", activityTargetId: "target
   });
   return { activity, course, participant, courseSnapshot };
 }
+
+
+test("V1 Animal Round : les trois flèches restent modifiables et les deux autres deviennent Miss", async () => {
+  await resetDatabase();
+  const { courseSnapshot } = await seed();
+  const animalRuleset: ActivityRulesetSnapshot = {
+    ...courseSnapshot.rulesetSnapshot!,
+    rulesetName: "IFAA Animal Round",
+    configuration: {
+      ...courseSnapshot.rulesetSnapshot!.configuration,
+      targetZones: courseSnapshot.rulesetSnapshot!.configuration.targetZones.map((zone) =>
+        zone.id === "zone-1" ? { ...zone, code: "KILL", name: "Kill" }
+          : zone.id === "zone-injured" ? { ...zone, code: "WOUND", name: "Wound" }
+            : zone
+      ),
+      shootingFormats: courseSnapshot.rulesetSnapshot!.configuration.shootingFormats!.map((format) => ({
+        ...format,
+        code: "IFAA_ANIMAL_ROUND",
+        name: "Animal Round",
+        stopAfterScoringHit: true,
+        scoreAggregation: "first_hit" as const,
+      })),
+    },
+  };
+  const updatedSnapshot: ActivityCourseSnapshot = { ...courseSnapshot, rulesetSnapshot: animalRuleset };
+  await withAppTransaction(["activityCourseSnapshots", "activityRulesetSnapshots"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activityCourseSnapshots").put(updatedSnapshot));
+    await requestToPromise(tx.objectStore("activityRulesetSnapshots").put(animalRuleset));
+  });
+  const sheet = await createScoreSheet({
+    activityId: "activity-1",
+    courseId: "course-1",
+    activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1",
+    rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+  });
+
+  await saveShotRecord({
+    id: "animal-arrow-1",
+    scoreSheetId: sheet.id,
+    targetId: "target-1",
+    targetComponentId: "component-1",
+    shotNumber: 1,
+    result: "hit",
+    hitZoneId: "zone-1",
+  });
+  let records = await listShotRecords(sheet.id);
+  assert.deepEqual(records.map((item) => [item.shotNumber, item.result]), [[1, "hit"], [2, "miss"], [3, "miss"]]);
+
+  // Corriger ensuite le rang de la flèche marquante : l'ancien impact devient Miss.
+  await saveShotRecord({
+    id: "animal-arrow-3",
+    scoreSheetId: sheet.id,
+    targetId: "target-1",
+    targetComponentId: "component-1",
+    shotNumber: 3,
+    result: "hit",
+    hitZoneId: "zone-injured",
+  });
+  records = await listShotRecords(sheet.id);
+  assert.deepEqual(records.map((item) => [item.shotNumber, item.result]), [[1, "miss"], [2, "miss"], [3, "hit"]]);
+
+  await saveShotRecord({
+    id: "animal-arrow-2",
+    scoreSheetId: sheet.id,
+    targetId: "target-1",
+    targetComponentId: "component-1",
+    shotNumber: 2,
+    result: "hit",
+    hitZoneId: "zone-1",
+  });
+  records = await listShotRecords(sheet.id);
+  assert.deepEqual(records.map((item) => [item.shotNumber, item.result]), [[1, "miss"], [2, "hit"], [3, "miss"]]);
+});
+
+test("V1 compétition : le logo de l'organisateur est conservé comme média référencé par l'activité", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["mediaAssets"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("mediaAssets").put({
+      id: "competition-logo",
+      fileName: "logo.png",
+      mimeType: "image/png",
+      sizeBytes: 8,
+      blob: new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: "image/png" }),
+      createdAt: new Date().toISOString(),
+    }));
+  });
+  const withLogo = await updateCompetitionOrganizerLogo("activity-1", "competition-logo");
+  assert.equal(withLogo.organizerLogoMediaAssetId, "competition-logo");
+  assert.equal(await deleteUnreferencedMediaAssets(), 0, "le logo utilisé par la compétition ne doit pas être supprimé");
+  const withoutLogo = await updateCompetitionOrganizerLogo("activity-1", undefined);
+  assert.equal(withoutLogo.organizerLogoMediaAssetId, undefined);
+  assert.equal(await deleteUnreferencedMediaAssets(), 1, "un logo devenu orphelin peut être nettoyé");
+});
 
 
 
