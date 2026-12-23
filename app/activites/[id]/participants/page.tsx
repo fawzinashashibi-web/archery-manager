@@ -14,10 +14,13 @@ import {
   getActivity,
   getActivityParticipants,
   getParticipantIdentity,
-  listAvailableArchers,
   updateActivityParticipantStatus,
-  type AvailableArcher,
 } from "@/lib/data/activity-service";
+import {
+  ARCHER_DIRECTORY_CHANGED_EVENT,
+  listActiveArchers,
+  type AvailableArcher,
+} from "@/lib/data/archer-directory-service";
 
 const statusLabels: Record<ActivityParticipantStatus, string> = {
   registered: "En attente",
@@ -75,7 +78,7 @@ function ActivityParticipantsContent() {
     const [foundActivity, foundParticipants, foundArchers] = await Promise.all([
       getActivity(activityId),
       getActivityParticipants(activityId),
-      listAvailableArchers(),
+      listActiveArchers(),
     ]);
     setActivity(foundActivity ?? null);
     setParticipants(foundParticipants);
@@ -95,7 +98,7 @@ function ActivityParticipantsContent() {
         const [foundActivity, foundParticipants, foundArchers] = await Promise.all([
           getActivity(activityId),
           getActivityParticipants(activityId),
-          listAvailableArchers(),
+          listActiveArchers(),
         ]);
         if (!active) return;
         setActivity(foundActivity ?? null);
@@ -112,6 +115,27 @@ function ActivityParticipantsContent() {
     void load();
     return () => { active = false; };
   }, [activityId]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshArchers = () => {
+      void listActiveArchers()
+        .then((items) => { if (active) setArchers(items); })
+        .catch((loadError) => {
+          if (active) setError(loadError instanceof Error ? loadError.message : "Impossible d'actualiser l'annuaire des archers.");
+        });
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "archers" || event.key === null) refreshArchers();
+    };
+    window.addEventListener(ARCHER_DIRECTORY_CHANGED_EVENT, refreshArchers);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      active = false;
+      window.removeEventListener(ARCHER_DIRECTORY_CHANGED_EVENT, refreshArchers);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
 
   const activeParticipants = useMemo(
     () => participants.filter((participant) => participant.status !== "withdrawn"),
