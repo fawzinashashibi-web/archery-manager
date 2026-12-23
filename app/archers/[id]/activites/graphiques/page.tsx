@@ -66,6 +66,11 @@ function ArcherActivityChartsPageContent() {
           <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Mes Activités · Entraînements</p>
           <h1 className="mt-2 text-2xl font-bold">Graphiques de progression</h1>
           <p className="mt-2 text-sm text-slate-600">Sélectionnez les fiches de votre registre personnel à comparer. Chaque point représente le score d'une fiche à sa date.</p>
+          <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Rubriques des activités">
+            <Link href={`/archers/${archerProfileId}/activites`} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Historique</Link>
+            <Link href={`/archers/${archerProfileId}/activites/derniers-resultats`} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Derniers résultats</Link>
+            <span className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Graphiques</span>
+          </nav>
         </header>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {loading ? <p className="rounded-xl bg-white p-6">Chargement…</p>
