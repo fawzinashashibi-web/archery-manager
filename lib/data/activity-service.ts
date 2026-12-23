@@ -570,7 +570,7 @@ export async function updateTrainingActivity(
 
 export async function completeTrainingActivity(activityId: string): Promise<Activity> {
   await ensureActivityDataReady();
-  return withAppTransaction(["activities"], "readwrite", async (transaction) => {
+  return withAppTransaction(["activities", "activityCourses"], "readwrite", async (transaction) => {
     const store = transaction.objectStore("activities");
     const current = await requestToPromise(store.get(activityId)) as Activity | undefined;
     if (!current) throw new Error("Cet entraînement n'existe plus.");
@@ -579,6 +579,14 @@ export async function completeTrainingActivity(activityId: string): Promise<Acti
     }
     if (current.status === "cancelled") throw new Error("Un entraînement annulé ne peut pas être clôturé.");
     if (current.status === "completed") return current;
+    if (current.type === "collective_training") {
+      const courses = await requestToPromise(transaction.objectStore("activityCourses").index("activityId").getAll(activityId)) as ActivityCourse[];
+      const openCourses = courses.filter((course) => course.targetMode === "open");
+      const unvalidated = openCourses.filter((course) => !course.validatedTargetCount || !course.targetCountValidatedAt);
+      if (unvalidated.length) {
+        throw new Error("Avant de clôturer l'entraînement, le marqueur doit valider le nombre final commun de cibles de chaque parcours Open.");
+      }
+    }
     const now = new Date().toISOString();
     const updated: Activity = {
       ...current,
