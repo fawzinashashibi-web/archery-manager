@@ -1,5 +1,6 @@
 import type { ArcherProfile, License, Membership, Organization, Person } from "@/lib/models";
 import { ensureOrganizationDataReady } from "@/lib/data/organization-service";
+import { federations } from "@/lib/data/references";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { getAllRecords } from "@/lib/data/repository";
 
@@ -59,8 +60,60 @@ function sortArchers(items: AvailableArcher[]): AvailableArcher[] {
  * Les fiches historiques encore stockées dans localStorage sont fusionnées
  * avec les profils IndexedDB ; un identifiant n'apparaît qu'une seule fois.
  */
+function legacyMembershipsForSync(value: Record<string, unknown>, organizations: Organization[]): SaveArcherDirectoryInput["memberships"] {
+  const organizationById = new Map(organizations.map((item) => [item.id, item]));
+  const normalize = (rawMemberships: unknown[]): NonNullable<SaveArcherDirectoryInput["memberships"]> => rawMemberships.flatMap((raw, index) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+    const membership = raw as Record<string, unknown>;
+    const club = typeof membership.club === "string" ? membership.club.trim().toLocaleLowerCase("fr") : "";
+    const organizationId = typeof membership.organizationId === "string" && organizationById.has(membership.organizationId)
+      ? membership.organizationId
+      : organizations.find((item) => item.name.trim().toLocaleLowerCase("fr") === club || item.shortName?.trim().toLocaleLowerCase("fr") === club)?.id;
+    if (!organizationId) return [];
+    const rawLicenses = Array.isArray(membership.licenses) ? membership.licenses : [];
+    const licenses = rawLicenses.flatMap((rawLicense, licenseIndex) => {
+      if (!rawLicense || typeof rawLicense !== "object" || Array.isArray(rawLicense)) return [];
+      const license = rawLicense as Record<string, unknown>;
+      const label = typeof license.federation === "string" ? license.federation.trim().toLocaleLowerCase("fr") : "";
+      const federationId = typeof license.federationId === "string" && federations.some((item) => item.id === license.federationId)
+        ? license.federationId
+        : federations.find((item) => item.name.trim().toLocaleLowerCase("fr") === label || item.abbreviation?.trim().toLocaleLowerCase("fr") === label)?.id;
+      const number = typeof license.number === "string" ? license.number.trim() : "";
+      if (!federationId || !number) return [];
+      return [{ id: typeof license.id === "string" && license.id ? license.id : `legacy-license-${index}-${licenseIndex}-${crypto.randomUUID()}`, federationId, number }];
+    });
+    return [{
+      id: typeof membership.id === "string" && membership.id ? membership.id : `legacy-membership-${index}-${crypto.randomUUID()}`,
+      organizationId,
+      licenses,
+    }];
+  });
+  if (Array.isArray(value.memberships)) return normalize(value.memberships);
+
+  if (Array.isArray(value.licenses)) {
+    const grouped = new Map<string, { club: string; licenses: unknown[] }>();
+    for (const license of value.licenses) {
+      if (!license || typeof license !== "object" || Array.isArray(license)) continue;
+      const item = license as Record<string, unknown>;
+      const club = typeof item.club === "string" ? item.club.trim() : "";
+      if (!club) continue;
+      const key = club.toLocaleLowerCase("fr");
+      const group = grouped.get(key) ?? { club, licenses: [] };
+      group.licenses.push(item);
+      grouped.set(key, group);
+    }
+    return normalize(Array.from(grouped.values()));
+  }
+  return [];
+}
+
+/**
+ * Annuaire actif partagé par tous les modules. Les fiches historiques de
+ * localStorage sont reprises dans les magasins métier IndexedDB à la première
+ * lecture, y compris leurs affiliations et licences lorsqu'elles sont valides.
+ */
 export async function listActiveArchers(): Promise<AvailableArcher[]> {
-  const merged = new Map<string, AvailableArcher>();
+  const localRecords: Array<{ value: Record<string, unknown>; archer: AvailableArcher }> = [];
 
   if (typeof window !== "undefined") {
     const raw = window.localStorage.getItem("archers");
@@ -71,12 +124,11 @@ export async function listActiveArchers(): Promise<AvailableArcher[]> {
       } catch (error) {
         throw new Error("L'annuaire des archers contient des données illisibles.", { cause: error });
       }
-      if (!Array.isArray(parsed)) {
-        throw new Error("L'annuaire des archers n'a pas le format attendu.");
-      }
+      if (!Array.isArray(parsed)) throw new Error("L'annuaire des archers n'a pas le format attendu.");
       for (const value of parsed) {
+        if (!value || typeof value !== "object" || Array.isArray(value)) continue;
         const archer = normalizeLocalArcher(value);
-        if (archer) merged.set(archer.id, archer);
+        if (archer) localRecords.push({ value: value as Record<string, unknown>, archer });
       }
     }
   }
@@ -85,7 +137,35 @@ export async function listActiveArchers(): Promise<AvailableArcher[]> {
     getAllRecords("archerProfiles"),
     getAllRecords("people"),
   ]);
+  const profileById = new Map((profiles as ArcherProfile[]).map((profile) => [profile.id, profile]));
   const peopleById = new Map((people as Person[]).map((person) => [person.id, person]));
+
+  const missingLegacyProfiles = localRecords.filter(({ archer }) => !profileById.has(archer.id));
+  if (missingLegacyProfiles.length > 0) {
+    await ensureOrganizationDataReady();
+    const organizations = await getAllRecords("organizations");
+    for (const { value, archer } of missingLegacyProfiles) {
+      try {
+        await saveArcherDirectoryRecord({
+          ...archer,
+          personHistoryId: typeof value.personHistoryId === "string" ? value.personHistoryId : undefined,
+          sex: typeof value.sex === "string" ? value.sex : undefined,
+          memberships: legacyMembershipsForSync(value, organizations),
+        });
+      } catch (error) {
+        // Une ancienne affiliation mal formée ne doit pas rendre indisponible
+        // l'annuaire entier : la fiche locale reste sélectionnable.
+        console.warn("Synchronisation d'une ancienne fiche archer impossible :", archer.id, error);
+      }
+    }
+  }
+
+  const merged = new Map<string, AvailableArcher>();
+  for (const { archer } of localRecords) {
+    const existingProfile = profileById.get(archer.id);
+    if (existingProfile?.status === "inactive") continue;
+    merged.set(archer.id, archer);
+  }
 
   for (const profile of profiles as ArcherProfile[]) {
     if (profile.status !== "active" || merged.has(profile.id)) continue;
