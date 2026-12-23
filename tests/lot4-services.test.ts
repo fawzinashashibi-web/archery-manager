@@ -1850,6 +1850,70 @@ test("V1 : une cible composée crée une voie de score par composant sans positi
   assert.deepEqual(lanes.map((lane) => lane.positionId), [undefined, undefined]);
 });
 
+test("V1 entraînement : la catégorie est facultative et le score n'est calculé que si le barème est commun", async () => {
+  await resetDatabase();
+  const { courseSnapshot } = await seed();
+  const ruleset = courseSnapshot.rulesetSnapshot!;
+  const secondCategory = { id: "category-2", code: "C2", name: "Deuxième catégorie" };
+  const sharedSnapshot: ActivityCourseSnapshot = {
+    ...courseSnapshot,
+    rulesetSnapshot: {
+      ...ruleset,
+      configuration: {
+        ...ruleset.configuration,
+        categories: [...(ruleset.configuration.categories ?? []), secondCategory],
+        scoringRules: [
+          ...ruleset.configuration.scoringRules,
+          { id: "rule-max-2", categoryId: "category-2", targetTypeId: "type-1", targetZoneId: "zone-1", result: "hit", points: 10 },
+          { id: "rule-injured-2", categoryId: "category-2", targetTypeId: "type-1", targetZoneId: "zone-injured", result: "hit", points: 5 },
+        ],
+      },
+    },
+  };
+  const shot: ShotRecord = {
+    id: "category-free-shot", scoreSheetId: "category-free-sheet", targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 1, result: "hit", hitZoneId: "zone-1",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+  assert.equal(calculateTrainingScoreSummary(sharedSnapshot, "format-1", undefined, [shot]).scoreTotal, 10);
+
+  const divergentSnapshot: ActivityCourseSnapshot = {
+    ...sharedSnapshot,
+    rulesetSnapshot: {
+      ...sharedSnapshot.rulesetSnapshot!,
+      configuration: {
+        ...sharedSnapshot.rulesetSnapshot!.configuration,
+        scoringRules: sharedSnapshot.rulesetSnapshot!.configuration.scoringRules.map((rule) =>
+          rule.id === "rule-max-2" ? { ...rule, points: 12 } : rule
+        ),
+      },
+    },
+  };
+  assert.throws(
+    () => calculateTrainingScoreSummary(divergentSnapshot, "format-1", undefined, [shot]),
+    /Le score dépend de la catégorie/,
+  );
+
+  await withAppTransaction(["activities", "activityCourseSnapshots", "activityRulesetSnapshots"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+    const currentSnapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get("course-snapshot-1")) as ActivityCourseSnapshot;
+    await requestToPromise(tx.objectStore("activityCourseSnapshots").put({
+      ...currentSnapshot,
+      course: { ...currentSnapshot.course, scoringCategoryId: undefined },
+      rulesetSnapshot: sharedSnapshot.rulesetSnapshot,
+    }));
+    const storedRuleset = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get("rules-snapshot-1")) as ActivityRulesetSnapshot;
+    await requestToPromise(tx.objectStore("activityRulesetSnapshots").put({
+      ...storedRuleset,
+      configuration: sharedSnapshot.rulesetSnapshot!.configuration,
+    }));
+  });
+  const sheets = await createMissingTrainingScoreSheets("activity-1", "course-1");
+  assert.equal(sheets.length, 1);
+  assert.equal(sheets[0].scoringCategoryId, undefined);
+});
+
 test("V1 : une cible créée compte même si aucune flèche n'est renseignée", async () => {
   await resetDatabase();
   const { courseSnapshot } = await seed();
