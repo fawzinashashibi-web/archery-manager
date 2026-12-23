@@ -15,9 +15,8 @@ export type ActivityCourse = {
   // Nombre de cibles prévu pour un parcours fixe.
   targetCount?: number;
 
-  /** @deprecated Anciennes données conservées pour compatibilité ; le mode libre ne demande plus de validation du nombre final. */
+  // Nombre final de cibles confirmé par le marqueur pour un parcours Open collectif.
   validatedTargetCount?: number;
-  /** @deprecated Anciennes données conservées pour compatibilité. */
   targetCountValidatedAt?: string;
 
   // Règlement sportif applicable à ce parcours.
