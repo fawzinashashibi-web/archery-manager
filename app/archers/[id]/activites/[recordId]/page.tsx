@@ -112,7 +112,7 @@ function PersonalActivityDetailContent() {
                           {shots.map((shot) => {
                             const component = targetSnapshot.components.find((item) => item.component.id === shot.targetComponentId);
                             const zone = zones.find((item) => item.id === shot.hitZoneId);
-                            const result = shot.result === "miss" ? "Manqué" : shot.result === "not_shot" ? "Non tirée" : zone?.name ?? "Touché";
+                            const result = shot.result === "miss" ? "Manqué" : shot.result === "not_shot" ? "—" : zone?.name ?? "Touché";
                             return <div key={shot.id} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-2 text-sm">
                               <span className="font-medium">Flèche {arrowRank(shot)}{component ? ` · ${component.component.name}` : ""}</span>
                               <span className="text-right">{result}{shot.isSpot ? " · Spot" : ""}</span>
