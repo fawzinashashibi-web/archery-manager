@@ -72,7 +72,8 @@ export function selectShootingFormat<T extends { id: string }>(formats: readonly
 export function resolveArrowPoints(input: {
   format?: Pick<ShootingFormat, "arrowScoringOverrides">;
   rules: readonly { categoryId: string; targetTypeId: string; targetZoneId?: string; points: number; shotNumber?: number }[];
-  categoryId: string;
+  categoryId?: string;
+  categoryIds?: readonly string[];
   targetTypeId: string;
   targetZoneId: string;
   shotNumber: number;
@@ -81,14 +82,26 @@ export function resolveArrowPoints(input: {
     item.shotNumber === input.shotNumber && item.targetZoneId === input.targetZoneId
   );
   if (override) return override.points;
-  const matching = input.rules.filter((rule) =>
-    rule.categoryId === input.categoryId &&
-    rule.targetTypeId === input.targetTypeId &&
-    rule.targetZoneId === input.targetZoneId
-  );
-  return matching.find((rule) => rule.shotNumber === input.shotNumber)?.points
-    ?? matching.find((rule) => rule.shotNumber === undefined)?.points
-    ?? 0;
+
+  const pointsForCategory = (categoryId: string): number | undefined => {
+    const matching = input.rules.filter((rule) =>
+      rule.categoryId === categoryId &&
+      rule.targetTypeId === input.targetTypeId &&
+      rule.targetZoneId === input.targetZoneId
+    );
+    return matching.find((rule) => rule.shotNumber === input.shotNumber)?.points
+      ?? matching.find((rule) => rule.shotNumber === undefined)?.points;
+  };
+
+  if (input.categoryId) return pointsForCategory(input.categoryId) ?? 0;
+
+  const categoryIds = [...new Set(input.categoryIds ?? input.rules.map((rule) => rule.categoryId))];
+  if (!categoryIds.length) throw new Error("Aucune catégorie de règlement ne permet de résoudre ce score.");
+  const values = categoryIds.map(pointsForCategory);
+  if (values.some((value) => value === undefined) || new Set(values).size !== 1) {
+    throw new Error("Le score dépend de la catégorie : choisissez une catégorie de calcul dans le parcours ou faites préciser le barème avant de valider la feuille.");
+  }
+  return values[0]!;
 }
 
 export type ResolvedShootingConfiguration = {
