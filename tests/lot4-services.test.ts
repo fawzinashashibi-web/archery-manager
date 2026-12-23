@@ -2137,5 +2137,5 @@ test("V1 Mes Activités : sauvegarde volontaire et copie indépendante d'une feu
   await assert.rejects(deletePersonalActivityRecord("another-archer", saved.id), /n'appartient pas/);
   await deletePersonalActivityRecord("archer-profile-1", saved.id);
   assert.equal((await listPersonalActivityRecords("archer-profile-1")).length, 0);
-  assert.ok(await getPersonalActivityRecordBySourceSheet(sheet.id), "la suppression de la copie ne supprime pas la feuille source");
+  assert.ok((await getAllRecords("scoreSheets")).some((item) => item.id === sheet.id), "la suppression de la copie ne supprime pas la feuille source");
 });
