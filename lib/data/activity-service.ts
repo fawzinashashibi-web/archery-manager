@@ -787,6 +787,116 @@ export async function deleteVisitorParticipationData(
   );
 }
 
+export type ArcherTrainingActivitySummary = {
+  activity: Activity;
+  participant: ActivityParticipant;
+  scoreSheetCount: number;
+};
+
+/** Séances d'entraînement auxquelles l'archer est personnellement rattaché. */
+export async function listTrainingActivitiesForArcher(archerProfileId: string): Promise<ArcherTrainingActivitySummary[]> {
+  if (!archerProfileId.trim()) return [];
+  return withAppTransaction(["activities", "activityParticipants", "scoreSheets"], "readonly", async (tx) => {
+    const [activities, participants, sheets] = await Promise.all([
+      requestToPromise(tx.objectStore("activities").getAll()) as Promise<Activity[]>,
+      requestToPromise(tx.objectStore("activityParticipants").index("archerProfileId").getAll(archerProfileId)) as Promise<ActivityParticipant[]>,
+      requestToPromise(tx.objectStore("scoreSheets").index("archerProfileId").getAll(archerProfileId)) as Promise<ScoreSheet[]>,
+    ]);
+    const trainingTypes = ["individual_training", "collective_training", "open_training"];
+    const activityById = new Map(activities.filter((item) => trainingTypes.includes(item.type)).map((item) => [item.id, item]));
+    return participants.flatMap((participant) => {
+      const activity = activityById.get(participant.activityId);
+      if (!activity || participant.archerProfileId !== archerProfileId) return [];
+      return [{
+        activity,
+        participant,
+        scoreSheetCount: sheets.filter((sheet) => sheet.activityId === activity.id
+          && sheet.activityParticipantId === participant.id && sheet.archerProfileId === archerProfileId).length,
+      }];
+    }).sort((a, b) => b.activity.startsAt.localeCompare(a.activity.startsAt));
+  });
+}
+
+/**
+ * Supprime les données d'entraînement visibles dans le compte de l'archer.
+ * En collectif, seule sa participation et ses feuilles disparaissent.
+ * En individuel, la séance entière est supprimée lorsqu'elle ne contient que
+ * cet archer ; les autres participants éventuels restent toujours protégés.
+ */
+export async function deleteTrainingActivityForArcher(archerProfileId: string, activityId: string): Promise<{ deletedWholeActivity: boolean }> {
+  if (!archerProfileId.trim() || !activityId.trim()) throw new Error("L'archer et la séance sont obligatoires.");
+  return withAppTransaction(
+    [
+      "activities", "activityParticipants", "activityCourses", "activityCourseSnapshots",
+      "activityTargets", "activityTargetComponents", "activityTargetPositions",
+      "activityTargetComponentPositions", "activityTargetShootingConfigurations",
+      "activityRulesetSnapshots", "scoreSheets", "shotRecords", "personalActivityRecords",
+      "activityEquipmentDeclarations",
+    ],
+    "readwrite",
+    async (tx) => {
+      const activityStore = tx.objectStore("activities");
+      const activity = await requestToPromise(activityStore.get(activityId)) as Activity | undefined;
+      if (!activity || !["individual_training", "collective_training", "open_training"].includes(activity.type)) {
+        throw new Error("Cette séance d'entraînement est introuvable.");
+      }
+      const participantStore = tx.objectStore("activityParticipants");
+      const allParticipants = await requestToPromise(participantStore.index("activityId").getAll(activityId)) as ActivityParticipant[];
+      const participant = allParticipants.find((item) => item.archerProfileId === archerProfileId);
+      if (!participant) throw new Error("Cette séance n'appartient pas au compte de cet archer.");
+      const participantIds = new Set([participant.id]);
+      const wholeActivity = activity.type === "individual_training" && allParticipants.length === 1;
+      const sheetStore = tx.objectStore("scoreSheets");
+      const allSheets = await requestToPromise(sheetStore.index("activityId").getAll(activityId)) as ScoreSheet[];
+      const ownedSheets = allSheets.filter((sheet) => participantIds.has(sheet.activityParticipantId ?? "")
+        && sheet.archerProfileId === archerProfileId);
+      const shotStore = tx.objectStore("shotRecords");
+      for (const sheet of ownedSheets) {
+        const shots = await requestToPromise(shotStore.index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+        for (const shot of shots) await requestToPromise(shotStore.delete(shot.id));
+        await requestToPromise(sheetStore.delete(sheet.id));
+      }
+      const personalStore = tx.objectStore("personalActivityRecords");
+      const personalCopies = await requestToPromise(personalStore.index("archerProfileId").getAll(archerProfileId)) as PersonalActivityRecord[];
+      for (const copy of personalCopies) {
+        if (copy.activityId === activityId || ownedSheets.some((sheet) => sheet.id === copy.sourceScoreSheetId)) {
+          await requestToPromise(personalStore.delete(copy.id));
+        }
+      }
+      await requestToPromise(participantStore.delete(participant.id));
+
+      if (!wholeActivity) return { deletedWholeActivity: false };
+
+      const [courses, courseSnapshots, targets, equipmentDeclarations] = await Promise.all([
+        requestToPromise(tx.objectStore("activityCourses").index("activityId").getAll(activityId)) as Promise<ActivityCourse[]>,
+        requestToPromise(tx.objectStore("activityCourseSnapshots").index("activityId").getAll(activityId)) as Promise<import("@/lib/models").ActivityCourseSnapshot[]>,
+        requestToPromise(tx.objectStore("activityTargets").index("activityId").getAll(activityId)) as Promise<import("@/lib/models").ActivityTarget[]>,
+        requestToPromise(tx.objectStore("activityEquipmentDeclarations").index("activityId").getAll(activityId)) as Promise<import("@/lib/models").ActivityEquipmentDeclaration[]>,
+      ]);
+      const courseIds = new Set(courses.map((item) => item.id));
+      const targetIds = new Set(targets.map((item) => item.id));
+      const components = await requestToPromise(tx.objectStore("activityTargetComponents").getAll()) as import("@/lib/models").ActivityTargetComponent[];
+      const ownedComponents = components.filter((item) => targetIds.has(item.activityTargetId));
+      const componentIds = new Set(ownedComponents.map((item) => item.id));
+      const positions = await requestToPromise(tx.objectStore("activityTargetPositions").getAll()) as import("@/lib/models").ActivityTargetPosition[];
+      const componentPositions = await requestToPromise(tx.objectStore("activityTargetComponentPositions").getAll()) as import("@/lib/models").ActivityTargetComponentPosition[];
+      const shootingConfigurations = await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").getAll()) as import("@/lib/models").ActivityTargetShootingConfiguration[];
+      const rulesetSnapshots = await requestToPromise(tx.objectStore("activityRulesetSnapshots").getAll()) as import("@/lib/models").ActivityRulesetSnapshot[];
+      for (const item of courses) await requestToPromise(tx.objectStore("activityCourses").delete(item.id));
+      for (const item of courseSnapshots) await requestToPromise(tx.objectStore("activityCourseSnapshots").delete(item.id));
+      for (const item of rulesetSnapshots.filter((item) => courseIds.has(item.courseId))) await requestToPromise(tx.objectStore("activityRulesetSnapshots").delete(item.id));
+      for (const item of targets) await requestToPromise(tx.objectStore("activityTargets").delete(item.id));
+      for (const item of ownedComponents) await requestToPromise(tx.objectStore("activityTargetComponents").delete(item.id));
+      for (const item of positions.filter((position) => targetIds.has(position.activityTargetId))) await requestToPromise(tx.objectStore("activityTargetPositions").delete(item.id));
+      for (const item of componentPositions.filter((position) => componentIds.has(position.targetComponentId))) await requestToPromise(tx.objectStore("activityTargetComponentPositions").delete(item.id));
+      for (const item of shootingConfigurations.filter((configuration) => targetIds.has(configuration.activityTargetId))) await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").delete(item.id));
+      for (const item of equipmentDeclarations) await requestToPromise(tx.objectStore("activityEquipmentDeclarations").delete(item.id));
+      await requestToPromise(activityStore.delete(activityId));
+      return { deletedWholeActivity: true };
+    },
+  );
+}
+
 export type CompetitionRegistrationOption = {
   organizationId: string;
   organizationName: string;
