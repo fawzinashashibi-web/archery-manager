@@ -610,36 +610,35 @@ function IndividualScoreSheetContent() {
           </div>
         </section>
 
-        <section className="rounded-lg border p-4">
-          <h2 className="text-lg font-bold">Règlement applicable</h2>
-          {isTraining && !categoryId && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Aucune catégorie de calcul n’est imposée à cet entraînement. Le score est calculé automatiquement si le barème est identique dans toutes les catégories. Si les points diffèrent, choisissez une catégorie dans la configuration du parcours avant de créer les feuilles.</p>}
-          {rulesetSnapshot ? (
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <div><p className="text-xs text-gray-500">Règlement</p><p className="font-semibold">{rulesetSnapshot.rulesetName}</p></div>
-              <div><p className="text-xs text-gray-500">Version</p><p className="font-semibold">{rulesetSnapshot.rulesetVersion}</p></div>
-              <div><p className="text-xs text-gray-500">Instantané</p><p className="font-semibold">{formatDate(rulesetSnapshot.capturedAt)}</p></div>
-              <div><p className="text-xs text-gray-500">Date de référence du barème</p><p className="font-semibold">{rulesetSnapshot.activityDate ?? "Inconnue (instantané historique)"}</p></div>
-              <div><p className="text-xs text-gray-500">Format de tir</p><p className="font-semibold">{format?.name ?? "Non renseigné"}</p></div>
-            </div>
-          ) : <p className="mt-2 text-sm text-amber-800">Instantané du règlement indisponible.</p>}
-          {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n&apos;ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
-          {rulesetDateMismatch && <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La date de l&apos;activité a changé depuis l&apos;association du règlement. Cette feuille conserve son ancien instantané ; réassociez le règlement au parcours avant de créer de nouvelles feuilles.</p>}
-          {format && (
-            <div className="mt-3 space-y-2 text-sm text-gray-600">
-              <p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de comptabilisation · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>
-              {format.description && (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    aria-expanded={showRuleInfo}
-                    onClick={() => setShowRuleInfo((current) => !current)}
-                    className="rounded-lg border border-blue-700 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50"
-                  >
-                    {showRuleInfo ? "Masquer les infos règles" : "Infos règles"}
-                  </button>
-                  {showRuleInfo && (
-                    <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 whitespace-pre-line text-slate-700">{format.description}</p>
-                  )}
+        <section className="rounded-lg border p-4 print:hidden">
+          <button
+            type="button"
+            aria-expanded={showRuleInfo}
+            aria-controls="score-sheet-rule-info"
+            onClick={() => setShowRuleInfo((current) => !current)}
+            className="rounded-lg border border-blue-700 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50"
+          >
+            {showRuleInfo ? "Masquer les infos règles" : "Infos règles"}
+          </button>
+          {showRuleInfo && (
+            <div id="score-sheet-rule-info" className="mt-4 space-y-3">
+              <h2 className="text-lg font-bold">Règlement applicable</h2>
+              {isTraining && !categoryId && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Aucune catégorie de calcul n’est imposée à cet entraînement. Le score est calculé automatiquement si le barème est identique dans toutes les catégories. Si les points diffèrent, choisissez une catégorie dans la configuration du parcours avant de créer les feuilles.</p>}
+              {rulesetSnapshot ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div><p className="text-xs text-gray-500">Règlement</p><p className="font-semibold">{rulesetSnapshot.rulesetName}</p></div>
+                  <div><p className="text-xs text-gray-500">Version</p><p className="font-semibold">{rulesetSnapshot.rulesetVersion}</p></div>
+                  <div><p className="text-xs text-gray-500">Instantané</p><p className="font-semibold">{formatDate(rulesetSnapshot.capturedAt)}</p></div>
+                  <div><p className="text-xs text-gray-500">Date de référence du barème</p><p className="font-semibold">{rulesetSnapshot.activityDate ?? "Inconnue (instantané historique)"}</p></div>
+                  <div><p className="text-xs text-gray-500">Format de tir</p><p className="font-semibold">{format?.name ?? "Non renseigné"}</p></div>
+                </div>
+              ) : <p className="text-sm text-amber-800">Instantané du règlement indisponible.</p>}
+              {rulesetSnapshot && !hasCompleteScoringRuleValidity(rulesetSnapshot) && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Les périodes de validité n’ont pas pu être confirmées pour cet instantané historique. Le barème conservé est affiché sans reconstitution rétroactive.</p>}
+              {rulesetDateMismatch && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La date de l’activité a changé depuis l’association du règlement. Cette feuille conserve son ancien instantané ; réassociez le règlement au parcours avant de créer de nouvelles feuilles.</p>}
+              {format && (
+                <div className="space-y-2 text-sm text-gray-600">
+                  <p>{format.arrowsPerShootingUnit} flèche(s) maximum · {format.arrowsMode === "fixed" ? "nombre fixe" : "jusqu’au maximum"} · Répartition selon les composants de comptabilisation · Arrêt après impact : {format.stopAfterScoringHit ? "oui" : "non"} · Décompte des spots : systématique</p>
+                  {format.description && <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 whitespace-pre-line text-slate-700">{format.description}</p>}
                 </div>
               )}
             </div>
