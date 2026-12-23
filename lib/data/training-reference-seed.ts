@@ -247,22 +247,26 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
       if (!existing) continue;
       const mergedRules = { ...(existing.additionalRules ?? {}) };
       const scoringOverrides = (existing.arrowScoringOverrides ?? []).filter((item) => item.targetZoneId !== "seed-zone-spot");
-      let changed = scoringOverrides.length !== (existing.arrowScoringOverrides ?? []).length;
-      if (existing.description === legacyDescriptions[required.id]) changed = true;
+      const spotOverridesChanged = scoringOverrides.length !== (existing.arrowScoringOverrides ?? []).length;
+      let rulesChanged = false;
+      const descriptionChanged = existing.description === legacyDescriptions[required.id];
       for (const key of metadataKeys) {
         if (mergedRules[key] === undefined && required.additionalRules?.[key] !== undefined) {
           mergedRules[key] = required.additionalRules[key];
-          changed = true;
+          rulesChanged = true;
         }
       }
       const isLegacyTwoShoot = required.id === "seed-format-two-shoot" && existing.code === "TWO_SHOOT" && existing.name === "Two-shoot";
       const updated: ShootingFormat = {
         ...existing,
         ...(isLegacyTwoShoot ? { code: required.code, name: required.name } : {}),
-        ...(changed ? { additionalRules: mergedRules, description: required.description } : {}),
-        ...(scoringOverrides.length !== (existing.arrowScoringOverrides ?? []).length ? { arrowScoringOverrides: scoringOverrides } : {}),
+        ...(rulesChanged ? { additionalRules: mergedRules } : {}),
+        ...(descriptionChanged ? { description: required.description } : {}),
+        ...(spotOverridesChanged ? { arrowScoringOverrides: scoringOverrides } : {}),
       };
-      if (isLegacyTwoShoot || changed) await requestToPromise(formatStore.put(updated));
+      if (isLegacyTwoShoot || rulesChanged || descriptionChanged || spotOverridesChanged) {
+        await requestToPromise(formatStore.put(updated));
+      }
     }
 
     const requiredTwoShootRuleset = rulesets.find((item) => item.id === "seed-ruleset-two-shoot");
