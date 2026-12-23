@@ -287,21 +287,21 @@ function IndividualScoreSheetContent() {
   const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) => {
     try {
       return resolveArrowPoints({
-      format: format ?? undefined,
-      rules: scoringRules.filter((rule) =>
-        (rule as SnapshotRule & { result?: string }).result !== "miss" &&
-        !zones.some((zone) => zone.id === rule.targetZoneId && (zone.isSpot || zone.code.trim().toLocaleUpperCase("fr") === "SPOT"))
-      ),
-      categoryId,
-      targetTypeId: lane.targetTypeId,
-      targetZoneId: zoneId,
-      categoryId: categoryId || undefined,
-      categoryIds: categories.map((category) => category.id),
-      targetTypeId: lane.targetTypeId,
-      targetZoneId: zoneId,
-      shotNumber: scoringArrowNumber(lane, shotNumber),
+        format: format ?? undefined,
+        rules: scoringRules.filter((rule) =>
+          (rule as SnapshotRule & { result?: string }).result !== "miss" &&
+          !zones.some((zone) => zone.id === rule.targetZoneId && (zone.isSpot || zone.code.trim().toLocaleUpperCase("fr") === "SPOT"))
+        ),
+        categoryId: categoryId || undefined,
+        categoryIds: categories.map((category) => category.id),
+        targetTypeId: lane.targetTypeId,
+        targetZoneId: zoneId,
+        shotNumber: scoringArrowNumber(lane, shotNumber),
       });
     } catch {
+      // Une ambiguïté de barème doit être résolue dans la configuration du parcours.
+      // L'écran reste utilisable ; le service bloque la clôture tant que le calcul
+      // n'est pas déterministe.
       return 0;
     }
   }, [categories, categoryId, format, scoringArrowNumber, scoringRules, zones]);
