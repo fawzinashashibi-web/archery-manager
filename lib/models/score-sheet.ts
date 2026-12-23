@@ -52,7 +52,7 @@ type ScoreSheetBase = {
   /** Target IDs explicitly checked and validated by the marker. */
   validatedTargetIds?: string[];
 
-  /** Nombre de cibles validé individuellement si un archer quitte un Open collectif avant les autres. */
+  /** Nombre final de cibles validé sur une feuille Open individuelle ou pour un départ anticipé en collectif. */
   validatedTargetCount?: number;
 
   /** Club et numéro de licence déclarés à l'inscription, figés sur la feuille. */
