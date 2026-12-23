@@ -5,7 +5,7 @@ import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticip
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, deleteTrainingScoreSheetForArcher, listValidatedTrainingScoreSheetsForArcher, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
-import { deleteCompetitionResultForArcher, listCompetitionResultsForArcher } from "@/lib/data/archer-competition-result-service";
+import { deleteCompetitionResultForArcher, deleteCompetitionScoreSheetForArcher, listCompetitionResultsForArcher } from "@/lib/data/archer-competition-result-service";
 import { deletePersonalActivityRecord, getPersonalActivityRecordById, getPersonalActivityRecordBySourceSheet, listPersonalActivityRecords, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
 import { setScoreSheetTargetValidated, setScoreSheetTargetCountValidated } from "@/lib/data/score-sheet-target-validation-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
@@ -2690,8 +2690,13 @@ test("V1 compétition : l'archer peut retirer son résultat et ses feuilles de s
   await withAppTransaction(["officialScores"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("officialScores").add(official));
   });
-  assert.equal((await listCompetitionResultsForArcher("archer-profile-1")).length, 1);
+  assert.equal((await listCompetitionResultsForArcher("archer-profile-1"))[0].sourceSheets.length, 1);
   await assert.rejects(deleteCompetitionResultForArcher("another-archer", official.id), /n'appartient pas/);
+  await assert.rejects(deleteCompetitionScoreSheetForArcher("another-archer", sheet.id), /n'appartient pas/);
+  await deleteCompetitionScoreSheetForArcher("archer-profile-1", sheet.id);
+  const remainingResult = await listCompetitionResultsForArcher("archer-profile-1");
+  assert.equal(remainingResult.length, 1, "retirer une feuille ne supprime pas le résultat du compte");
+  assert.equal(remainingResult[0].sourceSheets.length, 0, "la feuille est masquée uniquement dans le compte de l'archer");
   await deleteCompetitionResultForArcher("archer-profile-1", official.id);
   assert.equal((await listCompetitionResultsForArcher("archer-profile-1")).length, 0);
   assert.deepEqual(await getAllRecords("officialScores"), [official], "le résultat officiel reste chez l'organisateur");
@@ -2700,6 +2705,8 @@ test("V1 compétition : l'archer peut retirer son résultat et ses feuilles de s
   const removals = await getAllRecords("archerCompetitionRecordRemovals");
   assert.equal(removals.length, 1);
   assert.deepEqual(removals[0].sourceScoreSheetIds, [sheet.id]);
+  assert.deepEqual(removals[0].removedSourceScoreSheetIds, [sheet.id]);
+  assert.ok(removals[0].resultRemovedAt);
 });
 
 test("V1 feuilles de compétition : la suppression par l'archer est refusée", async () => {
