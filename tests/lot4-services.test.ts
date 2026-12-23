@@ -1355,6 +1355,9 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
   assert.equal(earlyCompletedBeforeClosure.status, "completed");
 
   await assert.rejects(completeTrainingActivity("activity-1"), /nombre final commun de cibles/);
+  await assert.rejects(updateTrainingActivity("activity-1", {
+    title: "Test", startsAt: "2026-01-01T00:00:00.000Z", status: "completed", scoringEnabled: true,
+  }), /nombre final commun de cibles/);
   await validateOpenTrainingTargetCount("course-1", 2);
   const completedActivity = await completeTrainingActivity("activity-1");
   assert.equal(completedActivity.status, "completed");
