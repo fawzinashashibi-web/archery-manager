@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import type { Bow, ArrowSet, EquipmentAccessories, ShootingMethod, Organization } from "@/lib/models";
 import { federations } from "@/lib/data/references";
 import { listOrganizations } from "@/lib/data/organization-service";
-import { notifyArcherDirectoryChanged } from "@/lib/data/archer-directory-service";
+import { notifyArcherDirectoryChanged, saveArcherDirectoryRecord } from "@/lib/data/archer-directory-service";
 
 type License = {
   id?: string;
@@ -604,7 +604,7 @@ function ArcherProfileContent() {
     );
   }
 
-  function saveChanges() {
+  async function saveChanges() {
     if (!draft || !archer) return;
 
     if (!draft.firstName.trim() || !draft.lastName.trim()) {
@@ -706,6 +706,7 @@ function ArcherProfileContent() {
         item.id === updatedArcher.id ? updatedArcher : item
       );
 
+      await saveArcherDirectoryRecord(updatedArcher);
       localStorage.setItem("archers", JSON.stringify(updatedArchers));
       notifyArcherDirectoryChanged();
 
