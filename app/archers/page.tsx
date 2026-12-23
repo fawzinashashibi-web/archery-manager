@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { notifyArcherDirectoryChanged } from "@/lib/data/archer-directory-service";
+import { archiveArcherDirectoryRecord, notifyArcherDirectoryChanged } from "@/lib/data/archer-directory-service";
 import { useEffect, useState } from "react";
 
 type License = {
@@ -397,7 +397,7 @@ export default function ArchersPage() {
     };
   }, []);
 
-  function archiveArcher(id: string) {
+  async function archiveArcher(id: string) {
     const archer = savedArchers.find((item) => item.id === id);
 
     if (!archer) return;
@@ -643,6 +643,10 @@ export default function ArchersPage() {
       ]);
 
       const activeData = JSON.stringify(updatedArchers);
+
+      // Désactiver également le profil et clôturer ses adhésions/licences
+      // dans l'annuaire partagé utilisé par les activités et compétitions.
+      await archiveArcherDirectoryRecord(id);
 
       // Enregistrer l'archive et retirer la fiche des effectifs actifs.
       localStorage.setItem("archivedArchers", archiveData);
