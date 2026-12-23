@@ -35,8 +35,10 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const selectedFormat = rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
   if (sheet.shootingFormatId && !selectedFormat) throw new Error("Le format de tir de la feuille est absent de son instantané historique.");
   const targetConfiguration = target.shootingConfigurations.find((item) => item.configuration.shootingFormatId === sheet.shootingFormatId)?.configuration;
+  const formatKind = getTrainingScoreFormatKind(selectedFormat, rulesetSnapshot?.rulesetName);
   const stopAfterScoringHit = targetConfiguration?.stopAfterScoringHit ?? selectedFormat?.stopAfterScoringHit ?? false;
-  if (stopAfterScoringHit) {
+  // Animal Round permits correcting the scoring arrow rank at any time.
+  if (stopAfterScoringHit && formatKind !== "animal_round") {
     const records = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
     const sameTarget = records.filter((record) => record.id !== shot.id && record.targetId === shot.targetId);
     const sequenceOrder = (record: ShotRecord | SaveShotRecordInput): [number, number, number] => {
@@ -106,7 +108,6 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     if (selectedZone.isSpot || selectedZone.code.trim().toLocaleUpperCase("fr") === "SPOT") {
       throw new Error("Le spot est une information séparée et ne peut pas être choisi comme zone de score.");
     }
-    const formatKind = getTrainingScoreFormatKind(selectedFormat, rulesetSnapshot?.rulesetName);
     const zoneCode = selectedZone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
     if (formatKind === "animal_round" && !["KILL", "WOUND"].includes(zoneCode)) {
       throw new Error("Animal Round autorise uniquement les zones Kill et Wound ; Miss est enregistré séparément.");
@@ -181,6 +182,44 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
     const now = new Date().toISOString();
     const record: ShotRecord = { ...input, createdAt: previous?.createdAt ?? now, updatedAt: previous ? now : undefined };
     await requestToPromise(store.put(record));
+
+    // Animal Round: selecting any of the three arrows makes the other two Miss (0).
+    // Keep the three writes in this transaction so they cannot become inconsistent.
+    if (input.targetId) {
+      const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId!)) as ActivityCourseSnapshot | undefined;
+      const selectedFormat = snapshot?.rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
+      const animalRound = getTrainingScoreFormatKind(selectedFormat, snapshot?.rulesetSnapshot?.rulesetName) === "animal_round";
+      const target = snapshot?.targets.find((item) => item.target.id === input.targetId);
+      const lane = target && buildTrainingScoringLanes(target, selectedFormat).find((unit) =>
+        (unit.componentId ?? "") === (input.targetComponentId ?? "") &&
+        (unit.positionId ?? "") === (input.targetPositionId ?? "")
+      );
+      if (animalRound && lane?.arrowsAllowed === 3) {
+        const laneRecords = existing.filter((shot) =>
+          shot.targetId === input.targetId &&
+          (shot.targetComponentId ?? "") === (input.targetComponentId ?? "") &&
+          (shot.targetPositionId ?? "") === (input.targetPositionId ?? "")
+        );
+        for (const shotNumber of [1, 2, 3]) {
+          if (shotNumber === input.shotNumber) continue;
+          const oldMiss = laneRecords.find((shot) => shot.shotNumber === shotNumber);
+          const missRecord: ShotRecord = {
+            id: oldMiss?.id ?? crypto.randomUUID(),
+            scoreSheetId: sheet.id,
+            shotNumber,
+            targetId: input.targetId,
+            targetComponentId: input.targetComponentId,
+            targetPositionId: input.targetPositionId,
+            result: "miss",
+            isSpot: false,
+            createdAt: oldMiss?.createdAt ?? now,
+            updatedAt: oldMiss ? now : undefined,
+          };
+          await requestToPromise(store.put(missRecord));
+        }
+      }
+    }
+
     const updatedSheet: ScoreSheet = {
       ...sheet,
       ...(input.targetId || previous?.targetId ? { validatedTargetIds: (sheet.validatedTargetIds ?? []).filter((id) => id !== input.targetId && id !== previous?.targetId) } : {}),
