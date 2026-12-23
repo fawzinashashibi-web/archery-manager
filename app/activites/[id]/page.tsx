@@ -99,10 +99,12 @@ function ActivityDetailContent() {
         setUnvalidatedOpenSheetCount(foundActivity.type === "individual_training"
           ? courseData.courses.reduce((total, course, index) => {
             if (course.targetMode !== "open") return total;
-            const courseSheets = sheetsByCourse[index] ?? [];
+            const courseSheets = selectCanonicalTrainingScoreSheets(
+              sheetsByCourse[index] ?? [],
+              activeParticipants.map((participant) => participant.id),
+            ).sheets;
             return total + activeParticipants.filter((participant) => !courseSheets.some((sheet) =>
-              sheet.activityParticipantId === participant.id && Boolean(sheet.validatedTargetCount)
-              && (sheet.markingRole === undefined || sheet.markingRole === "single") && !sheet.revisionOfScoreSheetId,
+              sheet.activityParticipantId === participant.id && Boolean(sheet.validatedTargetCount),
             )).length;
           }, 0)
           : 0);
