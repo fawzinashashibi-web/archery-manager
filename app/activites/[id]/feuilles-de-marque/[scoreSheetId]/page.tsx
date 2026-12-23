@@ -641,8 +641,10 @@ function IndividualScoreSheetContent() {
                   const normalizedFormatName = format?.name.trim().toLocaleLowerCase("fr").replace(/[\s_]+/g, "-") ?? "";
                   const isAnimalRound = format?.code === "IFAA_ANIMAL_ROUND"
                     || normalizedFormatName.includes("animal round");
-                  const isTwoShoot = ["TWO_SHOOT", "TWO_SHOOT_FFTL", "TWO_SHOOT_FFTA"].includes(format?.code ?? "")
-                    || normalizedFormatName.startsWith("two-shoot");
+                  const isTwoShootFFTL = ["TWO_SHOOT", "TWO_SHOOT_FFTL"].includes(format?.code ?? "")
+                    || (normalizedFormatName.startsWith("two-shoot") && !normalizedFormatName.includes("ffta"));
+                  const isTwoShootFFTA = format?.code === "TWO_SHOOT_FFTA" || normalizedFormatName.includes("two-shoot-ffta");
+                  const isTwoShoot = isTwoShootFFTL || isTwoShootFFTA;
                   const targetTypeZones = zones
                     .filter((zone) => zone.targetTypeId === lane.targetTypeId)
                     .filter((zone) => {
@@ -653,13 +655,14 @@ function IndividualScoreSheetContent() {
                       if (name.includes("non renseigne") || name.includes("non tiree") || name.includes("non tire")) return false;
                       return true;
                     });
+                  const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
                   const preferredCodes = isAnimalRound
                     ? ["KILL", "WOUND"]
                     : isTwoShoot
                       ? [
                           "VITAL_KILL",
-                          targetTypeZones.some((zone) => zone.code.trim().toUpperCase() === "TWO_KILL") ? "TWO_KILL" : "KILL",
-                          targetTypeZones.some((zone) => zone.code.trim().toUpperCase() === "WOUNDED") ? "WOUNDED" : "WOUND",
+                          targetTypeZones.some((zone) => zoneCode(zone) === "TWO_KILL") ? "TWO_KILL" : "KILL",
+                          targetTypeZones.some((zone) => zoneCode(zone) === "WOUNDED") ? "WOUNDED" : "WOUND",
                         ]
                       : undefined;
                   // Une seule zone par notion de score. Les anciens choix et les scores nuls sont exclus.
@@ -680,8 +683,8 @@ function IndividualScoreSheetContent() {
                           <div key={number} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_110px] sm:items-center">
                             <p className="text-sm font-medium">Flèche {scoringArrowNumber(lane, number)}</p>
                             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Score de la flèche ${scoringArrowNumber(lane, number)}`}>
-                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />Missed · 0 pt</label>
-                              {laneZones.filter((zone) => pointsForZone(lane, number, zone.id) > 0).map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{zone.code === "WOUND" || zone.code === "WOUNDED" ? "Wounded" : zone.name} · {pointsForZone(lane, number, zone.id)} pt</span></label>)}
+                              <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />Miss · 0 pt</label>
+                              {laneZones.filter((zone) => pointsForZone(lane, number, zone.id) > 0).map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{zoneCode(zone) === "WOUND" || zoneCode(zone) === "WOUNDED" ? "Wound" : zoneCode(zone) === "VITAL_KILL" ? "Vital kill" : zoneCode(zone) === "TWO_KILL" || zoneCode(zone) === "KILL" ? "Kill" : zone.name} · {pointsForZone(lane, number, zone.id)} pt</span></label>)}
                             </div>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "—" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
