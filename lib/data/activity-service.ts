@@ -15,13 +15,12 @@ import type {
   ActivityParticipantVisitorIdentity,
   ActivityStatus,
   ActivityType,
-  ArcherProfile,
-  Person,
   PersonalActivityRecord,
 } from "@/lib/models";
 import { readCapturedLegacyValue } from "@/lib/data/legacy-migration";
 import { getLocalCalendarDate } from "@/lib/models";
 import { ensureOrganizationDataReady } from "@/lib/data/organization-service";
+import { listActiveArchers, type AvailableArcher } from "@/lib/data/archer-directory-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import {
   getAllRecords,
@@ -75,17 +74,6 @@ const PARTICIPANT_STATUSES: readonly ActivityParticipantStatus[] = [
 ];
 
 export type TrainingActivityType = "individual_training" | "collective_training";
-
-export type AvailableArcher = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  birthDate?: string;
-  email?: string;
-  phone?: string;
-  photo?: string;
-  recordStatus?: "complete" | "provisional";
-};
 
 export type CreateTrainingActivityInput = {
   title: string;
@@ -395,37 +383,7 @@ export async function getActivityParticipants(activityId: string): Promise<Activ
  */
 export async function listAvailableArchers(): Promise<AvailableArcher[]> {
   await ensureActivityDataReady();
-  const localRecords = (await readLegacyArray(LEGACY_ARCHERS_KEY))
-    .map(normalizeStoredArcher)
-    .filter((item): item is AvailableArcher => Boolean(item));
-  if (localRecords.length > 0) {
-    return localRecords.slice().sort((a, b) =>
-      `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, "fr"),
-    );
-  }
-
-  const [profiles, people] = await Promise.all([
-    getAllRecords("archerProfiles"),
-    getAllRecords("people"),
-  ]);
-  const peopleById = new Map(people.map((person: Person) => [person.id, person]));
-  return profiles
-    .filter((profile: ArcherProfile) => profile.status === "active")
-    .flatMap((profile: ArcherProfile) => {
-      const person = peopleById.get(profile.personId);
-      if (!person) return [];
-      return [{
-        id: profile.id,
-        firstName: person.firstName,
-        lastName: person.lastName,
-        birthDate: person.birthDate,
-        email: person.email,
-        phone: person.phone,
-        photo: person.photo,
-        recordStatus: "complete" as const,
-      }];
-    })
-    .sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, "fr"));
+  return listActiveArchers();
 }
 
 function identityFromArcher(archer: AvailableArcher): ActivityParticipantIdentitySnapshot {
