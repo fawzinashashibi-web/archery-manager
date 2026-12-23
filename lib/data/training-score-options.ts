@@ -22,9 +22,9 @@ function normalize(value: string | undefined): string {
     .replace(/^_+|_+$/g, "");
 }
 
-function formatKind(format?: TrainingScoreFormat | null, rulesetName?: string): "animal_round" | "two_shoot" | "other" | "unknown" {
+export function getTrainingScoreFormatKind(format?: TrainingScoreFormat | null, rulesetName?: string): "animal_round" | "two_shoot" | "other" | "unknown" {
   if (!format && !rulesetName) return "unknown";
-  const identity = [format.code, format.name, rulesetName].map(normalize).filter(Boolean).join("_");
+  const identity = [format?.code, format?.name, rulesetName].map(normalize).filter(Boolean).join("_");
   const compact = identity.replace(/_/g, "");
   if (compact.includes("ANIMALROUND")) return "animal_round";
   if (compact.includes("TWOSHOOT")) return "two_shoot";
@@ -43,7 +43,7 @@ export function selectTrainingScoreZones(
   format?: TrainingScoreFormat | null,
   rulesetName?: string,
 ): TrainingScoreZone[] {
-  const kind = formatKind(format, rulesetName);
+  const kind = getTrainingScoreFormatKind(format, rulesetName);
   if (kind === "unknown") return [];
 
   const candidates = zones
