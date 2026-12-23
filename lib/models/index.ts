@@ -23,6 +23,7 @@ export type { ScoreSheet, ScoreSheetStatus, ScoreSheetArcherIdentity, ScoreSheet
 export type { PersonalActivityRecord } from "./personal-activity-record";
 export type { ShotRecord, ShotResult } from "./shot-record";
 export type { OfficialScore, OfficialScoreStatus, ScoreSheetReceipt, ScoreSheetReceiptResolution, ScoreWorkflowNotification } from "./official-score";
+export type { ArcherCompetitionRecordRemoval } from "./archer-competition-record-removal";
 export type { CompetitionScoreCorrection, CompetitionScoreCorrectionField } from "./competition-score-correction";
 export type { CompetitionScoreDispute, CompetitionScoreDisputeStatus, CompetitionScoreDisputeEvent } from "./competition-score-dispute";
 export type { ShootingFormat, ShootingScoreOverride } from "./shooting-format";

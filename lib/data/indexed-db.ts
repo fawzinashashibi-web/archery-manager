@@ -6,7 +6,7 @@ import {
 } from "@/lib/data/database-schema";
 
 export const APP_DATABASE_NAME = "archery-manager-local";
-export const APP_DATABASE_VERSION = 6;
+export const APP_DATABASE_VERSION = 7;
 
 let databasePromise: Promise<IDBDatabase> | null = null;
 let activeDatabase: IDBDatabase | null = null;

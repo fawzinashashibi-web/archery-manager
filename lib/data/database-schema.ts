@@ -27,6 +27,7 @@ import type {
   Organization,
   OrganizationFederationAffiliation,
   OfficialScore,
+  ArcherCompetitionRecordRemoval,
   PersonalActivityRecord,
   Person,
   Ruleset,
@@ -83,6 +84,7 @@ export type AppStoreMap = {
   personalActivityRecords: PersonalActivityRecord;
   shotRecords: ShotRecord;
   officialScores: OfficialScore;
+  archerCompetitionRecordRemovals: ArcherCompetitionRecordRemoval;
   scoreSheetReceipts: ScoreSheetReceipt;
   scoreSheetReceiptResolutions: ScoreSheetReceiptResolution;
   scoreWorkflowNotifications: ScoreWorkflowNotification;
@@ -148,6 +150,7 @@ export const APP_STORE_NAMES = [
   "personalActivityRecords",
   "shotRecords",
   "officialScores",
+  "archerCompetitionRecordRemovals",
   "scoreSheetReceipts",
   "scoreSheetReceiptResolutions",
   "scoreWorkflowNotifications",
@@ -258,10 +261,16 @@ export const APP_STORE_INDEXES: Partial<Record<AppStoreName, readonly StoreIndex
   ],
   officialScores: [
     { name: "participantCourseKey", keyPath: "participantCourseKey", options: { unique: true } },
+    { name: "archerProfileId", keyPath: "archerProfileId" },
     { name: "activityId", keyPath: "activityId" },
     { name: "courseId", keyPath: "courseId" },
     { name: "activityParticipantId", keyPath: "activityParticipantId" },
     { name: "status", keyPath: "status" },
+  ],
+  archerCompetitionRecordRemovals: [
+    { name: "archerProfileId", keyPath: "archerProfileId" },
+    { name: "officialScoreId", keyPath: "officialScoreId" },
+    { name: "activityId", keyPath: "activityId" },
   ],
   scoreSheetReceipts: [
     { name: "requestId", keyPath: "requestId", options: { unique: true } },

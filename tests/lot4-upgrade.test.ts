@@ -61,7 +61,7 @@ test("version 3 to 4 adds score workflow notifications and indexes without losin
 
 
 test("version 5 to 6 ajoute le registre personnel sans altérer les feuilles existantes", async () => {
-  assert.equal(APP_DATABASE_VERSION, 6);
+  assert.ok(APP_DATABASE_VERSION >= 7);
   const name = `archery-lot4-upgrade-v5-${crypto.randomUUID()}`;
   const v5 = await new Promise<IDBDatabase>((resolve, reject) => {
     const opening = indexedDB.open(name, 5);
@@ -95,5 +95,46 @@ test("version 5 to 6 ajoute le registre personnel sans altérer les feuilles exi
   assert.deepEqual(await request(tx.objectStore("scoreSheets").get("kept-sheet")), { id: "kept-sheet", activityId: "activity", courseId: "course", status: "completed", createdAt: "2026-01-01" });
   assert.equal(tx.objectStore("personalActivityRecords").index("sourceScoreSheetId").unique, true);
   v6.close();
+  await request(indexedDB.deleteDatabase(name));
+});
+
+
+test("version 6 to 7 adds archer-owned competition result removals without deleting organizer records", async () => {
+  const name = `archery-lot4-upgrade-v6-${crypto.randomUUID()}`;
+  const v6 = await new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = indexedDB.open(name, 6);
+    opening.onupgradeneeded = () => {
+      const database = opening.result;
+      for (const storeName of APP_STORE_NAMES.filter((store) => store !== "archerCompetitionRecordRemovals")) {
+        const objectStore = database.createObjectStore(storeName, { keyPath: APP_STORE_KEY_PATHS[storeName] ?? "id" });
+        for (const index of APP_STORE_INDEXES[storeName] ?? []) objectStore.createIndex(index.name, index.keyPath, index.options ?? { unique: false });
+      }
+    };
+    opening.onsuccess = () => resolve(opening.result);
+    opening.onerror = () => reject(opening.error);
+  });
+  const seed = v6.transaction(["officialScores", "scoreSheets"], "readwrite");
+  seed.objectStore("officialScores").put({ id: "official-kept", archerProfileId: "archer-1", officialScore: 42 });
+  seed.objectStore("scoreSheets").put({ id: "organizer-sheet-kept", activityId: "competition-1" });
+  await new Promise<void>((resolve, reject) => { seed.oncomplete = () => resolve(); seed.onerror = () => reject(seed.error); });
+  v6.close();
+
+  const v7 = await new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = indexedDB.open(name, 7);
+    opening.onupgradeneeded = () => {
+      const transaction = opening.transaction;
+      if (!transaction) throw new Error("Missing schema upgrade transaction");
+      createOrUpgradeStores(opening.result, transaction);
+    };
+    opening.onsuccess = () => resolve(opening.result);
+    opening.onerror = () => reject(opening.error);
+  });
+  assert.equal(v7.version, 7);
+  assert.equal(v7.objectStoreNames.contains("archerCompetitionRecordRemovals"), true);
+  const tx = v7.transaction(["officialScores", "scoreSheets", "archerCompetitionRecordRemovals"], "readonly");
+  assert.deepEqual(await request(tx.objectStore("officialScores").get("official-kept")), { id: "official-kept", archerProfileId: "archer-1", officialScore: 42 });
+  assert.deepEqual(await request(tx.objectStore("scoreSheets").get("organizer-sheet-kept")), { id: "organizer-sheet-kept", activityId: "competition-1" });
+  assert.ok(tx.objectStore("archerCompetitionRecordRemovals").indexNames.contains("archerProfileId"));
+  v7.close();
   await request(indexedDB.deleteDatabase(name));
 });

@@ -2398,6 +2398,9 @@ function ArcherProfileContent() {
                 <Link href={`/archers/${id}/entrainements`} className="inline-flex rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">
                   Mes entraînements
                 </Link>
+                <Link href={`/archers/${id}/competitions`} className="inline-flex rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">
+                  Mes compétitions
+                </Link>
                 <Link href={`/archers/${id}/feuilles-de-marque`} className="inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
                   Mes feuilles de marque
                 </Link>

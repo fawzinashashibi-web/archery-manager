@@ -5,6 +5,7 @@ import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticip
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, deleteTrainingScoreSheetForArcher, listValidatedTrainingScoreSheetsForArcher, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
+import { deleteCompetitionResultForArcher, listCompetitionResultsForArcher } from "@/lib/data/archer-competition-result-service";
 import { deletePersonalActivityRecord, getPersonalActivityRecordById, getPersonalActivityRecordBySourceSheet, listPersonalActivityRecords, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
 import { setScoreSheetTargetValidated, setScoreSheetTargetCountValidated } from "@/lib/data/score-sheet-target-validation-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
@@ -2654,6 +2655,51 @@ test("V1 entraînement collectif : supprimer sa séance depuis son compte ne tou
   assert.ok((await getAllRecords("shotRecords")).some((item) => item.id === "collective-session-shot-2"));
   assert.ok(!(await getAllRecords("personalActivityRecords")).some((item) => item.id === firstCopy.id));
   assert.ok((await getAllRecords("personalActivityRecords")).some((item) => item.id === secondCopy.id));
+});
+
+test("V1 compétition : l'archer peut retirer son résultat et ses feuilles de son compte sans toucher aux originaux organisateur", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activityParticipants"], "readwrite", async (tx) => {
+    const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+    const { visitorIdentity: _visitorIdentity, ...rest } = participant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({
+      ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
+    }));
+  });
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await saveShotRecord({
+    id: "organizer-owned-competition-shot", scoreSheetId: sheet.id, targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 1, result: "miss",
+  });
+  const official: OfficialScore = {
+    id: "official-competition-result-1", participantCourseKey: "participant-1:course-1",
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    archerProfileId: "archer-profile-1", archerIdentity: { firstName: "Zoé", lastName: "Archer" },
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+    sourceScoreSheetIds: [sheet.id], sportingScore: 0, officialScore: 0, spotCount: 0,
+    status: "validated", firstReceivedAt: "2026-01-01T10:00:00.000Z",
+    receivedByPersonId: "organizer-1", validatedAt: "2026-01-01T11:00:00.000Z",
+    validatedByPersonId: "organizer-1", createdAt: "2026-01-01T10:00:00.000Z",
+  };
+  await withAppTransaction(["officialScores"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("officialScores").add(official));
+  });
+  assert.equal((await listCompetitionResultsForArcher("archer-profile-1")).length, 1);
+  await assert.rejects(deleteCompetitionResultForArcher("another-archer", official.id), /n'appartient pas/);
+  await deleteCompetitionResultForArcher("archer-profile-1", official.id);
+  assert.equal((await listCompetitionResultsForArcher("archer-profile-1")).length, 0);
+  assert.deepEqual(await getAllRecords("officialScores"), [official], "le résultat officiel reste chez l'organisateur");
+  assert.ok((await getAllRecords("scoreSheets")).some((item) => item.id === sheet.id), "la feuille originale reste chez l'organisateur");
+  assert.ok((await getAllRecords("shotRecords")).some((item) => item.id === "organizer-owned-competition-shot"), "les tirs originaux restent chez l'organisateur");
+  const removals = await getAllRecords("archerCompetitionRecordRemovals");
+  assert.equal(removals.length, 1);
+  assert.deepEqual(removals[0].sourceScoreSheetIds, [sheet.id]);
 });
 
 test("V1 feuilles de compétition : la suppression par l'archer est refusée", async () => {
