@@ -32,7 +32,7 @@ function PersonalActivityDetailContent() {
   const zones = record?.rulesetSnapshot.configuration.targetZones ?? [];
   const targets = useMemo(() => {
     if (!record) return [];
-    const finalCount = record.scoreSheetSnapshot.validatedTargetCount ?? record.courseSnapshot.course.validatedTargetCount;
+    const finalCount = record.scoreSheetSnapshot.validatedTargetCount ?? (record.courseSnapshot.course.targetCountValidatedAt ? record.courseSnapshot.course.validatedTargetCount : undefined);
     const ordered = record.courseSnapshot.targets.slice().sort((a, b) =>
       a.target.number.localeCompare(b.target.number, undefined, { numeric: true }),
     );
