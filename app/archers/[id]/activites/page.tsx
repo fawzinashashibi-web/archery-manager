@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { PersonalActivityRecord } from "@/lib/models";
@@ -11,7 +11,7 @@ function formatDate(value: string): string {
   return Number.isNaN(date.getTime()) ? "Date inconnue" : date.toLocaleDateString("fr-FR");
 }
 
-export default function ArcherActivitiesPage() {
+function ArcherActivitiesPageContent() {
   const params = useParams<{ id: string }>();
   const archerProfileId = params.id;
   const [records, setRecords] = useState<PersonalActivityRecord[]>([]);
@@ -89,4 +89,9 @@ export default function ArcherActivitiesPage() {
       </div>
     </main>
   );
+}
+
+
+export default function ArcherActivitiesPage() {
+  return <Suspense fallback={<main className="min-h-screen bg-slate-50 p-8 text-slate-600">Chargement…</main>}><ArcherActivitiesPageContent /></Suspense>;
 }
