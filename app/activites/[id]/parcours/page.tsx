@@ -136,11 +136,16 @@ function ActivityCoursesContent() {
       return;
     }
     const nextNumber = targetEdit?.number ?? String(targets.reduce((maximum, item) => Math.max(maximum, Number(item.number) || 0), 0) + 1);
+    const selectedCategoryId = course.scoringCategoryId ?? courseCategoryId;
+    const requiredCategoryIds = selectedCategoryId ? [selectedCategoryId] : activeCategories.map((item) => item.id);
     const defaultTargetTypeId = references.targetTypes.find((item) =>
       item.isActive && (!item.rulesetId || item.rulesetId === course.rulesetId) &&
-      references.scoringRules.some((rule) => rule.rulesetId === course.rulesetId && rule.categoryId === (course.scoringCategoryId ?? courseCategoryId) && rule.targetTypeId === item.id),
-    )?.id ?? references.targetTypes.find((item) => item.isActive && (!item.rulesetId || item.rulesetId === course.rulesetId))?.id;
-    if (!defaultTargetTypeId) { setError("Aucun type de référence n'est disponible pour appliquer le barème de ce règlement."); return; }
+      requiredCategoryIds.length > 0 &&
+      requiredCategoryIds.every((categoryId) => references.scoringRules.some((rule) =>
+        rule.rulesetId === course.rulesetId && rule.categoryId === categoryId && rule.targetTypeId === item.id
+      )),
+    )?.id;
+    if (!defaultTargetTypeId) { setError("Aucun type de cible ne possède de barème dans toutes les catégories concernées. Choisissez une catégorie de calcul dans le parcours ou vérifiez le règlement."); return; }
     const value: ActivityTarget = {
       id: targetEdit?.id ?? newId(), activityId, courseId: course.id, number: nextNumber,
       name: targetName.trim(), createdAt: targetEdit?.createdAt ?? stamp(), updatedAt: stamp(),
