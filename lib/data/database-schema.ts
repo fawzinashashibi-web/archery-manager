@@ -27,6 +27,7 @@ import type {
   Organization,
   OrganizationFederationAffiliation,
   OfficialScore,
+  PersonalActivityRecord,
   Person,
   Ruleset,
   RulesetCategory,
@@ -79,6 +80,7 @@ export type AppStoreMap = {
   activityTargetShootingConfigurations: ActivityTargetShootingConfiguration;
   activityRulesetSnapshots: ActivityRulesetSnapshot;
   scoreSheets: ScoreSheet;
+  personalActivityRecords: PersonalActivityRecord;
   shotRecords: ShotRecord;
   officialScores: OfficialScore;
   scoreSheetReceipts: ScoreSheetReceipt;
@@ -143,6 +145,7 @@ export const APP_STORE_NAMES = [
   "activityTargetShootingConfigurations",
   "activityRulesetSnapshots",
   "scoreSheets",
+  "personalActivityRecords",
   "shotRecords",
   "officialScores",
   "scoreSheetReceipts",
@@ -241,6 +244,11 @@ export const APP_STORE_INDEXES: Partial<Record<AppStoreName, readonly StoreIndex
     { name: "markingRole", keyPath: "markingRole" },
     { name: "entryKey", keyPath: "entryKey", options: { unique: true } },
     { name: "correctionRoundId", keyPath: "correctionRoundId" },
+  ],
+  personalActivityRecords: [
+    { name: "archerProfileId", keyPath: "archerProfileId" },
+    { name: "sourceScoreSheetId", keyPath: "sourceScoreSheetId", options: { unique: true } },
+    { name: "activityStartsAt", keyPath: "activityStartsAt" },
   ],
   shotRecords: [
     { name: "scoreSheetId", keyPath: "scoreSheetId" },
