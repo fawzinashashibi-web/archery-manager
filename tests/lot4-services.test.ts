@@ -15,7 +15,7 @@ import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getA
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
-import { addArcherToActivity, deleteVisitorParticipationData, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
+import { addArcherToActivity, deleteVisitorParticipationData, deleteTrainingActivityForArcher, listTrainingActivitiesForArcher, completeTrainingActivity, createTrainingActivity, updateActivityParticipantStatus, updateCompetitionParticipantRegistration, updateTrainingActivity } from "@/lib/data/activity-service";
 import { addOrganizationAffiliation, createOrganization, ensureOrganizationDataReady, endOrganizationAffiliation, getOrganization, listOrganizationAffiliations, listOrganizations, updateOrganization } from "@/lib/data/organization-service";
 import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
@@ -2578,6 +2578,82 @@ test("V1 entraînement collectif : supprimer une feuille ne touche pas aux autre
   assert.ok(remainingParticipants.some((item) => item.id === "participant-1"), "le participant reste dans la séance");
   assert.ok(remainingParticipants.some((item) => item.id === "participant-2"), "l'autre participant reste dans la séance");
   assert.ok(remainingActivities.some((item) => item.id === "activity-1"), "l'activité collective reste intacte");
+});
+
+test("V1 entraînement individuel : l'archer peut supprimer toute sa séance et les données associées", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+    const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+    const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({
+      ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
+    }));
+  });
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await saveShotRecord({ id: "individual-session-shot", scoreSheetId: sheet.id, targetId: "target-1", targetComponentId: "component-1", shotNumber: 1, result: "miss" });
+  await setScoreSheetEntryStatus(sheet.id, "completed");
+  const personal = await saveTrainingScoreSheetToPersonalActivities(sheet.id);
+  assert.equal((await listTrainingActivitiesForArcher("archer-profile-1")).length, 1);
+  const result = await deleteTrainingActivityForArcher("archer-profile-1", "activity-1");
+  assert.equal(result.deletedWholeActivity, true);
+  assert.equal((await getAllRecords("activities")).some((item) => item.id === "activity-1"), false);
+  assert.equal((await getAllRecords("activityCourses")).some((item) => item.id === "course-1"), false);
+  assert.equal((await getAllRecords("scoreSheets")).some((item) => item.id === sheet.id), false);
+  assert.equal((await getAllRecords("shotRecords")).some((item) => item.id === "individual-session-shot"), false);
+  assert.equal((await getAllRecords("personalActivityRecords")).some((item) => item.id === personal.id), false);
+});
+
+test("V1 entraînement collectif : supprimer sa séance depuis son compte ne touche qu'à sa participation", async () => {
+  await resetDatabase();
+  await seed();
+  await withAppTransaction(["activities", "activityParticipants"], "readwrite", async (tx) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
+    const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
+    const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    await requestToPromise(tx.objectStore("activityParticipants").put({
+      ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
+    }));
+    await requestToPromise(tx.objectStore("activityParticipants").add({
+      ...rest, id: "participant-2", archerProfileId: "archer-profile-2",
+      identitySnapshot: { firstName: "Alex", lastName: "Archer" },
+    }));
+  });
+  const firstSheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  const secondSheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-2",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await saveShotRecord({ id: "collective-session-shot-1", scoreSheetId: firstSheet.id, targetId: "target-1", targetComponentId: "component-1", shotNumber: 1, result: "miss" });
+  await saveShotRecord({ id: "collective-session-shot-2", scoreSheetId: secondSheet.id, targetId: "target-1", targetComponentId: "component-1", shotNumber: 1, result: "miss" });
+  await setScoreSheetEntryStatus(firstSheet.id, "completed");
+  await setScoreSheetEntryStatus(secondSheet.id, "completed");
+  const firstCopy = await saveTrainingScoreSheetToPersonalActivities(firstSheet.id);
+  const secondCopy = await saveTrainingScoreSheetToPersonalActivities(secondSheet.id);
+  const result = await deleteTrainingActivityForArcher("archer-profile-1", "activity-1");
+  assert.equal(result.deletedWholeActivity, false);
+  assert.ok((await getAllRecords("activities")).some((item) => item.id === "activity-1"));
+  assert.ok((await getAllRecords("activityCourses")).some((item) => item.id === "course-1"));
+  assert.ok(!(await getAllRecords("activityParticipants")).some((item) => item.id === "participant-1"));
+  assert.ok((await getAllRecords("activityParticipants")).some((item) => item.id === "participant-2"));
+  assert.ok(!(await getAllRecords("scoreSheets")).some((item) => item.id === firstSheet.id));
+  assert.ok((await getAllRecords("scoreSheets")).some((item) => item.id === secondSheet.id));
+  assert.ok(!(await getAllRecords("shotRecords")).some((item) => item.id === "collective-session-shot-1"));
+  assert.ok((await getAllRecords("shotRecords")).some((item) => item.id === "collective-session-shot-2"));
+  assert.ok(!(await getAllRecords("personalActivityRecords")).some((item) => item.id === firstCopy.id));
+  assert.ok((await getAllRecords("personalActivityRecords")).some((item) => item.id === secondCopy.id));
 });
 
 test("V1 feuilles de compétition : la suppression par l'archer est refusée", async () => {
