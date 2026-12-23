@@ -291,7 +291,10 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
       const formats = rulesetSnapshot.configuration.shootingFormats ?? [];
       const categories = rulesetSnapshot.configuration.categories ?? [];
       const shootingFormatId = courseSnapshot.course.shootingFormatId ?? (formats.length === 1 ? formats[0].id : undefined);
-      const scoringCategoryId = courseSnapshot.course.scoringCategoryId ?? (categories.length === 1 ? categories[0].id : undefined);
+      // En entraînement, même une catégorie unique dans le règlement ne doit pas
+      // être attribuée implicitement à l'archer. Seule une sélection explicite
+      // au niveau du parcours est conservée sur la feuille.
+      const scoringCategoryId = courseSnapshot.course.scoringCategoryId;
       if (!shootingFormatId) throw new Error("Le parcours doit définir un format de tir dans son instantané.");
       const inputBase = { activityId, courseId, courseSnapshotId, rulesetSnapshotId, shootingFormatId, ...(scoringCategoryId ? { scoringCategoryId } : {}) };
       validateSnapshots(course, courseSnapshot, rulesetSnapshot, inputBase);
