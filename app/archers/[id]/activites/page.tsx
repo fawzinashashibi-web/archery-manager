@@ -55,10 +55,12 @@ export default function ArcherActivitiesPage() {
           <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Fiche archer</p>
           <h1 className="mt-2 text-2xl font-bold">Mes Activités</h1>
           <p className="mt-2 text-sm text-slate-600">Ce registre contient uniquement les fiches que l'archer a volontairement sauvegardées après validation.</p>
-          <div className="mt-4 flex flex-wrap gap-2 border-b pb-3">
-            <span className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Entraînements</span>
-            <span className="rounded-lg border px-3 py-2 text-sm text-slate-400" aria-disabled="true">Compétitions · à venir</span>
-          </div>
+          <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Rubriques des activités">
+            <span className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Historique</span>
+            <Link href={`/archers/${archerProfileId}/activites/graphiques`} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50">Graphiques</Link>
+            <span className="rounded-lg border px-3 py-2 text-sm text-slate-400" aria-disabled="true">Derniers résultats · à venir</span>
+          </nav>
+          <p className="mt-3 text-xs text-slate-500">Entraînements · Compétitions seront séparés dans leurs propres rubriques lorsque le module compétition sera activé.</p>
           <p className="mt-3 text-sm text-slate-500">{records.length} fiche(s) personnelle(s)</p>
         </header>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
@@ -77,7 +79,6 @@ export default function ArcherActivitiesPage() {
                       <h3 className="font-semibold">{record.activityTitle} · {record.courseName}</h3>
                       <p className="mt-1 text-sm text-slate-600">{formatDate(record.activityStartsAt)} · {record.shootingFormatName ?? "Format non précisé"}</p>
                       <p className="mt-1 text-sm font-semibold">{record.scoreTotal} points · {record.targetsShot} cible(s) · {record.arrowsShot} flèche(s) · {record.spotCount} spot(s)</p>
-                      {record.scoringCategoryCode && <p className="mt-1 text-xs text-slate-500">Catégorie conservée : {record.scoringCategoryCode} — {record.scoringCategoryName}</p>}
                     </div>
                     <button type="button" onClick={() => void removeRecord(record)} disabled={deletingId === record.id} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-50">{deletingId === record.id ? "Suppression…" : "Supprimer"}</button>
                   </article>
