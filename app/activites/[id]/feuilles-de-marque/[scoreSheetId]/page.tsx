@@ -214,6 +214,7 @@ function IndividualScoreSheetContent() {
         setActivity(currentActivity ?? null);
         setSheet(matchingSheet ?? null);
         setCourseSnapshot(selectedCourseSnapshot);
+        setIndividualTargetCount(String(matchingSheet?.validatedTargetCount ?? selectedCourseSnapshot?.course.validatedTargetCount ?? ""));
         setRulesetSnapshot(selectedRulesetSnapshot);
         setShots(records);
         setTargetTypes(referenceData.targetTypes);
