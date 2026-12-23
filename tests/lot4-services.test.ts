@@ -6,12 +6,12 @@ import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise,
 import { createDisputeRevisionPair, deleteTrainingScoreSheetForArcher, listValidatedTrainingScoreSheetsForArcher, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
 import { deletePersonalActivityRecord, getPersonalActivityRecordById, getPersonalActivityRecordBySourceSheet, listPersonalActivityRecords, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
-import { setScoreSheetTargetValidated } from "@/lib/data/score-sheet-target-validation-service";
+import { setScoreSheetTargetValidated, setScoreSheetTargetCountValidated } from "@/lib/data/score-sheet-target-validation-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
-import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getActivityCourseData, saveActivityTarget, saveTargetShootingConfiguration, validateActivityCourseTargets } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getActivityCourseData, saveActivityTarget, saveTargetShootingConfiguration, validateActivityCourseTargets, validateOpenTrainingTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
@@ -1287,7 +1287,7 @@ test("V1 entraînement libre : le parcours commun est verrouillé après clôtur
 });
 
 
-test("V1 entraînement libre collectif : les cibles ajoutées sont partagées sans validation de total", async () => {
+test("V1 entraînement libre collectif : parcours partagé et validation unique du nombre final commun", async () => {
   await resetDatabase();
   await seed();
   await withAppTransaction(["activities", "activityCourses", "activityParticipants", "targetTypes"], "readwrite", async (tx) => {
@@ -1348,23 +1348,28 @@ test("V1 entraînement libre collectif : les cibles ajoutées sont partagées sa
   assert.equal(sharedSnapshot.targets.length, 2);
 
   await saveShotRecord({ id: "full-shot-2", scoreSheetId: full.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+  await assert.rejects(setScoreSheetEntryStatus(early.id, "completed"), /nombre de cibles doit être validé/);
+  const earlyWithIndividualCount = await setScoreSheetTargetCountValidated(early.id, 2);
+  assert.equal(earlyWithIndividualCount.validatedTargetCount, 2);
   const earlyCompletedBeforeClosure = await setScoreSheetEntryStatus(early.id, "completed");
   assert.equal(earlyCompletedBeforeClosure.status, "completed");
 
-  await withAppTransaction(["activities"], "readwrite", async (tx) => {
-    const activity = await requestToPromise(tx.objectStore("activities").get("activity-1")) as Activity;
-    await requestToPromise(tx.objectStore("activities").put({ ...activity, status: "completed" }));
-  });
+  await assert.rejects(completeTrainingActivity("activity-1"), /nombre final commun de cibles/);
+  await validateOpenTrainingTargetCount("course-1", 2);
+  const completedActivity = await completeTrainingActivity("activity-1");
+  assert.equal(completedActivity.status, "completed");
 
   course = (await getAllRecords("activityCourses")).find((item) => item.id === "course-1")!;
   saved = await getAllRecords("scoreSheets");
   assert.ok(saved.filter((sheet) => sheet.activityId === "activity-1").every((sheet) => sheet.courseSnapshotId === course.configurationSnapshotId));
+  assert.equal(course.validatedTargetCount, 2);
+  assert.ok(course.targetCountValidatedAt);
   const finalSnapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === course.configurationSnapshotId)!;
-  assert.equal(finalSnapshot.course.validatedTargetCount, undefined);
+  assert.equal(finalSnapshot.course.validatedTargetCount, 2);
   assert.equal(finalSnapshot.targets.length, 2);
 
   const earlyCompleted = await setScoreSheetEntryStatus(early.id, "completed");
-  assert.equal(earlyCompleted.validatedTargetCount, undefined);
+  assert.equal(earlyCompleted.validatedTargetCount, 2);
   const batch = await completeTrainingScoreSheets("activity-1", "course-1");
   assert.equal(batch.length, 1);
   assert.equal(batch[0].id, full.id);
@@ -1372,7 +1377,7 @@ test("V1 entraînement libre collectif : les cibles ajoutées sont partagées sa
 
   saved = await getAllRecords("scoreSheets");
   assert.equal(saved.find((sheet) => sheet.id === "withdrawn-sheet")?.status, "in_progress", "une fiche d'un participant retiré n'est pas validée en bloc");
-  assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, undefined);
+  assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, 2);
   assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, undefined);
 
   await saveShotRecord({ id: "early-shot-2", scoreSheetId: early.id, targetId: "target-2", shotNumber: 1, result: "miss" });
