@@ -51,6 +51,9 @@ test("V1 fiches de marque : les choix de score sont strictement filtrés par for
 
   const legacyAnimal = selectTrainingScoreZones(zones, "3d", { name: "" }, "IFAA Animal Round");
   assert.deepEqual(legacyAnimal.map((zone) => zone.id), ["animal-kill", "animal-wound"]);
+
+  const twoShootFfta = selectTrainingScoreZones(zones, "3d", { code: "TWO_SHOOT_FFTA", name: "Two-shoot FFTA" });
+  assert.deepEqual(twoShootFfta.map((zone) => zone.id), ["two-vital", "two-kill", "two-wound"]);
 });
 
 
