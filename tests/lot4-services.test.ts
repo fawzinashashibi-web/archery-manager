@@ -336,8 +336,8 @@ test("V1 entraînement : le service recalcule score, spots, cibles et flèches d
 test("V1 Two-shoot FFTA : le barème de la deuxième flèche suit le rang global entre composants", async () => {
   await resetDatabase();
   const { activity } = await seed([
-    { id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: activityCreatedAt },
-    { id: "component-2", activityTargetId: "target-1", order: 2, targetTypeId: "type-1", createdAt: activityCreatedAt },
+    { id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "component-2", activityTargetId: "target-1", order: 2, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" },
   ]);
   await withAppTransaction(["activities", "activityCourseSnapshots", "activityRulesetSnapshots"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
