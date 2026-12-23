@@ -5,5 +5,7 @@ export type ArcherCompetitionRecordRemoval = {
   officialScoreId: string;
   activityId: string;
   sourceScoreSheetIds: string[];
+  removedSourceScoreSheetIds: string[];
+  resultRemovedAt?: string;
   removedAt: string;
 };
