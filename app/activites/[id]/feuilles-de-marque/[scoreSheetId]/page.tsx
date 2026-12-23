@@ -286,7 +286,10 @@ function IndividualScoreSheetContent() {
   const pointsForZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) =>
     resolveArrowPoints({
       format: format ?? undefined,
-      rules: scoringRules.filter((rule) => (rule as SnapshotRule & { result?: string }).result !== "miss"),
+      rules: scoringRules.filter((rule) =>
+        (rule as SnapshotRule & { result?: string }).result !== "miss" &&
+        !zones.some((zone) => zone.id === rule.targetZoneId && (zone.isSpot || zone.code.trim().toLocaleUpperCase("fr") === "SPOT"))
+      ),
       categoryId,
       targetTypeId: lane.targetTypeId,
       targetZoneId: zoneId,
@@ -300,7 +303,7 @@ function IndividualScoreSheetContent() {
 
   const isMaximumScoringZone = useCallback((lane: Lane, shotNumber: number, zoneId: string) => {
     const candidates = zones
-      .filter((zone) => zone.targetTypeId === lane.targetTypeId)
+      .filter((zone) => zone.targetTypeId === lane.targetTypeId && !zone.isSpot && zone.code.trim().toLocaleUpperCase("fr") !== "SPOT")
       .map((zone) => pointsForZone(lane, shotNumber, zone.id));
     const maximum = candidates.length ? Math.max(...candidates) : 0;
     return maximum > 0 && pointsForZone(lane, shotNumber, zoneId) === maximum;
