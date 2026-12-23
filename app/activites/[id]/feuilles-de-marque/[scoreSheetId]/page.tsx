@@ -19,7 +19,7 @@ import {
   saveScoreSheetSummary,
   setScoreSheetEntryStatus,
 } from "@/lib/data/score-sheet-service";
-import { setScoreSheetTargetValidated } from "@/lib/data/score-sheet-target-validation-service";
+import { setScoreSheetTargetValidated, setScoreSheetTargetCountValidated } from "@/lib/data/score-sheet-target-validation-service";
 import { getPersonalActivityRecordBySourceSheet, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
 import {
   deleteShotRecord,
@@ -164,6 +164,7 @@ function IndividualScoreSheetContent() {
   const [logoUrl, setLogoUrl] = useState("");
   const [logoAlt, setLogoAlt] = useState("Logo de l'organisateur");
   const [nextTargetName, setNextTargetName] = useState("");
+  const [individualTargetCount, setIndividualTargetCount] = useState("");
   const [nextTargetKind, setNextTargetKind] = useState<"simple" | "composite">("simple");
   const [nextTargetComponentCount, setNextTargetComponentCount] = useState("2");
   const [personalRecordSaved, setPersonalRecordSaved] = useState(false);
@@ -258,10 +259,14 @@ function IndividualScoreSheetContent() {
     () => (rulesetSnapshot?.configuration.scoringRules ?? []) as SnapshotRule[],
     [rulesetSnapshot],
   );
-  const targets = useMemo(
-    () => courseSnapshot ? makeTargets(courseSnapshot, targetTypes, format) : [],
-    [courseSnapshot, targetTypes, format],
-  );
+  const targets = useMemo(() => {
+    if (!courseSnapshot) return [];
+    const finalCount = sheet?.validatedTargetCount ?? courseSnapshot.course.validatedTargetCount;
+    const visibleSnapshot = finalCount === undefined
+      ? courseSnapshot
+      : { ...courseSnapshot, targets: courseSnapshot.targets.slice().sort((a, b) => a.target.number.localeCompare(b.target.number, undefined, { numeric: true })).slice(0, finalCount) };
+    return makeTargets(visibleSnapshot, targetTypes, format);
+  }, [courseSnapshot, sheet?.validatedTargetCount, targetTypes, format]);
 
   const isCompetition = activity?.type === "competition" || activity?.type === "friendly_competition";
   const isTraining = activity?.type === "individual_training" || activity?.type === "collective_training" || activity?.type === "open_training";
@@ -451,6 +456,20 @@ function IndividualScoreSheetContent() {
     }
   }
 
+  async function validateIndividualTargetCount() {
+    if (!sheet || !individualTargetCount || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const updated = await setScoreSheetTargetCountValidated(sheet.id, Number(individualTargetCount));
+      setSheet(updated);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de valider le nombre individuel de cibles.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function addNextOpenTarget() {
     if (!sheet || !courseSnapshot || !editable || courseSnapshot.course.targetMode !== "open") return;
     setSaving(true);
@@ -634,6 +653,8 @@ function IndividualScoreSheetContent() {
         {activity.scoringEnabled === false && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La saisie des scores est désactivée pour cette activité. Cette feuille est consultable, mais ses données ne peuvent pas être modifiées.</p>}
 
         {error && <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {isTraining && activity.type === "collective_training" && courseSnapshot.course.targetMode === "open" && !courseSnapshot.course.validatedTargetCount && !sheet.validatedTargetCount && (sheet.status === "in_progress" || sheet.status === "incomplete") && <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 print:hidden"><h2 className="font-semibold">Départ anticipé du peloton</h2><p className="mt-1 text-sm text-slate-700">Si cet archer quitte le peloton avant la validation commune, le marqueur peut confirmer ici son nombre individuel de cibles. La feuille pourra ensuite être terminée sans attendre le reste du groupe.</p><div className="mt-3 flex flex-wrap items-end gap-2"><label className="space-y-1 text-sm font-medium">Nombre de cibles tirées<input type="number" min="1" max={courseSnapshot.targets.length} value={individualTargetCount} onChange={(event) => setIndividualTargetCount(event.target.value)} className="block w-36 rounded border px-3 py-2" /></label><button type="button" disabled={saving || !individualTargetCount || Number(individualTargetCount) > courseSnapshot.targets.length} onClick={() => void validateIndividualTargetCount()} className="rounded-lg border border-amber-700 px-3 py-2 text-sm font-semibold text-amber-900 disabled:opacity-50">Valider pour cet archer</button></div></section>}
+        {sheet.validatedTargetCount !== undefined && <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 print:hidden">Nombre individuel validé : {sheet.validatedTargetCount} cible(s).</p>}
 
         <section>
           <div className="mb-4">
