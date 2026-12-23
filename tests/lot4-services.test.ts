@@ -1393,6 +1393,7 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
   assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, undefined);
 
   await saveShotRecord({ id: "early-shot-2", scoreSheetId: early.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+  await assert.rejects(saveShotRecord({ id: "early-shot-3", scoreSheetId: early.id, targetId: "target-3", shotNumber: 1, result: "miss" }), /au-delà du nombre final validé/);
   assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, 2);
   await deleteShotRecord("early-shot-2");
   assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, 2);
