@@ -592,6 +592,7 @@ function IndividualScoreSheetContent() {
 
         <section className="rounded-lg border p-4">
           <h2 className="text-lg font-bold">Règlement applicable</h2>
+          {isTraining && !categoryId && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Aucune catégorie de calcul n’est imposée à cet entraînement. Le score est calculé automatiquement si le barème est identique dans toutes les catégories. Si les points diffèrent, choisissez une catégorie dans la configuration du parcours avant de créer les feuilles.</p>}
           {rulesetSnapshot ? (
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <div><p className="text-xs text-gray-500">Règlement</p><p className="font-semibold">{rulesetSnapshot.rulesetName}</p></div>
