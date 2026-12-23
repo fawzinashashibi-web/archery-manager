@@ -89,13 +89,14 @@ export function buildTrainingScoringLanes(
 export function calculateTrainingScoreSummary(
   snapshot: ActivityCourseSnapshot,
   shootingFormatId: string,
-  scoringCategoryId: string,
+  scoringCategoryId: string | undefined,
   shots: readonly ShotRecord[],
 ): TrainingScoreSummary {
   const ruleset = snapshot.rulesetSnapshot;
   const format = ruleset?.configuration.shootingFormats?.find((item) => item.id === shootingFormatId);
   if (!ruleset || !format) throw new Error("Le format de tir est absent de l'instantané figé de la feuille.");
-  if (!ruleset.configuration.categories?.some((category) => category.id === scoringCategoryId)) {
+  const categoryIds = (ruleset.configuration.categories ?? []).map((category) => category.id);
+  if (scoringCategoryId && !categoryIds.includes(scoringCategoryId)) {
     throw new Error("La catégorie de score est absente de l'instantané figé de la feuille.");
   }
   const spotZoneIds = new Set(ruleset.configuration.targetZones.filter((zone) => zone.isSpot || zone.code.trim().toLocaleUpperCase("fr") === "SPOT").map((zone) => zone.id));
@@ -137,6 +138,7 @@ export function calculateTrainingScoreSummary(
         format,
         rules: scoringRules,
         categoryId: scoringCategoryId,
+        categoryIds,
         targetTypeId: lane.targetTypeId,
         targetZoneId: shot.hitZoneId,
         shotNumber: sequenceArrowNumber,
