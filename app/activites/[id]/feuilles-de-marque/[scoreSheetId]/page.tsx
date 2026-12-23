@@ -638,7 +638,7 @@ function IndividualScoreSheetContent() {
                   const laneSpots = entries.filter((shot) => shot.isSpot).length;
                   // Les anciens instantanés peuvent ne pas avoir le code normalisé du format.
                   // On reconnaît donc aussi son nom, et le code historique TWO_SHOOT.
-                  const normalizedFormatName = format?.name.trim().toLocaleLowerCase("fr").replace(/[\\s_]+/g, "-") ?? "";
+                  const normalizedFormatName = format?.name.trim().toLocaleLowerCase("fr").replace(/[\s_]+/g, "-") ?? "";
                   const isAnimalRound = format?.code === "IFAA_ANIMAL_ROUND"
                     || normalizedFormatName.includes("animal round");
                   const isTwoShoot = ["TWO_SHOOT", "TWO_SHOOT_FFTL", "TWO_SHOOT_FFTA"].includes(format?.code ?? "")
