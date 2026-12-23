@@ -579,13 +579,19 @@ export async function validateOpenTrainingTargetCount(courseId: string, targetCo
     if (targetCount > targets.length) {
       throw new Error(`Le nombre final ne peut pas dépasser les ${targets.length} cibles ajoutées au parcours partagé.`);
     }
-    const includedTargetIds = new Set(targets.slice(0, targetCount).map((target) => target.id));
     const sheets = (await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[])
       .filter((sheet) => sheet.activityId === activity.id);
     for (const sheet of sheets) {
+      // Un archer ayant quitté le peloton peut avoir un décompte individuel
+      // différent du nombre commun confirmé pour les autres feuilles.
+      const sheetTargetCount = sheet.validatedTargetCount ?? targetCount;
+      if (!Number.isInteger(sheetTargetCount) || sheetTargetCount < 1 || sheetTargetCount > targets.length) {
+        throw new Error("Le nombre individuel validé d'une feuille est incohérent avec le parcours partagé.");
+      }
+      const includedTargetIds = new Set(targets.slice(0, sheetTargetCount).map((target) => target.id));
       const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
       if (shots.some((shot) => shot.targetId && !includedTargetIds.has(shot.targetId))) {
-        throw new Error("Une flèche a été enregistrée sur une cible située au-delà du nombre final demandé. Corrigez la saisie avant de valider le parcours.");
+        throw new Error("Une flèche a été enregistrée sur une cible située au-delà du nombre validé pour sa feuille. Corrigez la saisie avant de valider le parcours.");
       }
     }
     const now = new Date().toISOString();
