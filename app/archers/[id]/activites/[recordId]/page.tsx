@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { PersonalActivityRecord } from "@/lib/models";
+import type { PersonalActivityRecord, ShotRecord } from "@/lib/models";
 import { getPersonalActivityRecordById } from "@/lib/data/personal-activity-service";
 
 function formatDate(value: string): string {
@@ -30,7 +30,7 @@ function PersonalActivityDetailContent() {
   const zones = record?.rulesetSnapshot.configuration.targetZones ?? [];
   const targets = useMemo(() => record?.courseSnapshot.targets ?? [], [record]);
   const shotsByTarget = useMemo(() => {
-    const grouped = new Map<string, typeof record.shots>();
+    const grouped = new Map<string, ShotRecord[]>();
     if (!record) return grouped;
     for (const shot of record.shots) {
       const key = shot.targetId ?? "__unassigned__";
