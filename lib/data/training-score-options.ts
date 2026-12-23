@@ -23,7 +23,7 @@ function normalize(value: string | undefined): string {
 }
 
 function formatKind(format?: TrainingScoreFormat | null, rulesetName?: string): "animal_round" | "two_shoot" | "other" | "unknown" {
-  if (!format) return "unknown";
+  if (!format && !rulesetName) return "unknown";
   const identity = [format.code, format.name, rulesetName].map(normalize).filter(Boolean).join("_");
   const compact = identity.replace(/_/g, "");
   if (compact.includes("ANIMALROUND")) return "animal_round";
