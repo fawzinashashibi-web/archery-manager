@@ -706,3 +706,46 @@ export async function resolveScoreSheetDivergence(input: { officialScoreId: stri
     return { officialScore: updated, corrections };
   });
 }
+
+/**
+ * Supprime définitivement une feuille d'entraînement du compte de son archer.
+ * La copie éventuelle dans Mes Activités et les tirs associés sont supprimés
+ * dans la même transaction ; les feuilles de compétition restent intouchables.
+ */
+export async function deleteTrainingScoreSheetForArcher(archerProfileId: string, scoreSheetId: string): Promise<void> {
+  if (!archerProfileId.trim() || !scoreSheetId.trim()) throw new Error("L'archer et la feuille sont obligatoires.");
+  return withAppTransaction(
+    ["activities", "activityParticipants", "scoreSheets", "shotRecords", "personalActivityRecords"],
+    "readwrite",
+    async (tx) => {
+      const sheets = tx.objectStore("scoreSheets");
+      const sheet = await requestToPromise(sheets.get(scoreSheetId)) as ScoreSheet | undefined;
+      if (!sheet) return;
+      if (sheet.archerProfileId !== archerProfileId) throw new Error("Cette feuille n'appartient pas à cet archer.");
+      if ((sheet.markingRole ?? "single") !== "single" || sheet.revisionOfScoreSheetId || sheet.correctionRoundId) {
+        throw new Error("Seule une feuille individuelle d'entraînement peut être supprimée par l'archer.");
+      }
+      const [activity, participant] = await Promise.all([
+        requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Promise<Activity | undefined>,
+        sheet.activityParticipantId
+          ? requestToPromise(tx.objectStore("activityParticipants").get(sheet.activityParticipantId)) as Promise<ActivityParticipant | undefined>
+          : Promise.resolve(undefined),
+      ]);
+      if (!activity || !["individual_training", "collective_training", "open_training"].includes(activity.type)) {
+        throw new Error("La suppression par l'archer est réservée à ses feuilles d'entraînement.");
+      }
+      if (!participant || participant.activityId !== activity.id || participant.archerProfileId !== archerProfileId) {
+        throw new Error("Le rattachement de cette feuille à l'archer n'est pas valide.");
+      }
+      const shotStore = tx.objectStore("shotRecords");
+      const shots = await requestToPromise(shotStore.index("scoreSheetId").getAll(scoreSheetId)) as ShotRecord[];
+      for (const shot of shots) await requestToPromise(shotStore.delete(shot.id));
+      const personalStore = tx.objectStore("personalActivityRecords");
+      const personalCopies = await requestToPromise(personalStore.index("sourceScoreSheetId").getAll(scoreSheetId)) as PersonalActivityRecord[];
+      for (const copy of personalCopies) {
+        if (copy.archerProfileId === archerProfileId) await requestToPromise(personalStore.delete(copy.id));
+      }
+      await requestToPromise(sheets.delete(scoreSheetId));
+    },
+  );
+}
