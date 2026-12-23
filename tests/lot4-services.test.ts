@@ -760,7 +760,7 @@ test("V1 entraînement : crée une fiche IndexedDB pour chaque participant actif
   assert.equal(created.length, 2);
   assert.equal(created.find((sheet) => sheet.activityParticipantId === "participant-1")?.archerIdentity?.lastName, "Visiteur");
   assert.equal(created.find((sheet) => sheet.activityParticipantId === "participant-archer")?.archerProfileId, "archer-profile-1");
-  assert.ok(created.every((sheet) => sheet.status === "in_progress" && sheet.shootingFormatId === "format-1" && sheet.scoringCategoryId === "category-1"));
+  assert.ok(created.every((sheet) => sheet.status === "in_progress" && sheet.shootingFormatId === "format-1" && sheet.scoringCategoryId === undefined), "une catégorie unique dans le règlement ne doit pas être attribuée implicitement à l'archer");
   assert.deepEqual(await createMissingTrainingScoreSheets("activity-1", "course-1"), []);
   assert.equal((await getAllRecords("scoreSheets")).length, 2);
 });
