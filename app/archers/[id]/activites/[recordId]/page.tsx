@@ -82,6 +82,17 @@ function PersonalActivityDetailContent() {
                 {targets.map((targetSnapshot) => {
                   const target = targetSnapshot.target;
                   const shots = shotsByTarget.get(target.id) ?? [];
+                  const shootingFormat = record.rulesetSnapshot.configuration.shootingFormats?.find(
+                    (item) => item.id === record.scoreSheetSnapshot.shootingFormatId,
+                  );
+                  const scoringLanes = buildTrainingScoringLanes(targetSnapshot, shootingFormat);
+                  const arrowRank = (shot: ShotRecord) => {
+                    const laneIndex = scoringLanes.findIndex((lane) =>
+                      (lane.componentId ?? "") === (shot.targetComponentId ?? "") &&
+                      (lane.positionId ?? "") === (shot.targetPositionId ?? ""),
+                    );
+                    return resolveSequenceArrowNumber(scoringLanes, laneIndex, shot.shotNumber);
+                  };
                   return (
                     <article key={target.id} className="rounded-lg border p-4">
                       <div className="flex items-center justify-between gap-3">
@@ -96,7 +107,7 @@ function PersonalActivityDetailContent() {
                             const zone = zones.find((item) => item.id === shot.hitZoneId);
                             const result = shot.result === "miss" ? "Manqué" : shot.result === "not_shot" ? "Non tirée" : zone?.name ?? "Touché";
                             return <div key={shot.id} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-2 text-sm">
-                              <span className="font-medium">Flèche {(() => { const lanes = buildTrainingScoringLanes(targetSnapshot, record.rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === record.scoreSheetSnapshot.shootingFormatId)); const laneIndex = lanes.findIndex((lane) => (lane.componentId ?? "") === (shot.targetComponentId ?? "") && (lane.positionId ?? "") === (shot.targetPositionId ?? "")); return resolveSequenceArrowNumber(lanes, laneIndex, shot.shotNumber); })()}{component ? ` · ${component.component.name}` : ""}</span>
+                              <span className="font-medium">Flèche {arrowRank(shot)}{component ? ` · ${component.component.name}` : ""}</span>
                               <span className="text-right">{result}{shot.isSpot ? " · Spot" : ""}</span>
                             </div>;
                           })}
