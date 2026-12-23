@@ -2395,6 +2395,9 @@ function ArcherProfileContent() {
                 Retrouvez les fiches d'entraînement que l'archer a volontairement conservées.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
+                <Link href={`/archers/${id}/entrainements`} className="inline-flex rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">
+                  Mes entraînements
+                </Link>
                 <Link href={`/archers/${id}/feuilles-de-marque`} className="inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
                   Mes feuilles de marque
                 </Link>
