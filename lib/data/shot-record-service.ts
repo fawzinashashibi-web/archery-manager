@@ -2,6 +2,7 @@ import type { ActivityCourseSnapshot, ScoreSheet, ShotRecord, ShotResult } from 
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { resolveMaximumShootingUnits, resolveMaximumTotalArrows, resolveSequenceArrowNumber } from "@/lib/data/shooting-configuration";
 import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
+import { resolveArrowPoints } from "@/lib/data/shooting-configuration";
 
 export type SaveShotRecordInput = Omit<ShotRecord, "createdAt" | "updatedAt">;
 
@@ -104,16 +105,19 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
       zone.targetTypeId === selectedZone!.targetTypeId && zone.id && !zone.isSpot && zone.code.trim().toLocaleUpperCase("fr") !== "SPOT"
     );
     const pointsForZone = (zoneId: string): number | undefined => {
-      const override = selectedFormat?.arrowScoringOverrides?.find((item) => item.shotNumber === scoringShotNumber && item.targetZoneId === zoneId);
-      if (override) return override.points;
-      const matching = ruleset.configuration.scoringRules.filter((rule) =>
-        rule.categoryId === sheet.scoringCategoryId &&
-        rule.targetTypeId === selectedZone!.targetTypeId &&
-        rule.targetZoneId === zoneId &&
-        rule.result === "hit"
-      );
-      return matching.find((rule) => rule.shotNumber === scoringShotNumber)?.points
-        ?? matching.find((rule) => rule.shotNumber === undefined)?.points;
+      try {
+        return resolveArrowPoints({
+          format: selectedFormat,
+          rules: ruleset.configuration.scoringRules.filter((rule) => rule.result === "hit"),
+          categoryId: sheet.scoringCategoryId,
+          categoryIds: (ruleset.configuration.categories ?? []).map((category) => category.id),
+          targetTypeId: selectedZone!.targetTypeId,
+          targetZoneId: zoneId,
+          shotNumber: scoringShotNumber,
+        });
+      } catch {
+        return undefined;
+      }
     };
     const possibleScores = zones.map((zone) => pointsForZone(zone.id!)).filter((points): points is number => typeof points === "number");
     const selectedScore = pointsForZone(shot.hitZoneId);
