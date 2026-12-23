@@ -370,6 +370,33 @@ export async function getActivity(activityId: string): Promise<Activity | undefi
   return getRecordByKey("activities", activityId);
 }
 
+/** Enregistre le logo propre à une compétition, fourni par son organisateur. */
+export async function updateCompetitionOrganizerLogo(
+  activityId: string,
+  mediaAssetId?: string,
+): Promise<Activity> {
+  await ensureActivityDataReady();
+  return withAppTransaction(["activities", "mediaAssets"], "readwrite", async (transaction) => {
+    const activities = transaction.objectStore("activities");
+    const current = await requestToPromise(activities.get(activityId)) as Activity | undefined;
+    if (!current) throw new Error("Cette compétition n'existe plus.");
+    if (current.type !== "competition" && current.type !== "friendly_competition") {
+      throw new Error("Le logo propre à l'organisateur est réservé aux compétitions.");
+    }
+    if (mediaAssetId) {
+      const asset = await requestToPromise(transaction.objectStore("mediaAssets").get(mediaAssetId));
+      if (!asset) throw new Error("Le fichier du logo est introuvable.");
+    }
+    const updated: Activity = {
+      ...current,
+      organizerLogoMediaAssetId: mediaAssetId || undefined,
+      updatedAt: new Date().toISOString(),
+    };
+    await requestToPromise(activities.put(updated));
+    return updated;
+  });
+}
+
 export async function getActivityParticipants(activityId: string): Promise<ActivityParticipant[]> {
   await ensureActivityDataReady();
   const participants = await getRecordsByIndex("activityParticipants", "activityId", activityId);
