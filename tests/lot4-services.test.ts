@@ -1348,9 +1348,15 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
   assert.equal(sharedSnapshot.targets.length, 2);
 
   await saveShotRecord({ id: "full-shot-2", scoreSheetId: full.id, targetId: "target-2", shotNumber: 1, result: "miss" });
+  await saveActivityTarget({
+    id: "target-3", activityId: "activity-1", courseId: "course-1",
+    number: "3", name: "Cible 3", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
   await assert.rejects(setScoreSheetEntryStatus(early.id, "completed"), /nombre final de cibles doit être validé/);
-  const earlyWithIndividualCount = await setScoreSheetTargetCountValidated(early.id, 2);
-  assert.equal(earlyWithIndividualCount.validatedTargetCount, 2);
+  const earlyWithIndividualCount = await setScoreSheetTargetCountValidated(early.id, 3);
+  assert.equal(earlyWithIndividualCount.validatedTargetCount, 3);
+  await saveShotRecord({ id: "early-shot-3", scoreSheetId: early.id, targetId: "target-3", shotNumber: 1, result: "miss" });
   const earlyCompletedBeforeClosure = await setScoreSheetEntryStatus(early.id, "completed");
   assert.equal(earlyCompletedBeforeClosure.status, "completed");
 
@@ -1360,8 +1366,8 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
   }), /nombre final commun de cibles/);
   await validateOpenTrainingTargetCount("course-1", 2);
   await saveActivityTarget({
-    id: "target-3", activityId: "activity-1", courseId: "course-1",
-    number: "3", name: "Cible 3 ajoutée après une première validation", kind: "simple", targetTypeId: "type-1",
+    id: "target-4", activityId: "activity-1", courseId: "course-1",
+    number: "4", name: "Cible 4 ajoutée après une première validation", kind: "simple", targetTypeId: "type-1",
     createdAt: new Date().toISOString(),
   });
   assert.equal((await getAllRecords("activityCourses")).find((item) => item.id === "course-1")?.validatedTargetCount, undefined, "ajouter une cible invalide l'ancienne validation commune");
@@ -1377,11 +1383,11 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
   assert.ok(course.targetCountValidatedAt);
   const finalSnapshot = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === course.configurationSnapshotId)!;
   assert.equal(finalSnapshot.course.validatedTargetCount, 2);
-  assert.equal(finalSnapshot.targets.length, 3);
+  assert.equal(finalSnapshot.targets.length, 4);
   assert.equal(finalSnapshot.course.validatedTargetCount, 2, "le nombre final peut être inférieur aux cibles ajoutées au parcours");
 
   const earlyCompleted = await setScoreSheetEntryStatus(early.id, "completed");
-  assert.equal(earlyCompleted.validatedTargetCount, 2);
+  assert.equal(earlyCompleted.validatedTargetCount, 3);
   const batch = await completeTrainingScoreSheets("activity-1", "course-1");
   assert.equal(batch.length, 1);
   assert.equal(batch[0].id, full.id);
@@ -1389,14 +1395,14 @@ test("V1 entraînement libre collectif : parcours partagé et validation unique 
 
   saved = await getAllRecords("scoreSheets");
   assert.equal(saved.find((sheet) => sheet.id === "withdrawn-sheet")?.status, "in_progress", "une fiche d'un participant retiré n'est pas validée en bloc");
-  assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, 2);
+  assert.equal(saved.find((sheet) => sheet.id === early.id)?.validatedTargetCount, 3);
   assert.equal(saved.find((sheet) => sheet.id === full.id)?.validatedTargetCount, undefined);
 
   await saveShotRecord({ id: "early-shot-2", scoreSheetId: early.id, targetId: "target-2", shotNumber: 1, result: "miss" });
-  await assert.rejects(saveShotRecord({ id: "early-shot-3", scoreSheetId: early.id, targetId: "target-3", shotNumber: 1, result: "miss" }), /au-delà du nombre final validé/);
-  assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, 2);
+  await assert.rejects(saveShotRecord({ id: "early-shot-4", scoreSheetId: early.id, targetId: "target-4", shotNumber: 1, result: "miss" }), /au-delà du nombre final validé/);
+  assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, 3);
   await deleteShotRecord("early-shot-2");
-  assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, 2);
+  assert.equal((await getAllRecords("scoreSheets")).find((sheet) => sheet.id === early.id)?.validatedTargetCount, 3);
 });
 
 test("V1 rapport entraînement : les fiches des participants retirés ne masquent pas les fiches manquantes", () => {
