@@ -5,7 +5,7 @@ import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticip
 import { APP_DATABASE_NAME, closeAppDatabase, openAppDatabase, requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { createDisputeRevisionPair, createDoubleMarkedScoreSheets, createScoreSheet, createMissingTrainingScoreSheets, completeTrainingScoreSheets, listScoreWorkflowNotifications, resolveScoreSheetDivergence, saveScoreSheetSummary, setScoreSheetEntryStatus, submitScoreSheet, validateOfficialScore } from "@/lib/data/score-sheet-service";
 import { deleteShotRecord, saveShotRecord, listShotRecords } from "@/lib/data/shot-record-service";
-import { deletePersonalActivityRecord, getPersonalActivityRecordBySourceSheet, listPersonalActivityRecords, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
+import { deletePersonalActivityRecord, getPersonalActivityRecordById, getPersonalActivityRecordBySourceSheet, listPersonalActivityRecords, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
 import { setScoreSheetTargetValidated } from "@/lib/data/score-sheet-target-validation-service";
 import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/competition-score-correction-service";
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
@@ -2121,6 +2121,8 @@ test("V1 Mes Activités : sauvegarde volontaire et copie indépendante d'une feu
   assert.equal(saved.courseSnapshot.course.name, "Parcours");
   assert.equal(saved.rulesetSnapshot.rulesetName, "Test");
   assert.equal((await listPersonalActivityRecords("archer-profile-1")).length, 1);
+  assert.equal((await getPersonalActivityRecordById("archer-profile-1", saved.id))?.id, saved.id);
+  assert.equal(await getPersonalActivityRecordById("another-archer", saved.id), undefined, "une autre fiche archer ne peut pas lire cette copie");
   assert.equal((await saveTrainingScoreSheetToPersonalActivities(sheet.id)).id, saved.id, "une seconde demande ne crée pas de doublon");
   await withAppTransaction(["activities", "scoreSheets", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const source = await requestToPromise(tx.objectStore("scoreSheets").get(sheet.id)) as ScoreSheet;
