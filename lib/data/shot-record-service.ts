@@ -3,6 +3,7 @@ import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { resolveMaximumShootingUnits, resolveMaximumTotalArrows, resolveSequenceArrowNumber } from "@/lib/data/shooting-configuration";
 import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
 import { resolveArrowPoints } from "@/lib/data/shooting-configuration";
+import { getTrainingScoreFormatKind } from "@/lib/data/training-score-options";
 
 export type SaveShotRecordInput = Omit<ShotRecord, "createdAt" | "updatedAt">;
 
@@ -104,6 +105,14 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     if (!selectedZone) throw new Error("La zone ne correspond pas au type de cible de l'instantané.");
     if (selectedZone.isSpot || selectedZone.code.trim().toLocaleUpperCase("fr") === "SPOT") {
       throw new Error("Le spot est une information séparée et ne peut pas être choisi comme zone de score.");
+    }
+    const formatKind = getTrainingScoreFormatKind(selectedFormat, rulesetSnapshot?.rulesetName);
+    const zoneCode = selectedZone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
+    if (formatKind === "animal_round" && !["KILL", "WOUND"].includes(zoneCode)) {
+      throw new Error("Animal Round autorise uniquement les zones Kill et Wound ; Miss est enregistré séparément.");
+    }
+    if (formatKind === "two_shoot" && !["VITAL_KILL", "TWO_KILL", "KILL", "WOUNDED", "WOUND"].includes(zoneCode)) {
+      throw new Error("Two-shoot autorise uniquement Vital kill, Kill et Wound ; Miss est enregistré séparément.");
     }
   }
   if (shot.isSpot) {
