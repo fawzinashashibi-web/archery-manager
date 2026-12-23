@@ -2394,9 +2394,14 @@ function ArcherProfileContent() {
               <p className="mt-3 text-sm text-slate-500">
                 Retrouvez les fiches d'entraînement que l'archer a volontairement conservées.
               </p>
-              <Link href={`/archers/${id}/activites`} className="mt-4 inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
-                Ouvrir Mes Activités
-              </Link>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href={`/archers/${id}/feuilles-de-marque`} className="inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                  Mes feuilles de marque
+                </Link>
+                <Link href={`/archers/${id}/activites`} className="inline-flex rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">
+                  Ouvrir Mes Activités
+                </Link>
+              </div>
             </section>
           </>
         )}
