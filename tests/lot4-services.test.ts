@@ -22,6 +22,7 @@ import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/li
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes, calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
 import { selectTrainingScoreZones } from "@/lib/data/training-score-options";
+import { listActiveArchers } from "@/lib/data/archer-directory-service";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
@@ -77,6 +78,55 @@ async function resetDatabase(): Promise<void> {
   localValues.clear();
   await openAppDatabase();
 }
+
+test("V1 annuaire : les archers enregistrés sont partagés entre les fiches historiques et les profils IndexedDB", async () => {
+  await resetDatabase();
+  localStorageMock.setItem("archers", JSON.stringify([
+    { id: "archer-local", firstName: "Alice", lastName: "Martin", email: "alice@example.fr" },
+    { id: "archer-duplicate", firstName: "Nom local", lastName: "Prioritaire" },
+  ]));
+
+  await withAppTransaction(["people", "archerProfiles"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("people").put({
+      id: "person-db",
+      firstName: "Benoît",
+      lastName: "Durand",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+    await requestToPromise(tx.objectStore("people").put({
+      id: "person-duplicate",
+      firstName: "Nom IndexedDB",
+      lastName: "Ignoré",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+    await requestToPromise(tx.objectStore("archerProfiles").put({
+      id: "archer-db",
+      personId: "person-db",
+      status: "active",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+    await requestToPromise(tx.objectStore("archerProfiles").put({
+      id: "archer-duplicate",
+      personId: "person-duplicate",
+      status: "active",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+    await requestToPromise(tx.objectStore("archerProfiles").put({
+      id: "archer-inactive",
+      personId: "person-db",
+      status: "inactive",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+  });
+
+  const archers = await listActiveArchers();
+  assert.deepEqual(archers.map((item) => item.id), [
+    "archer-db",
+    "archer-local",
+    "archer-duplicate",
+  ]);
+  assert.equal(archers.find((item) => item.id === "archer-duplicate")?.firstName, "Nom local");
+});
 
 async function seed(components = [{ id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" }]) {
   const activity: Activity = { id: "activity-1", title: "Test", type: "competition", status: "planned", startsAt: "2026-01-01T00:00:00.000Z", scoringEnabled: true, createdAt: "2026-01-01T00:00:00.000Z" };
