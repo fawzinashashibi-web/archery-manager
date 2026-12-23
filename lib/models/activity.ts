@@ -26,6 +26,9 @@ export type Activity = {
   // Facultatif pour un entraînement individuel indépendant.
   organizationId?: string;
 
+  /** Logo propre à l'événement, fourni par l'organisateur (prioritaire sur le logo de l'organisation). */
+  organizerLogoMediaAssetId?: string;
+
   title: string;
   type: ActivityType;
   status: ActivityStatus;
