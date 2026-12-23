@@ -258,6 +258,8 @@ function ActivityScoreSheetsContent() {
                       <h2 className="text-xl font-bold">{course.order}. {course.name}</h2>
                       {course.description && <p className="mt-1 text-sm text-gray-600">{course.description}</p>}
                       <p className="mt-2 text-sm text-gray-600">{courseTargets.length} cible(s) dans ce parcours · {sheetsByParticipant.size} / {eligibleParticipants.length} fiche(s) créée(s)</p>
+                      {activity.type === "individual_training" && course.targetMode === "open" && <p className="mt-2 text-xs text-amber-800">Renseignez le nombre final de cibles pour chaque feuille ci-dessous. Vous pourrez ensuite valider les feuilles une par une ou toutes ensemble.</p>}
+                      {activity.type === "collective_training" && course.targetMode === "open" && (!course.validatedTargetCount || !course.targetCountValidatedAt) && <p className="mt-2 text-xs text-amber-800">Le nombre final commun n’est pas encore validé. <Link href={`/activites/${activityId}/parcours`} className="font-semibold underline">Valider le nombre commun dans le parcours</Link> avant la validation groupée.</p>}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={() => void createMissingSheets(course)} disabled={missingCount === 0 || Boolean(creatingCourseId) || isCreatingAll || activity.scoringEnabled === false} className="rounded-lg border border-blue-700 px-3 py-2 text-sm font-semibold text-blue-700 disabled:cursor-not-allowed disabled:border-gray-300 disabled:text-gray-400">
