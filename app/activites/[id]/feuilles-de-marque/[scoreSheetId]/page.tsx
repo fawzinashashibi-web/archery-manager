@@ -334,7 +334,7 @@ function IndividualScoreSheetContent() {
           setSheet((current) => current ? { ...current, validatedTargetIds: (current.validatedTargetIds ?? []).filter((id) => id !== lane.targetId) } : current);
         }
       } else {
-        const result = value === "__MISS__" ? "miss" as const : value === "__NOT_SHOT__" ? "not_shot" as const : "hit" as const;
+        const result = value === "__MISS__" ? "miss" as const : "hit" as const;
         const hitZoneId = result === "hit" ? value : undefined;
         const targetConfig = targets.find((item) => item.id === lane.targetId);
         if (targetConfig?.stopAfterScoringHit) {
@@ -645,22 +645,27 @@ function IndividualScoreSheetContent() {
                     || normalizedFormatName.startsWith("two-shoot");
                   const targetTypeZones = zones
                     .filter((zone) => zone.targetTypeId === lane.targetTypeId)
-                    .filter((zone) => !zone.isSpot && zone.code !== "SPOT");
+                    .filter((zone) => {
+                      const code = zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
+                      const name = zone.name.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+                      if (zone.isSpot || code.includes("SPOT") || name === "spot") return false;
+                      if (["NOT_RECORDED", "UNSPECIFIED", "NOT_SHOT", "NON_RENSEIGNEE", "NON_RENSEIGNE", "NON_TIREE"].includes(code)) return false;
+                      if (name.includes("non renseigne") || name.includes("non tiree") || name.includes("non tire")) return false;
+                      return true;
+                    });
                   const preferredCodes = isAnimalRound
                     ? ["KILL", "WOUND"]
                     : isTwoShoot
                       ? [
                           "VITAL_KILL",
-                          targetTypeZones.some((zone) => zone.code === "TWO_KILL") ? "TWO_KILL" : "KILL",
-                          targetTypeZones.some((zone) => zone.code === "WOUNDED") ? "WOUNDED" : "WOUND",
+                          targetTypeZones.some((zone) => zone.code.trim().toUpperCase() === "TWO_KILL") ? "TWO_KILL" : "KILL",
+                          targetTypeZones.some((zone) => zone.code.trim().toUpperCase() === "WOUNDED") ? "WOUNDED" : "WOUND",
                         ]
                       : undefined;
-                  // Une zone n'est proposée que si elle appartient au barème de la feuille.
-                  // Cela écarte les zones d'autres formats partagées par le même type de cible.
+                  // Une seule zone par notion de score. Les anciens choix et les scores nuls sont exclus.
                   const laneZones = (preferredCodes
-                    ? preferredCodes.map((code) => targetTypeZones.find((zone) => zone.code === code)).filter((zone): zone is SnapshotZone => Boolean(zone))
+                    ? preferredCodes.map((code) => targetTypeZones.find((zone) => zone.code.trim().toUpperCase() === code)).filter((zone): zone is SnapshotZone => Boolean(zone))
                     : targetTypeZones
-                        .filter((zone) => pointsForZone(lane, 1, zone.id) > 0)
                     )
                     .filter((zone) => pointsForZone(lane, 1, zone.id) > 0)
                     .sort((a, b) => a.order - b.order);
@@ -670,13 +675,13 @@ function IndividualScoreSheetContent() {
                       {Array.from({ length: lane.arrowsAllowed }, (_, index) => {
                         const number = index + 1;
                         const entry = shotFor(lane, number);
-                        const value = entry?.result === "miss" ? "__MISS__" : entry?.result === "not_shot" ? "__NOT_SHOT__" : entry?.hitZoneId ?? "";
+                        const value = entry?.result === "miss" ? "__MISS__" : entry?.result === "not_shot" ? "" : entry?.hitZoneId ?? "";
                         return (
                           <div key={number} className="mb-2 grid gap-2 rounded border bg-white p-2 sm:grid-cols-[100px_1fr_110px] sm:items-center">
                             <p className="text-sm font-medium">Flèche {scoringArrowNumber(lane, number)}</p>
                             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Score de la flèche ${scoringArrowNumber(lane, number)}`}>
                               <label className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value="__MISS__" checked={value === "__MISS__"} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, "__MISS__")} />Missed · 0 pt</label>
-                              {laneZones.map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{zone.code === "WOUND" || zone.code === "WOUNDED" ? "Wounded" : zone.name} · {pointsForZone(lane, number, zone.id)} pt</span></label>)}
+                              {laneZones.filter((zone) => pointsForZone(lane, number, zone.id) > 0).map((zone) => <label key={zone.id} className="flex items-center gap-1 rounded border px-2 py-1 text-xs"><input type="radio" name={`shot-${lane.id}-${number}`} value={zone.id} checked={value === zone.id} disabled={!editable || !format || saving} onChange={() => void persistShot(lane, number, zone.id)} /><span>{zone.code === "WOUND" || zone.code === "WOUNDED" ? "Wounded" : zone.name} · {pointsForZone(lane, number, zone.id)} pt</span></label>)}
                             </div>
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="font-semibold">{entry?.result === "not_shot" ? "—" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</span>
