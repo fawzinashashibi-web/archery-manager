@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Activity, ActivityCourse, ActivityTarget, ActivityTargetComponent } from "@/lib/models";
 import { getActivity } from "@/lib/data/activity-service";
-import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveActivityTargetWithComponents, saveTargetComponent, updateActivityCourse, validateActivityCourseTargets } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, deleteActivityCourse, deleteActivityTarget, duplicateCourse, ensureCourseDataReady, getActivityCourseData, reorderActivityCourses, reorderActivityTargets, saveActivityTarget, saveActivityTargetWithComponents, saveTargetComponent, updateActivityCourse, validateActivityCourseTargets, validateOpenTrainingTargetCount } from "@/lib/data/course-service";
 import { getRulesetData } from "@/lib/data/ruleset-service";
 import { createMediaObjectUrl, importImageFile } from "@/lib/data/media-service";
 import type { ActivityCourseData } from "@/lib/data/course-service";
@@ -37,6 +37,7 @@ function ActivityCoursesContent() {
   const [courseDescription, setCourseDescription] = useState("");
   const [courseTargetCount, setCourseTargetCount] = useState("");
   const [courseTargetMode, setCourseTargetMode] = useState<"fixed" | "open">("fixed");
+  const [openFinalTargetCount, setOpenFinalTargetCount] = useState("");
   const [courseEdit, setCourseEdit] = useState<ActivityCourse | null>(null);
   const [targetEdit, setTargetEdit] = useState<ActivityTarget | null>(null);
   const [targetKind, setTargetKind] = useState<"simple" | "composite">("simple");
@@ -114,12 +115,25 @@ function ActivityCoursesContent() {
   });
   const selectedFormat = references.shootingFormats.find((item) => item.id === courseFormatId);
 
+  useEffect(() => {
+    if (course?.targetMode === "open") {
+      setOpenFinalTargetCount(String(course.validatedTargetCount ?? targets.length || ""));
+    } else {
+      setOpenFinalTargetCount("");
+    }
+  }, [course?.id, course?.targetMode, course?.validatedTargetCount, targets.length]);
+
   async function run(action: () => Promise<unknown>, success: string, keep = selectedCourseId) {
     setSaving(true); setError(""); setNotice("");
     try { const result = await action(); await reload(typeof result === "string" ? result : keep); setNotice(success); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "L'opération a échoué."); }
     finally { setSaving(false); }
   }
+  function validateOpenCount() {
+    if (!course || !openFinalTargetCount) return;
+    void run(() => validateOpenTrainingTargetCount(course.id, Number(openFinalTargetCount)), "Nombre final commun de cibles validé.", course.id);
+  }
+
   function createCourse(event: FormEvent) {
     event.preventDefault();
     void run(async () => { const created = await createActivityCourse({ activityId, name: courseName, description: courseDescription || undefined, targetCount: courseTargetMode === "fixed" && courseTargetCount ? Number(courseTargetCount) : undefined, targetMode: courseTargetMode }); setCourseName(""); setCourseDescription(""); setCourseTargetCount(""); setCourseTargetMode("fixed"); setTargetEdit(null); setTargetName(""); setCompositeComponentCount("2"); setCompositeComponentNames(["", ""]); return created.id; }, "Parcours créé.");
@@ -241,6 +255,7 @@ function ActivityCoursesContent() {
 
         {!course ? <div className="rounded-xl border border-dashed p-8 text-slate-600">Créez ou sélectionnez un parcours pour configurer ses cibles.</div> : <div className="space-y-5">
           {courseEdit?.id === course.id && <form onSubmit={saveCourse} className="grid gap-2 rounded-xl border bg-white p-4 sm:grid-cols-3"><Input required aria-label="Nom du parcours" value={courseEdit.name} onChange={(e) => setCourseEdit({ ...courseEdit, name: e.target.value })} /><Input aria-label="Description du parcours" value={courseEdit.description ?? ""} onChange={(e) => setCourseEdit({ ...courseEdit, description: e.target.value || undefined })} /><Select aria-label="Mode du parcours" value={courseEdit.targetMode ?? "fixed"} onChange={(e) => setCourseEdit({ ...courseEdit, targetMode: e.target.value as "fixed" | "open", targetCount: e.target.value === "open" ? undefined : courseEdit.targetCount, validatedTargetCount: undefined, targetCountValidatedAt: undefined })}><option value="fixed">Nombre de cibles défini</option><option value="open">Entraînement libre</option></Select>{(courseEdit.targetMode ?? "fixed") === "fixed" && <Input required aria-label="Nombre de cibles" type="number" min="1" value={courseEdit.targetCount ?? ""} onChange={(e) => setCourseEdit({ ...courseEdit, targetCount: e.target.value ? Number(e.target.value) : undefined })} />}<Button type="submit" className="bg-blue-700 text-white">Enregistrer</Button><Button type="button" onClick={() => setCourseEdit(null)}>Annuler</Button></form>}
+          {activity?.type === "collective_training" && course.targetMode === "open" && <section className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-5"><h2 className="text-lg font-semibold">Nombre final de cibles — Open collectif</h2><p className="text-sm text-slate-700">Le parcours est partagé : le marqueur confirme une seule fois le nombre final commun de cibles pour toutes les feuilles. Cette validation est nécessaire pour clôturer l’entraînement. Si un archer quitte le peloton plus tôt, son nombre individuel peut être validé depuis sa feuille de marque.</p><div className="flex flex-wrap items-end gap-3"><label className="block space-y-1 text-sm font-medium">Nombre de cibles effectivement tirées<Input type="number" min="1" max={targets.length || undefined} value={openFinalTargetCount} onChange={(event) => setOpenFinalTargetCount(event.target.value)} disabled={saving || targets.length === 0} /><span className="text-xs font-normal text-slate-600">{targets.length} cible(s) actuellement ajoutée(s) au parcours partagé.</span></label><Button type="button" disabled={saving || !openFinalTargetCount || targets.length === 0 || Number(openFinalTargetCount) > targets.length} onClick={validateOpenCount}>Valider le nombre commun</Button></div>{course.targetCountValidatedAt && <p className="text-sm font-semibold text-emerald-800">Nombre commun validé : {course.validatedTargetCount} cible(s).</p>}</section>}
           <section className="space-y-3 rounded-xl border bg-white p-5"><h2 className="text-xl font-semibold">Règlement et format du parcours</h2><div className="grid gap-3 md:grid-cols-2"><label className="space-y-1 text-sm font-medium">Règlement<Select value={courseFederationId} onChange={(e) => { setCourseFederationId(e.target.value); setCourseRulesetId(""); setCourseCategoryId(""); setCourseFormatId(""); }}><option value="">Choisir une fédération ou Amical</option>{federations.filter((item) => item.isActive).map((item) => <option key={item.id} value={item.id}>{item.abbreviation ?? item.name}</option>)}<option value="amical">Amical</option></Select></label><label className="space-y-1 text-sm font-medium">Format de tir<Select value={courseFormatId} onChange={(e) => { const formatId = e.target.value; const format = references.shootingFormats.find((item) => item.id === formatId); const rulesetId = format?.rulesetId ?? ""; setCourseFormatId(formatId); setCourseRulesetId(rulesetId); setCourseCategoryId(""); }} disabled={!courseFederationId}><option value="">Choisir un format de tir</option>{availableFormats.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></label></div><label className="mt-3 block max-w-md space-y-1 text-sm font-medium">Catégorie de calcul (facultative)<Select value={courseCategoryId} onChange={(e) => setCourseCategoryId(e.target.value)} disabled={!courseRulesetId}><option value="">Aucune — barème commun à toutes les catégories</option>{activeCategories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select><span className="block text-xs font-normal text-slate-600">À renseigner uniquement si les points diffèrent selon la catégorie. Sans sélection, le calcul vérifie que le barème est identique pour toutes les catégories.</span></label>{selectedFormat?.description && <p className="text-xs text-slate-600">{selectedFormat.description}</p>}<div className="flex flex-wrap items-center gap-3"><Button disabled={saving || !courseRulesetId || !courseFormatId} className="bg-blue-700 text-white" onClick={() => void run(() => associateRulesetWithCourse(course.id, courseRulesetId, courseCategoryId || undefined, courseFormatId), "Règle de tir validée.")}>Valider règle de tir</Button></div>{course.rulesetId && !selectedRuleset && <p className="text-sm text-amber-800">Le règlement associé n’est pas disponible. L’instantané historique reste conservé.</p>}</section>
 
           <section className="space-y-4 rounded-xl border bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold">Cibles · {course.name}</h2><p className="text-sm text-slate-600">{course.targetMode === "open" ? `${targets.length} cible(s) créée(s) à ce jour.` : `${targets.length} / ${course.targetCount ?? 0} cible(s) renseignée(s).`} Les numéros sont attribués automatiquement.</p></div></div>
