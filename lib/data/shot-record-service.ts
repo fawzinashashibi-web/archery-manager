@@ -20,6 +20,15 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
   const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId!)) as ActivityCourseSnapshot | undefined;
   const target = snapshot?.targets.find((item) => item.target.id === shot.targetId);
   if (!target) throw new Error("La cible n'existe pas dans l'instantané figé de la feuille.");
+  const validatedTargetCount = sheet.validatedTargetCount ?? snapshot.course.validatedTargetCount;
+  if (validatedTargetCount !== undefined) {
+    const orderedTargets = snapshot.targets.slice().sort((a, b) =>
+      a.target.number.localeCompare(b.target.number, undefined, { numeric: true }),
+    );
+    if (orderedTargets.findIndex((item) => item.target.id === shot.targetId) >= validatedTargetCount) {
+      throw new Error("Cette cible est située au-delà du nombre final validé pour cette feuille.");
+    }
+  }
   const rulesetSnapshot = snapshot?.rulesetSnapshot;
   const selectedFormat = rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
   if (sheet.shootingFormatId && !selectedFormat) throw new Error("Le format de tir de la feuille est absent de son instantané historique.");
