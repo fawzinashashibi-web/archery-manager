@@ -792,7 +792,14 @@ export async function reorderActivityTargets(courseId: string, orderedTargetIds:
       await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: String(index + 1), updatedAt: new Date().toISOString() }));
     }
     const course = await requestToPromise(tx.objectStore("activityCourses").get(courseId)) as ActivityCourse | undefined;
-    if (course?.targetsValidatedAt) await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetsValidatedAt: undefined, updatedAt: new Date().toISOString() }));
+    if (course?.targetsValidatedAt || (course?.targetMode === "open" && course.targetCountValidatedAt)) {
+      await requestToPromise(tx.objectStore("activityCourses").put({
+        ...course,
+        targetsValidatedAt: undefined,
+        ...(course.targetMode === "open" ? { validatedTargetCount: undefined, targetCountValidatedAt: undefined } : {}),
+        updatedAt: new Date().toISOString(),
+      }));
+    }
   });
 }
 
