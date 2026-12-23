@@ -298,7 +298,7 @@ test("V1 entraînement : le service recalcule score, spots, cibles et flèches d
   await saveShotRecord({
     id: "training-hit-spot", scoreSheetId: sheet.id, targetId: "target-1",
     targetComponentId: "component-1", shotNumber: 2, result: "hit",
-    hitZoneId: "zone-spot", isSpot: true,
+    hitZoneId: "zone-1", isSpot: true,
   });
   await saveShotRecord({
     id: "training-not-shot", scoreSheetId: sheet.id, targetId: "target-1",
