@@ -45,7 +45,7 @@ type ScoreSheetBase = {
   entryKey?: string;
   scoreTotal?: number;
   spotCount?: number;
-  /** Number of distinct targets with at least one arrow actually shot (not marked not_shot). */
+  /** Number of target lines included in the sheet; Open uses its confirmed final count. */
   targetsShot?: number;
   /** Number of arrows actually shot; explicitly unshot arrows are excluded. */
   arrowsShot?: number;
