@@ -58,3 +58,42 @@ test("version 3 to 4 adds score workflow notifications and indexes without losin
   v4.close();
   await request(indexedDB.deleteDatabase(name));
 });
+
+
+test("version 5 to 6 ajoute le registre personnel sans altérer les feuilles existantes", async () => {
+  assert.equal(APP_DATABASE_VERSION, 6);
+  const name = `archery-lot4-upgrade-v5-${crypto.randomUUID()}`;
+  const v5 = await new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = indexedDB.open(name, 5);
+    opening.onupgradeneeded = () => {
+      const database = opening.result;
+      for (const storeName of APP_STORE_NAMES.filter((store) => store !== "personalActivityRecords")) {
+        const objectStore = database.createObjectStore(storeName, { keyPath: APP_STORE_KEY_PATHS[storeName] ?? "id" });
+        for (const index of APP_STORE_INDEXES[storeName] ?? []) objectStore.createIndex(index.name, index.keyPath, index.options ?? { unique: false });
+      }
+    };
+    opening.onsuccess = () => resolve(opening.result);
+    opening.onerror = () => reject(opening.error);
+  });
+  const seed = v5.transaction(["scoreSheets"], "readwrite");
+  seed.objectStore("scoreSheets").put({ id: "kept-sheet", activityId: "activity", courseId: "course", status: "completed", createdAt: "2026-01-01" });
+  await new Promise<void>((resolve, reject) => { seed.oncomplete = () => resolve(); seed.onerror = () => reject(seed.error); });
+  v5.close();
+  const v6 = await new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = indexedDB.open(name, 6);
+    opening.onupgradeneeded = () => {
+      const transaction = opening.transaction;
+      if (!transaction) throw new Error("Missing schema upgrade transaction");
+      createOrUpgradeStores(opening.result, transaction);
+    };
+    opening.onsuccess = () => resolve(opening.result);
+    opening.onerror = () => reject(opening.error);
+  });
+  assert.equal(v6.version, 6);
+  assert.equal(v6.objectStoreNames.contains("personalActivityRecords"), true);
+  const tx = v6.transaction(["scoreSheets", "personalActivityRecords"], "readonly");
+  assert.deepEqual(await request(tx.objectStore("scoreSheets").get("kept-sheet")), { id: "kept-sheet", activityId: "activity", courseId: "course", status: "completed", createdAt: "2026-01-01" });
+  assert.equal(tx.objectStore("personalActivityRecords").index("sourceScoreSheetId").unique, true);
+  v6.close();
+  await request(indexedDB.deleteDatabase(name));
+});
