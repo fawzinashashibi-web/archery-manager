@@ -377,6 +377,7 @@ test("V1 Two-shoot FFTA : le barème de la deuxième flèche suit le rang global
     const format = snapshot.rulesetSnapshot!.configuration.shootingFormats![0];
     format.code = "TWO_SHOOT_FFTA";
     format.name = "Two-shoot FFTA";
+    snapshot.rulesetSnapshot!.configuration.targetZones.find((zone) => zone.id === "zone-1")!.code = "VITAL_KILL";
     format.arrowsPerShootingUnit = 2;
     format.arrowsMode = "fixed";
     format.stopAfterScoringHit = false;
