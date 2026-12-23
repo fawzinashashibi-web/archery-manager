@@ -190,32 +190,39 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
       const selectedFormat = snapshot?.rulesetSnapshot?.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
       const animalRound = getTrainingScoreFormatKind(selectedFormat, snapshot?.rulesetSnapshot?.rulesetName) === "animal_round";
       const target = snapshot?.targets.find((item) => item.target.id === input.targetId);
-      const lane = target && buildTrainingScoringLanes(target, selectedFormat).find((unit) =>
+      const scoringLanes = target ? buildTrainingScoringLanes(target, selectedFormat) : [];
+      const selectedLaneIndex = scoringLanes.findIndex((unit) =>
         (unit.componentId ?? "") === (input.targetComponentId ?? "") &&
         (unit.positionId ?? "") === (input.targetPositionId ?? "")
       );
-      if (animalRound && lane?.arrowsAllowed === 3) {
-        const laneRecords = existing.filter((shot) =>
-          shot.targetId === input.targetId &&
-          (shot.targetComponentId ?? "") === (input.targetComponentId ?? "") &&
-          (shot.targetPositionId ?? "") === (input.targetPositionId ?? "")
-        );
-        for (const shotNumber of [1, 2, 3]) {
-          if (shotNumber === input.shotNumber) continue;
-          const oldMiss = laneRecords.find((shot) => shot.shotNumber === shotNumber);
-          const missRecord: ShotRecord = {
-            id: oldMiss?.id ?? crypto.randomUUID(),
-            scoreSheetId: sheet.id,
-            shotNumber,
-            targetId: input.targetId,
-            targetComponentId: input.targetComponentId,
-            targetPositionId: input.targetPositionId,
-            result: "miss",
-            isSpot: false,
-            createdAt: oldMiss?.createdAt ?? now,
-            updatedAt: oldMiss ? now : undefined,
-          };
-          await requestToPromise(store.put(missRecord));
+      const totalTargetArrows = scoringLanes.reduce((total, unit) => total + unit.arrowsAllowed, 0);
+      if (animalRound && selectedLaneIndex >= 0 && totalTargetArrows === 3) {
+        const selectedSequenceNumber = resolveSequenceArrowNumber(scoringLanes, selectedLaneIndex, input.shotNumber);
+        const targetRecords = existing.filter((shot) => shot.targetId === input.targetId);
+        for (let laneIndex = 0; laneIndex < scoringLanes.length; laneIndex += 1) {
+          const lane = scoringLanes[laneIndex];
+          for (let shotNumber = 1; shotNumber <= lane.arrowsAllowed; shotNumber += 1) {
+            const sequenceNumber = resolveSequenceArrowNumber(scoringLanes, laneIndex, shotNumber);
+            if (sequenceNumber === selectedSequenceNumber) continue;
+            const oldMiss = targetRecords.find((shot) =>
+              (shot.targetComponentId ?? "") === (lane.componentId ?? "") &&
+              (shot.targetPositionId ?? "") === (lane.positionId ?? "") &&
+              shot.shotNumber === shotNumber
+            );
+            const missRecord: ShotRecord = {
+              id: oldMiss?.id ?? crypto.randomUUID(),
+              scoreSheetId: sheet.id,
+              shotNumber,
+              targetId: input.targetId,
+              targetComponentId: lane.componentId,
+              targetPositionId: lane.positionId,
+              result: "miss",
+              isSpot: false,
+              createdAt: oldMiss?.createdAt ?? now,
+              updatedAt: oldMiss ? now : undefined,
+            };
+            await requestToPromise(store.put(missRecord));
+          }
         }
       }
     }
