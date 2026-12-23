@@ -289,7 +289,6 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
         throw new Error("La date de l'activité a changé depuis l'instantané du règlement. Réassociez le règlement au parcours avant de créer des feuilles.");
       }
       const formats = rulesetSnapshot.configuration.shootingFormats ?? [];
-      const categories = rulesetSnapshot.configuration.categories ?? [];
       const shootingFormatId = courseSnapshot.course.shootingFormatId ?? (formats.length === 1 ? formats[0].id : undefined);
       // En entraînement, même une catégorie unique dans le règlement ne doit pas
       // être attribuée implicitement à l'archer. Seule une sélection explicite
