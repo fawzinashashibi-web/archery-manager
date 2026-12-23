@@ -566,6 +566,35 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
 }
 
 
+/** Confirms the common final target count for a collective Open training. */
+export async function validateOpenTrainingTargetCount(courseId: string, targetCount: number): Promise<ActivityCourse> {
+  if (!Number.isInteger(targetCount) || targetCount < 1) throw new Error("Le nombre final de cibles doit être un entier positif.");
+  return withCourseMutation(courseId, async (tx, course) => {
+    const activity = await requestToPromise(tx.objectStore("activities").get(course.activityId)) as Activity | undefined;
+    if (activity?.type !== "collective_training" || course.targetMode !== "open") {
+      throw new Error("La validation du nombre final concerne uniquement un parcours Open collectif.");
+    }
+    const targets = (await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[])
+      .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+    if (targetCount > targets.length) {
+      throw new Error(`Le nombre final ne peut pas dépasser les ${targets.length} cibles ajoutées au parcours partagé.`);
+    }
+    const includedTargetIds = new Set(targets.slice(0, targetCount).map((target) => target.id));
+    const sheets = (await requestToPromise(tx.objectStore("scoreSheets").index("courseId").getAll(courseId)) as ScoreSheet[])
+      .filter((sheet) => sheet.activityId === activity.id);
+    for (const sheet of sheets) {
+      const shots = await requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as ShotRecord[];
+      if (shots.some((shot) => shot.targetId && !includedTargetIds.has(shot.targetId))) {
+        throw new Error("Une flèche a été enregistrée sur une cible située au-delà du nombre final demandé. Corrigez la saisie avant de valider le parcours.");
+      }
+    }
+    const now = new Date().toISOString();
+    const updated = { ...course, validatedTargetCount: targetCount, targetCountValidatedAt: now, updatedAt: now };
+    await requestToPromise(tx.objectStore("activityCourses").put(updated));
+    return updated;
+  });
+}
+
 export async function validateActivityCourseTargets(courseId: string): Promise<ActivityCourse> {
   return withCourseMutation(courseId, async (tx, course) => {
     if ((course.targetMode ?? "fixed") === "open") throw new Error("Un parcours Open ne se valide pas depuis la configuration des cibles.");
