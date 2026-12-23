@@ -1727,6 +1727,47 @@ test("V1 : le format refuse une cible composée au-delà du nombre maximal de co
   }), /maximum 2 composant/);
 });
 
+test("V1 : le service refuse les zones hors liste blanche Animal Round et Two-shoot", async () => {
+  await resetDatabase();
+  await seed();
+  const sheet = await createScoreSheet({
+    activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    const format = snapshot.rulesetSnapshot!.configuration.shootingFormats![0];
+    format.code = "IFAA_ANIMAL_ROUND";
+    format.name = "Animal Round";
+    snapshot.rulesetSnapshot!.rulesetName = "IFAA Animal Round";
+    snapshot.rulesetSnapshot!.configuration.targetZones.find((zone) => zone.id === "zone-injured")!.code = "VITAL_KILL";
+    await requestToPromise(store.put(snapshot));
+  });
+  await assert.rejects(saveShotRecord({
+    id: "animal-invalid-zone", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-injured",
+  }), /Animal Round autorise uniquement/);
+
+  await withAppTransaction(["activityCourseSnapshots"], "readwrite", async (tx) => {
+    const store = tx.objectStore("activityCourseSnapshots");
+    const snapshot = await requestToPromise(store.get("course-snapshot-1")) as ActivityCourseSnapshot;
+    const format = snapshot.rulesetSnapshot!.configuration.shootingFormats![0];
+    format.code = "TWO_SHOOT_FFTL";
+    format.name = "Two-shoot FFTL";
+    snapshot.rulesetSnapshot!.rulesetName = "Règlement FFTL";
+    snapshot.rulesetSnapshot!.configuration.targetZones.find((zone) => zone.id === "zone-injured")!.code = "SPOT_ZONE";
+    await requestToPromise(store.put(snapshot));
+  });
+  await assert.rejects(saveShotRecord({
+    id: "two-shoot-invalid-zone", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-1",
+    result: "hit", hitZoneId: "zone-injured",
+  }), /Le spot est une information séparée/);
+});
+
 test("V1 : le service interdit toute flèche après le premier impact d'une composante en Animal Round", async () => {
   await resetDatabase();
   await seed([
