@@ -197,6 +197,7 @@ function ArcherProfileContent() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaved, setIsSaved] = useState(false);
+  const [isSavingChanges, setIsSavingChanges] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState("");
   const [bows, setBows] = useState<Bow[]>([]);
@@ -659,6 +660,7 @@ function ArcherProfileContent() {
       return;
     }
 
+    setIsSavingChanges(true);
     try {
       const stored = localStorage.getItem("archers");
       const savedArchers: Archer[] = stored ? JSON.parse(stored) : [];
@@ -741,10 +743,13 @@ function ArcherProfileContent() {
 
       setArcher(updatedArcher);
       setDraft(updatedArcher);
+      setIsEditing(false);
       setMessage("Les modifications ont été enregistrées.");
     } catch (error) {
       console.error("Erreur lors de l'enregistrement :", error);
-      setMessage("Une erreur est survenue pendant l'enregistrement.");
+      setMessage(error instanceof Error ? error.message : "Une erreur est survenue pendant l'enregistrement.");
+    } finally {
+      setIsSavingChanges(false);
     }
   }
 
@@ -2018,10 +2023,11 @@ function ArcherProfileContent() {
             <div className="mt-8 flex flex-wrap gap-3 border-t border-slate-100 pt-6">
               <button
                 type="button"
-                onClick={saveChanges}
-                className="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white transition hover:bg-green-800"
+                onClick={() => void saveChanges()}
+                disabled={isSavingChanges}
+                className="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Enregistrer les modifications
+                {isSavingChanges ? "Enregistrement…" : "Valider les modifications"}
               </button>
 
               <button
