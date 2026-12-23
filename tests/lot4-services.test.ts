@@ -2142,6 +2142,58 @@ test("V1 entraînement individuel : quatre parcours produisent quatre fiches ind
   }
 });
 
+test("V1 entraînement individuel Open : seule une fiche vierge suit les nouvelles cibles", async () => {
+  await resetDatabase();
+  const { activity, course, participant } = await seed();
+  await withAppTransaction(["activities", "activityCourses", "activityTargets", "targetTypes", "activityParticipants"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
+    await requestToPromise(tx.objectStore("activityCourses").put({
+      ...course, targetMode: "open", targetCount: undefined, rulesetId: "ruleset-1",
+    }));
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible de test", category: "3d", createdAt: activity.createdAt,
+    }));
+    await requestToPromise(tx.objectStore("activityTargets").put({
+      id: "target-1", activityId: activity.id, courseId: course.id, number: "1",
+      name: "Cible 1", kind: "simple", targetTypeId: "type-1", createdAt: activity.createdAt,
+    }));
+    await requestToPromise(tx.objectStore("activityParticipants").add({
+      id: "participant-2", activityId: activity.id,
+      visitorIdentity: { firstName: "Alex", lastName: "Visiteur" },
+      identitySnapshot: { firstName: "Alex", lastName: "Visiteur" },
+      status: "present", createdAt: activity.createdAt,
+    } satisfies ActivityParticipant));
+  });
+  const started = await createScoreSheet({
+    activityId: activity.id, courseId: course.id, activityParticipantId: participant.id,
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  const blank = await createScoreSheet({
+    activityId: activity.id, courseId: course.id, activityParticipantId: "participant-2",
+    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+    shootingFormatId: "format-1", scoringCategoryId: "category-1",
+  });
+  await saveShotRecord({
+    id: "individual-open-first-shot", scoreSheetId: started.id, targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 1, result: "miss",
+  });
+  const frozenSnapshotId = (await getAllRecords("scoreSheets")).find((item) => item.id === started.id)!.courseSnapshotId;
+  await saveActivityTarget({
+    id: "target-2", activityId: activity.id, courseId: course.id,
+    number: "2", name: "Cible 2", kind: "simple", targetTypeId: "type-1",
+    createdAt: new Date().toISOString(),
+  });
+  const saved = await getAllRecords("scoreSheets");
+  const startedAfter = saved.find((item) => item.id === started.id)!;
+  const blankAfter = saved.find((item) => item.id === blank.id)!;
+  const currentCourse = (await getAllRecords("activityCourses")).find((item) => item.id === course.id)!;
+  assert.equal(startedAfter.courseSnapshotId, frozenSnapshotId, "une fiche déjà commencée conserve son instantané");
+  assert.equal(blankAfter.courseSnapshotId, currentCourse.configurationSnapshotId, "une fiche vierge suit le dernier instantané");
+  const latest = (await getAllRecords("activityCourseSnapshots")).find((item) => item.id === blankAfter.courseSnapshotId)!;
+  assert.equal(latest.targets.length, 2);
+});
+
 test("V1 entraînement individuel à nombre fixe : une fiche vierge suit les cibles ajoutées puis fige son parcours dès le premier tir", async () => {
   await resetDatabase();
   const { activity, course, participant } = await seed();
