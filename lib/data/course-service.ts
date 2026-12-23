@@ -567,10 +567,10 @@ export async function updateActivityCourse(courseId: string, changes: Pick<Activ
 export async function validateActivityCourseTargets(courseId: string): Promise<ActivityCourse> {
   return withCourseMutation(courseId, async (tx, course) => {
     if ((course.targetMode ?? "fixed") === "open") throw new Error("Un parcours Open ne se valide pas depuis la configuration des cibles.");
-    if (!course.rulesetId || !course.rulesetSnapshotId || !course.shootingFormatId || !course.scoringCategoryId) throw new Error("Validez d'abord le règlement, la catégorie et le format de tir du parcours.");
+    if (!course.rulesetId || !course.rulesetSnapshotId || !course.shootingFormatId) throw new Error("Validez d'abord le règlement et le format de tir du parcours.");
     const frozenRules = await requestToPromise(tx.objectStore("activityRulesetSnapshots").get(course.rulesetSnapshotId)) as ActivityRulesetSnapshot | undefined;
     if (!frozenRules || frozenRules.rulesetId !== course.rulesetId) throw new Error("L'instantané du règlement associé au parcours est absent ou incohérent.");
-    if (!frozenRules.configuration.categories?.some((item) => item.id === course.scoringCategoryId)) throw new Error("La catégorie sélectionnée est absente de l'instantané du règlement.");
+    if (course.scoringCategoryId && !frozenRules.configuration.categories?.some((item) => item.id === course.scoringCategoryId)) throw new Error("La catégorie sélectionnée est absente de l'instantané du règlement.");
     if (!frozenRules.configuration.shootingFormats?.some((item) => item.id === course.shootingFormatId)) throw new Error("Le format de tir sélectionné est absent de l'instantané du règlement.");
     if (!Number.isInteger(course.targetCount) || !course.targetCount || course.targetCount < 1) throw new Error("Le nombre de cibles prévu doit être défini.");
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(courseId)) as ActivityTarget[];
