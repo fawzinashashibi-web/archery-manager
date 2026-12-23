@@ -28,7 +28,7 @@ import {
 } from "@/lib/data/shot-record-service";
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes } from "@/lib/data/training-score-calculation";
-import { selectTrainingScoreZones } from "@/lib/data/training-score-options";
+import { getTrainingScoreFormatKind, selectTrainingScoreZones } from "@/lib/data/training-score-options";
 import { resolveArrowPoints, resolveSequenceArrowNumber, selectShootingFormat } from "@/lib/data/shooting-configuration";
 import { createMediaObjectUrl } from "@/lib/data/media-service";
 import { getOrganization } from "@/lib/data/organization-service";
@@ -734,7 +734,7 @@ function IndividualScoreSheetContent() {
                                     Spot
                                   </label>
                                 )}
-                                <p className="mt-1 text-xs font-semibold text-slate-600">{entry?.result === "not_shot" ? "—" : entry ? `${pointsFor(lane, entry)} pt` : "Non renseignée"}</p>
+                                <p className="mt-1 text-xs font-semibold text-slate-600">{entry?.result === "not_shot" ? "—" : entry ? `${pointsFor(lane, entry)} pt` : "—"}</p>
                               </div>
                             );
                           })}
