@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { federations } from "@/lib/data/references";
 import { listOrganizations } from "@/lib/data/organization-service";
+import { notifyArcherDirectoryChanged } from "@/lib/data/archer-directory-service";
 import type {
   Bow,
   BowFamily,
@@ -895,6 +896,7 @@ export default function NewArcherPage() {
         "archerArrowSets",
         JSON.stringify([...existingArrowSets, ...savedArrowSets])
       );
+      notifyArcherDirectoryChanged();
 
       if (archiveSourceId) {
         localStorage.removeItem("archerDraftFromArchive");
