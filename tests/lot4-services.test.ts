@@ -32,7 +32,7 @@ const localStorageMock = {
   get length() { return localValues.size; },
 };
 Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: localStorageMock } });
-test("V1 fiches de marque : les choix de score sont strictement filtrés par format", () => {
+test("V1 fiches de marque : seuls les scores autorisés par Animal Round et Two-shoot sont proposés", () => {
   const zones = [
     { id: "animal-kill", targetTypeId: "3d", code: "KILL", name: "Kill", order: 1 },
     { id: "animal-wound", targetTypeId: "3d", code: "WOUND", name: "Wound", order: 2 },
@@ -40,20 +40,25 @@ test("V1 fiches de marque : les choix de score sont strictement filtrés par for
     { id: "two-kill", targetTypeId: "3d", code: "TWO_KILL", name: "Kill", order: 4 },
     { id: "two-wound", targetTypeId: "3d", code: "WOUNDED", name: "Wounded", order: 5 },
     { id: "spot", targetTypeId: "3d", code: "SPOT", name: "Spot", order: 6, isSpot: true },
+    { id: "spot-legacy", targetTypeId: "3d", code: "SPOT_ZONE", name: "Spot zone", order: 7 },
     { id: "other-target", targetTypeId: "paper", code: "KILL", name: "Kill", order: 1 },
   ];
 
   const animal = selectTrainingScoreZones(zones, "3d", { code: "IFAA_ANIMAL_ROUND", name: "Animal Round" });
   assert.deepEqual(animal.map((zone) => zone.id), ["animal-kill", "animal-wound"]);
 
+  const animalLegacyCode = selectTrainingScoreZones(zones, "3d", { code: "IFAA-ANIMALROUND-3D" });
+  assert.deepEqual(animalLegacyCode.map((zone) => zone.id), ["animal-kill", "animal-wound"]);
+
   const twoShoot = selectTrainingScoreZones(zones, "3d", { code: "TWO_SHOOT_FFTL", name: "Two-shoot FFTL" });
   assert.deepEqual(twoShoot.map((zone) => zone.id), ["two-vital", "two-kill", "two-wound"]);
 
-  const legacyAnimal = selectTrainingScoreZones(zones, "3d", { name: "" }, "IFAA Animal Round");
-  assert.deepEqual(legacyAnimal.map((zone) => zone.id), ["animal-kill", "animal-wound"]);
-
   const twoShootFfta = selectTrainingScoreZones(zones, "3d", { code: "TWO_SHOOT_FFTA", name: "Two-shoot FFTA" });
   assert.deepEqual(twoShootFfta.map((zone) => zone.id), ["two-vital", "two-kill", "two-wound"]);
+
+  // Sans format associé, ne jamais afficher le catalogue complet de zones :
+  // cela provoquait précisément le mélange Animal Round / Two-shoot.
+  assert.deepEqual(selectTrainingScoreZones(zones, "3d", null), []);
 });
 
 
