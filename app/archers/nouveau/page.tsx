@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { federations } from "@/lib/data/references";
 import { listOrganizations } from "@/lib/data/organization-service";
-import { notifyArcherDirectoryChanged } from "@/lib/data/archer-directory-service";
+import { notifyArcherDirectoryChanged, saveArcherDirectoryRecord } from "@/lib/data/archer-directory-service";
 import type {
   Bow,
   BowFamily,
@@ -548,7 +548,7 @@ export default function NewArcherPage() {
     );
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (submissionInProgress.current) return;
@@ -855,6 +855,10 @@ export default function NewArcherPage() {
         createdAt: new Date().toISOString(),
       };
 
+      // Enregistrer également le profil, ses adhésions et ses licences
+      // dans l'annuaire IndexedDB partagé avec les autres modules.
+      await saveArcherDirectoryRecord(archer);
+
       const existing = JSON.parse(
         localStorage.getItem("archers") || "[]"
       );
@@ -905,9 +909,11 @@ export default function NewArcherPage() {
       setMessage(
         `Le profil de ${firstName.trim()} ${lastName.trim()} et son matériel ont été enregistrés sur cet appareil.`
       );
-    } catch {
+    } catch (error) {
       setMessage(
-        "Une erreur est survenue pendant l'enregistrement."
+        error instanceof Error
+          ? error.message
+          : "Une erreur est survenue pendant l'enregistrement."
       );
     } finally {
       submissionInProgress.current = false;
