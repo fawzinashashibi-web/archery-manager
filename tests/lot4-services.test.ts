@@ -1287,6 +1287,19 @@ test("V1 entraînement libre : le parcours commun est verrouillé après clôtur
 });
 
 
+test("V1 entraînement individuel Open sans saisie de scores : la clôture ne réclame pas de feuille", async () => {
+  await resetDatabase();
+  const { activity, course } = await seed();
+  await withAppTransaction(["activities", "activityCourses"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("activities").put({
+      ...activity, type: "individual_training", status: "in_progress", scoringEnabled: false,
+    }));
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
+  });
+  const completed = await completeTrainingActivity(activity.id);
+  assert.equal(completed.status, "completed");
+});
+
 test("V1 entraînement individuel Open : le marqueur valide le nombre final de cibles de la feuille", async () => {
   await resetDatabase();
   const { activity, course, participant } = await seed();
