@@ -294,7 +294,7 @@ function IndividualScoreSheetContent() {
       targetTypeId: lane.targetTypeId,
       targetZoneId: zoneId,
       shotNumber: scoringArrowNumber(lane, shotNumber),
-    }), [categoryId, format, scoringArrowNumber, scoringRules]);
+    }), [categoryId, format, scoringArrowNumber, scoringRules, zones]);
 
   const pointsFor = useCallback((lane: Lane, shot: ShotRecord) => {
     if (shot.result !== "hit" || !shot.hitZoneId) return 0;
