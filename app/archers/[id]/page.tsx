@@ -3,11 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { Bow, ArrowSet, EquipmentAccessories, ShootingMethod } from "@/lib/models";
-import {
-  federations,
-  organizations as referenceOrganizations,
-} from "@/lib/data/references";
+import type { Bow, ArrowSet, EquipmentAccessories, ShootingMethod, Organization } from "@/lib/models";
+import { federations } from "@/lib/data/references";
+import { listOrganizations } from "@/lib/data/organization-service";
 
 type License = {
   id?: string;
@@ -63,8 +61,6 @@ type Archer = {
   archiveHistory?: ArchiveEpisode[];
   archiveVerification?: ArchiveVerification;
 };
-
-type Organization = (typeof referenceOrganizations)[number];
 
 const demoArchers: Archer[] = [
   {
@@ -206,49 +202,50 @@ function ArcherProfileContent() {
   const [arrowSets, setArrowSets] = useState<ArrowSet[]>([]);
 
   useEffect(() => {
-    try {
-      const storedOrganizations = localStorage.getItem("organizations");
-      const savedOrganizations: Organization[] = storedOrganizations
-        ? JSON.parse(storedOrganizations)
-        : [];
+    let active = true;
 
-      const mergedOrganizations = [...referenceOrganizations];
+    async function loadProfile() {
+      try {
+        // La liste IndexedDB est la source unique : elle inclut aussi les
+        // organisations créées depuis le menu Organisations.
+        const availableOrganizations = await listOrganizations();
+        if (!active) return;
+        setOrganizations(availableOrganizations);
 
-      for (const organization of savedOrganizations) {
-        if (!mergedOrganizations.some((item) => item.id === organization.id)) {
-          mergedOrganizations.push(organization);
+        const stored = localStorage.getItem("archers");
+        const savedArchers: Archer[] = stored ? JSON.parse(stored) : [];
+
+        const savedArcher = savedArchers.find((item) => item.id === id);
+        const demoArcher = demoArchers.find((item) => item.id === id);
+        const selectedArcher = savedArcher || demoArcher || null;
+
+        setArcher(selectedArcher);
+        setDraft(selectedArcher);
+        setIsSaved(Boolean(savedArcher));
+
+        const storedBows = localStorage.getItem("archerBows");
+        const allBows: Bow[] = storedBows ? JSON.parse(storedBows) : [];
+        setBows(allBows.filter((bow) => bow.archerProfileId === id));
+
+        const storedArrowSets = localStorage.getItem("archerArrowSets");
+        const allArrowSets: ArrowSet[] = storedArrowSets
+          ? JSON.parse(storedArrowSets)
+          : [];
+        setArrowSets(allArrowSets.filter((set) => set.archerProfileId === id));
+      } catch (error) {
+        console.error("Erreur de chargement :", error);
+        if (active) {
+          setArcher(null);
+          setDraft(null);
+          setMessage(error instanceof Error ? error.message : "Erreur de chargement de la fiche.");
         }
+      } finally {
+        if (active) setLoading(false);
       }
-
-      setOrganizations(mergedOrganizations);
-
-      const stored = localStorage.getItem("archers");
-      const savedArchers: Archer[] = stored ? JSON.parse(stored) : [];
-
-      const savedArcher = savedArchers.find((item) => item.id === id);
-      const demoArcher = demoArchers.find((item) => item.id === id);
-      const selectedArcher = savedArcher || demoArcher || null;
-
-      setArcher(selectedArcher);
-      setDraft(selectedArcher);
-      setIsSaved(Boolean(savedArcher));
-
-      const storedBows = localStorage.getItem("archerBows");
-      const allBows: Bow[] = storedBows ? JSON.parse(storedBows) : [];
-      setBows(allBows.filter((bow) => bow.archerProfileId === id));
-
-      const storedArrowSets = localStorage.getItem("archerArrowSets");
-      const allArrowSets: ArrowSet[] = storedArrowSets
-        ? JSON.parse(storedArrowSets)
-        : [];
-      setArrowSets(allArrowSets.filter((set) => set.archerProfileId === id));
-    } catch (error) {
-      console.error("Erreur de chargement :", error);
-      setArcher(null);
-      setDraft(null);
-    } finally {
-      setLoading(false);
     }
+
+    void loadProfile();
+    return () => { active = false; };
   }, [id]);
 
   function prepareMemberships(source: Archer): Membership[] {
