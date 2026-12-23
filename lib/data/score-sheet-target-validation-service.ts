@@ -64,7 +64,7 @@ export async function setScoreSheetTargetCountValidated(
           : Promise.resolve(undefined),
         requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as Promise<ShotRecord[]>,
       ]);
-      if (!["individual_training", "collective_training"].includes(activity?.type ?? "")
+      if (!activity || !["individual_training", "collective_training"].includes(activity.type)
         || course?.activityId !== sheet.activityId || course.targetMode !== "open") {
         throw new Error("La validation individuelle du nombre de cibles concerne un parcours Open d'entraînement.");
       }
