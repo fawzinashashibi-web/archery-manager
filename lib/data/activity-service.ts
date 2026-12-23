@@ -562,7 +562,7 @@ export async function updateTrainingActivity(
         if (unvalidated.length) {
           throw new Error("Avant de clôturer l'entraînement, le marqueur doit valider le nombre final commun de cibles de chaque parcours Open.");
         }
-      } else if (current.type === "individual_training" && openCourses.length) {
+      } else if (current.type === "individual_training" && current.scoringEnabled !== false && openCourses.length) {
         const participants = await requestToPromise(transaction.objectStore("activityParticipants").index("activityId").getAll(activityId)) as ActivityParticipant[];
         const activeParticipants = participants.filter((participant) => participant.status !== "withdrawn");
         const allSheets = await requestToPromise(transaction.objectStore("scoreSheets").index("activityId").getAll(activityId)) as ScoreSheet[];
@@ -623,7 +623,7 @@ export async function completeTrainingActivity(activityId: string): Promise<Acti
       if (unvalidated.length) {
         throw new Error("Avant de clôturer l'entraînement, le marqueur doit valider le nombre final commun de cibles de chaque parcours Open.");
       }
-    } else if (current.type === "individual_training" && openCourses.length) {
+    } else if (current.type === "individual_training" && current.scoringEnabled !== false && openCourses.length) {
       const participants = await requestToPromise(transaction.objectStore("activityParticipants").index("activityId").getAll(activityId)) as ActivityParticipant[];
       const activeParticipants = participants.filter((participant) => participant.status !== "withdrawn");
       const allSheets = await requestToPromise(transaction.objectStore("scoreSheets").index("activityId").getAll(activityId)) as ScoreSheet[];
