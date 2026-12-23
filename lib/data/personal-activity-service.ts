@@ -4,7 +4,7 @@ import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 /** Enregistre une copie personnelle d'une feuille d'entraînement terminée. */
 export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: string): Promise<PersonalActivityRecord> {
   return withAppTransaction(
-    ["activities", "scoreSheets", "activityCourseSnapshots", "activityRulesetSnapshots", "shotRecords", "personalActivityRecords"],
+    ["activities", "activityParticipants", "scoreSheets", "activityCourseSnapshots", "activityRulesetSnapshots", "shotRecords", "personalActivityRecords"],
     "readwrite",
     async (tx) => {
       const records = tx.objectStore("personalActivityRecords");
@@ -15,15 +15,21 @@ export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: s
       if (!sheet.archerProfileId) throw new Error("Un visiteur sans fiche d'archer ne peut pas enregistrer de fiche dans Mes Activités.");
       if ((sheet.markingRole ?? "single") !== "single") throw new Error("Seule une feuille d'entraînement individuelle peut être enregistrée dans Mes Activités.");
       if (sheet.status !== "completed") throw new Error("La feuille doit être terminée et validée avant son enregistrement personnel.");
-      const [activity, courseSnapshot, rulesetSnapshot, sourceShots] = await Promise.all([
+      const [activity, participant, courseSnapshot, rulesetSnapshot, sourceShots] = await Promise.all([
         requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Promise<Activity | undefined>,
+        requestToPromise(tx.objectStore("activityParticipants").get(sheet.activityParticipantId ?? "")) as Promise<import("@/lib/models").ActivityParticipant | undefined>,
         requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId ?? "")) as Promise<ActivityCourseSnapshot | undefined>,
         requestToPromise(tx.objectStore("activityRulesetSnapshots").get(sheet.rulesetSnapshotId ?? "")) as Promise<ActivityRulesetSnapshot | undefined>,
         requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(scoreSheetId)) as Promise<ShotRecord[]>,
       ]);
-      if (!activity || !courseSnapshot || !rulesetSnapshot) throw new Error("Les données historiques de l'activité ou du parcours sont incomplètes.");
+      if (!activity || !participant || !courseSnapshot || !rulesetSnapshot) throw new Error("Les données historiques de l'activité, du participant ou du parcours sont incomplètes.");
+      if (participant.activityId !== activity.id || participant.archerProfileId !== sheet.archerProfileId) {
+        throw new Error("Le participant associé à la feuille ne correspond pas au profil de l'archer.");
+      }
       if (!["individual_training", "collective_training", "open_training"].includes(activity.type)) throw new Error("Seules les feuilles d'entraînement peuvent être enregistrées dans Mes Activités.");
-      if (courseSnapshot.courseId !== sheet.courseId || rulesetSnapshot.courseId !== sheet.courseId) throw new Error("Les instantanés ne correspondent pas au parcours de la feuille.");
+      if (courseSnapshot.activityId !== activity.id || courseSnapshot.courseId !== sheet.courseId || rulesetSnapshot.courseId !== sheet.courseId) {
+        throw new Error("Les instantanés ne correspondent pas au parcours et à l'activité de la feuille.");
+      }
       const personalSheetId = crypto.randomUUID();
       const personalSheet: ScoreSheet = { ...structuredClone(sheet), id: personalSheetId };
       const personalShots = sourceShots.map((shot) => ({ ...structuredClone(shot), id: crypto.randomUUID(), scoreSheetId: personalSheetId }));
