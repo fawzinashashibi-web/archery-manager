@@ -280,22 +280,24 @@ test("V1 calcul : une ancienne règle de points attachée à la zone SPOT est ig
   assert.equal(summary.spotCount, 1, "le spot reste compté séparément");
 });
 
-test("V1 entraînement : le service refuse une flèche sans cible du parcours", async () => {
-  await resetDatabase();
-  const { activity } = await seed();
-  await withAppTransaction(["activities"], "readwrite", async (tx) => {
-    await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
-  });
-  const sheet = await createScoreSheet({
-    activityId: activity.id, courseId: "course-1", activityParticipantId: "participant-1",
-    courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
-    shootingFormatId: "format-1", scoringCategoryId: "category-1",
-  });
+test("V1 entraînement : le service refuse une flèche sans cible dans les trois modes", async () => {
+  for (const activityType of ["individual_training", "collective_training", "open_training"] as const) {
+    await resetDatabase();
+    const { activity } = await seed();
+    await withAppTransaction(["activities"], "readwrite", async (tx) => {
+      await requestToPromise(tx.objectStore("activities").put({ ...activity, type: activityType }));
+    });
+    const sheet = await createScoreSheet({
+      activityId: activity.id, courseId: "course-1", activityParticipantId: "participant-1",
+      courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1",
+      shootingFormatId: "format-1", scoringCategoryId: "category-1",
+    });
 
-  await assert.rejects(saveShotRecord({
-    id: "training-shot-without-target", scoreSheetId: sheet.id, shotNumber: 1, result: "miss",
-  }), /doit être rattachée à une cible/);
-  assert.equal((await listShotRecords(sheet.id)).length, 0, "aucune flèche orpheline n'est enregistrée");
+    await assert.rejects(saveShotRecord({
+      id: `training-shot-without-target-${activityType}`, scoreSheetId: sheet.id, shotNumber: 1, result: "miss",
+    }), /doit être rattachée à une cible/, activityType);
+    assert.equal((await listShotRecords(sheet.id)).length, 0, `aucune flèche orpheline pour ${activityType}`);
+  }
 });
 
 test("V1 entraînement : le service recalcule score, spots, cibles et flèches depuis les tirs enregistrés", async () => {
