@@ -20,6 +20,7 @@ import {
   setScoreSheetEntryStatus,
 } from "@/lib/data/score-sheet-service";
 import { setScoreSheetTargetValidated } from "@/lib/data/score-sheet-target-validation-service";
+import { getPersonalActivityRecordBySourceSheet, saveTrainingScoreSheetToPersonalActivities } from "@/lib/data/personal-activity-service";
 import {
   deleteShotRecord,
   listShotRecords,
@@ -164,18 +165,20 @@ function IndividualScoreSheetContent() {
   const [nextTargetName, setNextTargetName] = useState("");
   const [nextTargetKind, setNextTargetKind] = useState<"simple" | "composite">("simple");
   const [nextTargetComponentCount, setNextTargetComponentCount] = useState("2");
+  const [personalRecordSaved, setPersonalRecordSaved] = useState(false);
 
   useEffect(() => {
     let active = true;
     let revokeLogo: (() => void) | undefined;
     async function load() {
       try {
-        const [currentActivity, currentSheet, courseData, records, referenceData] = await Promise.all([
+        const [currentActivity, currentSheet, courseData, records, referenceData, personalRecord] = await Promise.all([
           getActivity(activityId),
           getScoreSheet(scoreSheetId),
           getActivityCourseData(activityId),
           listShotRecords(scoreSheetId),
           import("@/lib/data/ruleset-service").then((module) => module.getRulesetData()),
+          getPersonalActivityRecordBySourceSheet(scoreSheetId),
         ]);
         if (!active) return;
         if (currentActivity?.organizationId) {
@@ -211,6 +214,7 @@ function IndividualScoreSheetContent() {
         setRulesetSnapshot(selectedRulesetSnapshot);
         setShots(records);
         setTargetTypes(referenceData.targetTypes);
+        setPersonalRecordSaved(Boolean(personalRecord));
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : "Impossible de charger la feuille.");
       } finally {
@@ -478,6 +482,20 @@ function IndividualScoreSheetContent() {
     }
   }
 
+  async function saveToPersonalActivities() {
+    if (!sheet || !isTraining || sheet.status !== "completed" || !sheet.archerProfileId || saving || personalRecordSaved) return;
+    setSaving(true);
+    setError("");
+    try {
+      await saveTrainingScoreSheetToPersonalActivities(sheet.id);
+      setPersonalRecordSaved(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer cette fiche dans Mes Activités.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function completeSheet() {
     if (!sheet || !window.confirm("Marquer cette feuille comme terminée ?")) return;
     setSaving(true);
@@ -519,6 +537,11 @@ function IndividualScoreSheetContent() {
               {nextTargetKind === "composite" && <input required aria-label="Nombre de composants" type="number" min="1" max="20" value={nextTargetComponentCount} onChange={(event) => setNextTargetComponentCount(event.target.value)} className="w-24 rounded-lg border px-3 py-2 text-sm" />}
               <button type="button" onClick={() => void addNextOpenTarget()} disabled={saving} className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">Passer à la cible suivante</button>
             </div>
+          )}
+          {isTraining && sheet.status === "completed" && sheet.archerProfileId && (
+            <button type="button" onClick={() => void saveToPersonalActivities()} disabled={saving || personalRecordSaved} className="rounded-lg border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-800 disabled:opacity-50">
+              {personalRecordSaved ? "Enregistrée dans Mes Activités" : "Sauvegarder dans mes Activités"}
+            </button>
           )}
           {(!isTraining || activity.status === "completed") && <button onClick={() => window.print()} className="rounded-lg border px-4 py-2 text-sm">Imprimer</button>}
           {activity.scoringEnabled !== false && (sheet.status === "in_progress" || sheet.status === "incomplete") && <button onClick={completeSheet} disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">Terminer la feuille</button>}
