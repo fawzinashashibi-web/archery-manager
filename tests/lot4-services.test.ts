@@ -22,7 +22,7 @@ import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/li
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes, calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
 import { selectTrainingScoreZones } from "@/lib/data/training-score-options";
-import { listActiveArchers } from "@/lib/data/archer-directory-service";
+import { archiveArcherDirectoryRecord, listActiveArchers, saveArcherDirectoryRecord } from "@/lib/data/archer-directory-service";
 
 const localValues = new Map<string, string>();
 const localStorageMock = {
@@ -126,6 +126,44 @@ test("V1 annuaire : les archers enregistrés sont partagés entre les fiches his
     "archer-duplicate",
   ]);
   assert.equal(archers.find((item) => item.id === "archer-duplicate")?.firstName, "Nom local");
+});
+
+test("V1 annuaire : création, modification et archivage synchronisent les affiliations et licences", async () => {
+  await resetDatabase();
+  const organization = await createOrganization({
+    name: "Compagnie Annuaire",
+    countryCode: "FR",
+    organizationType: "club",
+    isActive: true,
+  });
+
+  await saveArcherDirectoryRecord({
+    id: "archer-directory-test",
+    personHistoryId: "person-directory-test",
+    firstName: "Camille",
+    lastName: "Durand",
+    email: "camille@example.fr",
+    memberships: [{
+      id: "membership-directory-test",
+      organizationId: organization.id,
+      licenses: [{
+        id: "license-directory-test",
+        federationId: "fed-fftl",
+        number: "FFTL-123",
+      }],
+    }],
+  });
+
+  assert.equal((await listActiveArchers()).some((item) => item.id === "archer-directory-test"), true);
+  const memberships = await getAllRecords("memberships");
+  const licenses = await getAllRecords("licenses");
+  assert.equal(memberships.find((item) => item.id === "membership-directory-test")?.status, "active");
+  assert.equal(licenses.find((item) => item.id === "license-directory-test")?.number, "FFTL-123");
+
+  await archiveArcherDirectoryRecord("archer-directory-test");
+  assert.equal((await listActiveArchers()).some((item) => item.id === "archer-directory-test"), false);
+  assert.equal((await getAllRecords("memberships")).find((item) => item.id === "membership-directory-test")?.status, "ended");
+  assert.equal((await getAllRecords("licenses")).find((item) => item.id === "license-directory-test")?.status, "expired");
 });
 
 async function seed(components = [{ id: "component-1", activityTargetId: "target-1", order: 1, targetTypeId: "type-1", createdAt: "2026-01-01T00:00:00.000Z" }]) {
