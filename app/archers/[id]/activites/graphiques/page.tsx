@@ -37,16 +37,18 @@ function ArcherActivityChartsPageContent() {
     [records, selectedIds],
   );
   const points = useMemo(() => {
-    if (!selected.length) return [];
-    const dates = selected.map((record) => new Date(record.activityStartsAt).getTime()).filter(Number.isFinite);
-    const minDate = Math.min(...dates);
-    const maxDate = Math.max(...dates);
-    const maxScore = Math.max(1, ...selected.map((record) => record.scoreTotal));
+    const datedRecords = selected
+      .map((record) => ({ record, timestamp: new Date(record.activityStartsAt).getTime() }))
+      .filter((item) => Number.isFinite(item.timestamp))
+      .sort((a, b) => a.timestamp - b.timestamp);
+    if (!datedRecords.length) return [];
+    const minDate = datedRecords[0].timestamp;
+    const maxDate = datedRecords[datedRecords.length - 1].timestamp;
+    const maxScore = Math.max(1, ...datedRecords.map(({ record }) => record.scoreTotal));
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
-    return selected.map((record, index) => {
-      const timestamp = new Date(record.activityStartsAt).getTime();
-      const x = dates.length <= 1 || minDate === maxDate
+    return datedRecords.map(({ record, timestamp }, index) => {
+      const x = datedRecords.length <= 1 || minDate === maxDate
         ? margin.left + plotWidth / 2
         : margin.left + ((timestamp - minDate) / (maxDate - minDate)) * plotWidth;
       const y = margin.top + plotHeight - (record.scoreTotal / maxScore) * plotHeight;
@@ -114,7 +116,7 @@ function ArcherActivityChartsPageContent() {
                     ))}
                   </svg>
                 </div>
-                <p className="mt-2 text-xs text-slate-500">Les fiches sont affichées dans l'ordre chronologique. Les scores ne sont pas normalisés entre les formats : le graphique reprend les points enregistrés sur chaque fiche.</p>
+                <p className="mt-2 text-xs text-slate-500">Les fiches datées sont affichées dans l'ordre chronologique. Les fiches dont la date est invalide restent dans le registre mais ne peuvent pas être placées sur l'axe des dates. Les scores ne sont pas normalisés entre les formats : le graphique reprend les points enregistrés sur chaque fiche.</p>
               </div>
             )}
           </section>}
