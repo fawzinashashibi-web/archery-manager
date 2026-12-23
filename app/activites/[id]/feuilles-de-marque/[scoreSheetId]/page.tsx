@@ -640,10 +640,10 @@ function IndividualScoreSheetContent() {
                   // Le nom du règlement complète les anciens instantanés dont le format
                   // ne possède pas encore de code stable.
                   const normalizedFormatIdentity = [format?.code, format?.name, rulesetSnapshot?.rulesetName]
-                    .join(" ").toLocaleLowerCase("fr").replace(/[\\s_]+/g, "-");
+                    .join(" ").toLocaleLowerCase("fr").replace(/[\s_]+/g, "-");
                   const isAnimalRound = normalizedFormatIdentity.includes("animal-round");
                   const isTwoShoot = normalizedFormatIdentity.includes("two-shoot");
-                  const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\\s-]+/g, "_");
+                  const zoneCode = (zone: SnapshotZone) => zone.code.trim().toLocaleUpperCase("fr").replace(/[\s-]+/g, "_");
                   const laneZones = selectTrainingScoreZones(
                     zones,
                     lane.targetTypeId,
