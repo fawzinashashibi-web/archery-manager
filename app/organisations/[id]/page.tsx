@@ -8,6 +8,7 @@ import { federations } from "@/lib/data/references";
 import {
   addOrganizationAffiliation,
   endOrganizationAffiliation,
+  updateOrganizationAffiliationStartDate,
   getOrganization,
   listOrganizationAffiliations,
   updateOrganization,
@@ -28,6 +29,8 @@ function OrganizationDetail() {
   const [affiliations, setAffiliations] = useState<OrganizationFederationAffiliation[]>([]);
   const [federationId, setFederationId] = useState("");
   const [startDate, setStartDate] = useState("");
+  const [editingAffiliationId, setEditingAffiliationId] = useState<string | null>(null);
+  const [editingStartDate, setEditingStartDate] = useState("");
   const [message, setMessage] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
@@ -121,6 +124,25 @@ function OrganizationDetail() {
     }
   }
 
+  function beginEditAffiliation(item: OrganizationFederationAffiliation) {
+    setEditingAffiliationId(item.id);
+    setEditingStartDate(item.startDate ?? "");
+    setMessage("");
+  }
+
+  async function saveAffiliationDate(affiliationId: string) {
+    try {
+      const updated = await updateOrganizationAffiliationStartDate(affiliationId, editingStartDate);
+      setAffiliations((previous) => previous.map((item) => item.id === affiliationId ? updated : item)
+        .sort((a, b) => (a.startDate ?? "").localeCompare(b.startDate ?? "")));
+      setEditingAffiliationId(null);
+      setEditingStartDate("");
+      setMessage("Date de début de l'affiliation modifiée.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Impossible de modifier la date de l'affiliation.");
+    }
+  }
+
   async function finishAffiliation(affiliationId: string) {
     try {
       const updated = await endOrganizationAffiliation(affiliationId);
@@ -172,18 +194,32 @@ function OrganizationDetail() {
               {federations.filter((item) => item.isActive).map((item) => <option key={item.id} value={item.id}>{item.abbreviation || item.name}</option>)}
             </select>
             <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="rounded-lg border p-3" />
-            <button onClick={() => void addAffiliation()} className="rounded-lg bg-slate-900 px-4 py-3 text-white">Ajouter</button>
+            <button onClick={() => void addAffiliation()} className="rounded-lg border border-green-600 px-4 py-3 font-semibold text-green-700 hover:bg-green-50">Ajouter</button>
           </div>
           <div className="mt-5 space-y-3">
             {affiliations.map((item) => {
               const federation = federations.find((fed) => fed.id === item.federationId);
-              return <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-                <div>
-                  <p className="font-semibold">{federation?.abbreviation || federation?.name || "Fédération inconnue"}</p>
-                  <p className="text-sm text-slate-500">Depuis le {item.startDate || "date non renseignée"}{item.endDate ? ` — jusqu'au ${item.endDate}` : ""}</p>
-                  <p className="text-xs text-slate-500">{item.status === "active" ? "Affiliation active" : "Affiliation terminée"}</p>
+              return <div key={item.id} className="rounded-lg border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{federation?.abbreviation || federation?.name || "Fédération inconnue"}</p>
+                    <p className="text-sm text-slate-500">Depuis le {item.startDate || "date non renseignée"}{item.endDate ? " — jusqu'au " + item.endDate : ""}</p>
+                    <p className="text-xs text-slate-500">{item.status === "active" ? "Affiliation active" : "Affiliation terminée"}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <button type="button" onClick={() => beginEditAffiliation(item)} className="text-sm font-semibold text-yellow-700 hover:underline">Modifier</button>
+                    {item.status === "active" && <button type="button" onClick={() => void finishAffiliation(item.id)} className="text-sm font-semibold text-red-600 hover:underline">Terminer l&apos;affiliation</button>}
+                  </div>
                 </div>
-                {item.status === "active" && <button onClick={() => void finishAffiliation(item.id)} className="text-sm text-red-600 hover:underline">Terminer l&apos;affiliation</button>}
+                {editingAffiliationId === item.id && (
+                  <div className="mt-4 flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3">
+                    <label className="text-sm font-medium">Date de début de l&apos;affiliation
+                      <input type="date" value={editingStartDate} onChange={(event) => setEditingStartDate(event.target.value)} className="mt-1 block rounded-lg border p-2" />
+                    </label>
+                    <button type="button" onClick={() => void saveAffiliationDate(item.id)} disabled={!editingStartDate} className="rounded-lg bg-yellow-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Enregistrer</button>
+                    <button type="button" onClick={() => { setEditingAffiliationId(null); setEditingStartDate(""); }} className="rounded-lg border px-4 py-2 text-sm">Annuler</button>
+                  </div>
+                )}
               </div>;
             })}
             {affiliations.length === 0 && <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Aucune affiliation fédérale enregistrée.</p>}
