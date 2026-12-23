@@ -1,4 +1,4 @@
-import type { Activity, ActivityCourseSnapshot, ScoreSheet } from "@/lib/models";
+import type { Activity, ActivityCourseSnapshot, ScoreSheet, ShotRecord } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 
 /** Persists the marker's explicit visual check. An empty target is validatable and scores zero. */
@@ -39,6 +39,52 @@ export async function setScoreSheetTargetValidated(
         updatedAt: new Date().toISOString(),
       };
       await requestToPromise(sheets.put(updated));
+      return updated;
+    },
+  );
+}
+
+/** Records an individual final target count when an archer leaves a collective Open peloton early. */
+export async function setScoreSheetTargetCountValidated(
+  scoreSheetId: string,
+  targetCount: number,
+): Promise<ScoreSheet> {
+  if (!Number.isInteger(targetCount) || targetCount < 1) throw new Error("Le nombre de cibles doit être un entier positif.");
+  return withAppTransaction(
+    ["activities", "activityCourses", "scoreSheets", "activityCourseSnapshots", "shotRecords"],
+    "readwrite",
+    async (tx) => {
+      const sheet = await requestToPromise(tx.objectStore("scoreSheets").get(scoreSheetId)) as ScoreSheet | undefined;
+      if (!sheet) throw new Error("Feuille de saisie introuvable.");
+      const [activity, course, snapshot, shots] = await Promise.all([
+        requestToPromise(tx.objectStore("activities").get(sheet.activityId)) as Promise<Activity | undefined>,
+        requestToPromise(tx.objectStore("activityCourses").get(sheet.courseId)) as Promise<import("@/lib/models").ActivityCourse | undefined>,
+        sheet.courseSnapshotId
+          ? requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId)) as Promise<ActivityCourseSnapshot | undefined>
+          : Promise.resolve(undefined),
+        requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as Promise<ShotRecord[]>,
+      ]);
+      if (activity?.type !== "collective_training" || course?.targetMode !== "open") {
+        throw new Error("La validation individuelle du nombre de cibles concerne un parcours Open collectif.");
+      }
+      if (activity.scoringEnabled === false || !["in_progress", "incomplete"].includes(sheet.status)) {
+        throw new Error("Le nombre de cibles ne peut être validé que sur une feuille encore ouverte.");
+      }
+      if (!snapshot || snapshot.activityId !== sheet.activityId || snapshot.courseId !== sheet.courseId) {
+        throw new Error("L'instantané du parcours est absent ou incohérent.");
+      }
+      const orderedTargets = snapshot.targets.slice().sort((a, b) =>
+        a.target.number.localeCompare(b.target.number, undefined, { numeric: true }),
+      );
+      if (targetCount > orderedTargets.length) {
+        throw new Error(`Le nombre de cibles ne peut pas dépasser les ${orderedTargets.length} cibles du parcours partagé.`);
+      }
+      const includedIds = new Set(orderedTargets.slice(0, targetCount).map((item) => item.target.id));
+      if (shots.some((shot) => shot.targetId && !includedIds.has(shot.targetId))) {
+        throw new Error("Cette feuille contient déjà une flèche sur une cible située au-delà du nombre indiqué.");
+      }
+      const updated: ScoreSheet = { ...sheet, validatedTargetCount: targetCount, updatedAt: new Date().toISOString() };
+      await requestToPromise(tx.objectStore("scoreSheets").put(updated));
       return updated;
     },
   );
