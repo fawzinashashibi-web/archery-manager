@@ -18,7 +18,8 @@ async function validateReferences(tx: IDBTransaction, sheet: ScoreSheet, shot: S
     return;
   }
   const snapshot = await requestToPromise(tx.objectStore("activityCourseSnapshots").get(sheet.courseSnapshotId!)) as ActivityCourseSnapshot | undefined;
-  const target = snapshot?.targets.find((item) => item.target.id === shot.targetId);
+  if (!snapshot) throw new Error("L'instantané du parcours est absent.");
+  const target = snapshot.targets.find((item) => item.target.id === shot.targetId);
   if (!target) throw new Error("La cible n'existe pas dans l'instantané figé de la feuille.");
   const validatedTargetCount = sheet.validatedTargetCount ?? snapshot.course.validatedTargetCount;
   if (validatedTargetCount !== undefined) {
