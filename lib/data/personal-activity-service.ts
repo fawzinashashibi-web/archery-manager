@@ -28,7 +28,6 @@ export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: s
       const personalSheet: ScoreSheet = { ...structuredClone(sheet), id: personalSheetId };
       const personalShots = sourceShots.map((shot) => ({ ...structuredClone(shot), id: crypto.randomUUID(), scoreSheetId: personalSheetId }));
       const shootingFormat = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
-      const scoringCategory = rulesetSnapshot.configuration.categories?.find((item) => item.id === sheet.scoringCategoryId);
       const record: PersonalActivityRecord = {
         id: crypto.randomUUID(), archerProfileId: sheet.archerProfileId, sourceScoreSheetId: sheet.id,
         activityId: activity.id, activityTitle: activity.title,
@@ -39,7 +38,6 @@ export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: s
         scoreTotal: sheet.scoreTotal ?? 0, spotCount: sheet.spotCount ?? 0,
         targetsShot: sheet.targetsShot ?? 0, arrowsShot: sheet.arrowsShot ?? 0,
         ...(shootingFormat ? { shootingFormatName: shootingFormat.name, shootingFormatCode: shootingFormat.code } : {}),
-        ...(scoringCategory ? { scoringCategoryCode: scoringCategory.code, scoringCategoryName: scoringCategory.name } : {}),
       };
       await requestToPromise(records.add(record));
       return record;
