@@ -59,49 +59,11 @@ function ArcherActivitiesPageContent() {
           <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Rubriques des activités">
             <span className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Historique</span>
             <Link href={`/archers/${archerProfileId}/activites/graphiques`} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50">Graphiques</Link>
-            <span className="rounded-lg border px-3 py-2 text-sm text-slate-400" aria-disabled="true">Derniers résultats · à venir</span>
+            <Link href={`/archers/${archerProfileId}/activites/derniers-resultats`} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50">Derniers résultats</Link>
           </nav>
           <p className="mt-3 text-xs text-slate-500">Entraînements · Compétitions seront séparés dans leurs propres rubriques lorsque le module compétition sera activé.</p>
           <p className="mt-3 text-sm text-slate-500">{records.length} fiche(s) personnelle(s)</p>
         </header>
-        {!loading && records.length > 0 && (
-          <section className="rounded-xl bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold">Derniers résultats</h2>
-                <p className="mt-1 text-sm text-slate-500">Aperçu des fiches les plus récentes de Mes Activités.</p>
-              </div>
-              <label className="flex items-center gap-2 text-sm font-medium">
-                Nombre de résultats :
-                <input type="number" min={1} max={50} step={1} value={resultCount}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    if (Number.isInteger(value) && value >= 1 && value <= 50) setResultCount(value);
-                    else if (event.target.value === "") setResultCount(1);
-                  }}
-                  className="w-20 rounded-lg border px-3 py-2" />
-              </label>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {records.slice(0, resultCount).map((record) => (
-                <Link key={record.id} href={`/archers/${archerProfileId}/activites/${record.id}`}
-                  className="overflow-hidden rounded-xl border bg-slate-50 transition hover:border-blue-400 hover:shadow-sm">
-                  <div className="flex items-center justify-between bg-slate-800 px-4 py-2 text-xs font-medium text-white">
-                    <span>FEUILLE DE MARQUE</span><span>{formatDate(record.activityStartsAt)}</span>
-                  </div>
-                  <div className="p-4">
-                    <p className="truncate text-sm font-semibold">{record.activityTitle}</p>
-                    <p className="truncate text-xs text-slate-500">{record.courseName} · {record.shootingFormatName ?? "Format non précisé"}</p>
-                    <div className="mt-3 flex items-end justify-between">
-                      <span className="text-xs text-slate-500">{record.targetsShot} cibles · {record.arrowsShot} flèches</span>
-                      <span className="text-3xl font-bold tabular-nums text-blue-800">{record.scoreTotal}<span className="ml-1 text-xs font-medium">pts</span></span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {loading ? <p className="rounded-xl bg-white p-6 text-slate-600">Chargement des fiches…</p>
           : records.length === 0 ? <section className="rounded-xl border border-dashed bg-white p-8 text-center">
