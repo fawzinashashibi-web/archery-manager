@@ -1758,14 +1758,14 @@ test("V1 : le service refuse les zones hors liste blanche Animal Round et Two-sh
     format.code = "TWO_SHOOT_FFTL";
     format.name = "Two-shoot FFTL";
     snapshot.rulesetSnapshot!.rulesetName = "Règlement FFTL";
-    snapshot.rulesetSnapshot!.configuration.targetZones.find((zone) => zone.id === "zone-injured")!.code = "SPOT_ZONE";
+    snapshot.rulesetSnapshot!.configuration.targetZones.find((zone) => zone.id === "zone-injured")!.code = "OTHER_ZONE";
     await requestToPromise(store.put(snapshot));
   });
   await assert.rejects(saveShotRecord({
     id: "two-shoot-invalid-zone", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-1",
     result: "hit", hitZoneId: "zone-injured",
-  }), /Le spot est une information séparée/);
+  }), /Two-shoot autorise uniquement/);
 });
 
 test("V1 : le service interdit toute flèche après le premier impact d'une composante en Animal Round", async () => {
