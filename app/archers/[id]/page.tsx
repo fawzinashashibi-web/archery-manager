@@ -706,7 +706,26 @@ function ArcherProfileContent() {
         item.id === updatedArcher.id ? updatedArcher : item
       );
 
-      await saveArcherDirectoryRecord(updatedArcher);
+      await saveArcherDirectoryRecord({
+        id: updatedArcher.id,
+        personHistoryId: updatedArcher.personHistoryId,
+        firstName: updatedArcher.firstName,
+        lastName: updatedArcher.lastName,
+        birthDate: updatedArcher.birthDate,
+        sex: updatedArcher.sex,
+        email: updatedArcher.email,
+        phone: updatedArcher.phone,
+        photo: updatedArcher.photo,
+        memberships: updatedMemberships.map((membership) => ({
+          id: membership.id,
+          organizationId: membership.organizationId || "",
+          licenses: membership.licenses.map((license) => ({
+            id: license.id,
+            federationId: license.federationId || findFederationId(license),
+            number: license.number,
+          })),
+        })),
+      });
       localStorage.setItem("archers", JSON.stringify(updatedArchers));
       notifyArcherDirectoryChanged();
 
