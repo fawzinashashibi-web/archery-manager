@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import type { Bow, ArrowSet, EquipmentAccessories, ShootingMethod, Organization } from "@/lib/models";
 import { federations } from "@/lib/data/references";
 import { listOrganizations } from "@/lib/data/organization-service";
+import { notifyArcherDirectoryChanged } from "@/lib/data/archer-directory-service";
 
 type License = {
   id?: string;
@@ -706,6 +707,7 @@ function ArcherProfileContent() {
       );
 
       localStorage.setItem("archers", JSON.stringify(updatedArchers));
+      notifyArcherDirectoryChanged();
 
       const storedBows = localStorage.getItem("archerBows");
       const allBows: Bow[] = storedBows ? JSON.parse(storedBows) : [];
