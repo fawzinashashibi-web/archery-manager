@@ -1,4 +1,4 @@
-import type { ActivityCourseSnapshot, ActivityRulesetSnapshot, ActivityTargetComponent, MediaAsset, Organization, TargetConfiguration } from "@/lib/models";
+import type { Activity, ActivityCourseSnapshot, ActivityRulesetSnapshot, ActivityTargetComponent, MediaAsset, Organization, TargetConfiguration } from "@/lib/models";
 import { ensureCourseDataReady } from "@/lib/data/course-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { getRecordByKey } from "@/lib/data/repository";
@@ -59,19 +59,21 @@ export function revokeAllMediaObjectUrls(): void {
 
 export async function deleteMediaAssetIfUnreferenced(id: string): Promise<boolean> {
   await ensureCourseDataReady();
-  return withAppTransaction(["mediaAssets", "targetConfigurations", "activityTargetComponents", "activityRulesetSnapshots", "activityCourseSnapshots", "organizations"], "readwrite", async (tx) => {
-    const [configs, components, rulesetSnapshots, courseSnapshots, organizations] = await Promise.all([
+  return withAppTransaction(["mediaAssets", "targetConfigurations", "activityTargetComponents", "activityRulesetSnapshots", "activityCourseSnapshots", "organizations", "activities"], "readwrite", async (tx) => {
+    const [configs, components, rulesetSnapshots, courseSnapshots, organizations, activities] = await Promise.all([
       requestToPromise(tx.objectStore("targetConfigurations").getAll()) as Promise<TargetConfiguration[]>,
       requestToPromise(tx.objectStore("activityTargetComponents").getAll()) as Promise<ActivityTargetComponent[]>,
       requestToPromise(tx.objectStore("activityRulesetSnapshots").getAll()) as Promise<ActivityRulesetSnapshot[]>,
       requestToPromise(tx.objectStore("activityCourseSnapshots").getAll()) as Promise<ActivityCourseSnapshot[]>,
       requestToPromise(tx.objectStore("organizations").getAll()) as Promise<Organization[]>,
+      requestToPromise(tx.objectStore("activities").getAll()) as Promise<Activity[]>,
     ]);
     const referenced = configs.some((item) => item.imageAssetId === id)
       || components.some((item) => item.imageAssetId === id)
       || rulesetSnapshots.some((item) => item.configuration.targetConfigurations?.some((config) => config.imageAssetId === id))
       || courseSnapshots.some((snapshot) => snapshot.targets.some((target) => target.targetConfiguration?.imageAssetId === id || target.components.some((component) => component.component.imageAssetId === id || component.targetConfiguration?.imageAssetId === id)))
-      || organizations.some((organization) => organization.logoMediaAssetId === id);
+      || organizations.some((organization) => organization.logoMediaAssetId === id)
+      || activities.some((activity) => activity.organizerLogoMediaAssetId === id);
     if (referenced) return false;
     await requestToPromise(tx.objectStore("mediaAssets").delete(id));
     return true;
