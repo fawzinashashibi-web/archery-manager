@@ -64,8 +64,9 @@ export async function setScoreSheetTargetCountValidated(
           : Promise.resolve(undefined),
         requestToPromise(tx.objectStore("shotRecords").index("scoreSheetId").getAll(sheet.id)) as Promise<ShotRecord[]>,
       ]);
-      if (activity?.type !== "collective_training" || course?.activityId !== sheet.activityId || course.targetMode !== "open") {
-        throw new Error("La validation individuelle du nombre de cibles concerne un parcours Open collectif.");
+      if (!["individual_training", "collective_training"].includes(activity?.type ?? "")
+        || course?.activityId !== sheet.activityId || course.targetMode !== "open") {
+        throw new Error("La validation individuelle du nombre de cibles concerne un parcours Open d'entraînement.");
       }
       if (activity.scoringEnabled === false || !["in_progress", "incomplete"].includes(sheet.status)) {
         throw new Error("Le nombre de cibles ne peut être validé que sur une feuille encore ouverte.");
