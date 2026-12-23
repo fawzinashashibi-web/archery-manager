@@ -97,15 +97,12 @@ const categories: RulesetCategory[] = rulesets.map((ruleset) => ({
 const scoringRules: ScoringRule[] = [
   { id: "seed-animal-kill", rulesetId: rulesets[0].id, categoryId: categories[0].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-animal-kill", points: 20, createdAt: CREATED_AT },
   { id: "seed-animal-wound", rulesetId: rulesets[0].id, categoryId: categories[0].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-animal-wound", points: 18, createdAt: CREATED_AT },
-  { id: "seed-animal-spot", rulesetId: rulesets[0].id, categoryId: categories[0].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-spot", points: 20, createdAt: CREATED_AT },
   { id: "seed-two-vital-kill", rulesetId: rulesets[1].id, categoryId: categories[1].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-vital-kill", points: 10, createdAt: CREATED_AT },
   { id: "seed-two-kill", rulesetId: rulesets[1].id, categoryId: categories[1].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-kill", points: 8, createdAt: CREATED_AT },
   { id: "seed-two-wounded", rulesetId: rulesets[1].id, categoryId: categories[1].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-wounded", points: 5, createdAt: CREATED_AT },
-  { id: "seed-two-spot", rulesetId: rulesets[1].id, categoryId: categories[1].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-spot", points: 10, createdAt: CREATED_AT },
   { id: "seed-two-ffta-vital-kill", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-vital-kill", points: 20, createdAt: CREATED_AT },
   { id: "seed-two-ffta-kill", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-kill", points: 20, createdAt: CREATED_AT },
   { id: "seed-two-ffta-wounded", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-two-wounded", points: 15, createdAt: CREATED_AT },
-  { id: "seed-two-ffta-spot", rulesetId: rulesets[2].id, categoryId: categories[2].id, targetTypeId: targetType.id, targetZoneId: "seed-zone-spot", points: 20, createdAt: CREATED_AT },
 ];
 
 const formats: ShootingFormat[] = [
@@ -123,10 +120,8 @@ const formats: ShootingFormat[] = [
     arrowScoringOverrides: [
       { shotNumber: 2, targetZoneId: "seed-zone-animal-kill", points: 16 },
       { shotNumber: 2, targetZoneId: "seed-zone-animal-wound", points: 14 },
-      { shotNumber: 2, targetZoneId: "seed-zone-spot", points: 16 },
       { shotNumber: 3, targetZoneId: "seed-zone-animal-kill", points: 12 },
       { shotNumber: 3, targetZoneId: "seed-zone-animal-wound", points: 10 },
-      { shotNumber: 3, targetZoneId: "seed-zone-spot", points: 12 },
     ],
     additionalRules: {
       maxComponents: 3,
@@ -181,7 +176,6 @@ const formats: ShootingFormat[] = [
       { shotNumber: 2, targetZoneId: "seed-zone-two-vital-kill", points: 15 },
       { shotNumber: 2, targetZoneId: "seed-zone-two-kill", points: 15 },
       { shotNumber: 2, targetZoneId: "seed-zone-two-wounded", points: 10 },
-      { shotNumber: 2, targetZoneId: "seed-zone-spot", points: 15 },
     ],
     additionalRules: {
       maxComponents: 2,
@@ -236,6 +230,11 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
     await insertMissing("shootingFormats", formats);
 
     // Upgrade only the known earlier seed shape; keep all user-added metadata and custom values.
+    const scoringRuleStore = tx.objectStore("scoringRules");
+    for (const id of ["seed-animal-spot", "seed-two-spot", "seed-two-ffta-spot"]) {
+      await requestToPromise(scoringRuleStore.delete(id));
+    }
+
     const formatStore = tx.objectStore("shootingFormats");
     const metadataKeys = ["maxComponents", "maxShootingUnits", "maxTotalArrows", "shootingUnitArrowDistribution", "componentArrowDistribution"] as const;
     const legacyDescriptions: Record<string, string> = {
@@ -247,7 +246,8 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
       const existing = await requestToPromise(formatStore.get(required.id)) as ShootingFormat | undefined;
       if (!existing) continue;
       const mergedRules = { ...(existing.additionalRules ?? {}) };
-      let changed = false;
+      const scoringOverrides = (existing.arrowScoringOverrides ?? []).filter((item) => item.targetZoneId !== "seed-zone-spot");
+      let changed = scoringOverrides.length !== (existing.arrowScoringOverrides ?? []).length;
       if (existing.description === legacyDescriptions[required.id]) changed = true;
       for (const key of metadataKeys) {
         if (mergedRules[key] === undefined && required.additionalRules?.[key] !== undefined) {
@@ -260,6 +260,7 @@ export async function ensureTrainingReferenceDataSeeded(): Promise<void> {
         ...existing,
         ...(isLegacyTwoShoot ? { code: required.code, name: required.name } : {}),
         ...(changed ? { additionalRules: mergedRules, description: required.description } : {}),
+        ...(scoringOverrides.length !== (existing.arrowScoringOverrides ?? []).length ? { arrowScoringOverrides: scoringOverrides } : {}),
       };
       if (isLegacyTwoShoot || changed) await requestToPromise(formatStore.put(updated));
     }
