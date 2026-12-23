@@ -254,6 +254,32 @@ test("V1 compétition : club et licence sont figés sur la feuille et verrouill�
   assert.equal((await getAllRecords("scoreSheets"))[0].competitionRegistrationSnapshot?.licenseNumber, "FFTL-67890");
 });
 
+
+test("V1 calcul : une ancienne règle de points attachée à la zone SPOT est ignorée", async () => {
+  await resetDatabase();
+  const { courseSnapshot } = await seed();
+  const legacySnapshot: ActivityCourseSnapshot = {
+    ...courseSnapshot,
+    rulesetSnapshot: {
+      ...courseSnapshot.rulesetSnapshot!,
+      configuration: {
+        ...courseSnapshot.rulesetSnapshot!.configuration,
+        scoringRules: [
+          ...courseSnapshot.rulesetSnapshot!.configuration.scoringRules,
+          { id: "legacy-spot-score", categoryId: "category-1", targetTypeId: "type-1", targetZoneId: "zone-spot", result: "hit", points: 50 },
+        ],
+      },
+    },
+  };
+  const summary = calculateTrainingScoreSummary(legacySnapshot, "format-1", "category-1", [{
+    id: "legacy-spot-hit", scoreSheetId: "legacy-sheet", targetId: "target-1",
+    targetComponentId: "component-1", shotNumber: 1, result: "hit", hitZoneId: "zone-spot",
+    isSpot: true, createdAt: "2026-01-01T00:00:00.000Z",
+  }]);
+  assert.equal(summary.scoreTotal, 0, "une zone SPOT ne doit jamais contribuer au score sportif");
+  assert.equal(summary.spotCount, 1, "le spot reste compté séparément");
+});
+
 test("V1 entraînement : le service recalcule score, spots, cibles et flèches depuis les tirs enregistrés", async () => {
   await resetDatabase();
   const { activity } = await seed();
@@ -611,6 +637,12 @@ test("V1 : chaque spot exige le score maximal de la flèche, sans quota par comp
     result: "hit", hitZoneId: "zone-1",
   }), /maximum 3 flèche/);
 
+  await assert.rejects(saveShotRecord({
+    id: "spot-used-as-scoring-zone", scoreSheetId: sheet.id, shotNumber: 1,
+    targetId: "target-1", targetComponentId: "component-3",
+    result: "hit", hitZoneId: "zone-spot",
+  }), /information séparée/);
+
   await saveShotRecord({
     id: "first-spot", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-1",
@@ -629,7 +661,7 @@ test("V1 : chaque spot exige le score maximal de la flèche, sans quota par comp
   await saveShotRecord({
     id: "spot-second-component", scoreSheetId: sheet.id, shotNumber: 1,
     targetId: "target-1", targetComponentId: "component-2",
-    result: "hit", hitZoneId: "zone-spot", isSpot: true,
+    result: "hit", hitZoneId: "zone-1", isSpot: true,
   });
   await assert.rejects(saveShotRecord({
     id: "miss-spot", scoreSheetId: sheet.id, shotNumber: 1,
