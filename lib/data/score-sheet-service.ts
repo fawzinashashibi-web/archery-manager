@@ -1,4 +1,4 @@
-import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, CompetitionScoreCorrection, CompetitionScoreDispute, CompetitionScoreDisputeEvent, ManualPelotonScoreSheet, OfficialScore, ScoreSheet, ScoreSheetMarkingRole, ScoreSheetReceipt, ScoreSheetReceiptResolution, ScoreWorkflowNotification, ShotRecord } from "@/lib/models";
+import type { Activity, ActivityCourse, ActivityCourseSnapshot, ActivityParticipant, ActivityRulesetSnapshot, CompetitionScoreCorrection, CompetitionScoreDispute, CompetitionScoreDisputeEvent, ManualPelotonScoreSheet, OfficialScore, PersonalActivityRecord, ScoreSheet, ScoreSheetMarkingRole, ScoreSheetReceipt, ScoreSheetReceiptResolution, ScoreWorkflowNotification, ShotRecord } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import type { AppStoreName } from "@/lib/data/database-schema";
 import { getLocalCalendarDate } from "@/lib/models/activity-ruleset-snapshot";
