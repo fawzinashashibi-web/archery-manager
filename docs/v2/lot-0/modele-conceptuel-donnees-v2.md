@@ -137,7 +137,7 @@ Aucune table ni politique RLS ne doit être générée à partir de cette propos
 
 ### Accès institutionnel par adhérents désignés — proposition
 
-L'accès à l'espace d'une Organisation ou Fédération serait attribué à des personnes sélectionnées dans la liste de ses adhérents actifs. La sélection déclenche une invitation nominative ; l'accès n'est accordé qu'après acceptation avec un compte personnel authentifié et rattachement vérifié au dossier adhérent. Le rôle technique et ses permissions restent distincts des fonctions associatives déclarées. Exception de gouvernance : le Président doit disposer d'un accès de gestion nominatif, fait partie du minimum de deux gestionnaires actifs et possède le droit exclusif de révocation motivée des autres gestionnaires ; cela ne lui attribue pas automatiquement toutes les permissions métier. La fin d'adhésion ou la révocation retire l'accès à l'entité concernée sans supprimer le compte ni les autres rôles de la personne.
+L'accès à l'espace d'une Organisation ou Fédération serait attribué à des personnes sélectionnées dans la liste de ses adhérents actifs. La sélection déclenche une invitation nominative ; l'accès n'est accordé qu'après acceptation avec un compte personnel authentifié et rattachement vérifié au dossier adhérent. Le rôle technique et ses permissions restent distincts des fonctions associatives déclarées. Exception de gouvernance : le Président doit disposer d'un accès de gestion nominatif, fait partie du minimum de deux gestionnaires actifs et possède le droit exclusif de révocation motivée des autres gestionnaires. Il dispose par défaut de toutes les permissions fonctionnelles et administratives dans le périmètre de son entité. La fin d'adhésion ou la révocation retire l'accès à l'entité concernée sans supprimer le compte ni les autres rôles de la personne.
 
 La règle est validée : au moins deux adhérents doivent disposer en permanence d'un accès de gestion actif. Le Président est seul habilité à révoquer l'accès d'un autre gestionnaire, avec motif obligatoire ; les autres gestionnaires ne peuvent pas révoquer le Président. Une révocation qui ferait passer sous le seuil de deux accès actifs est bloquée jusqu'à l'activation d'un remplaçant. Ces contraintes devront être appliquées côté serveur et dans les transactions de gouvernance, pas uniquement dans l'interface.
 
@@ -149,7 +149,7 @@ Le modèle doit représenter l'état « Gouvernance à régulariser », la date 
 ### Cycle de création et de vérification des entités — règle validée
 
 - Une Organisation peut être créée en brouillon par un compte personnel. Le créateur dispose d'un espace de préparation et d'un rôle de responsable principal provisoire. La fiche reste non vérifiée et ne peut pas accéder aux fonctions réservées aux Organisations vérifiées, notamment l'affiliation fédérale.
-- Après dépôt d'une demande et vérification proportionnée par Archery Manager de l'existence de l'Organisation et de l'autorité du demandeur, l'entité est marquée « Vérifiée » ou la demande est refusée avec un motif.
+- Après le processus de vérification défini dans une version ultérieure, l'entité est marquée « Vérifiée » ou la demande est refusée avec un motif.
 - Une Fédération peut également être déclarée en brouillon, mais son espace fédéral et ses fonctions Information/Gestion ne sont activés qu'après vérification préalable par Archery Manager de son existence et de l'autorité du demandeur. Avant approbation, le créateur reste demandeur et ne possède pas de droits de gestion fédérale actifs.
 - Le statut de vérification est distinct du statut d'activité et de l'affiliation à une autre entité. La suspension d'une affiliation ne retire pas la vérification plateforme.
 - Les pièces justificatives, contrôles précis, délais, motifs normalisés de refus et voies de réexamen restent à définir avant implémentation.
@@ -159,4 +159,25 @@ Le modèle doit représenter l'état « Gouvernance à régulariser », la date 
 
 Chaque entité possède une attribution de présidence active. Le compte personnel du Président dispose par défaut de toutes les permissions fonctionnelles et administratives dans le périmètre de cette entité. Pour une Fédération, cela inclut les domaines Information et Gestion. Ces droits ne confèrent aucun accès à une autre entité ni à l'administration globale de la plateforme.
 
-Les autres gestionnaires et collaborateurs reçoivent des permissions explicites, éventuellement regroupées en profils de mission puis ajustées individuellement. Les prérogatives réservées au Président (notamment révocation motivée des gestionnaires et maîtrise des nominations/rôles de gestion) ne sont pas délégables. Le modèle devra distinguer les profils de permissions, les permissions effectives, les attributions individuelles et leur historique. Les contrôles sont exécutés côté serveur et prennent en compte l'adhésion active et l'état de gouvernance.
+Les autres gestionnaires et collaborateurs reçoivent des permissions explicites, éventuellement regroupées en profils de mission puis ajustées individuellement. Les prérogatives réservées au Président (notamment révocation motivée des gestionnaires et maîtrise des nominations/rôles de gestion) ne sont pas délégables. Le modèle devra distinguer les rôles, le catalogue des permissions, les profils de mission, les permissions effectives, les périmètres d'application et leur historique. Les contrôles sont exécutés côté serveur et prennent en compte l'adhésion active et l'état de gouvernance.
+
+
+### Architecture des autorisations — cadre technique validé
+
+Le contrôle d'accès est construit sur trois dimensions explicites et cumulatives :
+
+- **Rôle** : fonction attribuée à un compte dans une entité déterminée.
+- **Permission** : opération autorisée sur un domaine ou une ressource (par exemple consulter, créer, modifier, supprimer, valider, publier, exporter ou administrer les accès).
+- **Périmètre** : entité concernée et, lorsque nécessaire, domaine fonctionnel ou ensemble de ressources concerné.
+
+Objets conceptuels à prévoir :
+- `permission_catalog` : codes stables et descriptions des permissions ;
+- `permission_profiles` : profils de mission réutilisables ;
+- `permission_profile_items` : permissions incluses dans chaque profil ;
+- `entity_role_assignments` : rôle attribué à un compte dans une entité ;
+- `entity_permission_grants` : permissions accordées directement ou via un profil à une attribution ;
+- `permission_change_events` : historique des ajouts, modifications et retraits de permissions.
+
+Ces noms sont des propositions conceptuelles, pas encore des noms SQL validés. Les permissions effectives sont calculées côté serveur à partir du compte authentifié, des attributions actives, du périmètre, des relations métier et de l'état de la ressource. Refus par défaut. Les prérogatives réservées au Président restent hors délégation.
+
+Les profils de mission simplifient l'attribution, mais ne remplacent pas les permissions atomiques. Le Président peut ajuster les permissions individuelles d'un gestionnaire secondaire dans les limites des règles de gouvernance. Les identifiants, rôles ou périmètres transmis par le navigateur ne sont jamais considérés comme une preuve d'autorisation.
