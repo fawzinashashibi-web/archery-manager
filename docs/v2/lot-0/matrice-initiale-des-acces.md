@@ -338,3 +338,14 @@ Si le Président ne peut pas activer lui-même la délégation, le Vice-préside
 ### Canaux d'alerte et traçabilité — précision validée
 
 L'alerte peut être déposée depuis une fonction dédiée de l'espace de l'entité, après authentification personnelle du Secrétaire, du Trésorier ou du Responsable informatique, ou transmise directement à l'équipe centrale Archery Manager par une voie de contact directe. Dans les deux cas, l'identité et le rattachement de l'émetteur doivent être vérifiés. L'historique conserve les faits et circonstances rapportés, l'auteur, le canal, les dates et heures, les contrôles réalisés, la décision centrale et les suites données. La voie directe ne contourne jamais les contrôles ni l'obligation de traçabilité.
+
+## 9. Notifications liées à l'activation exceptionnelle et à la fin de délégation — règle validée
+
+| Événement | Destinataire | Règle d'accès / effet |
+|---|---|---|
+| Activation exceptionnelle de la délégation | Président titulaire | Notification dès que possible ; l'absence de remise immédiate ne bloque pas l'activation. |
+| Fin de délégation | Président titulaire | Notification de confirmation de la fin et de la date de prise d'effet. |
+
+La notification d'activation indique au minimum l'existence de la délégation, le Vice-président bénéficiaire, la date d'effet et le motif communiqué, sous réserve d'une transmission sécurisée. La notification de fin confirme la clôture de la délégation.
+
+Les événements de notification sont historisés : destinataire, événement déclencheur, canal, date/heure de préparation et d'envoi, référence du message et état de remise lorsqu'il est disponible. Une notification non remise est enregistrée et ne bloque pas la délégation. Les canaux utilisables, les nouvelles tentatives et la procédure de traitement d'un échec de remise restent à définir.
