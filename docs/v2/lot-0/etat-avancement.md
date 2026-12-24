@@ -33,6 +33,8 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider les droits fonctionnels et administratifs par défaut du Président dans son entité et la délégation explicite, non hiérarchique, des permissions aux autres gestionnaires et collaborateurs.
 - [ ] Traiter les justificatifs, contrôles administratifs, délais et voies de réexamen des entités dans une version ultérieure (hors périmètre technique/fonctionnel actuel).
 - [x] Valider l'architecture des autorisations à trois niveaux : rôle, permission et périmètre.
+- [x] Valider le vocabulaire commun des six opérations : consulter, créer, modifier, valider, publier et administrer, avec séparation entre administration technique, administration des accès et droits métier.
+- [ ] Décliner ce vocabulaire en permissions atomiques par domaine, rôle, relation et état de ressource.
 - [ ] Construire et valider le catalogue détaillé des permissions et profils de mission par domaine fonctionnel.
 - [x] Valider l'exclusivité des opérations financières au Président et au Trésorier de chaque Organisation et Fédération ; aucune délégation financière à un autre gestionnaire ou collaborateur.
 - [x] Valider que le Trésorier dispose exclusivement de l'accès au domaine financier de son entité, tandis que le Président conserve tous les droits, y compris financiers ; périmètre financier étendu à toutes les recettes et dépenses.
