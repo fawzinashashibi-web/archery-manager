@@ -126,11 +126,11 @@ Les clés primaires techniques seront des UUID. Les références métier (numér
 
 ## 8. Décisions restant à prendre avant le SQL
 
-1. Définir précisément les comptes des responsables : compte personnel rattaché à une Organisation/Fédération, ou compte institutionnel partagé. La recommandation est un compte nominatif par personne, avec rôles attribués dans l'organisation.
-2. Valider la matrice des droits complète, notamment les accès historiques après fin d'affiliation.
-3. Fixer les règles de conservation/suppression et les cas de gel légal ou fédéral.
-4. Définir les états et transitions des demandes de licence, feuilles, résultats et publications.
-5. Confirmer les règles de liaison et de dédoublonnage d'une même personne entre ses profils et comptes.
+1. Valider la matrice des droits complète, notamment les accès historiques après fin d'affiliation.
+2. Fixer les règles de conservation/suppression et les cas de gel légal ou fédéral.
+3. Définir les états et transitions détaillés des demandes de licence, feuilles, résultats et publications.
+4. Confirmer les règles de liaison et de dédoublonnage d'une même personne entre ses profils et comptes.
+5. Définir les justificatifs, contrôles, délais et modalités de réexamen pour la vérification des Organisations et Fédérations.
 
 Aucune table ni politique RLS ne doit être générée à partir de cette proposition avant validation des arbitrages qui affectent le modèle.
 
@@ -145,3 +145,11 @@ La règle est validée : au moins deux adhérents doivent disposer en permanence
 ### Perte de qualité d'adhérent et continuité de gouvernance — règle validée
 
 Le modèle doit représenter l'état « Gouvernance à régulariser », la date et la cause de la perte de qualité d'adhérent, la révocation automatique de l'accès correspondant, les notifications émises et la date de retour à la conformité. Cette révocation automatique est distincte d'une révocation décidée par le Président. Elle ne supprime ni le compte personnel ni les autres rôles de la personne. Les contrôles doivent être transactionnels côté serveur : détection du changement d'adhésion, révocation de l'accès lié, recalcul du nombre de gestionnaires actifs, changement d'état de gouvernance, journalisation et notification.
+
+### Cycle de création et de vérification des entités — règle validée
+
+- Une Organisation peut être créée en brouillon par un compte personnel. Le créateur dispose d'un espace de préparation et d'un rôle de responsable principal provisoire. La fiche reste non vérifiée et ne peut pas accéder aux fonctions réservées aux Organisations vérifiées, notamment l'affiliation fédérale.
+- Après dépôt d'une demande et vérification proportionnée par Archery Manager de l'existence de l'Organisation et de l'autorité du demandeur, l'entité est marquée « Vérifiée » ou la demande est refusée avec un motif.
+- Une Fédération peut également être déclarée en brouillon, mais son espace fédéral et ses fonctions Information/Gestion ne sont activés qu'après vérification préalable par Archery Manager de son existence et de l'autorité du demandeur. Avant approbation, le créateur reste demandeur et ne possède pas de droits de gestion fédérale actifs.
+- Le statut de vérification est distinct du statut d'activité et de l'affiliation à une autre entité. La suspension d'une affiliation ne retire pas la vérification plateforme.
+- Les pièces justificatives, contrôles précis, délais, motifs normalisés de refus et voies de réexamen restent à définir avant implémentation.
