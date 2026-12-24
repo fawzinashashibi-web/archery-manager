@@ -22,7 +22,10 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider la nomination automatique du créateur comme premier responsable principal à la création effective de l'entité, les invitations et le transfert de fonction.
 - [x] Valider la présence permanente d'un responsable principal actif et une procédure exceptionnelle de récupération administrée par Archery Manager.
 - [x] Produire une matrice initiale des accès (proposition à valider).
-- [x] Documenter la proposition d'accès aux espaces Organisation/Fédération par sélection nominative d'adhérents ; seuil minimal de deux accès à confirmer.
+- [x] Valider l'accès aux espaces Organisation/Fédération par sélection nominative d'adhérents actifs et invitation acceptée avec compte personnel.
+- [x] Valider un minimum permanent de deux gestionnaires actifs par entité.
+- [x] Valider le pouvoir exclusif du Président de révoquer l'accès d'un autre gestionnaire, avec motif obligatoire et journalisation ; aucun gestionnaire ne peut révoquer le Président.
+- [x] Prévoir le blocage d'une révocation qui ferait passer sous le seuil de deux gestionnaires actifs, jusqu'à l'activation d'un remplaçant.
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
 - [ ] Valider le modèle conceptuel relationnel V2.
