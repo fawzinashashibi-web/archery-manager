@@ -108,7 +108,7 @@ Les justificatifs, contrôles précis, délais, motifs normalisés de refus et v
 
 ### Principe proposé par l'utilisateur
 
-L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Le Président et le responsable informatique constituent un exemple courant de binôme autorisé. Au moins quatre gestionnaires actifs doivent conserver un accès de gestion en permanence, correspondant aux fonctions de Président, Secrétaire, Trésorier et Responsable informatique.
+L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Au moins quatre gestionnaires actifs doivent conserver un accès de gestion en permanence, correspondant aux fonctions distinctes de Président, Secrétaire, Trésorier et Responsable informatique.
 
 Le gestionnaire habilité dispose d'une liste des adhérents de son entité et peut sélectionner, au moyen de cases à cocher, la ou les personnes auxquelles l'accès doit être accordé. La sélection porte sur une personne déjà présente dans le registre des adhérents de l'entité ; elle ne crée pas un compte partagé.
 
@@ -120,7 +120,7 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 4. Une invitation nominative est envoyée à l'adresse e-mail vérifiée associée à l'adhérent.
 5. La personne accepte l'invitation avec son compte personnel Archery Manager, ou crée d'abord ce compte.
 6. L'accès n'est actif qu'après acceptation et rattachement confirmé entre le compte personnel et le dossier adhérent.
-7. Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de quatre gestionnaires actifs. Il dispose par défaut de l'ensemble des droits fonctionnels et administratifs de son entité, y compris les droits de gouvernance. Il peut déléguer des permissions déterminées aux autres gestionnaires et collaborateurs, sans leur transférer ses prérogatives réservées de Président. La fonction de responsable informatique peut être conservée comme fonction déclarée, mais ne confère pas à elle seule de droits techniques.
+7. Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de quatre gestionnaires actifs. Il dispose par défaut de l'ensemble des droits fonctionnels, financiers et administratifs de son entité, y compris les droits de gouvernance. Il attribue et modifie les droits des autres gestionnaires selon les fonctions définies. Le Responsable informatique dispose de droits d'administration applicative dans un périmètre séparé, sans droits métier et sans pouvoir d'attribution ou de modification des autorisations.
 8. La fin de l'adhésion, le retrait de l'autorisation ou la révocation du rôle entraîne la suspension/révocation de l'accès à l'espace concerné, sans supprimer le compte personnel ni ses autres accès.
 
 ### Garanties de sécurité
@@ -171,7 +171,7 @@ La sélection dans la liste des adhérents constitue la source de désignation d
 
 - Le Président peut attribuer à chaque gestionnaire secondaire ou collaborateur un ensemble déterminé de permissions, adapté à sa mission.
 - Les permissions peuvent être regroupées en profils pratiques (par exemple : adhésions, cotisations, activités, feuilles de marque, résultats, contenus, affiliations, licences, catégories/tarifs, compétitions, statistiques et exports) et ajustées individuellement.
-- Les droits d'un responsable secondaire sont limités aux permissions qui lui ont été explicitement attribuées. Le titre de responsable informatique, trésorier ou toute autre fonction associative ne confère pas automatiquement de droits techniques.
+- Les droits des autres gestionnaires sont limités aux périmètres attachés à leur fonction. Le Responsable informatique dispose de droits d'administration applicative explicitement définis, sans droits métier. Le Trésorier dispose des droits financiers ; le Secrétaire dispose du droit de consultation générale, y compris financière en lecture seule.
 - Les prérogatives réservées au Président — notamment la révocation motivée d'un gestionnaire et la maîtrise des nominations/rôles de gestion — ne sont pas déléguables.
 - Aucun gestionnaire secondaire ne peut s'accorder des permissions supplémentaires, modifier les droits du Président, le suspendre ou le révoquer.
 
