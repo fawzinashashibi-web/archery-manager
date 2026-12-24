@@ -226,3 +226,17 @@ Le cumul de fonctions par une personne n'est jamais implicite : chaque fonction 
 
 
 Le Secrétaire dispose d'un accès financier strictement en lecture seule. Il peut consulter les informations financières mais ne peut réaliser aucune opération financière. Cette consultation ne remet pas en cause la réservation des opérations financières au Président et au Trésorier.
+
+
+### Responsable informatique — administration technique complète de l'espace
+
+Le modèle doit représenter le Responsable informatique comme responsable de tous les aspects techniques de l'application dans une Organisation ou une Fédération : administration technique des accès à l'espace, invitations et activation technique après autorisation métier, désactivation technique après décision ou événement métier, assistance sur les comptes et l'authentification, configuration technique, exploitation et incidents, intégrations, synchronisations, opérations techniques de sauvegarde/restauration/import/export lorsqu'elles sont disponibles, et coordination avec le support Archery Manager.
+
+Cette responsabilité doit être distincte des autorisations métier :
+- prévoir des permissions techniques propres à l'entité (par exemple administration technique des accès, configuration, diagnostic, suivi des incidents et intégrations) ;
+- l'administration technique d'un accès ne permet pas de décider de l'admission d'une personne, de lui attribuer un rôle de gestion ou de modifier ses permissions métier ;
+- le Responsable informatique ne peut pas modifier la gouvernance, les droits métier ou financiers, ni révoquer un gestionnaire ;
+- le compte personnel reste sous le contrôle de son titulaire ; les interventions de support ne doivent pas permettre l'usurpation de son identité ;
+- les interventions techniques sensibles sont limitées au besoin nécessaire et journalisées.
+
+Le modèle de données et les politiques d'autorisation devront donc séparer explicitement les permissions d'administration technique de l'espace, les permissions métier et les droits de gouvernance réservés au Président.
