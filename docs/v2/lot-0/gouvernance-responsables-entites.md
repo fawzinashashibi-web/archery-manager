@@ -362,3 +362,11 @@ Cette activation exceptionnelle est une mesure de continuité : elle ne transfè
 ### Canaux de transmission de l'alerte — précision validée
 
 L'alerte peut être transmise soit au moyen d'une fonction dédiée dans l'espace sécurisé de l'entité, accessible après authentification personnelle au Secrétaire, au Trésorier ou au Responsable informatique, soit par voie directe auprès de l'équipe centrale Archery Manager, en dehors de cette fonction dédiée. La voie directe devra permettre de vérifier l'identité de l'émetteur et son rattachement à l'entité. Quel que soit le canal, un historique consigne les faits rapportés, les circonstances, l'auteur, la date et l'heure, le canal utilisé, les vérifications effectuées, la décision prise et l'activation éventuelle. Les justificatifs éventuels sont protégés par des droits d'accès restreints.
+
+## 14. Notification du Président lors d'une délégation exceptionnelle — règle validée
+
+Lorsqu'une délégation présidentielle est activée exceptionnellement par l'équipe centrale Archery Manager à la suite d'une alerte émise au nom de l'entité, le Président titulaire doit être informé dès que cela est possible. Son injoignabilité au moment de l'activation ne bloque pas la décision ni sa prise d'effet.
+
+Le Président reçoit également une notification lorsque la délégation prend fin. La notification d'activation précise au minimum qu'une délégation a été activée, l'identité du Vice-président bénéficiaire, la date de prise d'effet et le motif communiqué, dans les limites des informations pouvant lui être communiquées de manière sécurisée. La notification de fin confirme la clôture de la délégation et la date de fin.
+
+L'historique central conserve, pour chacune de ces notifications, l'événement déclencheur, le destinataire, le contenu ou la référence du message, le canal utilisé, les dates de préparation et d'envoi, ainsi que l'état de remise lorsqu'il est disponible. Une impossibilité de remise ou une absence de réponse est consignée et ne remet pas en cause rétroactivement l'activation ou la fin de délégation. Les canaux de notification, les règles de nouvelle tentative et les modalités de traitement d'un échec de remise restent à préciser.
