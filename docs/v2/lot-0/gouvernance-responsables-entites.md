@@ -171,7 +171,7 @@ La sélection dans la liste des adhérents constitue la source de désignation d
 
 - Le Président peut attribuer à chaque gestionnaire secondaire ou collaborateur un ensemble déterminé de permissions, adapté à sa mission.
 - Les permissions peuvent être regroupées en profils pratiques (par exemple : adhésions, cotisations, activités, feuilles de marque, résultats, contenus, affiliations, licences, catégories/tarifs, compétitions, statistiques et exports) et ajustées individuellement.
-- Les droits des autres gestionnaires sont limités aux périmètres attachés à leur fonction. Le Responsable informatique dispose de droits d'administration applicative explicitement définis, sans droits métier. Le Trésorier dispose des droits financiers ; le Secrétaire dispose du droit de consultation générale, y compris financière en lecture seule.
+- Le Secrétaire dispose de tous les droits opérationnels non financiers, sauf révocation ; il consulte les finances en lecture seule. Le Trésorier dispose des opérations financières. Le Responsable informatique assure l'administration technique de l'application, sans droits métier implicites.
 - Les prérogatives réservées au Président — notamment la révocation motivée d'un gestionnaire et la maîtrise des nominations/rôles de gestion — ne sont pas déléguables.
 - Aucun gestionnaire secondaire ne peut s'accorder des permissions supplémentaires, modifier les droits du Président, le suspendre ou le révoquer.
 
