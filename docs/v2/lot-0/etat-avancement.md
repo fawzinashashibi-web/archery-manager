@@ -101,3 +101,14 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Valider son droit de consultation de tous les domaines, y compris les finances en lecture seule.
 - [x] Confirmer qu'il ne peut réaliser aucune opération financière, révoquer un adhérent ou un gestionnaire, ni attribuer/modifier/retirer les rôles et permissions réservés au Président.
 - [x] Maintenir l'administration technique complète de l'application dans le périmètre du Responsable informatique ; toute intervention technique du Secrétaire requiert une autorisation explicite du Président.
+### Continuité des fonctions et suppléance — règles validées
+
+- [x] Valider la séparation nominative des responsabilités applicatives et des périmètres de droits propres à chaque fonction ; le Président conserve tous les droits dans son entité.
+- [x] Valider le principe d'une couverture de continuité pour chaque fonction par au moins une autre personne physique habilitée à assurer la suppléance.
+- [x] Rendre obligatoire la désignation nominative d'un Vice-président dans l'application dès le début du fonctionnement de chaque Organisation et Fédération.
+- [x] Distinguer la désignation permanente du Vice-président de l'activation effective d'une délégation présidentielle.
+- [x] Valider qu'une délégation active donne au Vice-président tous les droits du Président dans l'entité, sauf le droit de révoquer, suspendre ou réduire les droits du Président.
+- [x] Distinguer délégation temporaire et succession : après élection/désignation régulière, le nouveau Président reçoit tous les droits présidentiels et un Vice-président doit être désigné pour la nouvelle présidence.
+- [x] Prévoir l'historisation des désignations, suppléances, activations/fins de délégation et successions.
+- [ ] Définir le workflow précis d'activation et de fin de délégation, notamment la procédure applicable si le Président est dans l'incapacité de se connecter.
+- [ ] Définir les règles opérationnelles détaillées de suppléance pour chaque domaine métier et les opérations nécessitant une confirmation renforcée.
