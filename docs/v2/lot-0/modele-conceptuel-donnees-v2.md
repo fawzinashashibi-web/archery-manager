@@ -28,10 +28,12 @@ Ce document définit les grands objets métier et leurs relations avant toute mi
 - `organization_profiles` : profil des clubs, compagnies et associations.
 - `federation_profiles` : profil des fédérations.
 - `account_roles` : rôles attribués à un compte dans un périmètre déterminé (compte Archer, responsable/collaborateur d'une Organisation précise, responsable Information ou Gestion d'une Fédération précise, etc.).
-- `account_invitations` : invitations et rattachements administratifs, avec expiration et historique.
+- `account_invitations` : invitations et rattachements administratifs, avec expiration, acceptation/refus et historique.
+- `entity_role_assignments` (ou extension de `account_roles`) : attribution des rôles à un compte personnel dans une Organisation ou une Fédération précise, avec permissions déléguées, dates d'effet et révocation.
+- `entity_governance_events` : historique des nominations, changements de rôle, transferts de responsabilité principale et interventions de récupération.
 - `account_person_links` : lien entre compte de connexion et personne métier, si la séparation `persons` / compte est retenue.
 
-Un compte personnel nominatif peut cumuler plusieurs rôles et appartenir à plusieurs périmètres. Plusieurs responsables d'une même entité ont chacun leur compte personnel. Un rôle de gestionnaire doit toujours être attribué à une Organisation ou une Fédération déterminée ; il ne donne pas de pouvoir global implicite. La révocation d'un rôle ne supprime pas le compte personnel ni ses autres rôles. Les opérations sont attribuables à la personne physique connectée.
+Un compte personnel nominatif peut cumuler plusieurs rôles et appartenir à plusieurs périmètres. Plusieurs responsables d'une même entité ont chacun leur compte personnel. Lorsqu'une personne crée une Organisation ou une Fédération et que celle-ci devient effective, elle en devient automatiquement le premier responsable principal. Elle peut inviter d'autres responsables et transférer cette fonction à une personne qui l'accepte. Un rôle de gestionnaire doit toujours être attribué à une Organisation ou une Fédération déterminée ; il ne donne pas de pouvoir global implicite. La révocation d'un rôle ne supprime pas le compte personnel ni ses autres rôles. Les opérations sont attribuables à la personne physique connectée. Les modalités de continuité et de récupération du rôle principal restent à arbitrer.
 
 Le portail Visiteur est un accès public sans compte obligatoire. Il ne correspond donc pas nécessairement à un type de compte enregistré.
 
