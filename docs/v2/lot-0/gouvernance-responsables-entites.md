@@ -373,11 +373,13 @@ L'historique central conserve, pour chacune de ces notifications, l'événement 
 
 ## 15. Fin de la délégation présidentielle — modalités validées
 
-La délégation présidentielle temporaire peut prendre fin selon trois modalités cumulatives :
+La délégation présidentielle prend fin selon l'une des trois modalités suivantes :
 
-1. **Reprise par le Président titulaire** : dès qu'il est de nouveau en mesure d'exercer ses fonctions, le Président peut mettre fin lui-même à la délégation.
-2. **Échéance indicative** : la date initialement prévue est un repère de suivi et de réexamen, mais ne met pas fin aux droits. La délégation et les droits présidentiels exercés par le Vice-président restent pleinement actifs au-delà de cette date, jusqu'à notification officielle de leur fin.
+1. **Reprise par le Président titulaire** : lorsqu'il est de nouveau en mesure d'exercer ses fonctions, le Président titulaire met fin lui-même à la délégation depuis son espace authentifié.
+2. **Prise de fonction d'un nouveau Président** : après renouvellement du bureau, le Président en fonction (sortant) et le Secrétaire transmettent séparément à Archery Manager leurs signalements sur la nouvelle composition du bureau et l'identité du nouveau Président ou du Président reconduit. Après rapprochement des deux déclarations et vérification de leur concordance, Archery Manager enregistre la nouvelle présidence ; les droits présidentiels sont alors attribués au nouveau Président et la délégation antérieure prend fin.
 3. **Décision de l'équipe centrale Archery Manager** : l'équipe centrale peut mettre fin à la délégation après vérification et par décision motivée lorsque les circonstances le justifient.
+
+La date initialement prévue lors de l'activation reste un repère de suivi uniquement : elle ne constitue jamais, à elle seule, une modalité de fin ni une date d'expiration des droits. Le Vice-président bénéficiaire ne peut pas mettre fin lui-même à sa délégation pour modifier ses propres droits.
 
 Chaque fin de délégation, prolongation ou intervention de l'équipe centrale est datée, attribuée à son auteur, motivée et historisée. L'historique conserve notamment le mode de fin, la date et l'heure effectives, le décideur lorsqu'il y en a un, le motif et les éventuelles opérations de clôture des droits temporaires.
 
