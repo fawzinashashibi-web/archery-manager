@@ -244,11 +244,11 @@ Chaque Organisation et Fédération doit disposer d'au moins quatre gestionnaire
 | Fonction | Consultation des domaines métier | Opérations financières | Opérations métier non financières | Administration de l'application | Attribution/modification des droits |
 |---|---|---|---|---|---|
 | Président | Tous les domaines | Tous les droits | Tous les droits | Tous les droits dans l'entité | Oui, par défaut seul |
-| Secrétaire | Tous les domaines, y compris consultation financière | Consultation uniquement, aucune opération | Révocation d'un adhérent ; autres opérations uniquement si autorisées par le Président | Uniquement sur autorisation explicite du Président | Non |
+| Secrétaire | Tous les domaines, y compris consultation financière | Consultation uniquement, aucune opération | Aucun pouvoir de révocation d'un adhérent ; autres opérations uniquement si autorisées par le Président | Uniquement sur autorisation explicite du Président | Non |
 | Trésorier | Domaine financier uniquement | Tous les droits financiers, y compris finances des concours | Aucun droit au titre de cette fonction | Aucun droit au titre de cette fonction | Non |
 | Responsable informatique | Aucun droit métier implicite | Aucun | Aucun | Gestion principale de l'application Archery Manager dans son périmètre | Non |
 
-Le droit de regard du Secrétaire est un droit de consultation et ne vaut pas droit de modification. Son pouvoir de révocation concerne le statut d'adhérent ; il ne lui permet pas de révoquer un gestionnaire ni de modifier ses accès. Le Responsable informatique agit sur l'administration applicative/technique, pas sur la gestion métier de l'entité.
+Le droit de regard du Secrétaire est un droit de consultation et ne vaut pas droit de modification. Le Secrétaire ne peut pas révoquer un adhérent, mettre fin à son adhésion, révoquer un gestionnaire ni modifier les accès d'une personne. Le Responsable informatique agit sur l'administration applicative/technique, pas sur la gestion métier de l'entité.
 
 Par défaut, seul le Président attribue, modifie ou retire les droits des gestionnaires. Le Secrétaire ne peut administrer l'application que sur autorisation explicite du Président. Le Responsable informatique ne peut pas s'attribuer de droits métier ou modifier les droits des autres personnes. Les permissions financières restent réservées au Président et au Trésorier pour les opérations ; le Secrétaire peut uniquement les consulter. Aucun autre gestionnaire ne peut les exécuter.
 
