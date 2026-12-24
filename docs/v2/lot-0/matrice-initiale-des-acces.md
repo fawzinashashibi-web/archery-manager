@@ -354,9 +354,11 @@ Les événements de notification sont historisés : destinataire, événement d�
 
 | Modalité | Acteur / déclencheur | Effet sur les droits |
 |---|---|---|
-| Reprise par le Président | Président titulaire, lorsqu'il peut à nouveau exercer | Clôture explicite de la délégation et retrait des droits présidentiels temporaires du Vice-président. |
-| Date indicative de réexamen | Date et heure prévues à l'activation | Repère de suivi uniquement : aucun effet extinctif ; les droits demeurent actifs jusqu'à notification officielle de fin. |
-| Clôture exceptionnelle | Équipe centrale Archery Manager, après vérification et décision motivée | Clôture de la délégation et retrait des droits temporaires. |
+| Reprise par le Président titulaire | Président titulaire, depuis son espace authentifié lorsqu'il reprend ses fonctions | Clôture explicite de la délégation et retrait des droits présidentiels temporaires du Vice-président. |
+| Prise de fonction d'un nouveau Président | Après deux signalements indépendants du Président en fonction (sortant) et du Secrétaire, rapprochés et vérifiés par Archery Manager | Enregistrement de la nouvelle présidence, attribution des droits au nouveau Président et clôture de la délégation antérieure. |
+| Décision centrale | Équipe centrale Archery Manager, après vérification et décision motivée | Clôture de la délégation et retrait des droits temporaires. |
+
+La date initialement prévue à l'activation demeure un repère de suivi sans effet extinctif ; elle ne constitue pas une quatrième modalité de fin.
 
 Toute fin, prolongation ou intervention centrale est historisée avec son auteur, sa date et heure, son motif et son effet sur les droits. Le Président titulaire est notifié de la fin dès que possible ; l'échec de remise est consigné mais ne bloque pas la clôture.
 
