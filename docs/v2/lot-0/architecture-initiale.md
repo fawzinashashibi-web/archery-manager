@@ -6,12 +6,15 @@
 
 - V2 est une application centralisée, en ligne et multi-utilisateur.
 - Les données de référence sont conservées dans une base de données côté serveur.
-- L'authentification et l'autorisation sont sécurisées et appliquées côté serveur.
+- L'authentification et l'autorisation sont sécurisées et appliquées côté serveur et dans la base.
 - L'application doit fonctionner sur ordinateur, tablette et smartphone.
 - Une application web responsive constitue le point de départ ; aucune application native distincte n'est exigée à ce stade.
 - IndexedDB peut servir de cache ou de mécanisme local complémentaire, mais ne constitue pas la source de vérité.
 - Les quatre espaces d'entrée sont Fédération, Organisation, Archer et Visiteur.
 - L'accès public Visiteur ne nécessite pas de compte. Il ne donne pas accès aux profils individuels des archers.
+- Supabase est retenu comme socle de développement : PostgreSQL, Supabase Auth et Supabase Storage.
+- La région retenue est Paris, région AWS `eu-west-3` (West EU).
+- L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas validée pour la production.
 
 ## Principes techniques retenus pour le démarrage
 
@@ -22,17 +25,18 @@
 - Ne jamais faire reposer la sécurité sur le seul masquage d'éléments d'interface.
 - Prévoir un journal d'audit pour les opérations sensibles et les changements de droits.
 - Prévoir un stockage de médias séparé de la base relationnelle, avec des règles d'accès contrôlées.
+- Pour Next.js 16 App Router, l'intégration SSR de référence est `@supabase/ssr`, avec un client navigateur, un client serveur et un `proxy.ts` à la racine.
+- Les clés secrètes et la clé service-role restent exclusivement côté serveur ; les tables exposées et les objets Storage doivent appliquer des politiques d'accès explicites.
+- Ne pas installer ni configurer les clients Supabase tant que le schéma initial, le projet distant et les variables d'environnement ne sont pas prêts.
 
-## Choix non arrêtés
+## Choix restant à instruire
 
-Aucun fournisseur n'est encore sélectionné pour :
-- la base de données et son hébergement ;
-- le service d'authentification ;
-- le stockage des photos et documents ;
-- l'hébergement de l'application et des traitements serveur ;
-- les sauvegardes, la restauration et la supervision.
-
-Ces choix seront comparés avant d'implémenter les intégrations dépendantes. Les critères incluront notamment la localisation des données dans l'UE, le RGPD, la sécurité, les sauvegardes, les coûts, la maintenabilité et la réversibilité.
+- Hébergement de l'application Next.js et des traitements serveur.
+- Sauvegardes, restauration, supervision et procédures d'incident en production.
+- Résidence des données et sous-traitants de chaque service annexe ; la région Paris ne garantit pas à elle seule que tous les traitements restent dans cette région.
+- Politique de conservation, d'archivage et de suppression.
+- Modèle final des comptes, identités et rôles multi-espaces.
+- Modèle relationnel détaillé et matrice des droits RLS.
 
 ## Organisation du code
 
@@ -41,6 +45,7 @@ La première route de présentation V2 est ajoutée sous `/v2` dans l'applicatio
 ## Prochaines étapes du Lot 0
 
 1. Finaliser l'audit des modèles, services, règles métier et migrations V1 utiles à V2.
-2. Comparer les architectures PostgreSQL managé et PostgreSQL administré, avec les services d'authentification et de stockage associés.
-3. Définir les frontières de sécurité multi-tenant et les rôles/permissions.
-4. Valider le socle technique avant d'implémenter les comptes et les données persistantes du Lot 1.
+2. Valider le modèle conceptuel relationnel V2.
+3. Définir les frontières de sécurité multi-tenant, la matrice des rôles et les règles de conservation.
+4. Préparer les migrations SQL et politiques RLS, puis les tester sur des comptes fictifs.
+5. Installer l'intégration Supabase dans Next.js et valider le cycle de session avant le Lot 1.
