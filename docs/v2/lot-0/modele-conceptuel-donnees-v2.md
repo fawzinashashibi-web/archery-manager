@@ -257,3 +257,16 @@ Les contraintes de répartition sont impératives :
 Il doit donc toujours y avoir **au moins deux personnes physiques distinctes** parmi les titulaires des quatre fonctions. Une seule personne ne peut jamais cumuler les quatre fonctions. Selon les cumuls retenus, les quatre fonctions peuvent être réparties entre deux, trois ou quatre personnes (ou davantage si des fonctions supplémentaires sont attribuées).
 
 Le contrôle de ces contraintes est effectué côté serveur à chaque nomination, modification, transfert ou révocation. Une opération qui laisserait le Président sans titulaire, qui attribuerait le Trésorat ou la responsabilité informatique au Président, ou qui laisserait les quatre fonctions exercées par une seule personne doit être refusée. Le seuil de continuité de gouvernance est celui de deux personnes distinctes couvrant les quatre fonctions, et non de quatre gestionnaires distincts.
+
+ 
+## 14. Deux référentiels indépendants : dirigeants statutaires et responsabilités applicatives
+
+Le modèle conceptuel doit séparer les fonctions statutaires de l'entité et les responsabilités applicatives Archery Manager. Les intitulés identiques ne doivent pas créer de relation automatique entre ces deux dimensions.
+
+### Entités conceptuelles à prévoir
+
+- `entity_statutory_officer_terms` (nom conceptuel) : entité, personne physique, intitulé de fonction statutaire, dates de début et de fin, statut du mandat, source de l'information et référence éventuelle à un justificatif. Les fonctions et contrôles applicables dépendent des statuts et du régime de l'entité ; aucune composition universelle ne doit être codée en dur.
+- `entity_application_role_assignments` (nom conceptuel) : entité, compte personnel, responsabilité applicative, périmètre, dates d'effet, état, auteur de l'attribution et historique. Cette table porte les rôles Président, Secrétaire, Trésorier et Responsable informatique propres à Archery Manager et leurs contraintes de cumul validées.
+- Les deux référentiels peuvent référencer la même personne physique, mais l'un ne doit jamais créer, révoquer ou modifier automatiquement une attribution de l'autre.
+
+Les autorisations effectives sont calculées uniquement à partir des attributions applicatives, des permissions explicites et de leur périmètre. La qualité de dirigeant statutaire n'est pas, à elle seule, une permission d'accès. Les contrôles de conformité statutaire, lorsqu'ils sont proposés, constituent un service distinct et configurable, qui ne remplace pas l'avis juridique ni les statuts de l'entité.
