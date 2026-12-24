@@ -14,7 +14,7 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Un compte peut cumuler plusieurs rôles dans plusieurs périmètres.
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
 - Les rôles sont attribués par un responsable habilité de l'entité concernée.
-- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et doit être distinct du Trésorier et du Responsable informatique ; chaque entité conserve en permanence au moins quatre gestionnaires actifs.
+- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et doit être distinct du Trésorier et du Responsable informatique ; les quatre fonctions sont couvertes en permanence par au moins deux personnes distinctes.
 - Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
 - Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
 - Une révocation volontaire décidée par le Président qui ferait passer sous le seuil minimal de deux personnes distinctes est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
@@ -106,7 +106,7 @@ Aucune politique RLS de production ne doit être générée à partir de cette m
 ## 7. Perte de qualité d'adhérent d'un gestionnaire
 
 - La fin effective de l'adhésion retire automatiquement l'accès de gestion lié à cette adhésion ; le compte personnel et les autres rôles de la personne ne sont pas supprimés.
-- Si l'entité compte alors moins de quatre gestionnaires actifs, son état devient « Gouvernance à régulariser ».
+- Si l'entité compte alors moins de deux personnes distinctes couvrant les quatre fonctions, son état devient « Gouvernance à régulariser ».
 - Le Président et les gestionnaires restants sont alertés.
 - Les opérations sensibles de gouvernance sont temporairement bloquées ; les autres fonctions restent accessibles selon les permissions existantes.
 - L'état de régularisation est levé dès qu'un nouvel adhérent a accepté son invitation et que son accès est actif.
