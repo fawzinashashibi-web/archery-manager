@@ -130,3 +130,11 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Notifier le Président titulaire lorsque la délégation prend fin.
 - [x] Historiser les notifications, leurs destinataires, canaux, dates d'envoi et états de remise lorsqu'ils sont disponibles ; consigner les échecs de remise.
 - [ ] Définir les canaux de notification, les règles de nouvelle tentative et le traitement opérationnel des échecs de remise.
+
+### Modalités de fin de délégation — règles validées
+
+- [x] Valider la fin de délégation à l'initiative du Président titulaire lorsqu'il reprend ses fonctions.
+- [x] Valider la fin automatique à la date et à l'heure prévues lors de l'activation, sauf prolongation ou nouvelle décision explicite enregistrée avant l'échéance.
+- [x] Autoriser l'équipe centrale Archery Manager à mettre fin à la délégation après vérification et décision motivée lorsque les circonstances le justifient.
+- [x] Exiger l'historisation de toute fin, prolongation ou intervention centrale, ainsi que la notification du Président de la fin dès que possible.
+- [ ] Définir les critères opérationnels de clôture centrale, les délais de prévenance, les modalités de prolongation et les canaux de notification.
