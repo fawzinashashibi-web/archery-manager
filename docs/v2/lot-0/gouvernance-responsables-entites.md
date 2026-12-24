@@ -273,7 +273,7 @@ La gestion technique d'un accès ne vaut donc jamais décision d'autorisation m�
 
 ### Règle définitive de répartition des quatre fonctions — validée par l'utilisateur
 
-Les quatre fonctions de gouvernance et d'administration sont obligatoires dans chaque Organisation et Fédération : **Président, Secrétaire, Trésorier et Responsable informatique**. Elles doivent être attribuées nominativement, mais elles ne nécessitent pas quatre titulaires différents.
+Les quatre responsabilités applicatives de gouvernance et d'administration dans Archery Manager sont requises pour chaque espace Organisation et Fédération : **Président, Secrétaire, Trésorier et Responsable informatique**. Elles doivent être attribuées nominativement, mais elles ne nécessitent pas quatre titulaires différents.
 
 Les contraintes de répartition sont impératives :
 - **Président** : une seule personne exerce la présidence de l'entité. Le Président dispose de tous les droits fonctionnels, financiers et administratifs dans le périmètre de son entité.
