@@ -370,7 +370,8 @@ Toute fin, prolongation ou intervention centrale est historisée avec son auteur
 - L'autorité compétente est l'équipe centrale Archery Manager, qui autorise ou refuse la prolongation après rapprochement des deux signalements indépendants et vérification de leur concordance.
 - Cette compétence est couverte par au moins deux personnes nominativement habilitées (un titulaire et un suppléant) ; l'une ou l'autre peut instruire et décider dans le cadre de son habilitation, sans décision conjointe obligatoire.
 - Le Vice-président bénéficiaire ne décide pas de sa propre demande. Le décideur, les contrôles, les motifs, la durée accordée ou le refus et la date d'effet sont historisés.
-- Les critères opérationnels détaillés d'appréciation restent à formaliser.
+- Les conditions cumulatives d'approbation sont : réception des deux signalements indépendants du Secrétaire et du Vice-président ; concordance des déclarations ; persistance d'un empêchement du Président justifiant la délégation ; maintien du bénéficiaire comme Vice-président désigné ; absence de nouveau Président régulièrement désigné ; indication d'une nouvelle date et heure d'échéance ; décision explicite de l'équipe centrale enregistrée avant l'expiration.
+- En cas de divergence, de doute ou de dossier incomplet, l'équipe centrale demande des vérifications ou compléments. Aucune prolongation tacite ou automatique n'est possible ; sans décision enregistrée avant l'échéance, la délégation prend fin à la date initialement prévue.
 
 ## Renouvellement du bureau et confirmation de la présidence — règle validée
 
