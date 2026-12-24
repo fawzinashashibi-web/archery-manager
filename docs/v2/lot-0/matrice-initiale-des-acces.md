@@ -14,10 +14,10 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Un compte peut cumuler plusieurs rôles dans plusieurs périmètres.
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
 - Les rôles sont attribués par un responsable habilité de l'entité concernée.
-- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de deux gestionnaires actifs ; chaque entité conserve en permanence au moins deux adhérents actifs ayant un accès de gestion.
+- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de quatre gestionnaires actifs ; chaque entité conserve en permanence au moins deux adhérents actifs ayant un accès de gestion.
 - Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
 - Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
-- Une révocation volontaire décidée par le Président qui ferait passer sous le seuil de deux gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
+- Une révocation volontaire décidée par le Président qui ferait passer sous le seuil de quatre gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
 - La perte effective de qualité d'adhérent entraîne néanmoins la révocation automatique de l'accès de cette personne, même si le seuil tombe temporairement sous deux gestionnaires actifs.
 - Les actions sont journalisées avec l'identité de la personne qui les a réellement effectuées.
 - La création d'un compte ne confère pas automatiquement un rôle de responsable ou un accès à une entité.
@@ -235,3 +235,21 @@ Le domaine financier comprend l'ensemble des recettes et dépenses de l'entité,
 Le Président conserve tous les droits de l'entité, y compris l'accès complet au domaine financier. Le Trésorier reçoit les droits nécessaires à la gestion financière complète, mais aucun droit hors de ce domaine au titre de sa fonction. Aucun autre gestionnaire ou collaborateur ne peut accéder aux opérations, données, pièces ou exports financiers, ni directement, ni par profil de mission, ni par délégation.
 
 Cette règle s'applique séparément et de manière identique à chaque Organisation et à chaque Fédération. Elle ne préjuge pas du nombre minimal de gestionnaires actifs ni de l'éventuelle prise en compte du Trésorier dans ce décompte, qui devra être arbitrée séparément.
+
+
+## 12. Fonctions minimales et matrice des droits — règle validée
+
+Chaque Organisation et Fédération doit disposer d'au moins quatre gestionnaires actifs : Président, Secrétaire, Trésorier et Responsable informatique. Les droits par défaut sont les suivants :
+
+| Fonction | Consultation des domaines métier | Opérations financières | Opérations métier non financières | Administration de l'application | Attribution/modification des droits |
+|---|---|---|---|---|---|
+| Président | Tous les domaines | Tous les droits | Tous les droits | Tous les droits dans l'entité | Oui, par défaut seul |
+| Secrétaire | Tous les domaines, y compris consultation financière | Consultation uniquement, aucune opération | Révocation d'un adhérent ; autres opérations uniquement si autorisées par le Président | Uniquement sur autorisation explicite du Président | Non |
+| Trésorier | Domaine financier uniquement | Tous les droits financiers, y compris finances des concours | Aucun droit au titre de cette fonction | Aucun droit au titre de cette fonction | Non |
+| Responsable informatique | Aucun droit métier implicite | Aucun | Aucun | Gestion principale de l'application Archery Manager dans son périmètre | Non |
+
+Le droit de regard du Secrétaire est un droit de consultation et ne vaut pas droit de modification. Son pouvoir de révocation concerne le statut d'adhérent ; il ne lui permet pas de révoquer un gestionnaire ni de modifier ses accès. Le Responsable informatique agit sur l'administration applicative/technique, pas sur la gestion métier de l'entité.
+
+Par défaut, seul le Président attribue, modifie ou retire les droits des gestionnaires. Le Secrétaire ne peut administrer l'application que sur autorisation explicite du Président. Le Responsable informatique ne peut pas s'attribuer de droits métier ou modifier les droits des autres personnes. Les permissions financières restent réservées au Président et au Trésorier pour les opérations ; le Secrétaire peut uniquement les consulter. Aucun autre gestionnaire ne peut les exécuter.
+
+Si une personne détient plusieurs fonctions distinctes, les droits sont cumulés uniquement en raison des attributions nominatives correspondantes ; aucun cumul n'est implicite. Les quatre fonctions minimales doivent être pourvues par des gestionnaires actifs. La perte d'une qualité d'adhérent ou l'indisponibilité d'un titulaire déclenche l'état « Gouvernance à régulariser » jusqu'au rétablissement des quatre fonctions actives.
