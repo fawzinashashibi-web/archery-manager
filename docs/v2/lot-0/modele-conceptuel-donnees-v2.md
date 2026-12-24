@@ -216,7 +216,7 @@ Chaque Organisation et Fédération doit avoir au moins quatre gestionnaires act
 
 Le modèle d'autorisation doit représenter séparément ces fonctions et leurs périmètres :
 - **Président** : tous les droits fonctionnels, financiers et administratifs de l'entité ; seul titulaire par défaut du pouvoir d'attribuer, modifier et retirer les autorisations.
-- **Secrétaire** : consultation de tous les domaines, y compris consultation des informations financières ; pouvoir de révoquer un adhérent (sans pouvoir révoquer un gestionnaire ou modifier les rôles) ; administration de l'application uniquement sur autorisation explicite du Président.
+- **Secrétaire** : consultation de tous les domaines, y compris consultation des informations financières ; aucun pouvoir de révoquer un adhérent, de mettre fin à son adhésion ou de modifier ses accès ; administration de l'application uniquement sur autorisation explicite du Président.
 - **Trésorier** : droits opérationnels complets sur toutes les recettes et dépenses, y compris les opérations financières des concours ; aucun droit métier hors finances au titre de cette fonction.
 - **Responsable informatique** : gestion principale de l'application Archery Manager dans le périmètre technique de l'entité ; aucun droit métier sur les autres domaines et aucun pouvoir d'attribution/modification des droits.
 
