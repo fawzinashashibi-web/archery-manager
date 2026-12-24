@@ -144,7 +144,8 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Valider l'équipe centrale Archery Manager comme autorité d'approbation ou de refus après examen des deux signalements indépendants.
 - [x] Valider la redondance de cette compétence centrale : au moins deux personnes nominativement habilitées, titulaire et suppléant ; chacune peut instruire et décider dans son habilitation, sans décision conjointe obligatoire.
 - [x] Exclure le Vice-président bénéficiaire de la décision concernant sa propre demande et historiser le décideur, les contrôles, les motifs et la décision.
-- [ ] Formaliser les critères opérationnels détaillés d'appréciation d'une demande de prolongation.
+- [x] Valider les sept conditions cumulatives d'approbation : deux signalements indépendants reçus ; concordance ; persistance de l'empêchement présidentiel ; maintien du Vice-président désigné ; absence de nouveau Président régulièrement désigné ; nouvelle échéance précise ; décision centrale enregistrée avant expiration.
+- [x] Prévoir les vérifications complémentaires en cas de divergence, de doute ou de dossier incomplet, sans prolongation tacite ou automatique.
 
 ### Signalement du renouvellement du bureau — règle validée
 
