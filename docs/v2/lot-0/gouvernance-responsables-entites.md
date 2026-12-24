@@ -349,3 +349,11 @@ En cas de démission du Président, la délégation de suppléance ne remplace p
 La désignation obligatoire d'un Vice-président doit être maintenue après chaque succession. Le nouveau Président doit donc disposer d'un Vice-président désigné dans l'application.
 
 La délégation présidentielle est une délégation temporaire de l'exercice des pouvoirs, non un transfert de la fonction. Les règles de récupération exceptionnelle par Archery Manager restent applicables si le Président est dans l'incapacité d'activer lui-même la délégation ou si aucun accès opérationnel n'est possible ; cette procédure doit être sécurisée, vérifiée et journalisée.
+
+## 16. Activation exceptionnelle de la délégation présidentielle sur alerte de l'entité — règle validée
+
+Lorsque le Président est indisponible et ne peut pas activer lui-même la délégation, le Vice-président désigné ne s'accorde aucun droit de sa propre initiative. **Si une alerte provient directement de l'entité concernée**, l'équipe centrale Archery Manager peut activer la délégation temporaire au Vice-président.
+
+L'alerte doit être attribuable à l'entité et à une personne habilitée à signaler la situation. Archery Manager vérifie l'origine et la légitimité de l'alerte, identifie le Président titulaire et le Vice-président désigné, puis enregistre le motif, les vérifications, l'auteur de l'activation, la date et l'heure, le périmètre et la durée ou la condition de fin. L'activation et les opérations réalisées pendant la délégation sont historisées. Le Président titulaire est informé lorsque cela est possible.
+
+Cette activation exceptionnelle est une mesure de continuité : elle ne transfère pas la présidence et ne permet jamais au Vice-président délégué de révoquer, suspendre ou réduire les droits du Président titulaire. Les modalités précises de vérification de l'alerte, les personnes habilitées à la transmettre et les modalités de fin de délégation restent à formaliser dans le workflow détaillé.
