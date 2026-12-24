@@ -287,3 +287,20 @@ Les contraintes de répartition sont impératives :
 Il doit donc toujours y avoir **au moins deux personnes physiques distinctes** parmi les titulaires des quatre fonctions. Une seule personne ne peut jamais cumuler les quatre fonctions. Selon les cumuls retenus, les quatre fonctions peuvent être réparties entre deux, trois ou quatre personnes (ou davantage si des fonctions supplémentaires sont attribuées).
 
 Le contrôle de ces contraintes est effectué côté serveur à chaque nomination, modification, transfert ou révocation. Une opération qui laisserait le Président sans titulaire, attribuerait la trésorerie ou la responsabilité informatique au Président, ou laisserait les quatre fonctions exercées par une seule personne doit être refusée. Le seuil de continuité de gouvernance est celui d'au moins deux personnes distinctes couvrant les quatre fonctions, et non de quatre gestionnaires distincts.
+
+
+
+## 12. Séparation entre gouvernance statutaire et responsabilités applicatives — règle validée
+
+Les quatre fonctions décrites dans ce document (Président, Secrétaire, Trésorier et Responsable informatique) sont des **responsabilités applicatives Archery Manager**. Elles servent exclusivement à définir les droits, les périmètres d'administration et les pouvoirs dans l'application. Elles ne constituent pas une définition du bureau légal ou statutaire de l'association.
+
+La gouvernance statutaire de l'entité est un référentiel distinct. Elle décrit les personnes physiques déclarées comme dirigeants ou titulaires de fonctions conformément aux statuts et aux règles applicables à cette entité. Les fonctions, cumuls, conditions d'éligibilité et éventuelles obligations de composition dépendent du cadre juridique et statutaire effectivement applicable ; l'application ne doit pas déduire ces obligations des règles de rôles applicatifs ni imposer universellement une composition légale unique.
+
+En conséquence :
+- une personne peut être dirigeant statutaire sans disposer d'un accès de gestion à Archery Manager ;
+- une personne peut recevoir une responsabilité applicative sans occuper la fonction statutaire de même intitulé ;
+- une nomination, un cumul, une modification ou une révocation applicative ne modifie jamais automatiquement le bureau statutaire ;
+- une modification statutaire ne modifie pas automatiquement les autorisations applicatives : celles-ci doivent suivre leur propre procédure ;
+- les deux référentiels sont reliés aux personnes physiques concernées, mais conservent leurs propres dates, sources, statuts et historiques.
+
+La séparation s'applique aux Organisations comme aux Fédérations. Toute vérification de conformité statutaire ou réglementaire doit être distincte du contrôle serveur des responsabilités applicatives défini dans les sections précédentes.
