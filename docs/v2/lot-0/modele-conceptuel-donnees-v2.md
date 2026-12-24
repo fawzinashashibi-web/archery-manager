@@ -309,3 +309,9 @@ Les données d'audit doivent relier l'alerte à l'entité, à son auteur et à s
 ### Canaux de réception et journal des faits — exigence validée
 
 Le système doit prendre en charge deux canaux de réception de l'alerte : (1) une fonction dédiée dans l'espace sécurisé de l'entité, accessible aux comptes personnels du Secrétaire, du Trésorier et du Responsable informatique ; (2) une transmission directe à l'équipe centrale Archery Manager par une voie de contact directe, y compris hors de l'application. Les deux canaux alimentent un même dossier d'alerte ou sont consignés dans un registre central équivalent. Celui-ci conserve les faits et circonstances rapportés, l'identité et le rattachement de l'émetteur, le canal et les horodatages, les éléments justificatifs éventuels, les vérifications de provenance et de légitimité, la décision motivée, l'acteur central et les suites données. Les accès à ces informations et leur durée de conservation devront être définis de manière restrictive.
+
+### Notifications et journal de remise de la délégation présidentielle — exigence validée
+
+Le modèle doit permettre de notifier le Président titulaire dès que possible après l'activation exceptionnelle d'une délégation, puis de lui notifier la fin de cette délégation. L'impossibilité de joindre le Président au moment de l'activation ne doit pas retarder ni empêcher l'activation décidée par l'équipe centrale après vérification.
+
+Les événements de notification doivent être reliés à la délégation et à l'événement de gouvernance correspondant. Ils conservent le destinataire, le type d'événement (activation ou fin), le canal, la référence ou le contenu du message, les horodatages de préparation et d'envoi, ainsi que l'état de remise lorsqu'il est disponible. Les échecs de remise sont historisés ; ils ne modifient pas l'état juridique/fonctionnel de la délégation. Les canaux, les règles de nouvelle tentative et la politique de conservation restent à définir.
