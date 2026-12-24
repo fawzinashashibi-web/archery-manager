@@ -119,15 +119,15 @@ Aucune politique RLS de production ne doit être générée à partir de cette m
 - Création possible en brouillon par une personne disposant d'un compte personnel.
 - Le créateur dispose d'un espace de préparation et d'un rôle de responsable principal provisoire.
 - L'Organisation n'est pas présentée comme vérifiée et ne peut pas utiliser les fonctions réservées aux Organisations vérifiées, notamment initier une affiliation fédérale.
-- Après contrôle proportionné par Archery Manager de l'existence de l'entité et de l'autorité du demandeur, la fiche passe à « Vérifiée » ou la demande est refusée avec motif.
+- Après le processus de vérification défini dans une version ultérieure, la fiche passe à « Vérifiée » ou la demande est refusée avec motif.
 
 ### Fédération
 - Une fiche Fédération peut être préparée en brouillon.
-- L'activation de l'espace Fédération et des services Information/Gestion est conditionnée à une vérification préalable par Archery Manager de l'existence de la fédération et de l'autorité du demandeur.
+- L'activation de l'espace Fédération et des services Information/Gestion est conditionnée à l'état fonctionnel « Vérifiée » ; les modalités administratives permettant d'atteindre cet état seront définies dans une version ultérieure.
 - Avant approbation, le créateur reste demandeur et ne dispose pas de droits de gestion fédérale actifs. Après approbation, il devient le premier responsable principal.
 
 ### États indépendants
-Le statut « Vérifiée » est distinct du statut d'activité (active, suspendue, clôturée) et des affiliations. Une Organisation peut être vérifiée sans être affiliée à une Fédération ; la suspension d'une affiliation ne retire pas sa vérification. Les justificatifs, contrôles détaillés, délais et voies de réexamen restent à définir.
+Le statut « Vérifiée » est distinct du statut d'activité (active, suspendue, clôturée) et des affiliations. Une Organisation peut être vérifiée sans être affiliée à une Fédération ; la suspension d'une affiliation ne retire pas sa vérification. Les justificatifs, contrôles détaillés, délais et voies de réexamen sont reportés à une version ultérieure.
 
 
 ## 9. Droits du Président et délégation — règle validée
