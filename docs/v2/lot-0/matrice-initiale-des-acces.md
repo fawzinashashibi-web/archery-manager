@@ -258,3 +258,16 @@ Si une personne détient plusieurs fonctions distinctes, les droits sont cumulé
 ### Clarification — consultation financière du Secrétaire
 
 L'exclusivité financière du Président et du Trésorier porte sur les opérations et la gestion financière. Le Secrétaire bénéficie d'un droit de consultation des informations financières, sans droit de création, modification, validation, paiement, encaissement, remboursement ou export opérationnel financier. Cette consultation ne constitue pas une délégation de gestion financière.
+
+
+## 12. Périmètre complet du Responsable informatique — règle validée
+
+Le Responsable informatique est responsable de l'ensemble des aspects techniques de l'application Archery Manager dans son entité. Cela inclut l'administration technique des accès à l'espace (invitations et activation technique après autorisation, désactivation technique après décision ou événement métier, dépannage des comptes, authentification, connexions et sessions), la configuration technique, le fonctionnement, le diagnostic et le suivi des incidents, les intégrations et synchronisations, les opérations techniques de sauvegarde/restauration/import/export lorsqu'elles sont proposées, l'assistance aux utilisateurs et la coordination avec le support Archery Manager.
+
+La séparation des responsabilités est impérative :
+- Le Responsable informatique peut administrer techniquement un accès **uniquement après** que la personne a été autorisée selon les règles de gouvernance et d'adhésion ; il ne décide pas qui devient gestionnaire ou utilisateur autorisé.
+- Il ne crée pas une identité personnelle à la place de l'utilisateur, ne prend pas le contrôle de son compte personnel et ne peut pas s'attribuer ou attribuer un rôle ou une permission métier.
+- Il ne modifie pas les droits métier, financiers ou de gouvernance et ne révoque aucun gestionnaire.
+- Les accès techniques à des données ou fonctions sensibles sont limités au strict besoin d'intervention et journalisés ; le titre de Responsable informatique ne donne pas un accès général aux dossiers métier.
+
+Le Président demeure seul responsable de l'attribution, de la modification et du retrait des autorisations métier et des rôles de gestion, sous réserve des révocations automatiques déjà définies.
