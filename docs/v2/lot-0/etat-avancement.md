@@ -119,3 +119,7 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Confirmer que le Vice-président ne peut jamais s'auto-activer et que l'alerte, les vérifications, la décision, l'acteur central et la délégation sont historisés.
 - [x] Autoriser le Secrétaire, le Trésorier et le Responsable informatique à transmettre l'alerte au nom de l'entité, sans pouvoir activer eux-mêmes la délégation.
 - [ ] Définir les contrôles précis de provenance/légitimité, les notifications et les conditions/délais de fin de délégation.
+
+- [x] Valider deux canaux de transmission : fonction dédiée dans l'espace sécurisé de l'entité ou transmission directe à l'équipe centrale Archery Manager.
+- [x] Exiger, quel que soit le canal, un historique relatant les faits et circonstances, l'auteur, le canal, les vérifications, la décision et les suites données.
+- [ ] Définir les coordonnées/canaux directs officiels, les contrôles précis de provenance et de légitimité, les notifications et les conditions/délais de fin de délégation.
