@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./v2.css";
 
 export const metadata: Metadata = {
   title: "Archery Manager V2 — Portail",
