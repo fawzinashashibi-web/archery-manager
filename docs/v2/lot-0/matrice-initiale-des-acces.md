@@ -161,3 +161,48 @@ Principes :
 - Les contrôles doivent être cohérents entre services serveur, Server Actions, Route Handlers, PostgreSQL RLS et Storage.
 
 Le catalogue précis des permissions et les profils de mission restent à définir domaine par domaine. Cette matrice reste une proposition de travail et ne doit pas encore être utilisée pour générer les politiques RLS de production.
+
+
+## 11. Catalogue initial des permissions d'une Organisation — proposition à arbitrer
+
+Le catalogue ci-dessous constitue une base fonctionnelle. Il ne donne aucun droit automatiquement aux gestionnaires secondaires : les permissions sont attribuées par le Président, individuellement ou au moyen d'un profil de mission. Le Président conserve tous les droits fonctionnels et administratifs de l'Organisation.
+
+| Domaine | Permissions proposées |
+|---|---|
+| Adhérents et dossiers | Consulter la liste ; consulter un dossier ; créer un adhérent ; modifier un dossier ; gérer les adhésions et leurs périodes ; enregistrer une sortie/radiation ; exporter la liste |
+| Cotisations et paiements | Consulter les tarifs ; définir les cotisations de l'Organisation ; enregistrer un paiement ; modifier/corriger un enregistrement de paiement avec trace ; consulter les impayés ; exporter un état |
+| Affiliations et licences | Consulter les affiliations ; préparer/transmettre une demande d'affiliation ou de licence ; suivre les demandes et renouvellements ; consulter les statuts fédéraux ; transmettre les informations nécessaires à la Fédération |
+| Activités et parcours | Créer/modifier/annuler un entraînement ; gérer les participants ; créer/modifier un parcours et ses cibles ; gérer les inscriptions ; clôturer une activité |
+| Feuilles de marque et résultats | Créer/attribuer les feuilles ; consulter les feuilles de l'Organisation ; saisir ou corriger selon les règles de cycle de vie ; contrôler les feuilles ; finaliser les résultats d'une activité non officielle ; exporter |
+| Compétitions organisées | Créer/configurer un événement ; gérer inscriptions et pelotons ; affecter les marqueurs ; suivre les feuilles ; valider et publier les résultats officiels selon les règles dédiées |
+| Communication et contenus | Rédiger/modifier une actualité ; gérer calendrier ; publier/dépublier ; gérer photos et galerie ; envoyer une communication aux adhérents |
+| Documents et ressources | Déposer/consulter/remplacer des documents ; gérer les documents internes ; publier des documents publics |
+| Paramètres de l'Organisation | Consulter/modifier la fiche ; gérer les préférences et paramètres fonctionnels ; gérer les modèles et valeurs propres à l'Organisation |
+| Gestion des accès | Consulter les gestionnaires ; consulter les permissions ; inviter un adhérent (sous réserve du pouvoir réservé au Président) ; attribuer/modifier les permissions déléguées dans les limites autorisées |
+| Exports et statistiques | Consulter les tableaux de bord ; produire des statistiques ; exporter les listes, états et résultats autorisés |
+
+### Granularité des permissions
+
+Chaque permission devra être atomique et distinguer au minimum :
+- lecture/consultation ;
+- création ;
+- modification ;
+- suppression ou archivage ;
+- validation/finalisation ;
+- publication/dépublication ;
+- export ;
+- administration des paramètres ou accès.
+
+Toutes ces actions ne sont pas pertinentes pour chaque domaine : le catalogue technique précisera les combinaisons utiles, sans créer artificiellement une permission pour chaque verbe dans tous les cas.
+
+### Garde-fous proposés
+
+- Les droits sur les cotisations et paiements ne donnent pas accès aux fonctions de gouvernance.
+- La correction d'un paiement déjà enregistré doit conserver l'ancienne valeur et son historique.
+- La finalisation/publication des résultats officiels suit les règles propres aux compétitions ; elle ne doit pas être confondue avec la simple saisie d'une feuille.
+- La publication d'un contenu ne rend jamais publics les dossiers d'adhérents.
+- Les permissions de gestion des accès ne permettent pas de révoquer le Président ni de contourner le pouvoir exclusif de révocation présidentielle.
+- Les accès aux informations médicales d'urgence ne sont pas inclus dans un profil générique ; ils feront l'objet d'autorisations spécifiques et restreintes.
+- La suppression définitive des données et les opérations financières sensibles pourront exiger une confirmation renforcée.
+
+Ce catalogue reste une proposition. Il devra être ajusté au fonctionnement réel des Organisations avant d'être considéré comme validé.
