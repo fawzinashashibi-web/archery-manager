@@ -129,7 +129,9 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Notifier le Président titulaire dès que possible après l'activation exceptionnelle de la délégation au Vice-président ; ne pas bloquer l'activation si le Président est injoignable.
 - [x] Notifier le Président titulaire lorsque la délégation prend fin.
 - [x] Historiser les notifications, leurs destinataires, canaux, dates d'envoi et états de remise lorsqu'ils sont disponibles ; consigner les échecs de remise.
-- [ ] Définir les canaux de notification, les règles de nouvelle tentative et le traitement opérationnel des échecs de remise.
+- [x] Valider l'envoi simultané d'une notification dans l'espace personnel Archery Manager et d'un courriel au Président, lors de l'activation comme de la fin de délégation.
+- [x] Valider une nouvelle tentative automatique en cas d'échec d'envoi du courriel, avec signalement de l'échec à l'équipe centrale ; l'échec de remise ne bloque pas l'activation ou la fin.
+- [ ] Définir la cadence et le nombre des nouvelles tentatives automatiques.
 
 ### Modalités de fin de délégation — règles validées
 
