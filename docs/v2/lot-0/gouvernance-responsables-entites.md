@@ -154,3 +154,24 @@ La perte d'adhésion dans une entité ne modifie pas les accès éventuellement 
 ### Distinction importante
 
 La sélection dans la liste des adhérents constitue la source de désignation des personnes autorisées par l'entité. Elle ne remplace ni la vérification initiale de l'existence de l'entité par Archery Manager, ni les contrôles de gouvernance, ni les permissions serveur/RLS.
+
+## 10. Délégation des permissions — proposition à arbitrer
+
+La gouvernance et les permissions métier doivent rester séparées. Le titre de Président donne les pouvoirs de gouvernance explicitement réservés, mais ne donne pas automatiquement accès à toutes les fonctions métier. De même, être responsable secondaire ou responsable informatique ne donne pas implicitement tous les droits.
+
+### Proposition de fonctionnement
+
+- Chaque rôle secondaire reçoit un profil de permissions prédéfini correspondant à sa mission (par exemple : gestion des adhésions, gestion des activités, gestion des feuilles de marque, gestion des contenus, gestion des licences).
+- Le Président peut compléter ce profil par des permissions individuelles, dans les limites autorisées par le système.
+- Les permissions de gouvernance — nomination, révocation, transfert de présidence et gestion des responsables — restent séparées des permissions métier. La révocation d'un gestionnaire demeure exclusivement réservée au Président, avec motif obligatoire.
+- Les permissions sensibles ou à fort impact (données médicales d'urgence, paiements, paramètres de sécurité, publication officielle des résultats, suppression définitive) ne sont jamais accordées implicitement par un profil général ; elles nécessitent une attribution explicite et, si nécessaire, une confirmation renforcée.
+- Le système doit afficher clairement au Président les droits accordés à chaque personne et conserver l'historique de toute modification.
+- Les droits effectifs sont calculés côté serveur à partir du rôle, des permissions attribuées, de l'adhésion active et de l'état de gouvernance de l'entité.
+
+### Profils métier indicatifs
+
+Pour une Organisation : gestion des adhérents/adhésions, gestion des cotisations, gestion des activités, gestion des feuilles et résultats, gestion des contenus et communications.
+
+Pour une Fédération : gestion des affiliations d'organisations, gestion des archers/licences, gestion des catégories et tarifs, gestion des compétitions et résultats, gestion des contenus Information, statistiques et exports.
+
+Ces profils sont des regroupements pratiques de permissions, pas des rôles hiérarchiques supplémentaires. Les permissions exactes et les éventuelles restrictions par opération restent à définir.
