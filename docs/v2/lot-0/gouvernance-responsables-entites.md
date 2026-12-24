@@ -94,3 +94,44 @@ Pour éviter à la fois les créations frauduleuses et les blocages inutiles, un
 
 ### Objectif
 Le statut de vérification doit être distinct du statut d'activité de l'entité et de son affiliation à d'autres entités. Une Organisation peut être vérifiée par Archery Manager tout en n'étant affiliée à aucune Fédération, et une suspension d'affiliation fédérale ne doit pas annuler sa vérification plateforme.
+
+
+## 9. Accès à l'espace d'une Organisation ou Fédération par ses adhérents (proposition)
+
+### Principe proposé par l'utilisateur
+
+L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Le Président et le responsable informatique constituent un exemple courant de binôme autorisé.
+
+Le gestionnaire habilité dispose d'une liste des adhérents de son entité et peut sélectionner, au moyen de cases à cocher, la ou les personnes auxquelles l'accès doit être accordé. La sélection porte sur une personne déjà présente dans le registre des adhérents de l'entité ; elle ne crée pas un compte partagé.
+
+### Parcours recommandé
+
+1. Un gestionnaire déjà habilité ouvre la rubrique « Gestion des accès ».
+2. Il consulte la liste des adhérents de l'entité et sélectionne les personnes à autoriser.
+3. Le système vérifie que chaque personne est bien un adhérent actif et identifie sans ambiguïté son dossier.
+4. Une invitation nominative est envoyée à l'adresse e-mail vérifiée associée à l'adhérent.
+5. La personne accepte l'invitation avec son compte personnel Archery Manager, ou crée d'abord ce compte.
+6. L'accès n'est actif qu'après acceptation et rattachement confirmé entre le compte personnel et le dossier adhérent.
+7. Le gestionnaire attribue un rôle d'accès (par exemple responsable principal, responsable, ou collaborateur avec permissions définies). La qualité de Président ou de responsable informatique peut être conservée comme fonction déclarée, sans accorder à elle seule des droits techniques.
+8. La fin de l'adhésion, le retrait de l'autorisation ou la révocation du rôle entraîne la suspension/révocation de l'accès à l'espace concerné, sans supprimer le compte personnel ni ses autres accès.
+
+### Garanties de sécurité
+
+- Une case cochée ne suffit jamais à ouvrir immédiatement une session ou à créer un compte au nom de la personne.
+- Le compte personnel doit être authentifié ; l'adresse e-mail doit être vérifiée.
+- Une personne ne peut pas s'autoriser elle-même ni modifier ses propres rôles.
+- Seul un responsable déjà habilité, disposant de la permission de gestion des accès, peut envoyer ou retirer une invitation.
+- Chaque attribution, acceptation, changement de rôle et révocation est historisé avec l'acteur, la date, l'entité et le motif éventuel.
+- Les autorisations sont limitées à l'entité concernée : l'accès à l'espace d'une Organisation ne donne aucun droit dans une autre Organisation ou une Fédération.
+- La liste des adhérents et les rôles techniques sont deux notions distinctes. Être adhérent, Président, trésorier ou membre du bureau ne donne pas automatiquement accès à l'espace ; l'autorisation technique doit être attribuée explicitement.
+- Lorsqu'un adhérent perd sa qualité d'adhérent, le système signale le changement et retire les droits liés à cette qualité selon les règles de gouvernance validées. Les éventuels droits fédéraux ou d'une autre organisation restent indépendants.
+
+### Nombre de personnes autorisées — arbitrage nécessaire
+
+L'objectif exprimé est que deux personnes au minimum puissent administrer l'espace, afin d'éviter une dépendance à un seul responsable. Il reste à confirmer si deux accès actifs constituent une obligation permanente ou un objectif recommandé, et à définir le traitement temporaire d'une entité qui n'aurait plus qu'un seul adhérent habilité.
+
+Le système pourra afficher le nombre de gestionnaires actifs, signaler toute situation inférieure au seuil retenu et empêcher la révocation du dernier accès sans transfert ou procédure de récupération, si cette règle est confirmée.
+
+### Distinction importante
+
+La sélection dans la liste des adhérents constitue la source de désignation des personnes autorisées par l'entité. Elle ne remplace ni la vérification initiale de l'existence de l'entité par Archery Manager, ni les contrôles de gouvernance, ni les permissions serveur/RLS.
