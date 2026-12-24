@@ -117,4 +117,5 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 
 - [x] Valider que, si le Président ne peut pas activer lui-même la délégation, une alerte provenant directement de l'entité concernée permet à l'équipe centrale Archery Manager d'activer la délégation temporaire au Vice-président désigné.
 - [x] Confirmer que le Vice-président ne peut jamais s'auto-activer et que l'alerte, les vérifications, la décision, l'acteur central et la délégation sont historisés.
-- [ ] Définir les personnes habilitées à transmettre l'alerte, les contrôles précis de provenance/légitimité, les notifications et les conditions/délais de fin de délégation.
+- [x] Autoriser le Secrétaire, le Trésorier et le Responsable informatique à transmettre l'alerte au nom de l'entité, sans pouvoir activer eux-mêmes la délégation.
+- [ ] Définir les contrôles précis de provenance/légitimité, les notifications et les conditions/délais de fin de délégation.
