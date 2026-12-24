@@ -116,7 +116,7 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 4. Une invitation nominative est envoyée à l'adresse e-mail vérifiée associée à l'adhérent.
 5. La personne accepte l'invitation avec son compte personnel Archery Manager, ou crée d'abord ce compte.
 6. L'accès n'est actif qu'après acceptation et rattachement confirmé entre le compte personnel et le dossier adhérent.
-7. Le gestionnaire attribue un rôle d'accès (par exemple responsable principal, responsable, ou collaborateur avec permissions définies). La qualité de Président ou de responsable informatique peut être conservée comme fonction déclarée, sans accorder à elle seule des droits techniques.
+7. Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de deux gestionnaires actifs. Sa fonction lui confère les droits de gouvernance réservés (notamment la révocation motivée des autres gestionnaires), sans lui attribuer automatiquement toutes les permissions métier. Les autres personnes sélectionnées parmi les adhérents reçoivent un rôle d'accès distinct, avec les permissions correspondantes. La fonction de responsable informatique peut être conservée comme fonction déclarée, sans accorder à elle seule des droits techniques.
 8. La fin de l'adhésion, le retrait de l'autorisation ou la révocation du rôle entraîne la suspension/révocation de l'accès à l'espace concerné, sans supprimer le compte personnel ni ses autres accès.
 
 ### Garanties de sécurité
