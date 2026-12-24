@@ -1,7 +1,7 @@
 # Archery Manager V2 — gouvernance des responsables d'entités
 
 Date : 24 décembre 2026  
-État : **continuité, récupération, minimum de deux gestionnaires actifs et pouvoir exclusif de révocation du Président validés ; modalités opérationnelles complémentaires à définir**  
+État : **continuité, récupération, minimum de deux gestionnaires actifs, pouvoir exclusif de révocation du Président et traitement de la perte de qualité d'adhérent validés ; modalités complémentaires à définir**  
 Branche : `feature/v2-lot0-foundation`
 
 ## 1. Principes validés
@@ -76,7 +76,6 @@ Les événements d'audit ne doivent pas être modifiables par les responsables o
 
 1. Quelles permissions détaillées peuvent être déléguées aux gestionnaires secondaires et collaborateurs ?
 2. La création effective d'une Fédération ou d'une Organisation nécessite-t-elle une vérification par Archery Manager, ou est-elle immédiate après déclaration du créateur ?
-3. Quelles modalités opérationnelles appliquer lorsqu'un gestionnaire perd automatiquement sa qualité d'adhérent et que cela fait temporairement tomber l'entité sous le seuil de deux accès actifs ?
 
 Aucune attribution de rôle ne doit être implémentée comme une simple valeur de profil modifiable par le navigateur. Les opérations de gouvernance devront être autorisées côté serveur et journalisées.
 
@@ -128,16 +127,27 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 - Chaque attribution, acceptation, changement de rôle et révocation est historisé avec l'acteur, la date, l'entité et le motif éventuel.
 - Les autorisations sont limitées à l'entité concernée : l'accès à l'espace d'une Organisation ne donne aucun droit dans une autre Organisation ou une Fédération.
 - La liste des adhérents et les rôles techniques sont deux notions distinctes. Être adhérent, Président, trésorier ou membre du bureau ne donne pas automatiquement accès à l'espace ; l'autorisation technique doit être attribuée explicitement.
-- Lorsqu'un adhérent perd sa qualité d'adhérent, le système signale le changement et retire les droits liés à cette qualité selon les règles de gouvernance validées. Les éventuels droits fédéraux ou d'une autre organisation restent indépendants.
+- Lorsqu'un adhérent perd sa qualité d'adhérent, son accès à l'espace de cette entité est automatiquement révoqué, sans supprimer son compte personnel ni ses autres accès. Les éventuels droits dans une autre organisation ou fédération restent indépendants.
 
 ### Seuil minimal et pouvoir de révocation — règles validées
 
 - Deux adhérents au minimum doivent disposer d'un accès de gestion actif en permanence.
 - Le Président est le seul à pouvoir révoquer l'accès de gestion d'un autre gestionnaire. Il doit obligatoirement saisir un motif ; la révocation est historisée.
 - Aucun autre adhérent autorisé à gérer l'espace ne peut révoquer, suspendre ou réduire les droits du Président.
-- Si le départ ou la révocation d'un gestionnaire ferait passer l'entité sous le seuil de deux accès actifs, le système bloque l'opération tant qu'un nouvel adhérent n'a pas accepté son invitation et que son accès n'est pas actif.
+- Une révocation volontaire par le Président qui ferait passer l'entité sous le seuil de deux accès actifs est bloquée jusqu'à l'activation d'un remplaçant.
+- En revanche, la perte effective de qualité d'adhérent entraîne immédiatement la révocation automatique de l'accès concerné, même si le seuil de deux gestionnaires actifs n'est temporairement plus atteint.
+- Dans ce cas, l'entité passe à l'état « Gouvernance à régulariser ». Le Président et les gestionnaires restants sont alertés ; les opérations sensibles de gouvernance sont bloquées, tandis que les autres fonctions restent accessibles selon les permissions déjà attribuées.
+- Le retour à l'état normal intervient dès qu'un nouvel adhérent a accepté son invitation et que son accès de gestion est actif.
 - Le système affiche en permanence le nombre de gestionnaires actifs et alerte le Président en cas de risque de non-respect du seuil.
 - La procédure exceptionnelle de récupération par Archery Manager reste distincte : elle ne constitue pas un droit de révocation accordé aux autres gestionnaires.
+
+### Perte de qualité d'adhérent — règle validée
+
+La fin effective de l'adhésion (démission, radiation ou échéance non renouvelée selon les règles de l'entité) déclenche automatiquement la révocation de l'accès de gestion attaché à cette adhésion. Cette révocation automatique ne dépend pas d'une décision du Président et ne peut pas être empêchée pour préserver artificiellement le seuil minimal.
+
+Si cette révocation fait passer l'entité sous deux gestionnaires actifs, l'entité prend l'état « Gouvernance à régulariser ». Le Président et les gestionnaires restants reçoivent une alerte. Les opérations sensibles de gouvernance — notamment les nominations, révocations et transferts de présidence — sont suspendues jusqu'à régularisation ; les autres fonctions de l'espace restent accessibles selon les permissions existantes. L'état est levé dès qu'un nouvel adhérent accepte son invitation et dispose effectivement de son accès de gestion.
+
+La perte d'adhésion dans une entité ne modifie pas les accès éventuellement détenus dans une autre Organisation ou Fédération.
 
 ### Distinction importante
 
