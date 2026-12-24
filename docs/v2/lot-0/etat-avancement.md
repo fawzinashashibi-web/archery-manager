@@ -123,3 +123,10 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Valider deux canaux de transmission : fonction dédiée dans l'espace sécurisé de l'entité ou transmission directe à l'équipe centrale Archery Manager.
 - [x] Exiger, quel que soit le canal, un historique relatant les faits et circonstances, l'auteur, le canal, les vérifications, la décision et les suites données.
 - [ ] Définir les coordonnées/canaux directs officiels, les contrôles précis de provenance et de légitimité, les notifications et les conditions/délais de fin de délégation.
+
+### Notifications au Président — règle validée
+
+- [x] Notifier le Président titulaire dès que possible après l'activation exceptionnelle de la délégation au Vice-président ; ne pas bloquer l'activation si le Président est injoignable.
+- [x] Notifier le Président titulaire lorsque la délégation prend fin.
+- [x] Historiser les notifications, leurs destinataires, canaux, dates d'envoi et états de remise lorsqu'ils sont disponibles ; consigner les échecs de remise.
+- [ ] Définir les canaux de notification, les règles de nouvelle tentative et le traitement opérationnel des échecs de remise.
