@@ -134,8 +134,9 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 ### Modalités de fin de délégation — règles validées
 
 - [x] Valider la fin de délégation à l'initiative du Président titulaire lorsqu'il reprend ses fonctions.
-- [x] Remplacer l'expiration automatique par le maintien de la délégation au-delà de la date initialement prévue, jusqu'à notification officielle de fin.
+- [x] Valider la fin de la délégation lors de l'enregistrement d'une nouvelle présidence, après rapprochement des signalements indépendants du Président sortant et du Secrétaire.
 - [x] Autoriser l'équipe centrale Archery Manager à mettre fin à la délégation après vérification et décision motivée lorsque les circonstances le justifient.
+- [x] Confirmer que la date initialement prévue est un repère de suivi et ne met pas fin aux droits.
 - [x] Exiger l'historisation de toute fin, prolongation ou intervention centrale, ainsi que la notification du Président de la fin dès que possible.
 - [ ] Définir les critères opérationnels de clôture centrale, les délais de prévenance et les canaux de notification.
 - [x] Valider que le Secrétaire et le Vice-président adressent séparément et directement à Archery Manager deux signalements indépendants pour demander la prolongation de la délégation temporaire.
