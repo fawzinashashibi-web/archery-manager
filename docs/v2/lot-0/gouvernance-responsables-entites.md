@@ -244,3 +244,12 @@ Chaque Organisation et chaque Fédération doit disposer d'au moins quatre gesti
 Par défaut, seul le Président attribue, modifie ou retire les autorisations et droits associés aux fonctions ci-dessus et aux autres gestionnaires. Une autorisation particulière peut permettre au Secrétaire d'effectuer certaines opérations d'administration de l'application, mais uniquement après décision explicite du Président. Le Responsable informatique administre l'application dans son périmètre technique sans pouvoir modifier la gouvernance ni les droits métier. Toute attribution ou modification est historisée.
 
 La séparation des fonctions est contrôlée côté serveur. Un cumul de fonctions par une même personne ne doit jamais être présumé : il nécessite une attribution explicite et les droits résultent de chaque fonction séparément. Le minimum de quatre gestionnaires désigne quatre fonctions à pourvoir ; toute éventuelle exception liée à l'indisponibilité ou à la perte de qualité d'adhérent doit être traitée comme un état de gouvernance à régulariser.
+
+
+### Clarification des quatre fonctions minimales et de l'administration applicative — règle validée
+
+Les quatre fonctions obligatoires sont distinctes : Président, Secrétaire, Trésorier et Responsable informatique. Elles sont attribuées nominativement dans chaque Organisation et Fédération.
+
+L'administration de l'application Archery Manager est un domaine séparé des fonctions métier de l'entité. Le Responsable informatique assure la gestion principale de l'application dans ce périmètre technique/applicatif, sans droit métier implicite sur les adhérents, affiliations, licences, finances, activités, parcours, feuilles de marque, résultats, compétitions, contenus ou documents. Il ne peut pas attribuer, modifier ou retirer les droits des autres gestionnaires. Par défaut, seul le Président attribue, modifie ou retire les autorisations et droits. Le Secrétaire peut intervenir sur l'administration de l'application uniquement sur autorisation explicite du Président.
+
+Les détails opérationnels de ce que recouvre l'administration applicative (assistance aux utilisateurs, gestion des comptes techniques, paramètres de fonctionnement, intégrations et diagnostic) restent à préciser avant implémentation ; cette précision ne modifie pas la séparation des droits déjà validée.
