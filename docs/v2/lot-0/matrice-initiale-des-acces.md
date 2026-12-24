@@ -216,3 +216,22 @@ Cette restriction ne donne pas au Trésorier les prérogatives de gouvernance r�
 - La suppression définitive des données et les opérations financières sensibles pourront exiger une confirmation renforcée.
 
 Le catalogue Organisation reste une proposition pour les autres domaines. La restriction financière ci-dessus est, elle, une règle fonctionnelle validée et s'applique également aux Fédérations.
+
+
+### Précision validée — périmètre exclusif du Trésorier
+
+Le Trésorier n'a accès qu'au domaine financier de l'entité pour laquelle il a été désigné. Sa fonction ne lui confère aucun accès aux autres domaines fonctionnels ou administratifs : adhérents et dossiers, affiliations et licences, activités et parcours, feuilles de marque et résultats, compétitions, communication, contenus, documents, paramètres ou gestion des accès. Un accès distinct ne peut lui être accordé que s'il détient par ailleurs un autre rôle nominatif autorisé dans cette entité.
+
+Le domaine financier comprend l'ensemble des recettes et dépenses de l'entité, notamment :
+- cotisations des membres et suivi des sommes dues ou réglées ;
+- encaissement des frais de participation des archers externes aux concours organisés par l'entité ;
+- achats effectués par l'entité et suivi des dépenses correspondantes ;
+- encaissement des subventions, donations et autres contributions reçues ;
+- remboursements dus aux archers de l'entité ;
+- participations de l'entité à des frais externes ;
+- paiement des frais de fonctionnement : locations, hébergement et gestion de site web, abonnements à des applications ou journaux, licences informatiques ou autres licences, licence fédérale internationale le cas échéant ;
+- toute autre recette, dépense, créance, dette, opération de trésorerie ou écriture financière de l'entité.
+
+Le Président conserve tous les droits de l'entité, y compris l'accès complet au domaine financier. Le Trésorier reçoit les droits nécessaires à la gestion financière complète, mais aucun droit hors de ce domaine au titre de sa fonction. Aucun autre gestionnaire ou collaborateur ne peut accéder aux opérations, données, pièces ou exports financiers, ni directement, ni par profil de mission, ni par délégation.
+
+Cette règle s'applique séparément et de manière identique à chaque Organisation et à chaque Fédération. Elle ne préjuge pas du nombre minimal de gestionnaires actifs ni de l'éventuelle prise en compte du Trésorier dans ce décompte, qui devra être arbitrée séparément.
