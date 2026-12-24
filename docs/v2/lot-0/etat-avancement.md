@@ -112,3 +112,9 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Prévoir l'historisation des désignations, suppléances, activations/fins de délégation et successions.
 - [ ] Définir le workflow précis d'activation et de fin de délégation, notamment la procédure applicable si le Président est dans l'incapacité de se connecter.
 - [ ] Définir les règles opérationnelles détaillées de suppléance pour chaque domaine métier et les opérations nécessitant une confirmation renforcée.
+
+### Activation exceptionnelle de la délégation présidentielle — règle validée
+
+- [x] Valider que, si le Président ne peut pas activer lui-même la délégation, une alerte provenant directement de l'entité concernée permet à l'équipe centrale Archery Manager d'activer la délégation temporaire au Vice-président désigné.
+- [x] Confirmer que le Vice-président ne peut jamais s'auto-activer et que l'alerte, les vérifications, la décision, l'acteur central et la délégation sont historisés.
+- [ ] Définir les personnes habilitées à transmettre l'alerte, les contrôles précis de provenance/légitimité, les notifications et les conditions/délais de fin de délégation.
