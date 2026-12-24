@@ -389,8 +389,9 @@ Toute fin, prolongation ou intervention centrale est historisée avec son auteur
 
 ## 11. Règles générales de délégation et de répartition des tâches — règle validée
 
-- Une personne ne peut déléguer que les pouvoirs ou droits qu'elle détient explicitement.
-- Le Président peut déléguer tout ou partie de ses propres pouvoirs dans le respect des règles de gouvernance et du régime particulier de délégation présidentielle.
-- Le Secrétaire, le Trésorier et le Responsable informatique peuvent confier l'exécution de tâches de leur propre domaine, dans les limites des habilitations déjà accordées ; ils ne peuvent ni transférer leurs prérogatives de gouvernance, ni créer, modifier ou attribuer des droits d'accès.
-- Cette faculté ne contourne jamais la séparation des fonctions. Les opérations financières restent réservées au Président, au Trésorier et au Vice-président pendant une délégation présidentielle active ; aucune délégation individuelle ne peut les confier à un autre gestionnaire ou collaborateur.
-- Toute délégation ou tâche confiée est nominative, limitée à un périmètre précis, datée, historisée et révocable par l'autorité compétente. Le bénéficiaire en est informé sans devoir l'accepter ni effectuer une démarche.
+- Le Président est l'autorité qui établit, modifie et clôt les délégations temporaires de pouvoirs, de droits ou de tâches au sein de son entité.
+- Chaque délégation est nominative et son périmètre est défini par le Président dans le respect des responsabilités, des habilitations et de la séparation des fonctions.
+- Une délégation reste active sans durée prédéfinie et sans renouvellement périodique, jusqu'à sa modification ou sa clôture par le Président.
+- La redondance fonctionnelle garantit qu'une autre personne est habilitée à assurer la continuité de chaque fonction ; la délégation présidentielle organise l'exercice effectif des pouvoirs, droits ou tâches concernés.
+- Les règles de réservation des opérations financières restent applicables : une délégation ne peut pas autoriser un bénéficiaire à effectuer des opérations financières qu'il n'est pas habilité à exercer.
+- La création, les modifications, la clôture, les notifications et toutes les opérations effectuées dans le cadre d'une délégation sont intégralement tracées. Le bénéficiaire est informé, sans acceptation ni démarche requise.
