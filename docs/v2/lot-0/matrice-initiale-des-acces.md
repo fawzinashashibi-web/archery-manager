@@ -111,3 +111,20 @@ Aucune politique RLS de production ne doit être générée à partir de cette m
 - Les opérations sensibles de gouvernance sont temporairement bloquées ; les autres fonctions restent accessibles selon les permissions existantes.
 - L'état de régularisation est levé dès qu'un nouvel adhérent a accepté son invitation et que son accès est actif.
 - Cette règle s'applique séparément à chaque Organisation et Fédération : la perte d'adhésion dans l'une ne modifie pas les accès dans les autres.
+
+
+## 8. Création et vérification des Organisations et Fédérations — règle validée
+
+### Organisation
+- Création possible en brouillon par une personne disposant d'un compte personnel.
+- Le créateur dispose d'un espace de préparation et d'un rôle de responsable principal provisoire.
+- L'Organisation n'est pas présentée comme vérifiée et ne peut pas utiliser les fonctions réservées aux Organisations vérifiées, notamment initier une affiliation fédérale.
+- Après contrôle proportionné par Archery Manager de l'existence de l'entité et de l'autorité du demandeur, la fiche passe à « Vérifiée » ou la demande est refusée avec motif.
+
+### Fédération
+- Une fiche Fédération peut être préparée en brouillon.
+- L'activation de l'espace Fédération et des services Information/Gestion est conditionnée à une vérification préalable par Archery Manager de l'existence de la fédération et de l'autorité du demandeur.
+- Avant approbation, le créateur reste demandeur et ne dispose pas de droits de gestion fédérale actifs. Après approbation, il devient le premier responsable principal.
+
+### États indépendants
+Le statut « Vérifiée » est distinct du statut d'activité (active, suspendue, clôturée) et des affiliations. Une Organisation peut être vérifiée sans être affiliée à une Fédération ; la suspension d'une affiliation ne retire pas sa vérification. Les justificatifs, contrôles détaillés, délais et voies de réexamen restent à définir.
