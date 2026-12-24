@@ -1,7 +1,7 @@
 # Archery Manager V2 — gouvernance des responsables d'entités
 
 Date : 24 décembre 2026  
-État : **principes de gouvernance, accès par adhérents désignés et processus différencié de création/vérification validés ; permissions détaillées et modalités opérationnelles complémentaires à définir**  
+État : **principes de gouvernance, accès par adhérents désignés, création/vérification des entités et droits par défaut du Président validés ; catalogue détaillé des permissions et modalités opérationnelles à définir**  
 Branche : `feature/v2-lot0-foundation`
 
 ## 1. Principes validés
@@ -117,7 +117,7 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 4. Une invitation nominative est envoyée à l'adresse e-mail vérifiée associée à l'adhérent.
 5. La personne accepte l'invitation avec son compte personnel Archery Manager, ou crée d'abord ce compte.
 6. L'accès n'est actif qu'après acceptation et rattachement confirmé entre le compte personnel et le dossier adhérent.
-7. Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de deux gestionnaires actifs. Sa fonction lui confère les droits de gouvernance réservés (notamment la révocation motivée des autres gestionnaires), sans lui attribuer automatiquement toutes les permissions métier. Les autres personnes sélectionnées parmi les adhérents reçoivent un rôle d'accès distinct, avec les permissions correspondantes. La fonction de responsable informatique peut être conservée comme fonction déclarée, sans accorder à elle seule des droits techniques.
+7. Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de deux gestionnaires actifs. Il dispose par défaut de l'ensemble des droits fonctionnels et administratifs de son entité, y compris les droits de gouvernance. Il peut déléguer des permissions déterminées aux autres gestionnaires et collaborateurs, sans leur transférer ses prérogatives réservées de Président. La fonction de responsable informatique peut être conservée comme fonction déclarée, mais ne confère pas à elle seule de droits techniques.
 8. La fin de l'adhésion, le retrait de l'autorisation ou la révocation du rôle entraîne la suspension/révocation de l'accès à l'espace concerné, sans supprimer le compte personnel ni ses autres accès.
 
 ### Garanties de sécurité
@@ -155,18 +155,29 @@ La perte d'adhésion dans une entité ne modifie pas les accès éventuellement 
 
 La sélection dans la liste des adhérents constitue la source de désignation des personnes autorisées par l'entité. Elle ne remplace ni la vérification initiale de l'existence de l'entité par Archery Manager, ni les contrôles de gouvernance, ni les permissions serveur/RLS.
 
-## 10. Délégation des permissions — proposition à arbitrer
+## 10. Droits par défaut du Président et délégation des permissions — règles validées
 
-La gouvernance et les permissions métier doivent rester séparées. Le titre de Président donne les pouvoirs de gouvernance explicitement réservés, mais ne donne pas automatiquement accès à toutes les fonctions métier. De même, être responsable secondaire ou responsable informatique ne donne pas implicitement tous les droits.
+### Droits du Président
 
-### Proposition de fonctionnement
+- Le Président dispose par défaut de l'ensemble des droits fonctionnels et administratifs de son Organisation ou de sa Fédération, dans le périmètre de cette entité.
+- Ces droits comprennent la gestion des adhérents, des activités, des documents, des contenus et des paramètres de l'entité, ainsi que la gestion des accès et les pouvoirs de gouvernance.
+- Pour une Fédération, ils couvrent les domaines Information et Gestion. Le Président peut donc administrer les deux domaines même si des responsables distincts sont nommés pour les prendre en charge au quotidien.
+- Ces droits ne s'étendent jamais à une autre Organisation, une autre Fédération ou à l'administration globale de la plateforme Archery Manager.
 
-- Chaque rôle secondaire reçoit un profil de permissions prédéfini correspondant à sa mission (par exemple : gestion des adhésions, gestion des activités, gestion des feuilles de marque, gestion des contenus, gestion des licences).
-- Le Président peut compléter ce profil par des permissions individuelles, dans les limites autorisées par le système.
-- Les permissions de gouvernance — nomination, révocation, transfert de présidence et gestion des responsables — restent séparées des permissions métier. La révocation d'un gestionnaire demeure exclusivement réservée au Président, avec motif obligatoire.
-- Les permissions sensibles ou à fort impact (données médicales d'urgence, paiements, paramètres de sécurité, publication officielle des résultats, suppression définitive) ne sont jamais accordées implicitement par un profil général ; elles nécessitent une attribution explicite et, si nécessaire, une confirmation renforcée.
-- Le système doit afficher clairement au Président les droits accordés à chaque personne et conserver l'historique de toute modification.
-- Les droits effectifs sont calculés côté serveur à partir du rôle, des permissions attribuées, de l'adhésion active et de l'état de gouvernance de l'entité.
+### Délégation aux autres gestionnaires et collaborateurs
+
+- Le Président peut attribuer à chaque gestionnaire secondaire ou collaborateur un ensemble déterminé de permissions, adapté à sa mission.
+- Les permissions peuvent être regroupées en profils pratiques (par exemple : adhésions, cotisations, activités, feuilles de marque, résultats, contenus, affiliations, licences, catégories/tarifs, compétitions, statistiques et exports) et ajustées individuellement.
+- Les droits d'un responsable secondaire sont limités aux permissions qui lui ont été explicitement attribuées. Le titre de responsable informatique, trésorier ou toute autre fonction associative ne confère pas automatiquement de droits techniques.
+- Les prérogatives réservées au Président — notamment la révocation motivée d'un gestionnaire et la maîtrise des nominations/rôles de gestion — ne sont pas déléguables.
+- Aucun gestionnaire secondaire ne peut s'accorder des permissions supplémentaires, modifier les droits du Président, le suspendre ou le révoquer.
+
+### Sécurité et traçabilité
+
+- Le système présente au Président les permissions effectives de chaque personne et permet d'en consulter l'historique.
+- Toute attribution, modification ou suppression de permission est historisée avec l'auteur, la personne concernée, l'entité, la date et le détail du changement.
+- Les opérations sensibles (données médicales d'urgence, opérations financières, paramètres de sécurité, publication officielle des résultats, suppression définitive) doivent être identifiées séparément. Elles sont incluses dans les droits par défaut du Président dans son entité ; pour les autres personnes, elles exigent une attribution explicite et peuvent nécessiter une confirmation renforcée.
+- Les droits sont contrôlés côté serveur à chaque opération, en tenant compte du rôle, des permissions, de l'adhésion active et de l'état de gouvernance. L'interface ne constitue jamais une frontière de sécurité.
 
 ### Profils métier indicatifs
 
@@ -174,4 +185,4 @@ Pour une Organisation : gestion des adhérents/adhésions, gestion des cotisatio
 
 Pour une Fédération : gestion des affiliations d'organisations, gestion des archers/licences, gestion des catégories et tarifs, gestion des compétitions et résultats, gestion des contenus Information, statistiques et exports.
 
-Ces profils sont des regroupements pratiques de permissions, pas des rôles hiérarchiques supplémentaires. Les permissions exactes et les éventuelles restrictions par opération restent à définir.
+Ces profils sont des regroupements pratiques de permissions, pas des rôles hiérarchiques supplémentaires. Le catalogue exact des opérations et les restrictions légales ou fonctionnelles éventuelles restent à définir.
