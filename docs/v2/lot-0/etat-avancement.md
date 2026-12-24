@@ -39,6 +39,8 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider l'exclusivité des opérations financières au Président et au Trésorier de chaque Organisation et Fédération ; aucune délégation financière à un autre gestionnaire ou collaborateur.
 - [x] Valider que le Trésorier dispose exclusivement de l'accès au domaine financier de son entité, tandis que le Président conserve tous les droits, y compris financiers ; périmètre financier étendu à toutes les recettes et dépenses.
 - [x] Établir une première proposition de catalogue des permissions pour l'espace Organisation (adhérents, cotisations, licences, activités, feuilles, compétitions, contenus, documents, paramètres, accès, exports).
+- [x] Décliner le vocabulaire commun en un catalogue détaillé initial des permissions de l'espace Organisation, avec séparation des droits par fonction et garde-fous sur les adhésions, finances, accès et administration technique (proposition à valider).
+- [ ] Examiner et valider le catalogue détaillé de l'espace Organisation domaine par domaine ; ajuster les permissions avant de le considérer comme référence.
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
 - [ ] Valider le modèle conceptuel relationnel V2.
