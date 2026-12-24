@@ -381,7 +381,15 @@ La délégation présidentielle temporaire peut prendre fin selon trois modalit�
 
 Chaque fin de délégation, prolongation ou intervention de l'équipe centrale est datée, attribuée à son auteur, motivée et historisée. L'historique conserve notamment le mode de fin, la date et l'heure effectives, le décideur lorsqu'il y en a un, le motif et les éventuelles opérations de clôture des droits temporaires.
 
-Le Président titulaire est notifié de la fin de délégation dès que possible. Une impossibilité de remise de la notification est consignée sans empêcher la clôture effective de la délégation. Les modalités de prolongation, les délais de prévenance et les cas précis justifiant une clôture par l'équipe centrale restent à préciser dans le workflow détaillé.
+Le Président titulaire est notifié de la fin de délégation dès que possible. Une impossibilité de remise de la notification est consignée sans empêcher la clôture effective de la délégation.
+
+### Demande de prolongation de la délégation — règle validée
+
+Lorsqu'une prolongation de la délégation temporaire est nécessaire, le Secrétaire de l'entité et le Vice-président bénéficiaire informent **séparément et directement** Archery Manager. Il s'agit de deux signalements indépendants : chacun est effectué par son propre auteur ; un signalement unique transmis par l'un au nom de l'autre ne remplace pas cette double information.
+
+Les deux signalements portent sur la demande de prolongation, sa durée souhaitée, les circonstances qui la motivent et tout élément utile à son examen. Archery Manager rapproche les deux déclarations, vérifie leur concordance et consigne les éventuelles divergences ou demandes de complément. La demande et les deux signalements sont historisés avec l'identité et le rôle de chaque émetteur, le canal, les dates et heures de réception, le contenu, les vérifications et la décision finale.
+
+La transmission de ces signalements ne prolonge pas automatiquement la délégation et ne confère au Vice-président aucun pouvoir de prolonger lui-même ses propres droits. La prolongation doit faire l'objet d'une décision explicite enregistrée avant l'échéance en cours ; à défaut, la délégation prend fin à l'échéance prévue. L'autorité compétente et les critères de décision pour accorder la prolongation restent à définir.
 
 ## Information séparée d'Archery Manager lors du renouvellement du bureau — règle validée
 
