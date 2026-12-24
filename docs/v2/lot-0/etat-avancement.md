@@ -141,7 +141,10 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Valider que le Secrétaire et le Vice-président adressent séparément et directement à Archery Manager deux signalements indépendants pour demander la prolongation de la délégation temporaire.
 - [x] Exiger le rapprochement des deux signalements, l'historisation des contrôles et de la décision, et préciser que ces signalements ne prolongent pas automatiquement la délégation.
 - [x] Confirmer que le Vice-président ne peut pas prolonger seul ses propres droits et que toute prolongation doit être explicitement enregistrée avant l'échéance en cours.
-- [ ] Définir l'autorité compétente et les critères d'approbation d'une demande de prolongation.
+- [x] Valider l'équipe centrale Archery Manager comme autorité d'approbation ou de refus après examen des deux signalements indépendants.
+- [x] Valider la redondance de cette compétence centrale : au moins deux personnes nominativement habilitées, titulaire et suppléant ; chacune peut instruire et décider dans son habilitation, sans décision conjointe obligatoire.
+- [x] Exclure le Vice-président bénéficiaire de la décision concernant sa propre demande et historiser le décideur, les contrôles, les motifs et la décision.
+- [ ] Formaliser les critères opérationnels détaillés d'appréciation d'une demande de prolongation.
 
 ### Signalement du renouvellement du bureau — règle validée
 
