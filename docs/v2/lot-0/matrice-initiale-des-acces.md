@@ -15,8 +15,8 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
 - Les rôles sont attribués par un responsable habilité de l'entité concernée.
 - Le Président doit obligatoirement disposer d'un accès de gestion nominatif. Le Trésorier et le Responsable informatique doivent chacun être distincts du Président, mais peuvent être la même personne ; le Secrétaire peut être le Président ou une autre personne. Les quatre fonctions doivent être couvertes par au moins deux personnes distinctes.
-- Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
-- Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
+- Le Président titulaire, ou le Vice-président pendant une délégation présidentielle active, peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
+- Aucun gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président titulaire ; cette interdiction s'applique également au Vice-président délégué.
 - Une révocation volontaire décidée par le Président qui ferait passer sous le seuil minimal de deux personnes distinctes est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
 - La perte effective de qualité d'adhérent entraîne néanmoins la révocation automatique de l'accès de cette personne, même si le seuil tombe temporairement sous le minimum de deux personnes distinctes.
 - Les actions sont journalisées avec l'identité de la personne qui les a réellement effectuées.
@@ -135,7 +135,7 @@ Le statut « Vérifiée » est distinct du statut d'activité (active, suspendue
 - Le Président dispose par défaut de l'ensemble des permissions fonctionnelles et administratives de son entité, y compris les domaines Information et Gestion pour une Fédération.
 - Ces droits sont limités à l'entité concernée et ne donnent aucun accès à une autre entité ni aux fonctions d'administration globale d'Archery Manager.
 - Les autres gestionnaires et collaborateurs disposent uniquement des permissions explicitement attribuées par le Président, au moyen de profils de mission et/ou de permissions individuelles.
-- Les prérogatives réservées au Président, notamment la révocation motivée d'un gestionnaire et la maîtrise des nominations/rôles de gestion, ne sont pas délégables.
+- Les prérogatives présidentielles peuvent être exercées par le Vice-président pendant une délégation active ; celui-ci ne peut toutefois jamais révoquer, suspendre ou réduire les droits du Président titulaire.
 - Le Responsable informatique reçoit les droits d'administration technique de l'application définis pour cette fonction. Les autres fonctions ne confèrent pas de droits techniques par elles-mêmes.
 - Les permissions sensibles sont explicites pour les personnes autres que le Président. Toute modification de droits est journalisée.
 - Le contrôle effectif est réalisé côté serveur, selon l'entité, l'adhésion active, le rôle, les permissions et l'état de gouvernance.
@@ -250,7 +250,7 @@ Chaque Organisation et Fédération doit disposer d'au moins deux personnes dist
 
 Le Secrétaire dispose par défaut de tous les droits opérationnels non financiers de l'entité, à l'exception des opérations de révocation. Il peut consulter tous les domaines, y compris les finances en lecture seule. Il ne peut attribuer, modifier ou retirer les rôles et permissions, prérogative réservée au Président. L'administration technique complète de l'application relève du Responsable informatique.
 
-Par défaut, seul le Président attribue, modifie ou retire les droits des gestionnaires. Le Secrétaire ne peut administrer l'application que sur autorisation explicite du Président. Le Responsable informatique ne peut pas s'attribuer de droits métier ou modifier les droits des autres personnes. Les permissions financières restent réservées au Président et au Trésorier pour les opérations ; le Secrétaire peut uniquement les consulter. Aucun autre gestionnaire ne peut les exécuter.
+Par défaut, seul le Président attribue, modifie ou retire les droits des gestionnaires ; pendant une délégation présidentielle active, le Vice-président peut exercer ces pouvoirs, sauf à l'encontre du Président titulaire. Le Secrétaire ne peut administrer l'application que sur autorisation explicite du Président. Le Responsable informatique ne peut pas s'attribuer de droits métier ou modifier les droits des autres personnes. Les permissions financières restent réservées au Président et au Trésorier pour les opérations ; le Secrétaire peut uniquement les consulter. Aucun autre gestionnaire ne peut les exécuter.
 
 Si une personne détient plusieurs fonctions distinctes, les droits sont cumulés uniquement en raison des attributions nominatives correspondantes ; aucun cumul n'est implicite. Les quatre fonctions minimales doivent rester attribuées nominativement et être exercées par au moins deux personnes physiques distinctes selon les règles de cumul : le Président est unique, le Trésorier et le Responsable informatique sont chacun distincts du Président, et le Secrétaire peut être le Président ou une autre personne. La perte d'une qualité d'adhérent ou l'indisponibilité d'un titulaire déclenche l'état « Gouvernance à régulariser » si elle rompt cette couverture minimale, jusqu'à son rétablissement.
 
