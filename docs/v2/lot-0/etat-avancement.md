@@ -93,3 +93,11 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Distinguer ces responsabilités des dirigeants et mandats statutaires de l'entité ; aucune attribution ou révocation applicative ne modifie automatiquement la gouvernance statutaire, et réciproquement.
 - [ ] Définir ultérieurement les champs, justificatifs et règles de suivi des mandats statutaires, en fonction des besoins et du cadre applicable à chaque type d'entité.
 - [ ] Définir séparément les éventuels contrôles de conformité statutaire/réglementaire ; ne pas coder en dur une composition légale universelle.
+
+
+### Droits du Secrétaire — règle validée
+
+- [x] Valider que le Secrétaire peut effectuer toutes les opérations fonctionnelles et métier non financières, sauf les opérations de révocation.
+- [x] Valider son droit de consultation de tous les domaines, y compris les finances en lecture seule.
+- [x] Confirmer qu'il ne peut réaliser aucune opération financière, révoquer un adhérent ou un gestionnaire, ni attribuer/modifier/retirer les rôles et permissions réservés au Président.
+- [x] Maintenir l'administration technique complète de l'application dans le périmètre du Responsable informatique ; toute intervention technique du Secrétaire requiert une autorisation explicite du Président.
