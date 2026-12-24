@@ -302,3 +302,30 @@ Les contrôles de cumul et de répartition exposés dans cette matrice (Préside
 ## 14. Droits opérationnels du Secrétaire — règle validée
 
 Le Secrétaire peut effectuer par défaut toutes les opérations fonctionnelles et métier non financières dans l'entité, sauf les opérations de révocation. Il peut consulter l'ensemble des domaines, y compris les informations financières en lecture seule. Il ne peut réaliser aucune opération financière, révoquer un adhérent ou un gestionnaire, ni attribuer, modifier ou retirer les rôles et permissions. Les pouvoirs de gouvernance restent réservés au Président. L'administration technique complète de l'application relève du Responsable informatique ; toute intervention technique du Secrétaire nécessite l'autorisation explicite du Président.
+## 8. Séparation des fonctions, droits de suppléance et délégation présidentielle — règles validées
+
+Les droits applicatifs sont attribués à des personnes physiques nommément identifiées, dans une entité et pour une fonction déterminées. Chaque fonction possède un périmètre propre ; les droits ne sont pas mutualisés indistinctement. Le Président est l'exception : il dispose de tous les droits dans son entité.
+
+| Fonction | Droits du titulaire | Continuité obligatoire |
+|---|---|---|
+| Président | Tous les droits fonctionnels, financiers, administratifs et de gouvernance de l'entité | Vice-président nominativement désigné dès le début ; droits présidentiels étendus uniquement lorsque la délégation est activée |
+| Secrétaire | Toutes les opérations métier non financières sauf révocation ; consultation de tous les domaines, finances en lecture seule ; aucun pouvoir de modifier les rôles/permissions | Au moins une autre personne habilitée à assurer la suppléance de cette fonction |
+| Trésorier | Toutes les opérations financières de l'entité, sans droits métier non financiers au titre de cette fonction | Au moins une autre personne habilitée à assurer la suppléance de cette fonction |
+| Responsable informatique | Administration technique de l'application dans l'entité, sans droits métier/financiers ni gouvernance | Au moins une autre personne habilitée à assurer la suppléance de cette fonction |
+
+La suppléance est attribuée nominativement et séparément du titre de titulaire. Elle confère les droits nécessaires à la continuité de la fonction, dans le seul périmètre de l'entité. Une personne peut couvrir plusieurs fonctions si chaque habilitation est explicite et si les règles de cumul restent respectées. Le système contrôle et signale l'absence de suppléant.
+
+### Règles propres au Vice-président
+
+- Chaque entité doit avoir un Vice-président désigné dans l'application dès le début de son fonctionnement.
+- La désignation du Vice-président est permanente jusqu'à son remplacement ; elle ne vaut pas activation automatique des droits présidentiels.
+- Lorsque le Président ne peut plus exercer ses fonctions, il active une délégation au Vice-président désigné.
+- Pendant cette délégation, le Vice-président exerce tous les droits du Président dans l'entité, sauf le droit de révoquer, suspendre ou réduire les droits du Président.
+- La délégation ne transfère pas le titre de Président. Elle est datée, historisée et prend fin explicitement.
+- En cas de démission et après élection/désignation régulière, le nouveau Président reprend tous les droits présidentiels ; la délégation antérieure est clôturée et un Vice-président doit être désigné pour la nouvelle présidence.
+
+La délégation présidentielle est une délégation temporaire d'exercice, distincte de la succession. Si le Président est incapable d'activer la délégation, la procédure exceptionnelle de récupération administrée par Archery Manager doit être utilisée ; le Vice-président ne peut pas s'auto-attribuer les droits présidentiels.
+
+### Contrôles d'autorisation
+
+Les droits effectifs sont calculés côté serveur à partir de la fonction, de l'habilitation de suppléance active, du périmètre, de la période de validité et, pour la Présidence, de l'état de la délégation. Toute activation, modification, expiration ou clôture est historisée. Aucun droit ne doit être obtenu par simple modification d'un profil ou d'une donnée envoyée par le navigateur.
