@@ -23,7 +23,7 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider la présence permanente d'un responsable principal actif et une procédure exceptionnelle de récupération administrée par Archery Manager.
 - [x] Produire une matrice initiale des accès (proposition à valider).
 - [x] Valider l'accès aux espaces Organisation/Fédération par sélection nominative d'adhérents actifs et invitation acceptée avec compte personnel.
-- [x] Valider un minimum permanent de quatre gestionnaires actifs par entité : Président, Secrétaire, Trésorier et Responsable informatique.
+- [x] Valider la couverture permanente des quatre fonctions par au moins deux personnes distinctes, avec cumul autorisé sous contraintes.
 - [x] Valider le pouvoir exclusif du Président de révoquer l'accès d'un autre gestionnaire, avec motif obligatoire et journalisation ; aucun gestionnaire ne peut révoquer le Président.
 - [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil minimal de deux personnes distinctes, jusqu'à l'activation d'un remplaçant.
 - [x] Valider la révocation automatique de l'accès lorsqu'un gestionnaire perd sa qualité d'adhérent, avec état « Gouvernance à régulariser », alertes et blocage des opérations sensibles de gouvernance.
