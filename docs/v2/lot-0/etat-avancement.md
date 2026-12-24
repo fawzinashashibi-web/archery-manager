@@ -126,6 +126,13 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 
 ### Notifications au Président — règle validée
 
+### Notification de tout bénéficiaire d'une délégation — règle validée
+
+- [x] Notifier personnellement toute personne recevant une délégation de pouvoirs ou de droits, quelle que soit sa fonction ou son périmètre.
+- [x] Préciser dans la notification la nature, le périmètre et la date de prise d'effet de la délégation.
+- [x] Confirmer que la notification est purement informative : aucune acceptation, confirmation, réponse ou démarche du bénéficiaire n'est requise.
+- [x] Confirmer que les droits prennent effet selon la décision enregistrée, sans attendre la lecture ou la réponse du bénéficiaire, et historiser la notification.
+
 - [x] Notifier le Président titulaire dès que possible après l'activation exceptionnelle de la délégation au Vice-président ; ne pas bloquer l'activation si le Président est injoignable.
 - [x] Notifier le Président titulaire lorsque la délégation prend fin.
 - [x] Historiser les notifications, leurs destinataires, canaux, dates d'envoi et états de remise lorsqu'ils sont disponibles ; consigner les échecs de remise.
