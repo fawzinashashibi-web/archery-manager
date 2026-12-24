@@ -63,3 +63,5 @@ L'interface présente les quatre espaces Fédération, Organisation, Archer et V
 - [x] Valider un minimum de quatre gestionnaires actifs par entité : Président, Secrétaire, Trésorier et Responsable informatique.
 - [x] Valider les périmètres distincts des quatre fonctions : Président tous droits ; Secrétaire consultation générale, consultation financière en lecture seule et aucune révocation d'adhérent, administration applicative uniquement sur autorisation du Président ; Trésorier opérations financières complètes ; Responsable informatique administration applicative sans droits métier.
 - [x] Valider que seul le Président attribue, modifie ou retire par défaut les droits et autorisations des gestionnaires.
+
+- [x] Valider le périmètre complet du Responsable informatique : responsabilité de tous les aspects techniques de l'application dans son entité, y compris administration technique des accès après autorisation métier, configuration, exploitation, incidents, intégrations, opérations techniques et assistance ; sans droits métier, financiers ou de gouvernance.
