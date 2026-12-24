@@ -370,3 +370,15 @@ Lorsqu'une délégation présidentielle est activée exceptionnellement par l'é
 Le Président reçoit également une notification lorsque la délégation prend fin. La notification d'activation précise au minimum qu'une délégation a été activée, l'identité du Vice-président bénéficiaire, la date de prise d'effet et le motif communiqué, dans les limites des informations pouvant lui être communiquées de manière sécurisée. La notification de fin confirme la clôture de la délégation et la date de fin.
 
 L'historique central conserve, pour chacune de ces notifications, l'événement déclencheur, le destinataire, le contenu ou la référence du message, le canal utilisé, les dates de préparation et d'envoi, ainsi que l'état de remise lorsqu'il est disponible. Une impossibilité de remise ou une absence de réponse est consignée et ne remet pas en cause rétroactivement l'activation ou la fin de délégation. Les canaux de notification, les règles de nouvelle tentative et les modalités de traitement d'un échec de remise restent à préciser.
+
+## 15. Fin de la délégation présidentielle — modalités validées
+
+La délégation présidentielle temporaire peut prendre fin selon trois modalités cumulatives :
+
+1. **Reprise par le Président titulaire** : dès qu'il est de nouveau en mesure d'exercer ses fonctions, le Président peut mettre fin lui-même à la délégation.
+2. **Échéance prévue** : lorsque la délégation a été activée pour une durée déterminée, elle prend fin automatiquement à la date et à l'heure prévues, sauf prolongation ou nouvelle décision explicite enregistrée avant l'échéance.
+3. **Décision de l'équipe centrale Archery Manager** : l'équipe centrale peut mettre fin à la délégation après vérification et par décision motivée lorsque les circonstances le justifient.
+
+Chaque fin de délégation, prolongation ou intervention de l'équipe centrale est datée, attribuée à son auteur, motivée et historisée. L'historique conserve notamment le mode de fin, la date et l'heure effectives, le décideur lorsqu'il y en a un, le motif et les éventuelles opérations de clôture des droits temporaires.
+
+Le Président titulaire est notifié de la fin de délégation dès que possible. Une impossibilité de remise de la notification est consignée sans empêcher la clôture effective de la délégation. Les modalités de prolongation, les délais de prévenance et les cas précis justifiant une clôture par l'équipe centrale restent à préciser dans le workflow détaillé.
