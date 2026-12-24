@@ -395,3 +395,29 @@ Toute fin, prolongation ou intervention centrale est historisée avec son auteur
 - La redondance fonctionnelle garantit qu'une autre personne est habilitée à assurer la continuité de chaque fonction ; la délégation présidentielle organise l'exercice effectif des pouvoirs, droits ou tâches concernés.
 - Les règles de réservation des opérations financières restent applicables : une délégation ne peut pas autoriser un bénéficiaire à effectuer des opérations financières qu'il n'est pas habilité à exercer.
 - La création, les modifications, la clôture, les notifications et toutes les opérations effectuées dans le cadre d'une délégation sont intégralement tracées. Le bénéficiaire est informé, sans acceptation ni démarche requise.
+
+
+## 12. Vocabulaire commun des opérations — base validée
+
+Les permissions de l'application s'appuient sur un vocabulaire commun de six opérations. Ce vocabulaire sert de référentiel transversal ; il ne signifie pas que chaque domaine doit nécessairement exposer les six opérations.
+
+| Opération | Définition fonctionnelle | Limite de principe |
+|---|---|---|
+| **Consulter** | Lire une information ou accéder à une ressource dans un périmètre autorisé. | La consultation ne donne aucun droit de modification ni de contact. |
+| **Créer** | Ajouter une nouvelle ressource ou enregistrer une nouvelle information. | La création reste soumise aux règles de validation et au périmètre de l'acteur. |
+| **Modifier** | Mettre à jour une ressource existante. | Les changements sensibles ou portant sur un historique officiel suivent leurs règles propres de versionnement et de traçabilité. |
+| **Valider** | Confirmer une opération, une donnée ou une étape de workflow. | La validation est distincte de la création ou de la saisie ; elle peut être réservée à une fonction déterminée. |
+| **Publier** | Rendre une information accessible à un public ou à des destinataires définis. | La publication ne rend visibles que les éléments explicitement sélectionnés et autorisés. |
+| **Administrer** | Gérer les autorisations, paramètres ou éléments de configuration d'un domaine. | L'administration technique, l'administration des accès et les droits métier restent des responsabilités distinctes. |
+
+### Règles d'application
+
+- Les six opérations constituent une nomenclature commune, pas un paquet de droits attribué automatiquement à un rôle.
+- Chaque permission effective est définie par l'opération, le domaine fonctionnel, le périmètre d'entité et, lorsque nécessaire, la ressource ou l'état de son cycle de vie.
+- Une permission n'est accordée que si elle est explicitement prévue pour le rôle ou le profil de mission concerné ; refus par défaut en l'absence d'autorisation.
+- Les permissions d'administration des accès ne découlent pas des permissions d'administration technique. Elles restent soumises aux règles de gouvernance validées.
+- Les opérations de validation et de publication peuvent être séparées de la création et de la modification afin d'assurer un contrôle distinct lorsque le domaine l'exige.
+- Les opérations de suppression, d'archivage, d'export et de correction seront modélisées comme permissions spécialisées lorsque leur traitement le justifie ; elles ne sont pas assimilées automatiquement à « Modifier » ou « Administrer ».
+- Les contrôles d'autorisation sont exécutés côté serveur et doivent rester cohérents avec les politiques PostgreSQL RLS et Storage.
+
+Cette base commune est validée comme vocabulaire de conception. Le catalogue détaillé des permissions par domaine, rôle, relation et état de ressource reste à construire et à valider avant la génération des politiques RLS de production.
