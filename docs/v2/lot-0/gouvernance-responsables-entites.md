@@ -12,7 +12,7 @@ Branche : `feature/v2-lot0-foundation`
 4. Le responsable principal peut inviter d'autres personnes à devenir responsables ; chaque personne utilise ou crée son propre compte.
 5. Le responsable principal peut transférer cette fonction à une autre personne habilitée.
 6. Les nominations, changements de rôle, révocations et transferts sont historisés et attribués à la personne qui les a effectués.
-7. L'entité doit normalement disposer d'au moins quatre gestionnaires actifs correspondant aux fonctions minimales de Président, Secrétaire, Trésorier et Responsable informatique. Une perte effective de qualité d'adhérent peut créer un écart temporaire non évitable : l'accès de l'ancien adhérent est alors retiré immédiatement et l'entité passe en « Gouvernance à régulariser » jusqu'au rétablissement du seuil.
+7. L'entité doit normalement disposer d'les quatre fonctions de Président, Secrétaire, Trésorier et Responsable informatique doivent être couvertes par au moins deux personnes distinctes, selon les règles de cumul définies dans la clarification de gouvernance. Une perte effective de qualité d'adhérent peut créer un écart temporaire non évitable : l'accès de l'ancien adhérent est alors retiré immédiatement et l'entité passe en « Gouvernance à régulariser » jusqu'au rétablissement du seuil.
 8. Le Président est le seul à pouvoir révoquer l'autorisation de gestion d'un autre gestionnaire ; tout autre gestionnaire ne peut pas révoquer le Président.
 
 ## 2. Modèle de rôles
@@ -40,7 +40,7 @@ Le rôle d'une personne dans une entité ne lui donne aucun droit dans une autre
 
 Le responsable principal est la fonction de gouvernance de référence de l'entité. Le transfert doit être une opération explicite, confirmée par le responsable sortant et acceptée par le responsable entrant. L'opération conserve l'identité des deux personnes, l'entité, la date et l'auteur de l'initiative.
 
-La règle de continuité validée est qu'une entité doit conserver un Président (responsable principal) actif et disposer en permanence d'au moins quatre gestionnaires actifs correspondant aux quatre fonctions minimales. La perte effective de qualité d'adhérent constitue l'exception opérationnelle : l'accès est retiré immédiatement et l'entité passe temporairement en « Gouvernance à régulariser ». Le Président ne peut pas simplement supprimer son compte ou abandonner sa fonction : il doit d'abord transférer la présidence à une personne qui l'accepte. La révocation d'un autre gestionnaire ne peut être effectuée que par le Président, avec un motif obligatoire. Si cette révocation ferait passer l'entité sous le seuil de quatre gestionnaires actifs, un remplaçant doit d'abord avoir accepté son accès ; le système bloque la révocation tant que le seuil ne peut pas être respecté.
+La règle de continuité validée est qu'une entité doit conserver un Président (responsable principal) actif et disposer en permanence d'au moins deux personnes distinctes doivent couvrir les quatre fonctions, selon les règles de cumul validées. La perte effective de qualité d'adhérent constitue l'exception opérationnelle : l'accès est retiré immédiatement et l'entité passe temporairement en « Gouvernance à régulariser ». Le Président ne peut pas simplement supprimer son compte ou abandonner sa fonction : il doit d'abord transférer la présidence à une personne qui l'accepte. La révocation d'un autre gestionnaire ne peut être effectuée que par le Président, avec un motif obligatoire. Si cette révocation ferait passer l'entité sous le seuil minimal de deux personnes distinctes, un remplaçant doit d'abord avoir accepté son accès ; le système bloque la révocation tant que le seuil ne peut pas être respecté.
 
 Une procédure exceptionnelle de récupération administrée par Archery Manager est également validée si le responsable principal est indisponible, a perdu l'accès à son compte ou ne peut plus exercer sa fonction. Aucun membre ne peut s'auto-attribuer cette fonction.
 
@@ -108,7 +108,7 @@ Les justificatifs, contrôles précis, délais, motifs normalisés de refus et v
 
 ### Principe proposé par l'utilisateur
 
-L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Au moins quatre gestionnaires actifs doivent conserver un accès de gestion en permanence, correspondant aux fonctions distinctes de Président, Secrétaire, Trésorier et Responsable informatique.
+L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Les quatre fonctions doivent être couvertes en permanence par au moins deux personnes distinctes : le Président, un Trésorier distinct du Président et un Responsable informatique distinct du Président ; le Secrétaire peut être le Président ou une autre personne.
 
 Le gestionnaire habilité dispose d'une liste des adhérents de son entité et peut sélectionner, au moyen de cases à cocher, la ou les personnes auxquelles l'accès doit être accordé. La sélection porte sur une personne déjà présente dans le registre des adhérents de l'entité ; elle ne crée pas un compte partagé.
 
@@ -120,7 +120,7 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 4. Une invitation nominative est envoyée à l'adresse e-mail vérifiée associée à l'adhérent.
 5. La personne accepte l'invitation avec son compte personnel Archery Manager, ou crée d'abord ce compte.
 6. L'accès n'est actif qu'après acceptation et rattachement confirmé entre le compte personnel et le dossier adhérent.
-7. Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de quatre gestionnaires actifs. Il dispose par défaut de l'ensemble des droits fonctionnels, financiers et administratifs de son entité, y compris les droits de gouvernance. Il attribue et modifie les droits des autres gestionnaires selon les fonctions définies. Le Responsable informatique dispose de droits d'administration applicative dans un périmètre séparé, sans droits métier et sans pouvoir d'attribution ou de modification des autorisations.
+7. Le Président doit obligatoirement disposer d'un accès de gestion nominatif et doit être distinct du Trésorier et du Responsable informatique. Il dispose par défaut de l'ensemble des droits fonctionnels, financiers et administratifs de son entité, y compris les droits de gouvernance. Il attribue et modifie les droits des autres gestionnaires selon les fonctions définies. Le Responsable informatique dispose de droits d'administration applicative dans un périmètre séparé, sans droits métier et sans pouvoir d'attribution ou de modification des autorisations.
 8. La fin de l'adhésion, le retrait de l'autorisation ou la révocation du rôle entraîne la suspension/révocation de l'accès à l'espace concerné, sans supprimer le compte personnel ni ses autres accès.
 
 ### Garanties de sécurité
@@ -136,11 +136,11 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 
 ### Seuil minimal et pouvoir de révocation — règles validées
 
-- Au moins quatre gestionnaires actifs doivent être désignés : Président, Secrétaire, Trésorier et Responsable informatique.
+- Les quatre fonctions doivent être attribuées nominativement et couvertes par au moins deux personnes distinctes : le Président, un Trésorier distinct du Président et un Responsable informatique distinct du Président ; le Secrétaire peut être le Président ou une autre personne.
 - Le Président est le seul à pouvoir révoquer l'accès de gestion d'un autre gestionnaire. Il doit obligatoirement saisir un motif ; la révocation est historisée.
 - Aucun autre adhérent autorisé à gérer l'espace ne peut révoquer, suspendre ou réduire les droits du Président.
-- Une révocation volontaire par le Président qui ferait passer l'entité sous le seuil de quatre accès actifs est bloquée jusqu'à l'activation d'un remplaçant.
-- En revanche, la perte effective de qualité d'adhérent entraîne immédiatement la révocation automatique de l'accès concerné, même si le seuil de quatre gestionnaires actifs n'est temporairement plus atteint.
+- Une révocation volontaire par le Président qui ferait passer l'entité sous le seuil minimal de deux personnes distinctes est bloquée jusqu'à l'activation d'un remplaçant.
+- En revanche, la perte effective de qualité d'adhérent entraîne immédiatement la révocation automatique de l'accès concerné, même si le seuil minimal de deux personnes distinctes n'est temporairement plus atteint.
 - Dans ce cas, l'entité passe à l'état « Gouvernance à régulariser ». Le Président et les gestionnaires restants sont alertés ; les opérations sensibles de gouvernance sont bloquées, tandis que les autres fonctions restent accessibles selon les permissions déjà attribuées.
 - Le retour à l'état normal intervient dès qu'un nouvel adhérent a accepté son invitation et que son accès de gestion est actif.
 - Le système affiche en permanence le nombre de gestionnaires actifs et alerte le Président en cas de risque de non-respect du seuil.
@@ -150,7 +150,7 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 
 La fin effective de l'adhésion (démission, radiation ou échéance non renouvelée selon les règles de l'entité) déclenche automatiquement la révocation de l'accès de gestion attaché à cette adhésion. Cette révocation automatique ne dépend pas d'une décision du Président et ne peut pas être empêchée pour préserver artificiellement le seuil minimal.
 
-Si cette révocation fait passer l'entité sous quatre gestionnaires actifs, l'entité prend l'état « Gouvernance à régulariser ». Le Président et les gestionnaires restants reçoivent une alerte. Les opérations sensibles de gouvernance — notamment les nominations, révocations et transferts de présidence — sont suspendues jusqu'à régularisation ; les autres fonctions de l'espace restent accessibles selon les permissions existantes. L'état est levé dès qu'un nouvel adhérent accepte son invitation et dispose effectivement de son accès de gestion.
+Si cette révocation fait passer l'entité sous le minimum de deux personnes distinctes, l'entité prend l'état « Gouvernance à régulariser ». Le Président et les gestionnaires restants reçoivent une alerte. Les opérations sensibles de gouvernance — notamment les nominations, révocations et transferts de présidence — sont suspendues jusqu'à régularisation ; les autres fonctions de l'espace restent accessibles selon les permissions existantes. L'état est levé dès qu'un nouvel adhérent accepte son invitation et dispose effectivement de son accès de gestion.
 
 La perte d'adhésion dans une entité ne modifie pas les accès éventuellement détenus dans une autre Organisation ou Fédération.
 
@@ -217,7 +217,7 @@ Les contrôles doivent être appliqués uniformément dans les Server Actions, R
 
 ## 11. Composition minimale du bureau et périmètre des quatre fonctions — règle validée
 
-Chaque Organisation et chaque Fédération doit disposer d'au moins quatre gestionnaires actifs, correspondant aux quatre fonctions distinctes suivantes : Président, Secrétaire, Trésorier et Responsable informatique. Ces fonctions doivent être attribuées nominativement à des personnes disposant chacune de leur compte personnel. Le Président reste le responsable principal de l'entité.
+Chaque Organisation et chaque Fédération doit disposer d'au moins deux personnes distinctes doivent couvrir les quatre fonctions suivantes : Président, Secrétaire, Trésorier et Responsable informatique. Les règles de cumul sont précisées ci-dessous. Ces fonctions doivent être attribuées nominativement à des personnes disposant chacune de leur compte personnel. Le Président reste le responsable principal de l'entité.
 
 ### Président
 - Dispose de tous les droits fonctionnels, financiers et administratifs dans l'entité.
@@ -243,7 +243,7 @@ Chaque Organisation et chaque Fédération doit disposer d'au moins quatre gesti
 ### Attribution et modification des droits
 Par défaut, seul le Président attribue, modifie ou retire les autorisations et droits associés aux fonctions ci-dessus et aux autres gestionnaires. Une autorisation particulière peut permettre au Secrétaire d'effectuer certaines opérations d'administration de l'application, mais uniquement après décision explicite du Président. Le Responsable informatique administre l'application dans son périmètre technique sans pouvoir modifier la gouvernance ni les droits métier. Toute attribution ou modification est historisée.
 
-La séparation des fonctions est contrôlée côté serveur. Un cumul de fonctions par une même personne ne doit jamais être présumé : il nécessite une attribution explicite et les droits résultent de chaque fonction séparément. Le minimum de quatre gestionnaires désigne quatre fonctions à pourvoir ; toute éventuelle exception liée à l'indisponibilité ou à la perte de qualité d'adhérent doit être traitée comme un état de gouvernance à régulariser.
+La séparation des fonctions est contrôlée côté serveur. Un cumul de fonctions par une même personne ne doit jamais être présumé : il nécessite une attribution explicite et les droits résultent de chaque fonction séparément. Le minimum de deux personnes distinctes couvre quatre fonctions à pourvoir ; toute éventuelle exception liée à l'indisponibilité ou à la perte de qualité d'adhérent doit être traitée comme un état de gouvernance à régulariser.
 
 
 ### Clarification des quatre fonctions minimales et de l'administration applicative — règle validée
@@ -269,3 +269,20 @@ Le Responsable informatique est chargé de **tout ce qui est technique et relati
 Cette fonction **ne confère aucun droit métier ou financier par elle-même**. Le Responsable informatique ne peut pas attribuer, modifier ou retirer les rôles et permissions métier, modifier la gouvernance, révoquer un gestionnaire, ni exercer les pouvoirs réservés au Président. Il ne peut pas consulter le contenu des dossiers métier au seul motif qu'il administre techniquement l'application. Les opérations techniques sensibles et leurs accès éventuels sont journalisés et limités au strict besoin d'intervention.
 
 La gestion technique d'un accès ne vaut donc jamais décision d'autorisation métier : le droit d'une personne à accéder à l'espace doit avoir été accordé selon le processus de gouvernance et les règles d'adhésion déjà validées.
+
+
+### Règle définitive de répartition des quatre fonctions — validée par l'utilisateur
+
+Les quatre fonctions de gouvernance et d'administration sont obligatoires dans chaque Organisation et Fédération : **Président, Secrétaire, Trésorier et Responsable informatique**. Elles doivent être attribuées nominativement, mais elles ne nécessitent pas quatre titulaires différents.
+
+Les contraintes de répartition sont impératives :
+- **Président** : une seule personne exerce la présidence de l'entité. Le Président dispose de tous les droits fonctionnels, financiers et administratifs dans le périmètre de son entité.
+- **Trésorier** : son titulaire doit obligatoirement être une personne différente du Président.
+- **Responsable informatique** : son titulaire doit obligatoirement être une personne différente du Président.
+- **Secrétaire** : cette fonction peut être exercée par le Président ou par une autre personne.
+- **Cumul Trésorier / Responsable informatique** : autorisé ; une même personne autre que le Président peut exercer les deux fonctions.
+- Tout autre cumul est possible dès lors qu'il respecte les contraintes ci-dessus et que chaque fonction est attribuée explicitement.
+
+Il doit donc toujours y avoir **au moins deux personnes physiques distinctes** parmi les titulaires des quatre fonctions. Une seule personne ne peut jamais cumuler les quatre fonctions. Selon les cumuls retenus, les quatre fonctions peuvent être réparties entre deux, trois ou quatre personnes (ou davantage si des fonctions supplémentaires sont attribuées).
+
+Le contrôle de ces contraintes est effectué côté serveur à chaque nomination, modification, transfert ou révocation. Une opération qui laisserait le Président sans titulaire, qui attribuerait le Trésorat ou la responsabilité informatique au Président, ou qui laisserait les quatre fonctions exercées par une seule personne doit être refusée. Le seuil de continuité de gouvernance est celui de deux personnes distinctes couvrant les quatre fonctions, et non de quatre gestionnaires distincts.
