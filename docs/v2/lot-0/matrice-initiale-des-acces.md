@@ -288,3 +288,12 @@ Les contraintes de répartition sont impératives :
 Il doit donc toujours y avoir **au moins deux personnes physiques distinctes** parmi les titulaires des quatre fonctions. Une seule personne ne peut jamais cumuler les quatre fonctions. Selon les cumuls retenus, les quatre fonctions peuvent être réparties entre deux, trois ou quatre personnes (ou davantage si des fonctions supplémentaires sont attribuées).
 
 Le contrôle de ces contraintes est effectué côté serveur à chaque nomination, modification, transfert ou révocation. Une opération qui laisserait le Président sans titulaire, qui attribuerait le Trésorat ou la responsabilité informatique au Président, ou qui laisserait les quatre fonctions exercées par une seule personne doit être refusée. Le seuil de continuité de gouvernance est celui de deux personnes distinctes couvrant les quatre fonctions, et non de quatre gestionnaires distincts.
+
+ 
+## 13. Séparation des rôles statutaires et des rôles applicatifs — règle validée
+
+La présente matrice décrit exclusivement les **droits dans Archery Manager**. Les intitulés Président, Secrétaire, Trésorier et Responsable informatique désignent ici des responsabilités applicatives ; ils ne prouvent pas que leur titulaire occupe la fonction statutaire correspondante dans l'entité.
+
+Les dirigeants statutaires sont enregistrés séparément, selon les statuts et le cadre applicable à l'entité. Une personne peut être dirigeant statutaire sans compte de gestion, ou disposer d'une responsabilité applicative sans porter la fonction statutaire homonyme. Aucun droit applicatif ne découle automatiquement d'un mandat statutaire et aucune attribution applicative ne modifie le mandat statutaire.
+
+Les contrôles de cumul et de répartition exposés dans cette matrice (Président applicatif unique ; Trésorier et Responsable informatique applicatifs distincts du Président applicatif ; au moins deux personnes physiques distinctes) ne sont que des règles de sécurité et de fonctionnement de l'application. Ils ne doivent jamais être présentés comme une règle de droit associatif.
