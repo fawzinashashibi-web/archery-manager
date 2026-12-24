@@ -309,3 +309,43 @@ La séparation s'applique aux Organisations comme aux Fédérations. Toute véri
 ## 13. Droits opérationnels du Secrétaire — clarification validée
 
 Le Secrétaire peut effectuer, par défaut, toutes les opérations fonctionnelles et métier de l'entité dans Archery Manager, à l'exception des opérations financières et des opérations de révocation. Il peut consulter l'intégralité des domaines, y compris les finances, en lecture seule. Il ne peut ni révoquer un adhérent ou un gestionnaire, ni révoquer ou réduire les accès d'une personne. Il ne peut pas non plus attribuer, modifier ou retirer les rôles et permissions, ces pouvoirs de gouvernance étant réservés au Président. La responsabilité de l'administration technique complète de l'application reste portée par le Responsable informatique ; toute intervention technique du Secrétaire est soumise à l'autorisation explicite du Président.
+## 15. Séparation des responsabilités et continuité par suppléance — règles validées
+
+### Séparation des responsabilités individuelles
+
+Les responsabilités applicatives sont attribuées nominativement à des personnes physiques et leurs périmètres doivent rester distincts. Chaque fonction donne uniquement les droits nécessaires à son exercice, sauf la Présidence qui constitue l'exception et dispose de tous les droits dans l'entité.
+
+- **Président** : tous les droits fonctionnels, financiers, administratifs et de gouvernance dans l'entité.
+- **Secrétaire** : toutes les opérations fonctionnelles et métier non financières, à l'exception des opérations de révocation ; consultation de tous les domaines, finances comprises en lecture seule. Il ne peut pas attribuer ou modifier les rôles et permissions.
+- **Trésorier** : opérations financières complètes dans l'entité ; aucun droit métier non financier au titre de cette fonction.
+- **Responsable informatique** : administration technique complète de l'application dans le périmètre de l'entité ; aucun droit métier ou financier implicite et aucun pouvoir de gouvernance.
+- Les cumuls de fonctions sont explicites, nominatifs et historisés. Ils ne sont jamais déduits d'une fonction statutaire.
+
+### Redondance des droits et continuité
+
+Chaque fonction doit disposer d'une couverture de continuité : en plus de son titulaire, au moins une autre personne physique doit être préalablement habilitée à assurer les opérations relevant de cette fonction. Cette habilitation de suppléance donne les droits nécessaires à la continuité, sans transférer automatiquement le titre ni la responsabilité principale du titulaire.
+
+La suppléance est définie par fonction et par entité. Une même personne peut être désignée suppléante de plusieurs fonctions si chaque attribution est explicite et si les règles de séparation et de cumul restent respectées. Les titulaires, suppléants, périmètres, dates d'effet et changements sont historisés. Le système doit signaler toute fonction qui ne dispose plus de couverture de continuité.
+
+### Vice-président obligatoire et délégation de la Présidence
+
+Chaque Organisation et Fédération doit désigner nominativement un **Vice-président dans l'application dès le début de son fonctionnement**. Cette désignation préalable est obligatoire et distincte de l'activation d'une délégation.
+
+Le Vice-président est le suppléant désigné pour la Présidence. Tant que la délégation n'est pas activée, sa seule qualité de Vice-président ne lui confère pas automatiquement tous les droits du Président.
+
+Lorsque le Président ne peut plus exercer ses fonctions (indisponibilité, incapacité ou autre empêchement), il peut activer dans l'application une délégation au Vice-président désigné. Pendant la délégation :
+
+- le Vice-président peut exercer l'ensemble des droits fonctionnels, financiers, administratifs et de gouvernance du Président dans l'entité ;
+- il ne peut jamais révoquer, suspendre ou réduire les droits du Président ;
+- il ne devient pas titulaire de la Présidence : le Président reste identifié comme titulaire tant que la succession n'a pas été régulièrement réalisée ;
+- la délégation ne donne aucun droit dans une autre entité ni dans l'administration globale de la plateforme.
+
+La délégation, son motif ou contexte, son auteur, le Vice-président bénéficiaire, sa date d'activation, sa date de fin et les opérations réalisées sous délégation sont historisés. Sa fin est enregistrée explicitement.
+
+### Démission et succession
+
+En cas de démission du Président, la délégation de suppléance ne remplace pas l'élection ou la procédure de désignation du nouveau Président. Le nouveau Président régulièrement élu et enregistré dans l'application devient le titulaire de la fonction et reçoit l'ensemble des droits présidentiels. La délégation de l'ancien Président prend fin et l'historique de la succession est conservé.
+
+La désignation obligatoire d'un Vice-président doit être maintenue après chaque succession. Le nouveau Président doit donc disposer d'un Vice-président désigné dans l'application.
+
+La délégation présidentielle est une délégation temporaire de l'exercice des pouvoirs, non un transfert de la fonction. Les règles de récupération exceptionnelle par Archery Manager restent applicables si le Président est dans l'incapacité d'activer lui-même la délégation ou si aucun accès opérationnel n'est possible ; cette procédure doit être sécurisée, vérifiée et journalisée.
