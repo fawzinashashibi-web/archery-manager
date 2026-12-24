@@ -1,7 +1,7 @@
 # Archery Manager V2 — gouvernance des responsables d'entités
 
 Date : 24 décembre 2026  
-État : **principes de création et de nomination validés ; modalités complémentaires proposées**  
+État : **continuité du responsable principal et récupération par Archery Manager validées ; autres modalités à arbitrer**  
 Branche : `feature/v2-lot0-foundation`
 
 ## 1. Principes validés
@@ -37,11 +37,24 @@ Le rôle d'une personne dans une entité ne lui donne aucun droit dans une autre
 
 Le responsable principal est la fonction de gouvernance de référence de l'entité. Le transfert doit être une opération explicite, confirmée par le responsable sortant et acceptée par le responsable entrant. L'opération conserve l'identité des deux personnes, l'entité, la date et l'auteur de l'initiative.
 
-La règle de continuité proposée est qu'une entité doit toujours avoir au moins un responsable principal actif. Le dernier responsable principal ne peut donc pas simplement supprimer son compte ou abandonner son rôle : il doit d'abord transférer la fonction ou désigner un successeur selon une procédure de récupération à définir.
+La règle de continuité validée est qu'une entité doit toujours avoir au moins un responsable principal actif. Le dernier responsable principal ne peut donc pas simplement supprimer son compte ou abandonner son rôle : il doit d'abord transférer la fonction.
 
-Une procédure de récupération doit exister si le responsable principal est indisponible, a perdu l'accès à son compte ou ne peut plus exercer sa fonction. Elle ne doit pas permettre à un autre membre de s'auto-attribuer le rôle.
+Une procédure exceptionnelle de récupération administrée par Archery Manager est également validée si le responsable principal est indisponible, a perdu l'accès à son compte ou ne peut plus exercer sa fonction. Aucun membre ne peut s'auto-attribuer cette fonction.
 
-## 5. Données et traçabilité à prévoir
+## 5. Procédure exceptionnelle de récupération (principe validé, modalités opérationnelles à définir)
+
+- La demande est adressée au support Archery Manager par un canal permettant de vérifier l'identité du demandeur.
+- L'équipe vérifie l'existence de l'entité, la situation du responsable principal et la légitimité du demandeur à agir pour cette entité, au moyen de justificatifs proportionnés.
+- Une simple appartenance à l'entité ou la possession d'un compte utilisateur ne suffit pas.
+- La récupération est approuvée par une personne habilitée côté Archery Manager, distincte du demandeur lorsque l'organisation interne le permet.
+- L'opération rétablit ou désigne un responsable principal nominatif, sans créer de compte partagé.
+- La décision, les vérifications effectuées, les justificatifs strictement nécessaires, l'auteur, la date et l'ancien/nouveau responsable sont journalisés.
+- Les accès de l'ancien responsable sont révoqués ou maintenus selon une décision explicite et motivée ; la récupération ne doit pas donner un accès général aux données de l'entité au support.
+- La procédure doit prévoir une notification aux responsables existants et, lorsque possible, à l'ancien responsable.
+
+Les pièces justificatives et leur durée de conservation restent à définir dans la politique de conservation et de protection des données.
+
+## 6. Données et traçabilité à prévoir
 
 Le modèle conceptuel devra permettre de conserver :
 - l'entité concernée et son état ;
@@ -54,7 +67,7 @@ Le modèle conceptuel devra permettre de conserver :
 
 Les événements d'audit ne doivent pas être modifiables par les responsables ordinaires de l'entité.
 
-## 6. Points restant à valider
+## 7. Points restant à valider
 
 1. L'entité doit-elle obligatoirement conserver au moins un responsable principal actif, sans exception ?
 2. En cas d'indisponibilité du dernier responsable principal, quelle autorité peut rétablir la gouvernance : support Archery Manager après vérifications, autre responsable déjà habilité, ou procédure externe ?
