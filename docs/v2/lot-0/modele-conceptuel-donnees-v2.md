@@ -8,7 +8,7 @@ Ce document définit les grands objets métier et leurs relations avant toute mi
 
 ## 1. Principes structurants
 
-1. **Compte personnel unique.** Une personne utilise une identité de connexion unique (une adresse e-mail et un mot de passe) et peut cumuler plusieurs rôles et espaces. Elle choisit son espace après connexion ; chaque espace applique ses propres autorisations.
+1. **Compte personnel unique et nominatif.** Une personne utilise une identité de connexion unique (une adresse e-mail et un mot de passe) et peut cumuler plusieurs rôles et espaces. Elle choisit son espace après connexion ; chaque espace applique ses propres autorisations. Aucun compte partagé n'est créé au nom d'une Organisation ou d'une Fédération : chaque responsable possède son propre compte nominatif.
 2. **Identité de connexion distincte des profils métier.** Supabase Auth gère l'identité technique et les sessions. Les informations métier sont conservées dans des tables applicatives.
 3. **Une personne peut être liée à plusieurs organisations et fédérations.** Les appartenances sont des relations datées, indépendantes les unes des autres.
 4. **Les droits découlent du rôle, de la relation active, de la propriété de la ressource et de son état.** Un identifiant transmis par le navigateur ne confère jamais un droit.
@@ -27,11 +27,11 @@ Ce document définit les grands objets métier et leurs relations avant toute mi
 - `archer_profiles` : données du profil Archer (nom, prénom, date de naissance, nationalité facultative, coordonnées, photo, etc.).
 - `organization_profiles` : profil des clubs, compagnies et associations.
 - `federation_profiles` : profil des fédérations.
-- `account_roles` : rôles attribués à un compte dans un périmètre déterminé (compte Archer, gestionnaire d'une Organisation précise, gestionnaire d'une Fédération précise, etc.).
+- `account_roles` : rôles attribués à un compte dans un périmètre déterminé (compte Archer, responsable/collaborateur d'une Organisation précise, responsable Information ou Gestion d'une Fédération précise, etc.).
 - `account_invitations` : invitations et rattachements administratifs, avec expiration et historique.
 - `account_person_links` : lien entre compte de connexion et personne métier, si la séparation `persons` / compte est retenue.
 
-Un compte personnel peut cumuler plusieurs rôles et appartenir à plusieurs périmètres. Un rôle de gestionnaire doit toujours être attribué à une Organisation ou une Fédération déterminée ; il ne donne pas de pouvoir global implicite. La révocation d'un rôle ne supprime pas le compte personnel ni ses autres rôles.
+Un compte personnel nominatif peut cumuler plusieurs rôles et appartenir à plusieurs périmètres. Plusieurs responsables d'une même entité ont chacun leur compte personnel. Un rôle de gestionnaire doit toujours être attribué à une Organisation ou une Fédération déterminée ; il ne donne pas de pouvoir global implicite. La révocation d'un rôle ne supprime pas le compte personnel ni ses autres rôles. Les opérations sont attribuables à la personne physique connectée.
 
 Le portail Visiteur est un accès public sans compte obligatoire. Il ne correspond donc pas nécessairement à un type de compte enregistré.
 
