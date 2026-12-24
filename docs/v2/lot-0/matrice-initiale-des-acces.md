@@ -367,7 +367,10 @@ Toute fin, prolongation ou intervention centrale est historisée avec son auteur
 - Les deux signalements, leurs auteurs, les dates, les canaux, les motifs, les contrôles et la décision finale sont historisés.
 - Les signalements ne prolongent pas automatiquement la délégation et le Vice-président ne peut pas prolonger seul ses propres droits.
 - Une prolongation doit être explicitement décidée et enregistrée avant l'échéance en cours ; sinon, la délégation prend fin à l'échéance prévue.
-- L'autorité compétente et les critères d'approbation de la prolongation restent à définir.
+- L'autorité compétente est l'équipe centrale Archery Manager, qui autorise ou refuse la prolongation après rapprochement des deux signalements indépendants et vérification de leur concordance.
+- Cette compétence est couverte par au moins deux personnes nominativement habilitées (un titulaire et un suppléant) ; l'une ou l'autre peut instruire et décider dans le cadre de son habilitation, sans décision conjointe obligatoire.
+- Le Vice-président bénéficiaire ne décide pas de sa propre demande. Le décideur, les contrôles, les motifs, la durée accordée ou le refus et la date d'effet sont historisés.
+- Les critères opérationnels détaillés d'appréciation restent à formaliser.
 
 ## Renouvellement du bureau et confirmation de la présidence — règle validée
 
