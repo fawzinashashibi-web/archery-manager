@@ -358,7 +358,16 @@ Les événements de notification sont historisés : destinataire, événement d�
 | Échéance prévue | Date et heure de fin enregistrées à l'activation | Fin automatique à l'échéance, sauf prolongation ou nouvelle décision explicite enregistrée avant celle-ci. |
 | Clôture exceptionnelle | Équipe centrale Archery Manager, après vérification et décision motivée | Clôture de la délégation et retrait des droits temporaires. |
 
-Toute fin, prolongation ou intervention centrale est historisée avec son auteur, sa date et heure, son motif et son effet sur les droits. Le Président titulaire est notifié de la fin dès que possible ; l'échec de remise est consigné mais ne bloque pas la clôture. Les critères opérationnels de clôture centrale, les délais de prévenance et les modalités de prolongation restent à définir.
+Toute fin, prolongation ou intervention centrale est historisée avec son auteur, sa date et heure, son motif et son effet sur les droits. Le Président titulaire est notifié de la fin dès que possible ; l'échec de remise est consigné mais ne bloque pas la clôture.
+
+### Demande de prolongation — règle validée
+
+- Le Secrétaire de l'entité et le Vice-président bénéficiaire adressent chacun un signalement distinct et indépendant à Archery Manager pour demander une prolongation de la délégation.
+- Les deux signalements précisent la durée souhaitée et les motifs de la prolongation ; Archery Manager les rapproche, vérifie leur concordance et demande tout complément nécessaire.
+- Les deux signalements, leurs auteurs, les dates, les canaux, les motifs, les contrôles et la décision finale sont historisés.
+- Les signalements ne prolongent pas automatiquement la délégation et le Vice-président ne peut pas prolonger seul ses propres droits.
+- Une prolongation doit être explicitement décidée et enregistrée avant l'échéance en cours ; sinon, la délégation prend fin à l'échéance prévue.
+- L'autorité compétente et les critères d'approbation de la prolongation restent à définir.
 
 ## Renouvellement du bureau et confirmation de la présidence — règle validée
 
