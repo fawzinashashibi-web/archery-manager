@@ -29,6 +29,7 @@ Ce document définit les grands objets métier et leurs relations avant toute mi
 - `federation_profiles` : profil des fédérations.
 - `account_roles` : rôles attribués à un compte dans un périmètre déterminé (compte Archer, responsable/collaborateur d'une Organisation précise, responsable Information ou Gestion d'une Fédération précise, etc.).
 - `account_invitations` : invitations et rattachements administratifs, avec expiration, acceptation/refus et historique.
+- `entity_access_assignments` : autorisations d'accès à l'espace d'une Organisation ou Fédération, accordées à un compte personnel lié à un adhérent de l'entité, avec rôle, périmètre, dates d'effet et révocation.
 - `entity_role_assignments` (ou extension de `account_roles`) : attribution des rôles à un compte personnel dans une Organisation ou une Fédération précise, avec permissions déléguées, dates d'effet et révocation.
 - `entity_governance_events` : historique des nominations, changements de rôle, transferts de responsabilité principale et interventions de récupération.
 - `governance_recovery_cases` : dossiers de récupération exceptionnels traités par Archery Manager, avec demandeur, entité, vérifications, décision, responsable désigné et journal des étapes ; conservation des justificatifs à encadrer.
@@ -131,3 +132,10 @@ Les clés primaires techniques seront des UUID. Les références métier (numér
 5. Confirmer les règles de liaison et de dédoublonnage d'une même personne entre ses profils et comptes.
 
 Aucune table ni politique RLS ne doit être générée à partir de cette proposition avant validation des arbitrages qui affectent le modèle.
+
+
+### Accès institutionnel par adhérents désignés — proposition
+
+L'accès à l'espace d'une Organisation ou Fédération serait attribué à des personnes sélectionnées dans la liste de ses adhérents actifs. La sélection déclenche une invitation nominative ; l'accès n'est accordé qu'après acceptation avec un compte personnel authentifié et rattachement vérifié au dossier adhérent. Le rôle technique et ses permissions restent distincts de la fonction associative déclarée (Président, trésorier, responsable informatique, etc.). La fin d'adhésion ou la révocation retire l'accès à l'entité concernée sans supprimer le compte ni les autres rôles de la personne.
+
+Le nombre minimal de personnes devant disposer d'un accès actif (deux selon l'objectif exprimé) reste à confirmer avant d'en faire une contrainte technique.
