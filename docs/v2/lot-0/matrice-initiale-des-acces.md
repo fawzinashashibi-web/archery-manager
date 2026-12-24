@@ -27,15 +27,15 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 | Rôle | Périmètre | Capacités de principe |
 |---|---|---|
 | Archer | Profil personnel | Gérer son profil, ses données, ses activités et ses feuilles personnelles ; gérer ses consentements de visibilité/contact |
-| Responsable d'Organisation | Une Organisation déterminée | Administrer cette Organisation, ses responsables, membres, adhésions, activités et feuilles qu'elle gère |
+| Président d'Organisation | Une Organisation déterminée | Tous les droits fonctionnels et administratifs dans cette Organisation, y compris gestion des accès et gouvernance |
 | Collaborateur d'Organisation | Une Organisation déterminée | Accès limité aux fonctions explicitement déléguées |
-| Responsable de Fédération — Information | Une Fédération déterminée | Gérer les contenus et informations publiques de cette Fédération |
+| Président de Fédération | Une Fédération déterminée | Tous les droits fonctionnels et administratifs dans cette Fédération, domaines Information et Gestion compris |
 | Responsable de Fédération — Gestion | Une Fédération déterminée | Gérer les affiliations, licences, catégories, tarifs et fonctions fédérales autorisées |
 | Collaborateur de Fédération | Une Fédération déterminée | Accès limité aux fonctions explicitement déléguées |
 | Administrateur Archery Manager | Plateforme | Support et administration exceptionnels, selon autorisations dédiées, avec traçabilité |
 | Visiteur | Public | Consulter uniquement les contenus explicitement publiés ; aucun accès aux profils individuels |
 
-Les services Information et Gestion d'une Fédération sont indépendants. Une Fédération peut attribuer les deux rôles à une même personne ou à des personnes différentes.
+Les services Information et Gestion d'une Fédération sont indépendants et peuvent être confiés au quotidien à des responsables distincts. Le Président conserve par défaut les droits sur les deux domaines. Les responsables secondaires et collaborateurs ne disposent que des permissions explicitement attribuées par le Président.
 
 ## 3. Matrice de visibilité par acteur
 
@@ -128,3 +128,14 @@ Aucune politique RLS de production ne doit être générée à partir de cette m
 
 ### États indépendants
 Le statut « Vérifiée » est distinct du statut d'activité (active, suspendue, clôturée) et des affiliations. Une Organisation peut être vérifiée sans être affiliée à une Fédération ; la suspension d'une affiliation ne retire pas sa vérification. Les justificatifs, contrôles détaillés, délais et voies de réexamen restent à définir.
+
+
+## 9. Droits du Président et délégation — règle validée
+
+- Le Président dispose par défaut de l'ensemble des permissions fonctionnelles et administratives de son entité, y compris les domaines Information et Gestion pour une Fédération.
+- Ces droits sont limités à l'entité concernée et ne donnent aucun accès à une autre entité ni aux fonctions d'administration globale d'Archery Manager.
+- Les autres gestionnaires et collaborateurs disposent uniquement des permissions explicitement attribuées par le Président, au moyen de profils de mission et/ou de permissions individuelles.
+- Les prérogatives réservées au Président, notamment la révocation motivée d'un gestionnaire et la maîtrise des nominations/rôles de gestion, ne sont pas délégables.
+- Un responsable informatique, trésorier ou titulaire d'une fonction associative ne reçoit aucun droit technique du seul fait de son titre.
+- Les permissions sensibles sont explicites pour les personnes autres que le Président. Toute modification de droits est journalisée.
+- Le contrôle effectif est réalisé côté serveur, selon l'entité, l'adhésion active, le rôle, les permissions et l'état de gouvernance.
