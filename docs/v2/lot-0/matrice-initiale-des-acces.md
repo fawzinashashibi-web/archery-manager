@@ -386,3 +386,11 @@ Toute fin, prolongation ou intervention centrale est historisée avec son auteur
 - Une fois la nouvelle présidence enregistrée, le nouveau Président ou le Président reconduit choisit de conserver ou de modifier les nominations et les droits applicatifs de l'entité.
 - Le renouvellement statutaire du bureau ne modifie pas automatiquement les nominations applicatives : toute modification des rôles et permissions suit les contrôles d'autorisation et d'historisation habituels.
 - Les signalements séparés, leur contenu, leurs auteurs et dates, les contrôles, la décision d'enregistrement et les modifications d'accès sont journalisés.
+
+## 11. Règles générales de délégation et de répartition des tâches — règle validée
+
+- Une personne ne peut déléguer que les pouvoirs ou droits qu'elle détient explicitement.
+- Le Président peut déléguer tout ou partie de ses propres pouvoirs dans le respect des règles de gouvernance et du régime particulier de délégation présidentielle.
+- Le Secrétaire, le Trésorier et le Responsable informatique peuvent confier l'exécution de tâches de leur propre domaine, dans les limites des habilitations déjà accordées ; ils ne peuvent ni transférer leurs prérogatives de gouvernance, ni créer, modifier ou attribuer des droits d'accès.
+- Cette faculté ne contourne jamais la séparation des fonctions. Les opérations financières restent réservées au Président, au Trésorier et au Vice-président pendant une délégation présidentielle active ; aucune délégation individuelle ne peut les confier à un autre gestionnaire ou collaborateur.
+- Toute délégation ou tâche confiée est nominative, limitée à un périmètre précis, datée, historisée et révocable par l'autorité compétente. Le bénéficiaire en est informé sans devoir l'accepter ni effectuer une démarche.
