@@ -355,7 +355,7 @@ Les événements de notification sont historisés : destinataire, événement d�
 | Modalité | Acteur / déclencheur | Effet sur les droits |
 |---|---|---|
 | Reprise par le Président | Président titulaire, lorsqu'il peut à nouveau exercer | Clôture explicite de la délégation et retrait des droits présidentiels temporaires du Vice-président. |
-| Échéance prévue | Date et heure de fin enregistrées à l'activation | Fin automatique à l'échéance, sauf prolongation ou nouvelle décision explicite enregistrée avant celle-ci. |
+| Date indicative de réexamen | Date et heure prévues à l'activation | Repère de suivi uniquement : aucun effet extinctif ; les droits demeurent actifs jusqu'à notification officielle de fin. |
 | Clôture exceptionnelle | Équipe centrale Archery Manager, après vérification et décision motivée | Clôture de la délégation et retrait des droits temporaires. |
 
 Toute fin, prolongation ou intervention centrale est historisée avec son auteur, sa date et heure, son motif et son effet sur les droits. Le Président titulaire est notifié de la fin dès que possible ; l'échec de remise est consigné mais ne bloque pas la clôture.
@@ -365,13 +365,13 @@ Toute fin, prolongation ou intervention centrale est historisée avec son auteur
 - Le Secrétaire de l'entité et le Vice-président bénéficiaire adressent chacun un signalement distinct et indépendant à Archery Manager pour demander une prolongation de la délégation.
 - Les deux signalements précisent la durée souhaitée et les motifs de la prolongation ; Archery Manager les rapproche, vérifie leur concordance et demande tout complément nécessaire.
 - Les deux signalements, leurs auteurs, les dates, les canaux, les motifs, les contrôles et la décision finale sont historisés.
-- Les signalements ne prolongent pas automatiquement la délégation et le Vice-président ne peut pas prolonger seul ses propres droits.
-- Une prolongation doit être explicitement décidée et enregistrée avant l'échéance en cours ; sinon, la délégation prend fin à l'échéance prévue.
+- Le maintien de la délégation ne dépend d'aucune demande, d'aucun signalement renouvelé ni d'aucune approbation périodique. Le Vice-président ne peut toutefois pas s'auto-désigner ni modifier seul sa propre habilitation.
+- La délégation se poursuit automatiquement au-delà de la date initialement prévue, sans formalité ni décision périodique, jusqu'à notification officielle de sa fin. La date prévue est un repère de suivi, non une date d'expiration des droits.
 - L'autorité compétente est l'équipe centrale Archery Manager, qui autorise ou refuse la prolongation après rapprochement des deux signalements indépendants et vérification de leur concordance.
 - Cette compétence est couverte par au moins deux personnes nominativement habilitées (un titulaire et un suppléant) ; l'une ou l'autre peut instruire et décider dans le cadre de son habilitation, sans décision conjointe obligatoire.
 - Le Vice-président bénéficiaire ne décide pas de sa propre demande. Le décideur, les contrôles, les motifs, la durée accordée ou le refus et la date d'effet sont historisés.
-- Les conditions cumulatives d'approbation sont : réception des deux signalements indépendants du Secrétaire et du Vice-président ; concordance des déclarations ; persistance d'un empêchement du Président justifiant la délégation ; maintien du bénéficiaire comme Vice-président désigné ; absence de nouveau Président régulièrement désigné ; indication d'une nouvelle date et heure d'échéance ; décision explicite de l'équipe centrale enregistrée avant l'expiration.
-- En cas de divergence, de doute ou de dossier incomplet, l'équipe centrale demande des vérifications ou compléments. Aucune prolongation tacite ou automatique n'est possible ; sans décision enregistrée avant l'échéance, la délégation prend fin à la date initialement prévue.
+- Les sept critères précédemment définis servent de points de contrôle en cas de réexamen par l'équipe centrale, mais ne constituent pas des conditions de maintien périodique des droits.
+- En cas de divergence, de doute ou de dossier incomplet, l'équipe centrale demande des vérifications ou compléments ; ces vérifications n'interrompent pas les droits déjà actifs, qui restent en vigueur jusqu'à notification officielle de fin.
 
 ## Renouvellement du bureau et confirmation de la présidence — règle validée
 
