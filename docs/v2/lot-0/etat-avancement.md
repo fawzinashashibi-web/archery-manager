@@ -131,7 +131,8 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Historiser les notifications, leurs destinataires, canaux, dates d'envoi et états de remise lorsqu'ils sont disponibles ; consigner les échecs de remise.
 - [x] Valider l'envoi simultané d'une notification dans l'espace personnel Archery Manager et d'un courriel au Président, lors de l'activation comme de la fin de délégation.
 - [x] Valider une nouvelle tentative automatique en cas d'échec d'envoi du courriel, avec signalement de l'échec à l'équipe centrale ; l'échec de remise ne bloque pas l'activation ou la fin.
-- [ ] Définir la cadence et le nombre des nouvelles tentatives automatiques.
+- [x] Valider trois nouvelles tentatives automatiques du courriel après l'envoi initial : à 15 minutes, 2 heures et 24 heures après l'échec initial.
+- [x] Après la troisième tentative, arrêter les envois automatiques et signaler l'échec définitif à l'équipe centrale pour vérification humaine des coordonnées et tentative de contact par un autre moyen ; maintenir la notification dans l'application indépendamment du courriel.
 
 ### Modalités de fin de délégation — règles validées
 
