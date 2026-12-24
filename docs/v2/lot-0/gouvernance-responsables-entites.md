@@ -1,7 +1,7 @@
 # Archery Manager V2 — gouvernance des responsables d'entités
 
 Date : 24 décembre 2026  
-État : **continuité du responsable principal et récupération par Archery Manager validées ; autres modalités à arbitrer**  
+État : **continuité, récupération, minimum de deux gestionnaires actifs et pouvoir exclusif de révocation du Président validés ; modalités opérationnelles complémentaires à définir**  
 Branche : `feature/v2-lot0-foundation`
 
 ## 1. Principes validés
@@ -12,6 +12,8 @@ Branche : `feature/v2-lot0-foundation`
 4. Le responsable principal peut inviter d'autres personnes à devenir responsables ; chaque personne utilise ou crée son propre compte.
 5. Le responsable principal peut transférer cette fonction à une autre personne habilitée.
 6. Les nominations, changements de rôle, révocations et transferts sont historisés et attribués à la personne qui les a effectués.
+7. L'entité doit disposer en permanence d'au moins deux adhérents actifs autorisés à gérer son espace.
+8. Le Président est le seul à pouvoir révoquer l'autorisation de gestion d'un autre gestionnaire ; tout autre gestionnaire ne peut pas révoquer le Président.
 
 ## 2. Modèle de rôles
 
@@ -31,13 +33,14 @@ Le rôle d'une personne dans une entité ne lui donne aucun droit dans une autre
 3. La personne accepte l'invitation après authentification avec son compte personnel ; elle peut d'abord créer ce compte si nécessaire.
 4. L'attribution devient active uniquement après acceptation.
 5. Une invitation expirée, refusée ou révoquée ne confère aucun accès.
-6. La révocation d'un rôle retire les droits correspondants sans supprimer le compte personnel, les autres rôles ni l'historique des opérations passées.
+6. La révocation d'un rôle retire les droits correspondants sans supprimer le compte personnel, les autres rôles ni l'historique des opérations passées. Pour les accès de gestion de l'entité, cette révocation relève exclusivement du Président et exige un motif obligatoire.
+7. Aucun gestionnaire ne peut révoquer, suspendre ou diminuer les droits du Président. Le transfert de la présidence suit la procédure distincte de transfert acceptée par le Président entrant.
 
 ## 4. Responsable principal et transfert (mécanisme proposé)
 
 Le responsable principal est la fonction de gouvernance de référence de l'entité. Le transfert doit être une opération explicite, confirmée par le responsable sortant et acceptée par le responsable entrant. L'opération conserve l'identité des deux personnes, l'entité, la date et l'auteur de l'initiative.
 
-La règle de continuité validée est qu'une entité doit toujours avoir au moins un responsable principal actif. Le dernier responsable principal ne peut donc pas simplement supprimer son compte ou abandonner son rôle : il doit d'abord transférer la fonction.
+La règle de continuité validée est qu'une entité doit toujours conserver un Président (responsable principal) actif et au moins deux adhérents disposant d'un accès de gestion actif. Le Président ne peut pas simplement supprimer son compte ou abandonner sa fonction : il doit d'abord transférer la présidence à une personne qui l'accepte. La révocation d'un autre gestionnaire ne peut être effectuée que par le Président, avec un motif obligatoire. Si cette révocation ferait passer l'entité sous le seuil de deux gestionnaires actifs, un remplaçant doit d'abord avoir accepté son accès ; le système bloque la révocation tant que le seuil ne peut pas être respecté.
 
 Une procédure exceptionnelle de récupération administrée par Archery Manager est également validée si le responsable principal est indisponible, a perdu l'accès à son compte ou ne peut plus exercer sa fonction. Aucun membre ne peut s'auto-attribuer cette fonction.
 
@@ -63,16 +66,17 @@ Le modèle conceptuel devra permettre de conserver :
 - l'auteur et la date de chaque invitation, acceptation, refus, expiration, modification ou révocation ;
 - l'historique des responsables principaux successifs ;
 - les transferts proposés, acceptés, refusés ou interrompus ;
+- le statut de Président et le nombre de gestionnaires actifs ;
+- chaque révocation d'accès de gestion, son motif obligatoire, son auteur (qui doit être le Président), sa date et la personne concernée ;
 - le motif d'une révocation ou d'une intervention administrative, lorsque requis.
 
 Les événements d'audit ne doivent pas être modifiables par les responsables ordinaires de l'entité.
 
 ## 7. Points restant à valider
 
-1. L'entité doit-elle obligatoirement conserver au moins un responsable principal actif, sans exception ?
-2. En cas d'indisponibilité du dernier responsable principal, quelle autorité peut rétablir la gouvernance : support Archery Manager après vérifications, autre responsable déjà habilité, ou procédure externe ?
-3. Quelles permissions détaillées peuvent être déléguées aux responsables secondaires et collaborateurs ?
-4. La création effective d'une Fédération ou d'une Organisation nécessite-t-elle une vérification par Archery Manager, ou est-elle immédiate après déclaration du créateur ?
+1. Quelles permissions détaillées peuvent être déléguées aux gestionnaires secondaires et collaborateurs ?
+2. La création effective d'une Fédération ou d'une Organisation nécessite-t-elle une vérification par Archery Manager, ou est-elle immédiate après déclaration du créateur ?
+3. Quelles modalités opérationnelles appliquer lorsqu'un gestionnaire perd automatiquement sa qualité d'adhérent et que cela fait temporairement tomber l'entité sous le seuil de deux accès actifs ?
 
 Aucune attribution de rôle ne doit être implémentée comme une simple valeur de profil modifiable par le navigateur. Les opérations de gouvernance devront être autorisées côté serveur et journalisées.
 
@@ -96,11 +100,11 @@ Pour éviter à la fois les créations frauduleuses et les blocages inutiles, un
 Le statut de vérification doit être distinct du statut d'activité de l'entité et de son affiliation à d'autres entités. Une Organisation peut être vérifiée par Archery Manager tout en n'étant affiliée à aucune Fédération, et une suspension d'affiliation fédérale ne doit pas annuler sa vérification plateforme.
 
 
-## 9. Accès à l'espace d'une Organisation ou Fédération par ses adhérents (proposition)
+## 9. Accès à l'espace d'une Organisation ou Fédération par ses adhérents (règles validées)
 
 ### Principe proposé par l'utilisateur
 
-L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Le Président et le responsable informatique constituent un exemple courant de binôme autorisé.
+L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Le Président et le responsable informatique constituent un exemple courant de binôme autorisé. Au moins deux adhérents doivent conserver un accès de gestion actif en permanence.
 
 Le gestionnaire habilité dispose d'une liste des adhérents de son entité et peut sélectionner, au moyen de cases à cocher, la ou les personnes auxquelles l'accès doit être accordé. La sélection porte sur une personne déjà présente dans le registre des adhérents de l'entité ; elle ne crée pas un compte partagé.
 
@@ -126,11 +130,14 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 - La liste des adhérents et les rôles techniques sont deux notions distinctes. Être adhérent, Président, trésorier ou membre du bureau ne donne pas automatiquement accès à l'espace ; l'autorisation technique doit être attribuée explicitement.
 - Lorsqu'un adhérent perd sa qualité d'adhérent, le système signale le changement et retire les droits liés à cette qualité selon les règles de gouvernance validées. Les éventuels droits fédéraux ou d'une autre organisation restent indépendants.
 
-### Nombre de personnes autorisées — arbitrage nécessaire
+### Seuil minimal et pouvoir de révocation — règles validées
 
-L'objectif exprimé est que deux personnes au minimum puissent administrer l'espace, afin d'éviter une dépendance à un seul responsable. Il reste à confirmer si deux accès actifs constituent une obligation permanente ou un objectif recommandé, et à définir le traitement temporaire d'une entité qui n'aurait plus qu'un seul adhérent habilité.
-
-Le système pourra afficher le nombre de gestionnaires actifs, signaler toute situation inférieure au seuil retenu et empêcher la révocation du dernier accès sans transfert ou procédure de récupération, si cette règle est confirmée.
+- Deux adhérents au minimum doivent disposer d'un accès de gestion actif en permanence.
+- Le Président est le seul à pouvoir révoquer l'accès de gestion d'un autre gestionnaire. Il doit obligatoirement saisir un motif ; la révocation est historisée.
+- Aucun autre adhérent autorisé à gérer l'espace ne peut révoquer, suspendre ou réduire les droits du Président.
+- Si le départ ou la révocation d'un gestionnaire ferait passer l'entité sous le seuil de deux accès actifs, le système bloque l'opération tant qu'un nouvel adhérent n'a pas accepté son invitation et que son accès n'est pas actif.
+- Le système affiche en permanence le nombre de gestionnaires actifs et alerte le Président en cas de risque de non-respect du seuil.
+- La procédure exceptionnelle de récupération par Archery Manager reste distincte : elle ne constitue pas un droit de révocation accordé aux autres gestionnaires.
 
 ### Distinction importante
 
