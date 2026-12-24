@@ -17,13 +17,15 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Vérifier l'intégration recommandée Supabase SSR pour Next.js 16 : `@supabase/ssr`, clients navigateur/serveur et `proxy.ts`.
 - [x] Produire une première proposition de modèle conceptuel relationnel V2.
 - [ ] Terminer l'audit détaillé des modèles et règles métier V1 à reprendre (audit ciblé initial documenté).
+  - [x] Vérifier les champs et relations des modèles Person, ArcherProfile, Organization, Federation, Membership, License, Activity, ActivityParticipant, ScoreSheet et OfficialScore ; consigner les écarts structurants dans l'audit.
+  - [ ] Examiner les services de workflow, les transitions détaillées de litiges/corrections, les archives/suppressions de comptes et les règles de conservation.
 - [x] Valider le compte personnel unique avec cumul de rôles et d'espaces.
 - [x] Valider les comptes nominatifs individuels pour tous les responsables ; aucun compte partagé Organisation/Fédération.
 - [x] Valider la nomination automatique du créateur comme premier responsable principal à la création effective de l'entité, les invitations et le transfert de fonction.
 - [x] Valider la présence permanente d'un responsable principal actif et une procédure exceptionnelle de récupération administrée par Archery Manager.
 - [x] Produire une matrice initiale des accès (proposition à valider).
 - [x] Valider l'accès aux espaces Organisation/Fédération par sélection nominative d'adhérents actifs et invitation acceptée avec compte personnel.
-- [x] Valider la couverture permanente des quatre fonctions par au moins deux personnes distinctes, avec cumul autorisé sous contraintes.
+- [x] Valider la couverture des quatre fonctions obligatoires par au moins deux personnes distinctes : Président unique ; Trésorier et Responsable informatique chacun distincts du Président, cumul entre eux autorisé ; Secrétaire cumulable avec la présidence ou une autre fonction.
 - [x] Valider le pouvoir exclusif du Président de révoquer l'accès d'un autre gestionnaire, avec motif obligatoire et journalisation ; aucun gestionnaire ne peut révoquer le Président.
 - [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil minimal de deux personnes distinctes, jusqu'à l'activation d'un remplaçant.
 - [x] Valider la révocation automatique de l'accès lorsqu'un gestionnaire perd sa qualité d'adhérent, avec état « Gouvernance à régulariser », alertes et blocage des opérations sensibles de gouvernance.
@@ -65,6 +67,7 @@ L'interface présente les quatre espaces Fédération, Organisation, Archer et V
 - [x] Valider que seul le Président attribue, modifie ou retire par défaut les droits et autorisations des gestionnaires.
 
 - [x] Valider le périmètre complet du Responsable informatique : responsabilité de tous les aspects techniques de l'application dans son entité, y compris administration technique des accès après autorisation métier, configuration, exploitation, incidents, intégrations, opérations techniques et assistance ; sans droits métier, financiers ou de gouvernance.
+- [x] Aligner les documents de gouvernance, matrice des accès et modèle conceptuel sur les règles de cumul et la séparation entre consultation financière du Secrétaire et opérations financières du Président/Trésorier.
 
 
 ### Règle définitive de répartition des quatre fonctions — validée par l'utilisateur
