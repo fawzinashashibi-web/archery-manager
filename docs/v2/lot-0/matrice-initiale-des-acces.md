@@ -359,3 +359,11 @@ Les événements de notification sont historisés : destinataire, événement d�
 | Clôture exceptionnelle | Équipe centrale Archery Manager, après vérification et décision motivée | Clôture de la délégation et retrait des droits temporaires. |
 
 Toute fin, prolongation ou intervention centrale est historisée avec son auteur, sa date et heure, son motif et son effet sur les droits. Le Président titulaire est notifié de la fin dès que possible ; l'échec de remise est consigné mais ne bloque pas la clôture. Les critères opérationnels de clôture centrale, les délais de prévenance et les modalités de prolongation restent à définir.
+
+## Renouvellement du bureau et confirmation de la présidence — règle validée
+
+- Le Président en fonction et le Secrétaire informent séparément Archery Manager de tout renouvellement ou changement de composition du bureau et de l'identité du nouveau Président ou du Président reconduit.
+- Les deux signalements sont indépendants et doivent être rapprochés par Archery Manager. Une divergence entraîne une vérification complémentaire avant l'enregistrement définitif du changement de présidence.
+- Une fois la nouvelle présidence enregistrée, le nouveau Président ou le Président reconduit choisit de conserver ou de modifier les nominations et les droits applicatifs de l'entité.
+- Le renouvellement statutaire du bureau ne modifie pas automatiquement les nominations applicatives : toute modification des rôles et permissions suit les contrôles d'autorisation et d'historisation habituels.
+- Les signalements séparés, leur contenu, leurs auteurs et dates, les contrôles, la décision d'enregistrement et les modifications d'accès sont journalisés.
