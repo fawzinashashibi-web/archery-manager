@@ -134,18 +134,18 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 ### Modalités de fin de délégation — règles validées
 
 - [x] Valider la fin de délégation à l'initiative du Président titulaire lorsqu'il reprend ses fonctions.
-- [x] Valider la fin automatique à la date et à l'heure prévues lors de l'activation, sauf prolongation ou nouvelle décision explicite enregistrée avant l'échéance.
+- [x] Remplacer l'expiration automatique par le maintien de la délégation au-delà de la date initialement prévue, jusqu'à notification officielle de fin.
 - [x] Autoriser l'équipe centrale Archery Manager à mettre fin à la délégation après vérification et décision motivée lorsque les circonstances le justifient.
 - [x] Exiger l'historisation de toute fin, prolongation ou intervention centrale, ainsi que la notification du Président de la fin dès que possible.
 - [ ] Définir les critères opérationnels de clôture centrale, les délais de prévenance et les canaux de notification.
 - [x] Valider que le Secrétaire et le Vice-président adressent séparément et directement à Archery Manager deux signalements indépendants pour demander la prolongation de la délégation temporaire.
 - [x] Exiger le rapprochement des deux signalements, l'historisation des contrôles et de la décision, et préciser que ces signalements ne prolongent pas automatiquement la délégation.
-- [x] Confirmer que le Vice-président ne peut pas prolonger seul ses propres droits et que toute prolongation doit être explicitement enregistrée avant l'échéance en cours.
+- [x] Confirmer qu'aucune demande, aucun signalement renouvelé et aucune approbation périodique ne sont nécessaires au maintien des droits ; le Vice-président ne peut toutefois pas s'auto-désigner ni modifier seul sa propre habilitation.
 - [x] Valider l'équipe centrale Archery Manager comme autorité d'approbation ou de refus après examen des deux signalements indépendants.
 - [x] Valider la redondance de cette compétence centrale : au moins deux personnes nominativement habilitées, titulaire et suppléant ; chacune peut instruire et décider dans son habilitation, sans décision conjointe obligatoire.
 - [x] Exclure le Vice-président bénéficiaire de la décision concernant sa propre demande et historiser le décideur, les contrôles, les motifs et la décision.
-- [x] Valider les sept conditions cumulatives d'approbation : deux signalements indépendants reçus ; concordance ; persistance de l'empêchement présidentiel ; maintien du Vice-président désigné ; absence de nouveau Président régulièrement désigné ; nouvelle échéance précise ; décision centrale enregistrée avant expiration.
-- [x] Prévoir les vérifications complémentaires en cas de divergence, de doute ou de dossier incomplet, sans prolongation tacite ou automatique.
+- [x] Définir les sept points de contrôle applicables lorsqu'un réexamen est nécessaire, sans en faire des conditions de renouvellement périodique.
+- [x] Prévoir que les vérifications complémentaires ne suspendent pas les droits déjà actifs et que seule une notification officielle met fin à la délégation.
 
 ### Signalement du renouvellement du bureau — règle validée
 
