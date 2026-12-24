@@ -248,7 +248,7 @@ La séparation des fonctions est contrôlée côté serveur. Un cumul de fonctio
 
 ### Clarification des quatre fonctions minimales et de l'administration applicative — règle validée
 
-Les quatre fonctions obligatoires sont distinctes : Président, Secrétaire, Trésorier et Responsable informatique. Elles sont attribuées nominativement dans chaque Organisation et Fédération.
+Les quatre fonctions obligatoires sont identifiées séparément : Président, Secrétaire, Trésorier et Responsable informatique. Elles sont attribuées nominativement dans chaque Organisation et Fédération, mais peuvent être cumulées par une même personne dans les limites de la règle définitive de répartition ci-dessous.
 
 L'administration de l'application Archery Manager est un domaine séparé des fonctions métier de l'entité. Le Responsable informatique assure la gestion principale de l'application dans ce périmètre technique/applicatif, sans droit métier implicite sur les adhérents, affiliations, licences, finances, activités, parcours, feuilles de marque, résultats, compétitions, contenus ou documents. Il ne peut pas attribuer, modifier ou retirer les droits des autres gestionnaires. Par défaut, seul le Président attribue, modifie ou retire les autorisations et droits. Le Secrétaire peut intervenir sur l'administration de l'application uniquement sur autorisation explicite du Président.
 
