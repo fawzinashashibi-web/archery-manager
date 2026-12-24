@@ -304,3 +304,8 @@ En conséquence :
 - les deux référentiels sont reliés aux personnes physiques concernées, mais conservent leurs propres dates, sources, statuts et historiques.
 
 La séparation s'applique aux Organisations comme aux Fédérations. Toute vérification de conformité statutaire ou réglementaire doit être distincte du contrôle serveur des responsabilités applicatives défini dans les sections précédentes.
+
+
+## 13. Droits opérationnels du Secrétaire — clarification validée
+
+Le Secrétaire peut effectuer, par défaut, toutes les opérations fonctionnelles et métier de l'entité dans Archery Manager, à l'exception des opérations financières et des opérations de révocation. Il peut consulter l'intégralité des domaines, y compris les finances, en lecture seule. Il ne peut ni révoquer un adhérent ou un gestionnaire, ni révoquer ou réduire les accès d'une personne. Il ne peut pas non plus attribuer, modifier ou retirer les rôles et permissions, ces pouvoirs de gouvernance étant réservés au Président. La responsabilité de l'administration technique complète de l'application reste portée par le Responsable informatique ; toute intervention technique du Secrétaire est soumise à l'autorisation explicite du Président.
