@@ -170,7 +170,7 @@ Le catalogue ci-dessous constitue une base fonctionnelle. Il ne donne aucun droi
 | Domaine | Permissions proposées |
 |---|---|
 | Adhérents et dossiers | Consulter la liste ; consulter un dossier ; créer un adhérent ; modifier un dossier ; gérer les adhésions et leurs périodes ; enregistrer une sortie/radiation ; exporter la liste |
-| Cotisations et paiements | Consulter les tarifs ; définir les cotisations de l'Organisation ; enregistrer un paiement ; modifier/corriger un enregistrement de paiement avec trace ; consulter les impayés ; exporter un état |
+| Finances — cotisations et paiements | Réservé exclusivement au Président et au Trésorier de l'Organisation : consulter les tarifs et états, définir les cotisations, enregistrer les paiements, corriger les écritures avec historique, suivre les impayés et effectuer les exports financiers. Aucun autre gestionnaire ou collaborateur ne peut recevoir ces droits, même par délégation. |
 | Affiliations et licences | Consulter les affiliations ; préparer/transmettre une demande d'affiliation ou de licence ; suivre les demandes et renouvellements ; consulter les statuts fédéraux ; transmettre les informations nécessaires à la Fédération |
 | Activités et parcours | Créer/modifier/annuler un entraînement ; gérer les participants ; créer/modifier un parcours et ses cibles ; gérer les inscriptions ; clôturer une activité |
 | Feuilles de marque et résultats | Créer/attribuer les feuilles ; consulter les feuilles de l'Organisation ; saisir ou corriger selon les règles de cycle de vie ; contrôler les feuilles ; finaliser les résultats d'une activité non officielle ; exporter |
@@ -195,6 +195,16 @@ Chaque permission devra être atomique et distinguer au minimum :
 
 Toutes ces actions ne sont pas pertinentes pour chaque domaine : le catalogue technique précisera les combinaisons utiles, sans créer artificiellement une permission pour chaque verbe dans tous les cas.
 
+### Règle financière validée — Organisations et Fédérations
+
+Toutes les opérations financières d'une Organisation ou d'une Fédération sont exclusivement réservées à deux fonctions : le Président et le Trésorier de l'entité concernée. Cette règle s'applique séparément à chaque entité.
+
+Le périmètre financier comprend notamment la consultation des cotisations, tarifs, paiements et impayés ; la définition des tarifs et cotisations ; l'enregistrement des paiements reçus ou versés ; les corrections et régularisations avec historisation ; le suivi des sommes dues et encaissées ; ainsi que les états, rapports et exports financiers. Il comprend également toute autre opération ayant un effet sur les fonds, créances, dettes ou écritures de l'entité.
+
+Le Président et le Trésorier sont les seuls titulaires possibles de permissions financières. Aucun autre gestionnaire, responsable de domaine ou collaborateur ne peut recevoir une permission financière, ni directement, ni par profil de mission, ni par délégation individuelle. Le Président conserve ses droits financiers par défaut ; le Trésorier reçoit les droits financiers attachés à sa fonction. Les permissions financières sont donc exclues des profils génériques de mission.
+
+Cette restriction ne donne pas au Trésorier les prérogatives de gouvernance réservées au Président. Les deux fonctions restent distinctes : le Trésorier exerce les opérations financières, tandis que le Président conserve les pouvoirs exclusifs de gouvernance définis précédemment.
+
 ### Garde-fous proposés
 
 - Les droits sur les cotisations et paiements ne donnent pas accès aux fonctions de gouvernance.
@@ -205,4 +215,4 @@ Toutes ces actions ne sont pas pertinentes pour chaque domaine : le catalogue te
 - Les accès aux informations médicales d'urgence ne sont pas inclus dans un profil générique ; ils feront l'objet d'autorisations spécifiques et restreintes.
 - La suppression définitive des données et les opérations financières sensibles pourront exiger une confirmation renforcée.
 
-Ce catalogue reste une proposition. Il devra être ajusté au fonctionnement réel des Organisations avant d'être considéré comme validé.
+Le catalogue Organisation reste une proposition pour les autres domaines. La restriction financière ci-dessus est, elle, une règle fonctionnelle validée et s'applique également aux Fédérations.
