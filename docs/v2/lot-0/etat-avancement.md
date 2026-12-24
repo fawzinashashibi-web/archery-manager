@@ -31,7 +31,8 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider les droits fonctionnels et administratifs par défaut du Président dans son entité et la délégation explicite, non hiérarchique, des permissions aux autres gestionnaires et collaborateurs.
 - [ ] Traiter les justificatifs, contrôles administratifs, délais et voies de réexamen des entités dans une version ultérieure (hors périmètre technique/fonctionnel actuel).
 - [x] Valider l'architecture des autorisations à trois niveaux : rôle, permission et périmètre.
-- [ ] Construire et valider le catalogue détaillé des permissions et profils de mission par domaine fonctionnel.\n- [x] Établir une première proposition de catalogue des permissions pour l'espace Organisation (adhérents, cotisations, licences, activités, feuilles, compétitions, contenus, documents, paramètres, accès, exports).
+- [ ] Construire et valider le catalogue détaillé des permissions et profils de mission par domaine fonctionnel.
+- [x] Valider l'exclusivité des opérations financières au Président et au Trésorier de chaque Organisation et Fédération ; aucune délégation financière à un autre gestionnaire ou collaborateur.\n- [x] Établir une première proposition de catalogue des permissions pour l'espace Organisation (adhérents, cotisations, licences, activités, feuilles, compétitions, contenus, documents, paramètres, accès, exports).
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
 - [ ] Valider le modèle conceptuel relationnel V2.
