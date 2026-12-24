@@ -181,3 +181,12 @@ Objets conceptuels à prévoir :
 Ces noms sont des propositions conceptuelles, pas encore des noms SQL validés. Les permissions effectives sont calculées côté serveur à partir du compte authentifié, des attributions actives, du périmètre, des relations métier et de l'état de la ressource. Refus par défaut. Les prérogatives réservées au Président restent hors délégation.
 
 Les profils de mission simplifient l'attribution, mais ne remplacent pas les permissions atomiques. Le Président peut ajuster les permissions individuelles d'un gestionnaire secondaire dans les limites des règles de gouvernance. Les identifiants, rôles ou périmètres transmis par le navigateur ne sont jamais considérés comme une preuve d'autorisation.
+
+
+### Catalogue initial des permissions Organisation — proposition
+
+Le premier périmètre de catalogue concerne les Organisations : adhérents/dossiers, cotisations/paiements, affiliations/licences, activités/parcours, feuilles/résultats, compétitions, communication/contenus, documents, paramètres, gestion des accès et exports/statistiques. Pour chaque domaine, le catalogue distinguera les opérations réellement pertinentes parmi consultation, création, modification, archivage/suppression, validation/finalisation, publication, export et administration.
+
+Les profils de mission seront des ensembles de permissions réutilisables, attribués à une personne dans une Organisation précise et ajustables individuellement par le Président. Les permissions de gestion des accès ne permettent pas de contourner les prérogatives exclusives du Président. Les accès aux données médicales d'urgence restent hors des profils génériques et doivent être définis séparément.
+
+Ce catalogue est une proposition fonctionnelle à arbitrer avant traduction en données de référence et en politiques RLS.
