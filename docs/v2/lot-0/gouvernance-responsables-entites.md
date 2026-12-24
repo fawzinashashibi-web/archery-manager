@@ -382,3 +382,11 @@ La délégation présidentielle temporaire peut prendre fin selon trois modalit�
 Chaque fin de délégation, prolongation ou intervention de l'équipe centrale est datée, attribuée à son auteur, motivée et historisée. L'historique conserve notamment le mode de fin, la date et l'heure effectives, le décideur lorsqu'il y en a un, le motif et les éventuelles opérations de clôture des droits temporaires.
 
 Le Président titulaire est notifié de la fin de délégation dès que possible. Une impossibilité de remise de la notification est consignée sans empêcher la clôture effective de la délégation. Les modalités de prolongation, les délais de prévenance et les cas précis justifiant une clôture par l'équipe centrale restent à préciser dans le workflow détaillé.
+
+## Information séparée d'Archery Manager lors du renouvellement du bureau — règle validée
+
+Lorsqu'un renouvellement ou une modification du bureau de l'entité intervient, le Président en fonction et le Secrétaire de l'entité informent **séparément** Archery Manager. Il s'agit de deux signalements distincts, effectués chacun par leur auteur auprès d'Archery Manager ; un signalement unique transmis par l'un au nom de l'autre ne remplace pas cette double information.
+
+Chaque signalement porte sur la nouvelle composition du bureau et l'identité de la personne appelée à exercer la présidence. Archery Manager rapproche les deux informations, vérifie leur concordance et enregistre la nouvelle composition ainsi que l'identité du nouveau Président ou du Président reconduit. En cas de divergence ou d'information incomplète, le changement de présidence ne doit pas être considéré comme confirmé automatiquement : une vérification complémentaire est nécessaire.
+
+Après l'enregistrement de la nouvelle présidence, le nouveau Président ou le Président reconduit décide librement de conserver ou de modifier les nominations et les droits applicatifs de l'entité, dans le respect des règles de gouvernance validées. Le renouvellement du bureau ne doit donc pas provoquer, à lui seul, une reconduction ou une révocation automatique de toutes les nominations applicatives. Les deux signalements, leur auteur, leur date, leur contenu, les vérifications, la décision d'enregistrement et les changements applicatifs ultérieurs sont historisés.
