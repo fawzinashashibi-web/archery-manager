@@ -137,7 +137,11 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Valider la fin automatique à la date et à l'heure prévues lors de l'activation, sauf prolongation ou nouvelle décision explicite enregistrée avant l'échéance.
 - [x] Autoriser l'équipe centrale Archery Manager à mettre fin à la délégation après vérification et décision motivée lorsque les circonstances le justifient.
 - [x] Exiger l'historisation de toute fin, prolongation ou intervention centrale, ainsi que la notification du Président de la fin dès que possible.
-- [ ] Définir les critères opérationnels de clôture centrale, les délais de prévenance, les modalités de prolongation et les canaux de notification.
+- [ ] Définir les critères opérationnels de clôture centrale, les délais de prévenance et les canaux de notification.
+- [x] Valider que le Secrétaire et le Vice-président adressent séparément et directement à Archery Manager deux signalements indépendants pour demander la prolongation de la délégation temporaire.
+- [x] Exiger le rapprochement des deux signalements, l'historisation des contrôles et de la décision, et préciser que ces signalements ne prolongent pas automatiquement la délégation.
+- [x] Confirmer que le Vice-président ne peut pas prolonger seul ses propres droits et que toute prolongation doit être explicitement enregistrée avant l'échéance en cours.
+- [ ] Définir l'autorité compétente et les critères d'approbation d'une demande de prolongation.
 
 ### Signalement du renouvellement du bureau — règle validée
 
