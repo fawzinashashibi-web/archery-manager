@@ -25,7 +25,8 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider l'accès aux espaces Organisation/Fédération par sélection nominative d'adhérents actifs et invitation acceptée avec compte personnel.
 - [x] Valider un minimum permanent de deux gestionnaires actifs par entité.
 - [x] Valider le pouvoir exclusif du Président de révoquer l'accès d'un autre gestionnaire, avec motif obligatoire et journalisation ; aucun gestionnaire ne peut révoquer le Président.
-- [x] Prévoir le blocage d'une révocation qui ferait passer sous le seuil de deux gestionnaires actifs, jusqu'à l'activation d'un remplaçant.
+- [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil de deux gestionnaires actifs, jusqu'à l'activation d'un remplaçant.
+- [x] Valider la révocation automatique de l'accès lorsqu'un gestionnaire perd sa qualité d'adhérent, avec état « Gouvernance à régulariser », alertes et blocage des opérations sensibles de gouvernance.
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
 - [ ] Valider le modèle conceptuel relationnel V2.
@@ -37,8 +38,8 @@ Dernière mise à jour : 24 décembre 2026
 
 - Voir [Décision technique — Supabase](./decision-technique-supabase.md).
 - Voir [Modèle conceptuel des données V2](./modele-conceptuel-donnees-v2.md) — proposition non validée, intégrant le compte unique et nominatif multi-espaces.
-- Voir [Matrice initiale des accès](./matrice-initiale-des-acces.md) — proposition conservatrice à valider.
-- Voir [Gouvernance des responsables](./gouvernance-responsables-entites.md) — continuité et récupération administrée par Archery Manager validées ; accès par adhérents désignés documenté en proposition.
+- Voir [Matrice initiale des accès](./matrice-initiale-des-acces.md) — proposition conservatrice intégrant les règles de gouvernance validées ; matrice complète encore à arbitrer.
+- Voir [Gouvernance des responsables](./gouvernance-responsables-entites.md) — continuité, récupération, accès par adhérents désignés et traitement de la perte de qualité d'adhérent validés.
 - Voir [Audit du modèle V1 vers V2](./audit-modele-v1-vers-v2.md) — constats et écarts structurants.
 
 Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
