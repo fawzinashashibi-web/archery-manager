@@ -298,3 +298,9 @@ Ces noms sont conceptuels et pourront être normalisés lors du schéma relation
 - Le serveur calcule les droits effectifs en fonction des attributions actives et des délégations en cours. Les champs de rôle ou de délégation envoyés par le client ne sont jamais considérés comme une preuve d'autorisation.
 
 La procédure exceptionnelle de récupération par Archery Manager doit permettre de traiter le cas où le Président ne peut pas activer lui-même la délégation. Le Vice-président ne peut jamais s'auto-promouvoir ni activer seul ses propres droits présidentiels.
+
+## 13. Alerte de l'entité et activation exceptionnelle de la délégation présidentielle — exigence validée
+
+Le modèle doit permettre d'enregistrer une alerte provenant directement de l'entité concernée et utilisée pour demander l'activation exceptionnelle de la délégation au Vice-président désigné lorsque le Président ne peut pas agir lui-même. L'activation est effectuée par un acteur habilité de l'équipe centrale Archery Manager, jamais par auto-attribution du Vice-président.
+
+Les données d'audit doivent relier l'alerte à l'entité, à son auteur et à son canal d'origine, consigner les vérifications de provenance et de légitimité, le motif, la décision, l'acteur central, le Vice-président bénéficiaire, le Président titulaire, les dates de début et de fin ainsi que les événements intervenus pendant la délégation. Les données de l'alerte et les justificatifs éventuels sont soumis à une politique de conservation et d'accès restreint. Le workflow détaillé et les règles de fin de délégation restent à définir.
