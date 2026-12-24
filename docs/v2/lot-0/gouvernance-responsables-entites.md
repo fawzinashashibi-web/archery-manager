@@ -13,7 +13,7 @@ Branche : `feature/v2-lot0-foundation`
 5. Le responsable principal peut transférer cette fonction à une autre personne habilitée.
 6. Les nominations, changements de rôle, révocations et transferts sont historisés et attribués à la personne qui les a effectués.
 7. Les quatre fonctions de Président, Secrétaire, Trésorier et Responsable informatique doivent être couvertes par au moins deux personnes distinctes, selon les règles de cumul validées. Une perte effective de qualité d'adhérent peut créer un écart temporaire non évitable : l'accès de l'ancien adhérent est alors retiré immédiatement et l'entité passe en « Gouvernance à régulariser » jusqu'au rétablissement du seuil.
-8. Le Président est le seul à pouvoir révoquer l'autorisation de gestion d'un autre gestionnaire ; tout autre gestionnaire ne peut pas révoquer le Président.
+8. Le Président titulaire, ou le Vice-président pendant une délégation présidentielle active, peut révoquer l'autorisation de gestion d'un autre gestionnaire. Le Vice-président délégué ne peut jamais révoquer, suspendre ou réduire les droits du Président titulaire.
 
 ## 2. Modèle de rôles
 
@@ -137,7 +137,7 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 ### Seuil minimal et pouvoir de révocation — règles validées
 
 - Les quatre fonctions doivent être attribuées nominativement et couvertes par au moins deux personnes distinctes : le Président, un Trésorier distinct du Président et un Responsable informatique distinct du Président ; le Secrétaire peut être le Président ou une autre personne.
-- Le Président est le seul à pouvoir révoquer l'accès de gestion d'un autre gestionnaire. Il doit obligatoirement saisir un motif ; la révocation est historisée.
+- Le Président titulaire, ou le Vice-président pendant une délégation présidentielle active, peut révoquer l'accès de gestion d'un autre gestionnaire. Un motif est obligatoire et la révocation est historisée. Le Vice-président délégué ne peut jamais révoquer, suspendre ou réduire les droits du Président titulaire.
 - Aucun autre adhérent autorisé à gérer l'espace ne peut révoquer, suspendre ou réduire les droits du Président.
 - Une révocation volontaire par le Président qui ferait passer l'entité sous le seuil minimal de deux personnes distinctes est bloquée jusqu'à l'activation d'un remplaçant.
 - En revanche, la perte effective de qualité d'adhérent entraîne immédiatement la révocation automatique de l'accès concerné, même si le seuil minimal de deux personnes distinctes n'est temporairement plus atteint.
@@ -172,7 +172,7 @@ La sélection dans la liste des adhérents constitue la source de désignation d
 - Le Président peut attribuer à chaque gestionnaire secondaire ou collaborateur un ensemble déterminé de permissions, adapté à sa mission.
 - Les permissions peuvent être regroupées en profils pratiques (par exemple : adhésions, cotisations, activités, feuilles de marque, résultats, contenus, affiliations, licences, catégories/tarifs, compétitions, statistiques et exports) et ajustées individuellement.
 - Le Secrétaire dispose de tous les droits opérationnels non financiers, sauf révocation ; il consulte les finances en lecture seule. Le Trésorier dispose des opérations financières. Le Responsable informatique assure l'administration technique de l'application, sans droits métier implicites.
-- Les prérogatives réservées au Président — notamment la révocation motivée d'un gestionnaire et la maîtrise des nominations/rôles de gestion — ne sont pas déléguables.
+- Les prérogatives présidentielles peuvent être exercées temporairement par le Vice-président pendant une délégation active. La seule exception absolue est l'interdiction pour le Vice-président délégué de révoquer, suspendre ou réduire les droits du Président titulaire.
 - Aucun gestionnaire secondaire ne peut s'accorder des permissions supplémentaires, modifier les droits du Président, le suspendre ou le révoquer.
 
 ### Sécurité et traçabilité
@@ -210,7 +210,7 @@ Le modèle de données devra distinguer au minimum :
 - les permissions effectivement accordées à cette attribution, directement ou via un profil ;
 - l'historique des changements et leur auteur.
 
-Le Président conserve les droits fonctionnels et administratifs par défaut dans son entité. Les prérogatives réservées à la présidence ne sont jamais déléguées. Un gestionnaire secondaire ne peut ni étendre ses propres droits, ni modifier les attributions de gouvernance, ni accéder à une autre entité par simple changement d'identifiant.
+Le Président conserve ses droits fonctionnels et administratifs dans son entité. En cas de délégation présidentielle active, le Vice-président peut exercer les prérogatives présidentielles, sous la seule réserve qu'il ne peut révoquer, suspendre ou réduire les droits du Président titulaire. Hors cette délégation, un gestionnaire secondaire ne peut ni étendre ses propres droits, ni modifier les attributions de gouvernance, ni accéder à une autre entité par simple changement d'identifiant.
 
 Les contrôles doivent être appliqués uniformément dans les Server Actions, Route Handlers, services serveur, requêtes de données et politiques RLS/Storage. Masquer un bouton ou une page dans l'interface ne constitue jamais un contrôle d'autorisation.
 
@@ -241,7 +241,7 @@ Chaque Organisation et chaque Fédération doit couvrir les quatre fonctions sui
 - Ne peut pas s'attribuer ou modifier les autorisations des autres gestionnaires.
 
 ### Attribution et modification des droits
-Par défaut, seul le Président attribue, modifie ou retire les autorisations et droits associés aux fonctions ci-dessus et aux autres gestionnaires. Une autorisation particulière peut permettre au Secrétaire d'effectuer certaines opérations d'administration de l'application, mais uniquement après décision explicite du Président. Le Responsable informatique administre l'application dans son périmètre technique sans pouvoir modifier la gouvernance ni les droits métier. Toute attribution ou modification est historisée.
+Par défaut, seul le Président attribue, modifie ou retire les autorisations et droits associés aux fonctions ci-dessus et aux autres gestionnaires. Pendant une délégation présidentielle active, le Vice-président peut exercer ces pouvoirs, sauf toute action visant à révoquer, suspendre ou réduire les droits du Président titulaire. Une autorisation particulière peut permettre au Secrétaire d'effectuer certaines opérations d'administration de l'application, mais uniquement après décision explicite du Président. Le Responsable informatique administre l'application dans son périmètre technique sans pouvoir modifier la gouvernance ni les droits métier. Toute attribution ou modification est historisée.
 
 La répartition des fonctions est contrôlée côté serveur. Un cumul par une même personne n'est jamais présumé : chaque fonction nécessite une attribution explicite et les droits résultent de chaque attribution séparément. Les quatre fonctions doivent toujours être couvertes par au moins deux personnes distinctes ; toute rupture temporaire de cette condition, notamment après perte de qualité d'adhérent, place l'entité en « Gouvernance à régulariser ».
 
