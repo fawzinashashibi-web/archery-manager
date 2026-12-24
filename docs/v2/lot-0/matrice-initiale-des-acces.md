@@ -348,7 +348,7 @@ L'alerte peut être déposée depuis une fonction dédiée de l'espace de l'enti
 
 La notification d'activation indique au minimum l'existence de la délégation, le Vice-président bénéficiaire, la date d'effet et le motif communiqué, sous réserve d'une transmission sécurisée. La notification de fin confirme la clôture de la délégation.
 
-Les événements de notification sont historisés : destinataire, événement déclencheur, canal, date/heure de préparation et d'envoi, référence du message et état de remise lorsqu'il est disponible. Une notification non remise est enregistrée et ne bloque pas la délégation. Les canaux utilisables, les nouvelles tentatives et la procédure de traitement d'un échec de remise restent à définir.
+Pour l'activation comme pour la fin de délégation, deux notifications sont déclenchées simultanément à destination du Président titulaire : une notification dans son espace personnel Archery Manager et un courriel à son adresse enregistrée. Les événements sont historisés séparément par canal : destinataire, événement déclencheur, canal, date/heure de préparation et d'envoi, référence du message et état de remise lorsqu'il est disponible. En cas d'échec d'envoi du courriel, une nouvelle tentative automatique est déclenchée et l'échec est signalé à l'équipe centrale Archery Manager pour suivi. Tout échec de remise est consigné et ne bloque ni l'activation ni la clôture de la délégation. La cadence et le nombre des nouvelles tentatives restent à définir.
 
 ## 10. Modalités de fin de délégation présidentielle — règles validées
 
