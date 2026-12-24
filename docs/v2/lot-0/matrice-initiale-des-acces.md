@@ -341,6 +341,10 @@ L'alerte peut être déposée depuis une fonction dédiée de l'espace de l'enti
 
 ## 9. Notifications liées à l'activation exceptionnelle et à la fin de délégation — règle validée
 
+## 8 bis. Notification de tout bénéficiaire d'une délégation — règle validée
+
+Toute personne recevant une délégation de pouvoirs ou de droits doit être personnellement notifiée de l'attribution, de sa nature, de son périmètre et de sa date de prise d'effet. Cette notification est informative : aucune acceptation, confirmation, réponse ni action du bénéficiaire n'est requise. L'attribution des droits prend effet selon la décision enregistrée, sans attendre la lecture ou la réponse du bénéficiaire. La notification et son état d'envoi/remise sont historisés. Cette règle s'applique à toutes les délégations, indépendamment des notifications particulières prévues pour le Président titulaire.
+
 | Événement | Destinataire | Règle d'accès / effet |
 |---|---|---|
 | Activation exceptionnelle de la délégation | Président titulaire | Notification dès que possible ; l'absence de remise immédiate ne bloque pas l'activation. |
