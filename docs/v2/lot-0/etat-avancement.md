@@ -16,8 +16,8 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Documenter les réserves de sécurité, résidence des données et sauvegardes.
 - [x] Vérifier l'intégration recommandée Supabase SSR pour Next.js 16 : `@supabase/ssr`, clients navigateur/serveur et `proxy.ts`.
 - [x] Produire une première proposition de modèle conceptuel relationnel V2.
-- [ ] Terminer l'audit détaillé des modèles et règles métier V1 à reprendre.
-- [ ] Arbitrer le modèle d'identité et les comptes multi-espaces.
+- [ ] Terminer l'audit détaillé des modèles et règles métier V1 à reprendre (audit ciblé initial documenté).
+- [x] Valider le compte personnel unique avec cumul de rôles et d'espaces.
 - [ ] Concevoir et valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
 - [ ] Valider le modèle conceptuel relationnel V2.
@@ -28,7 +28,8 @@ Dernière mise à jour : 24 décembre 2026
 ## Décisions techniques consignées
 
 - Voir [Décision technique — Supabase](./decision-technique-supabase.md).
-- Voir [Modèle conceptuel des données V2](./modele-conceptuel-donnees-v2.md) — proposition non validée.
+- Voir [Modèle conceptuel des données V2](./modele-conceptuel-donnees-v2.md) — proposition non validée, intégrant le compte multi-espaces.
+- Voir [Audit du modèle V1 vers V2](./audit-modele-v1-vers-v2.md) — constats et écarts structurants.
 
 Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
 
