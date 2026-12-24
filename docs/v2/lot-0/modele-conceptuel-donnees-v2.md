@@ -8,13 +8,14 @@ Ce document définit les grands objets métier et leurs relations avant toute mi
 
 ## 1. Principes structurants
 
-1. **Identité de connexion distincte des profils métier.** Supabase Auth gère l'identité technique et les sessions. Les informations métier sont conservées dans des tables applicatives.
-2. **Une personne peut être liée à plusieurs organisations et fédérations.** Les appartenances sont des relations datées, indépendantes les unes des autres.
-3. **Les droits découlent du rôle, de la relation active, de la propriété de la ressource et de son état.** Un identifiant transmis par le navigateur ne confère jamais un droit.
-4. **La propriété et la gestion sont explicites.** Chaque activité, feuille, document ou contenu possède un propriétaire et, si nécessaire, un gestionnaire.
-5. **Les données historiques ne sont pas écrasées.** Les changements d'identité, d'affiliation, de licence, de résultat et de configuration sont historisés.
-6. **Les données sensibles sont séparées.** Les informations médicales d'urgence ne sont pas dans le profil courant général.
-7. **Les données publiques sont explicitement publiées.** L'existence d'un profil ou d'un événement ne rend pas automatiquement ses données publiques.
+1. **Compte personnel unique.** Une personne utilise une identité de connexion unique (une adresse e-mail et un mot de passe) et peut cumuler plusieurs rôles et espaces. Elle choisit son espace après connexion ; chaque espace applique ses propres autorisations.
+2. **Identité de connexion distincte des profils métier.** Supabase Auth gère l'identité technique et les sessions. Les informations métier sont conservées dans des tables applicatives.
+3. **Une personne peut être liée à plusieurs organisations et fédérations.** Les appartenances sont des relations datées, indépendantes les unes des autres.
+4. **Les droits découlent du rôle, de la relation active, de la propriété de la ressource et de son état.** Un identifiant transmis par le navigateur ne confère jamais un droit.
+5. **La propriété et la gestion sont explicites.** Chaque activité, feuille, document ou contenu possède un propriétaire et, si nécessaire, un gestionnaire.
+6. **Les données historiques ne sont pas écrasées.** Les changements d'identité, d'affiliation, de licence, de résultat et de configuration sont historisés.
+7. **Les données sensibles sont séparées.** Les informations médicales d'urgence ne sont pas dans le profil courant général.
+8. **Les données publiques sont explicitement publiées.** L'existence d'un profil ou d'un événement ne rend pas automatiquement ses données publiques.
 
 ## 2. Identité, comptes et profils
 
@@ -26,19 +27,20 @@ Ce document définit les grands objets métier et leurs relations avant toute mi
 - `archer_profiles` : données du profil Archer (nom, prénom, date de naissance, nationalité facultative, coordonnées, photo, etc.).
 - `organization_profiles` : profil des clubs, compagnies et associations.
 - `federation_profiles` : profil des fédérations.
-- `account_roles` : rôles attribués à un compte dans un périmètre déterminé.
+- `account_roles` : rôles attribués à un compte dans un périmètre déterminé (compte Archer, gestionnaire d'une Organisation précise, gestionnaire d'une Fédération précise, etc.).
 - `account_invitations` : invitations et rattachements administratifs, avec expiration et historique.
+- `account_person_links` : lien entre compte de connexion et personne métier, si la séparation `persons` / compte est retenue.
+
+Un compte personnel peut cumuler plusieurs rôles et appartenir à plusieurs périmètres. Un rôle de gestionnaire doit toujours être attribué à une Organisation ou une Fédération déterminée ; il ne donne pas de pouvoir global implicite. La révocation d'un rôle ne supprime pas le compte personnel ni ses autres rôles.
 
 Le portail Visiteur est un accès public sans compte obligatoire. Il ne correspond donc pas nécessairement à un type de compte enregistré.
-
-**Point à arbitrer :** faut-il autoriser une même identité de connexion à accéder à plusieurs espaces (par exemple Archer et gestionnaire d'une Organisation), ou imposer un compte distinct par espace ? Le modèle proposé privilégie une identité unique avec plusieurs rôles/périmètres, mais ce choix doit être confirmé.
 
 ## 3. Organisations, fédérations et appartenances
 
 - `organizations` : entités organisationnelles.
 - `federations` : entités fédérales.
 - `organization_federation_affiliations` : relation entre une organisation et une fédération, avec statut, périodes de validité, suspension/radiation, motif et responsable.
-- `organization_memberships` : adhésion d'un Archer à une organisation, avec dates, statut, catégorie de cotisation et historique.
+- `organization_memberships` : adhésion d'un Archer à une organisation, avec dates, catégorie de cotisation et historique.
 - `federation_seasons` : saisons propres à une fédération.
 - `federation_age_categories` : catégories d'âge fédérales versionnées et datées d'effet.
 - `federation_license_types` : types de licences définis par la fédération.
@@ -119,10 +121,10 @@ Les clés primaires techniques seront des UUID. Les références métier (numér
 
 ## 8. Décisions restant à prendre avant le SQL
 
-1. Confirmer ou non l'identité de connexion unique avec plusieurs rôles et espaces.
-2. Définir précisément les comptes des responsables : compte personnel rattaché à une Organisation/Fédération, ou compte institutionnel partagé. La recommandation est un compte nominatif par personne, avec rôles attribués dans l'organisation.
-3. Valider la matrice des droits complète, notamment les accès historiques après fin d'affiliation.
-4. Fixer les règles de conservation/suppression et les cas de gel légal ou fédéral.
-5. Définir les états et transitions des demandes de licence, feuilles, résultats et publications.
+1. Définir précisément les comptes des responsables : compte personnel rattaché à une Organisation/Fédération, ou compte institutionnel partagé. La recommandation est un compte nominatif par personne, avec rôles attribués dans l'organisation.
+2. Valider la matrice des droits complète, notamment les accès historiques après fin d'affiliation.
+3. Fixer les règles de conservation/suppression et les cas de gel légal ou fédéral.
+4. Définir les états et transitions des demandes de licence, feuilles, résultats et publications.
+5. Confirmer les règles de liaison et de dédoublonnage d'une même personne entre ses profils et comptes.
 
 Aucune table ni politique RLS ne doit être générée à partir de cette proposition avant validation des arbitrages qui affectent le modèle.
