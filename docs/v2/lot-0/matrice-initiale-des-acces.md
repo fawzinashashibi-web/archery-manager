@@ -329,3 +329,7 @@ La délégation présidentielle est une délégation temporaire d'exercice, dist
 ### Contrôles d'autorisation
 
 Les droits effectifs sont calculés côté serveur à partir de la fonction, de l'habilitation de suppléance active, du périmètre, de la période de validité et, pour la Présidence, de l'état de la délégation. Toute activation, modification, expiration ou clôture est historisée. Aucun droit ne doit être obtenu par simple modification d'un profil ou d'une donnée envoyée par le navigateur.
+
+## 9. Activation exceptionnelle de la délégation sur alerte de l'entité — règle validée
+
+Si le Président ne peut pas activer lui-même la délégation, le Vice-président désigné ne peut pas s'accorder les droits présidentiels. **Sur alerte provenant directement de l'entité concernée**, l'équipe centrale Archery Manager active la délégation temporaire au Vice-président, après vérification de l'origine de l'alerte et de sa légitimité. L'activation est motivée, datée, attribuée à l'agent Archery Manager qui l'effectue et entièrement historisée. Les droits présidentiels sont accordés uniquement pendant la délégation active, avec l'interdiction absolue pour le Vice-président de révoquer, suspendre ou réduire les droits du Président titulaire. Les modalités de vérification, les personnes habilitées à alerter et la fin de délégation restent à détailler.
