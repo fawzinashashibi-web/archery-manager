@@ -20,6 +20,7 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider le compte personnel unique avec cumul de rôles et d'espaces.
 - [x] Valider les comptes nominatifs individuels pour tous les responsables ; aucun compte partagé Organisation/Fédération.
 - [x] Valider la nomination automatique du créateur comme premier responsable principal à la création effective de l'entité, les invitations et le transfert de fonction.
+- [x] Valider la présence permanente d'un responsable principal actif et une procédure exceptionnelle de récupération administrée par Archery Manager.
 - [x] Produire une matrice initiale des accès (proposition à valider).
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
@@ -33,7 +34,7 @@ Dernière mise à jour : 24 décembre 2026
 - Voir [Décision technique — Supabase](./decision-technique-supabase.md).
 - Voir [Modèle conceptuel des données V2](./modele-conceptuel-donnees-v2.md) — proposition non validée, intégrant le compte unique et nominatif multi-espaces.
 - Voir [Matrice initiale des accès](./matrice-initiale-des-acces.md) — proposition conservatrice à valider.
-- Voir [Gouvernance des responsables](./gouvernance-responsables-entites.md) — principes de nomination validés ; continuité et récupération à arbitrer.
+- Voir [Gouvernance des responsables](./gouvernance-responsables-entites.md) — continuité et récupération administrée par Archery Manager validées ; modalités opérationnelles restant à préciser.
 - Voir [Audit du modèle V1 vers V2](./audit-modele-v1-vers-v2.md) — constats et écarts structurants.
 
 Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
