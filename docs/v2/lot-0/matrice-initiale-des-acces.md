@@ -13,7 +13,11 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Chaque responsable se connecte avec son propre compte nominatif.
 - Un compte peut cumuler plusieurs rôles dans plusieurs périmètres.
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
-- Les rôles sont attribués par un responsable habilité de l'entité concernée et peuvent être révoqués individuellement.
+- Les rôles sont attribués par un responsable habilité de l'entité concernée.
+- Chaque entité conserve en permanence au moins deux adhérents actifs ayant un accès de gestion.
+- Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
+- Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
+- Une révocation qui ferait passer sous le seuil de deux gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
 - Les actions sont journalisées avec l'identité de la personne qui les a réellement effectuées.
 - La création d'un compte ne confère pas automatiquement un rôle de responsable ou un accès à une entité.
 
@@ -90,7 +94,7 @@ Cette matrice est volontairement conservatrice. Les accès exceptionnels de supp
 ## 6. Points à arbitrer avant les politiques RLS
 
 1. Liste exacte des rôles délégués dans une Organisation et une Fédération, et détail des permissions associées.
-2. Personnes autorisées à attribuer/révoquer les rôles et procédure de récupération lorsqu'il n'existe plus de responsable actif.
+2. Permissions détaillées d'attribution des rôles secondaires et procédure opérationnelle de récupération lorsqu'il n'existe plus de Président actif.
 3. Définition des données historiques conservables par chaque entité et durées applicables.
 4. Accès d'urgence aux informations médicales : personnes habilitées, justification, durée et journalisation.
 5. Modalités d'accès exceptionnel du support Archery Manager.
