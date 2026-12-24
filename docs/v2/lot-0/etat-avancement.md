@@ -28,7 +28,9 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil de deux gestionnaires actifs, jusqu'à l'activation d'un remplaçant.
 - [x] Valider la révocation automatique de l'accès lorsqu'un gestionnaire perd sa qualité d'adhérent, avec état « Gouvernance à régulariser », alertes et blocage des opérations sensibles de gouvernance.
 - [x] Valider le processus différencié de création : Organisation en brouillon avec responsable provisoire puis vérification ; Fédération en brouillon mais activation et droits fédéraux après vérification préalable.
+- [x] Valider les droits fonctionnels et administratifs par défaut du Président dans son entité et la délégation explicite, non hiérarchique, des permissions aux autres gestionnaires et collaborateurs.
 - [ ] Définir les justificatifs, contrôles, délais et voies de réexamen pour la vérification des Organisations et Fédérations.
+- [ ] Définir le catalogue détaillé des permissions et profils de mission pour les gestionnaires secondaires et collaborateurs.
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
 - [ ] Valider le modèle conceptuel relationnel V2.
