@@ -244,11 +244,11 @@ Chaque Organisation et Fédération doit disposer d'au moins deux personnes dist
 | Fonction | Consultation des domaines métier | Opérations financières | Opérations métier non financières | Administration de l'application | Attribution/modification des droits |
 |---|---|---|---|---|---|
 | Président | Tous les domaines | Tous les droits | Tous les droits | Tous les droits dans l'entité | Oui, par défaut seul |
-| Secrétaire | Tous les domaines, y compris consultation financière | Consultation uniquement, aucune opération | Aucun pouvoir de révocation d'un adhérent ; autres opérations uniquement si autorisées par le Président | Uniquement sur autorisation explicite du Président | Non |
+| Secrétaire | Tous les domaines, y compris les finances en lecture seule | Aucune opération financière | Toutes les opérations métier non financières, sauf révocation ; ne peut attribuer/modifier/retirer les rôles et permissions | Pas d'administration technique générale ; intervention technique seulement sur autorisation explicite du Président | Non |
 | Trésorier | Domaine financier uniquement | Tous les droits financiers, y compris finances des concours | Aucun droit au titre de cette fonction | Aucun droit au titre de cette fonction | Non |
 | Responsable informatique | Aucun droit métier implicite | Aucun | Aucun | Gestion principale de l'application Archery Manager dans son périmètre | Non |
 
-Le droit de regard du Secrétaire est un droit de consultation et ne vaut pas droit de modification. Le Secrétaire ne peut pas révoquer un adhérent, mettre fin à son adhésion, révoquer un gestionnaire ni modifier les accès d'une personne. Le Responsable informatique agit sur l'administration applicative/technique, pas sur la gestion métier de l'entité.
+Le Secrétaire dispose de tous les droits opérationnels non financiers de l'entité, à l'exception des opérations de révocation. Il peut consulter tous les domaines, y compris les finances en lecture seule. Il ne peut attribuer, modifier ou retirer les rôles et permissions, prérogative réservée au Président. L'administration technique complète de l'application relève du Responsable informatique.
 
 Par défaut, seul le Président attribue, modifie ou retire les droits des gestionnaires. Le Secrétaire ne peut administrer l'application que sur autorisation explicite du Président. Le Responsable informatique ne peut pas s'attribuer de droits métier ou modifier les droits des autres personnes. Les permissions financières restent réservées au Président et au Trésorier pour les opérations ; le Secrétaire peut uniquement les consulter. Aucun autre gestionnaire ne peut les exécuter.
 
@@ -297,3 +297,8 @@ La présente matrice décrit exclusivement les **droits dans Archery Manager**. 
 Les dirigeants statutaires sont enregistrés séparément, selon les statuts et le cadre applicable à l'entité. Une personne peut être dirigeant statutaire sans compte de gestion, ou disposer d'une responsabilité applicative sans porter la fonction statutaire homonyme. Aucun droit applicatif ne découle automatiquement d'un mandat statutaire et aucune attribution applicative ne modifie le mandat statutaire.
 
 Les contrôles de cumul et de répartition exposés dans cette matrice (Président applicatif unique ; Trésorier et Responsable informatique applicatifs distincts du Président applicatif ; au moins deux personnes physiques distinctes) ne sont que des règles de sécurité et de fonctionnement de l'application. Ils ne doivent jamais être présentés comme une règle de droit associatif.
+
+
+## 14. Droits opérationnels du Secrétaire — règle validée
+
+Le Secrétaire peut effectuer par défaut toutes les opérations fonctionnelles et métier non financières dans l'entité, sauf les opérations de révocation. Il peut consulter l'ensemble des domaines, y compris les informations financières en lecture seule. Il ne peut réaliser aucune opération financière, révoquer un adhérent ou un gestionnaire, ni attribuer, modifier ou retirer les rôles et permissions. Les pouvoirs de gouvernance restent réservés au Président. L'administration technique complète de l'application relève du Responsable informatique ; toute intervention technique du Secrétaire nécessite l'autorisation explicite du Président.
