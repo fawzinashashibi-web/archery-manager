@@ -14,7 +14,7 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Un compte peut cumuler plusieurs rôles dans plusieurs périmètres.
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
 - Les rôles sont attribués par un responsable habilité de l'entité concernée.
-- Chaque entité conserve en permanence au moins deux adhérents actifs ayant un accès de gestion.
+- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de deux gestionnaires actifs ; chaque entité conserve en permanence au moins deux adhérents actifs ayant un accès de gestion.
 - Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
 - Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
 - Une révocation qui ferait passer sous le seuil de deux gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
