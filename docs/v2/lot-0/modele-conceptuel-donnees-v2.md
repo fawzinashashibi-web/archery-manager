@@ -153,3 +153,10 @@ Le modèle doit représenter l'état « Gouvernance à régulariser », la date 
 - Une Fédération peut également être déclarée en brouillon, mais son espace fédéral et ses fonctions Information/Gestion ne sont activés qu'après vérification préalable par Archery Manager de son existence et de l'autorité du demandeur. Avant approbation, le créateur reste demandeur et ne possède pas de droits de gestion fédérale actifs.
 - Le statut de vérification est distinct du statut d'activité et de l'affiliation à une autre entité. La suspension d'une affiliation ne retire pas la vérification plateforme.
 - Les pièces justificatives, contrôles précis, délais, motifs normalisés de refus et voies de réexamen restent à définir avant implémentation.
+
+
+### Droits par défaut du Président et délégation — règle validée
+
+Chaque entité possède une attribution de présidence active. Le compte personnel du Président dispose par défaut de toutes les permissions fonctionnelles et administratives dans le périmètre de cette entité. Pour une Fédération, cela inclut les domaines Information et Gestion. Ces droits ne confèrent aucun accès à une autre entité ni à l'administration globale de la plateforme.
+
+Les autres gestionnaires et collaborateurs reçoivent des permissions explicites, éventuellement regroupées en profils de mission puis ajustées individuellement. Les prérogatives réservées au Président (notamment révocation motivée des gestionnaires et maîtrise des nominations/rôles de gestion) ne sont pas délégables. Le modèle devra distinguer les profils de permissions, les permissions effectives, les attributions individuelles et leur historique. Les contrôles sont exécutés côté serveur et prennent en compte l'adhésion active et l'état de gouvernance.
