@@ -165,3 +165,11 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Prévoir le rapprochement et la vérification de concordance des deux déclarations avant confirmation de la nouvelle présidence.
 - [x] Laisser au nouveau Président ou au Président reconduit le choix de conserver ou de modifier les nominations et les droits applicatifs ; aucun changement automatique des nominations n'est déclenché par le seul renouvellement du bureau.
 - [x] Historiser les deux déclarations, les vérifications, la décision d'enregistrement et les changements applicatifs ultérieurs.
+
+### Règles générales de délégation des pouvoirs et des tâches — validées
+
+- [x] Confirmer qu'une personne ne peut déléguer que les pouvoirs ou droits qu'elle détient explicitement.
+- [x] Autoriser le Président à déléguer tout ou partie de ses propres pouvoirs dans le respect des règles de gouvernance et du régime particulier de délégation présidentielle.
+- [x] Autoriser les autres titulaires de fonction à confier des tâches de leur propre domaine dans les limites des habilitations existantes, sans transférer leurs prérogatives de gouvernance ni créer ou modifier des droits d'accès.
+- [x] Maintenir la séparation des fonctions : aucune délégation individuelle des opérations financières à un autre gestionnaire ou collaborateur ; celles-ci restent réservées au Président, au Trésorier et au Vice-président pendant une délégation présidentielle active.
+- [x] Exiger une délégation ou attribution de tâche nominative, limitée, datée, historisée et révocable par l'autorité compétente, avec information du bénéficiaire sans acceptation ni démarche requise.
