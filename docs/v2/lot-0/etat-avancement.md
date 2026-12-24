@@ -25,7 +25,7 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider l'accès aux espaces Organisation/Fédération par sélection nominative d'adhérents actifs et invitation acceptée avec compte personnel.
 - [x] Valider un minimum permanent de quatre gestionnaires actifs par entité : Président, Secrétaire, Trésorier et Responsable informatique.
 - [x] Valider le pouvoir exclusif du Président de révoquer l'accès d'un autre gestionnaire, avec motif obligatoire et journalisation ; aucun gestionnaire ne peut révoquer le Président.
-- [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil de quatre gestionnaires actifs, jusqu'à l'activation d'un remplaçant.
+- [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil minimal de deux personnes distinctes, jusqu'à l'activation d'un remplaçant.
 - [x] Valider la révocation automatique de l'accès lorsqu'un gestionnaire perd sa qualité d'adhérent, avec état « Gouvernance à régulariser », alertes et blocage des opérations sensibles de gouvernance.
 - [x] Valider le processus différencié de création : Organisation en brouillon avec responsable provisoire puis vérification ; Fédération en brouillon mais activation et droits fédéraux après vérification préalable.
 - [x] Valider les droits fonctionnels et administratifs par défaut du Président dans son entité et la délégation explicite, non hiérarchique, des permissions aux autres gestionnaires et collaborateurs.
@@ -60,8 +60,25 @@ Route : `/v2`
 
 L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours de création de compte, connexion, gestion et consultation authentifiée ne sont pas encore implémentés.
 
-- [x] Valider un minimum de quatre gestionnaires actifs par entité : Président, Secrétaire, Trésorier et Responsable informatique.
+- [x] Valider un minimum de deux personnes distinctes par entité : Président, Secrétaire, Trésorier et Responsable informatique.
 - [x] Valider les périmètres distincts des quatre fonctions : Président tous droits ; Secrétaire consultation générale, consultation financière en lecture seule et aucune révocation d'adhérent, administration applicative uniquement sur autorisation du Président ; Trésorier opérations financières complètes ; Responsable informatique administration applicative sans droits métier.
 - [x] Valider que seul le Président attribue, modifie ou retire par défaut les droits et autorisations des gestionnaires.
 
 - [x] Valider le périmètre complet du Responsable informatique : responsabilité de tous les aspects techniques de l'application dans son entité, y compris administration technique des accès après autorisation métier, configuration, exploitation, incidents, intégrations, opérations techniques et assistance ; sans droits métier, financiers ou de gouvernance.
+
+
+### Règle définitive de répartition des quatre fonctions — validée par l'utilisateur
+
+Les quatre fonctions de gouvernance et d'administration sont obligatoires dans chaque Organisation et Fédération : **Président, Secrétaire, Trésorier et Responsable informatique**. Elles doivent être attribuées nominativement, mais elles ne nécessitent pas quatre titulaires différents.
+
+Les contraintes de répartition sont impératives :
+- **Président** : une seule personne exerce la présidence de l'entité. Le Président dispose de tous les droits fonctionnels, financiers et administratifs dans le périmètre de son entité.
+- **Trésorier** : son titulaire doit obligatoirement être une personne différente du Président.
+- **Responsable informatique** : son titulaire doit obligatoirement être une personne différente du Président.
+- **Secrétaire** : cette fonction peut être exercée par le Président ou par une autre personne.
+- **Cumul Trésorier / Responsable informatique** : autorisé ; une même personne autre que le Président peut exercer les deux fonctions.
+- Tout autre cumul est possible dès lors qu'il respecte les contraintes ci-dessus et que chaque fonction est attribuée explicitement.
+
+Il doit donc toujours y avoir **au moins deux personnes physiques distinctes** parmi les titulaires des quatre fonctions. Une seule personne ne peut jamais cumuler les quatre fonctions. Selon les cumuls retenus, les quatre fonctions peuvent être réparties entre deux, trois ou quatre personnes (ou davantage si des fonctions supplémentaires sont attribuées).
+
+Le contrôle de ces contraintes est effectué côté serveur à chaque nomination, modification, transfert ou révocation. Une opération qui laisserait le Président sans titulaire, qui attribuerait le Trésorat ou la responsabilité informatique au Président, ou qui laisserait les quatre fonctions exercées par une seule personne doit être refusée. Le seuil de continuité de gouvernance est celui de deux personnes distinctes couvrant les quatre fonctions, et non de quatre gestionnaires distincts.
