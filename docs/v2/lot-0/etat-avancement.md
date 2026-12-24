@@ -25,7 +25,7 @@ Dernière mise à jour : 24 décembre 2026
 - [x] Valider l'accès aux espaces Organisation/Fédération par sélection nominative d'adhérents actifs et invitation acceptée avec compte personnel.
 - [x] Valider un minimum permanent de deux gestionnaires actifs par entité.
 - [x] Valider le pouvoir exclusif du Président de révoquer l'accès d'un autre gestionnaire, avec motif obligatoire et journalisation ; aucun gestionnaire ne peut révoquer le Président.
-- [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil de deux gestionnaires actifs, jusqu'à l'activation d'un remplaçant.
+- [x] Prévoir le blocage d'une révocation volontaire par le Président qui ferait passer sous le seuil de quatre gestionnaires actifs, jusqu'à l'activation d'un remplaçant.
 - [x] Valider la révocation automatique de l'accès lorsqu'un gestionnaire perd sa qualité d'adhérent, avec état « Gouvernance à régulariser », alertes et blocage des opérations sensibles de gouvernance.
 - [x] Valider le processus différencié de création : Organisation en brouillon avec responsable provisoire puis vérification ; Fédération en brouillon mais activation et droits fédéraux après vérification préalable.
 - [x] Valider les droits fonctionnels et administratifs par défaut du Président dans son entité et la délégation explicite, non hiérarchique, des permissions aux autres gestionnaires et collaborateurs.
@@ -59,3 +59,7 @@ Route : `/v2`
 État : **Aperçu de conception**.
 
 L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours de création de compte, connexion, gestion et consultation authentifiée ne sont pas encore implémentés.
+
+- [x] Valider un minimum de quatre gestionnaires actifs par entité : Président, Secrétaire, Trésorier et Responsable informatique.
+- [x] Valider les périmètres distincts des quatre fonctions : Président tous droits ; Secrétaire consultation générale, consultation financière seule, révocation d'un adhérent et administration applicative uniquement sur autorisation du Président ; Trésorier opérations financières complètes ; Responsable informatique administration applicative sans droits métier.
+- [x] Valider que seul le Président attribue, modifie ou retire par défaut les droits et autorisations des gestionnaires.
