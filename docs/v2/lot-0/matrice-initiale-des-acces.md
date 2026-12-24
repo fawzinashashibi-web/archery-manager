@@ -14,7 +14,7 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Un compte peut cumuler plusieurs rôles dans plusieurs périmètres.
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
 - Les rôles sont attribués par un responsable habilité de l'entité concernée.
-- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et doit être distinct du Trésorier et du Responsable informatique ; les quatre fonctions sont couvertes en permanence par au moins deux personnes distinctes.
+- Le Président doit obligatoirement disposer d'un accès de gestion nominatif. Le Trésorier et le Responsable informatique doivent chacun être distincts du Président, mais peuvent être la même personne ; le Secrétaire peut être le Président ou une autre personne. Les quatre fonctions doivent être couvertes par au moins deux personnes distinctes.
 - Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
 - Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
 - Une révocation volontaire décidée par le Président qui ferait passer sous le seuil minimal de deux personnes distinctes est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
@@ -136,7 +136,7 @@ Le statut « Vérifiée » est distinct du statut d'activité (active, suspendue
 - Ces droits sont limités à l'entité concernée et ne donnent aucun accès à une autre entité ni aux fonctions d'administration globale d'Archery Manager.
 - Les autres gestionnaires et collaborateurs disposent uniquement des permissions explicitement attribuées par le Président, au moyen de profils de mission et/ou de permissions individuelles.
 - Les prérogatives réservées au Président, notamment la révocation motivée d'un gestionnaire et la maîtrise des nominations/rôles de gestion, ne sont pas délégables.
-- Un responsable informatique, trésorier ou titulaire d'une fonction associative ne reçoit aucun droit technique du seul fait de son titre.
+- Le Responsable informatique reçoit les droits d'administration technique de l'application définis pour cette fonction. Les autres fonctions ne confèrent pas de droits techniques par elles-mêmes.
 - Les permissions sensibles sont explicites pour les personnes autres que le Président. Toute modification de droits est journalisée.
 - Le contrôle effectif est réalisé côté serveur, selon l'entité, l'adhésion active, le rôle, les permissions et l'état de gouvernance.
 
@@ -170,7 +170,7 @@ Le catalogue ci-dessous constitue une base fonctionnelle. Il ne donne aucun droi
 | Domaine | Permissions proposées |
 |---|---|
 | Adhérents et dossiers | Consulter la liste ; consulter un dossier ; créer un adhérent ; modifier un dossier ; gérer les adhésions et leurs périodes ; enregistrer une sortie/radiation ; exporter la liste |
-| Finances — cotisations et paiements | Réservé exclusivement au Président et au Trésorier de l'Organisation : consulter les tarifs et états, définir les cotisations, enregistrer les paiements, corriger les écritures avec historique, suivre les impayés et effectuer les exports financiers. Aucun autre gestionnaire ou collaborateur ne peut recevoir ces droits, même par délégation. |
+| Finances — cotisations et paiements | Opérations et gestion financière réservées au Président et au Trésorier : consulter, définir les tarifs et cotisations, enregistrer les paiements, corriger les écritures avec historique, suivre les impayés et effectuer les exports financiers. Le Secrétaire peut consulter les informations financières en lecture seule ; aucun autre gestionnaire ou collaborateur ne reçoit de droits financiers opérationnels. |
 | Affiliations et licences | Consulter les affiliations ; préparer/transmettre une demande d'affiliation ou de licence ; suivre les demandes et renouvellements ; consulter les statuts fédéraux ; transmettre les informations nécessaires à la Fédération |
 | Activités et parcours | Créer/modifier/annuler un entraînement ; gérer les participants ; créer/modifier un parcours et ses cibles ; gérer les inscriptions ; clôturer une activité |
 | Feuilles de marque et résultats | Créer/attribuer les feuilles ; consulter les feuilles de l'Organisation ; saisir ou corriger selon les règles de cycle de vie ; contrôler les feuilles ; finaliser les résultats d'une activité non officielle ; exporter |
@@ -252,7 +252,7 @@ Le droit de regard du Secrétaire est un droit de consultation et ne vaut pas dr
 
 Par défaut, seul le Président attribue, modifie ou retire les droits des gestionnaires. Le Secrétaire ne peut administrer l'application que sur autorisation explicite du Président. Le Responsable informatique ne peut pas s'attribuer de droits métier ou modifier les droits des autres personnes. Les permissions financières restent réservées au Président et au Trésorier pour les opérations ; le Secrétaire peut uniquement les consulter. Aucun autre gestionnaire ne peut les exécuter.
 
-Si une personne détient plusieurs fonctions distinctes, les droits sont cumulés uniquement en raison des attributions nominatives correspondantes ; aucun cumul n'est implicite. Les quatre fonctions minimales doivent rester attribuées à des personnes actives, avec au moins deux personnes physiques distinctes selon les règles de cumul. La perte d'une qualité d'adhérent ou l'indisponibilité d'un titulaire déclenche l'état « Gouvernance à régulariser » si elle rompt cette couverture minimale, jusqu'à son rétablissement.
+Si une personne détient plusieurs fonctions distinctes, les droits sont cumulés uniquement en raison des attributions nominatives correspondantes ; aucun cumul n'est implicite. Les quatre fonctions minimales doivent rester attribuées nominativement et être exercées par au moins deux personnes physiques distinctes selon les règles de cumul : le Président est unique, le Trésorier et le Responsable informatique sont chacun distincts du Président, et le Secrétaire peut être le Président ou une autre personne. La perte d'une qualité d'adhérent ou l'indisponibilité d'un titulaire déclenche l'état « Gouvernance à régulariser » si elle rompt cette couverture minimale, jusqu'à son rétablissement.
 
 
 ### Clarification — consultation financière du Secrétaire
