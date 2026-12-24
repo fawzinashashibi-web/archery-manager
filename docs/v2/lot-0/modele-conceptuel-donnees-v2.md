@@ -275,3 +275,26 @@ Les autorisations effectives sont calculées uniquement à partir des attributio
 ### Droits opérationnels du Secrétaire — règle validée
 
 Le modèle d'autorisation doit accorder au Secrétaire l'ensemble des permissions fonctionnelles et métier non financières de l'entité, à l'exception des opérations de révocation. Le Secrétaire peut consulter tous les domaines, y compris les données financières en lecture seule, mais ne peut exécuter aucune opération financière. Il ne peut attribuer, modifier ou retirer les rôles et permissions, ni exercer les prérogatives de gouvernance réservées au Président. L'administration technique complète de l'application relève du Responsable informatique ; une intervention technique du Secrétaire nécessite une autorisation explicite du Président.
+## 12. Suppléance des responsabilités et délégation présidentielle — exigences conceptuelles validées
+
+Le modèle doit représenter séparément le titulaire d'une fonction, la personne habilitée à assurer sa suppléance et, pour la Présidence, la délégation temporaire d'exercice des pouvoirs.
+
+### Objets conceptuels à prévoir
+
+- `entity_role_continuity_assignments` : entité, fonction couverte, compte/personne titulaire, compte/personne suppléant, périmètre de permissions de suppléance, état, dates d'effet et de fin, auteur de la désignation et historique. Une attribution distincte est enregistrée pour chaque fonction à couvrir.
+- `presidential_delegations` : entité, Président titulaire, Vice-président désigné, état (préparée/active/terminée/révoquée selon le workflow final), motif ou contexte, auteur de l'activation, dates d'activation et de fin, motif de fin et historique.
+- `entity_governance_events` : événements de nomination du Vice-président, changement de suppléant, activation/fin de délégation, démission, élection, succession et opérations de récupération.
+
+Ces noms sont conceptuels et pourront être normalisés lors du schéma relationnel final. Les événements d'audit doivent permettre d'identifier le compte et la personne physique ayant réellement effectué chaque opération, ainsi que le fait qu'elle agissait éventuellement en qualité de suppléant ou de Vice-président délégué.
+
+### Règles de données et d'autorisation
+
+- Chaque Organisation et Fédération doit disposer d'un Vice-président nominativement désigné dans l'application dès le début de son fonctionnement.
+- La désignation du Vice-président ne lui donne pas, à elle seule, les droits présidentiels complets.
+- Une délégation active donne au Vice-président les droits du Président dans l'entité, sauf le droit de révoquer, suspendre ou réduire les droits du Président.
+- La délégation ne modifie pas le titulaire de la Présidence et ne vaut pas succession.
+- Le nouveau Président issu d'une élection/désignation régulière reçoit tous les droits présidentiels ; la délégation antérieure est clôturée et un nouveau Vice-président est désigné.
+- Pour chaque fonction, une personne suppléante distincte du titulaire doit être habilitée à assurer la continuité. Les habilitations sont explicites, datées, limitées à l'entité et historisées. Le cumul de plusieurs suppléances par une même personne est possible uniquement si chacune est attribuée explicitement et respecte les règles de séparation des responsabilités.
+- Le serveur calcule les droits effectifs en fonction des attributions actives et des délégations en cours. Les champs de rôle ou de délégation envoyés par le client ne sont jamais considérés comme une preuve d'autorisation.
+
+La procédure exceptionnelle de récupération par Archery Manager doit permettre de traiter le cas où le Président ne peut pas activer lui-même la délégation. Le Vice-président ne peut jamais s'auto-promouvoir ni activer seul ses propres droits présidentiels.
