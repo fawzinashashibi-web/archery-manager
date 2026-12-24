@@ -227,7 +227,7 @@ Chaque Organisation et chaque Fédération doit disposer d'au moins quatre gesti
 ### Secrétaire
 - Dispose d'un droit de regard (consultation) sur l'ensemble des domaines et informations de l'entité.
 - Pour les données financières, son droit de regard est limité à la consultation ; il ne peut effectuer aucune opération financière, modifier une écriture, gérer un paiement ou produire une opération financière.
-- Peut révoquer un adhérent de l'entité. Cette action concerne la qualité d'adhérent et ne lui confère pas le droit de révoquer l'accès de gestion d'un autre gestionnaire ni de modifier les rôles.
+- Ne peut pas révoquer un adhérent, mettre fin à son adhésion ou supprimer son accès à ce titre. Il ne dispose d'aucun pouvoir de révocation individuelle des adhérents.
 - Ne peut administrer ou configurer l'application Archery Manager que si le Président lui a expressément accordé cette autorisation.
 
 ### Trésorier
