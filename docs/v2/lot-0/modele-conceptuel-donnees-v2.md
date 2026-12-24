@@ -270,3 +270,8 @@ Le modèle conceptuel doit séparer les fonctions statutaires de l'entité et le
 - Les deux référentiels peuvent référencer la même personne physique, mais l'un ne doit jamais créer, révoquer ou modifier automatiquement une attribution de l'autre.
 
 Les autorisations effectives sont calculées uniquement à partir des attributions applicatives, des permissions explicites et de leur périmètre. La qualité de dirigeant statutaire n'est pas, à elle seule, une permission d'accès. Les contrôles de conformité statutaire, lorsqu'ils sont proposés, constituent un service distinct et configurable, qui ne remplace pas l'avis juridique ni les statuts de l'entité.
+
+
+### Droits opérationnels du Secrétaire — règle validée
+
+Le modèle d'autorisation doit accorder au Secrétaire l'ensemble des permissions fonctionnelles et métier non financières de l'entité, à l'exception des opérations de révocation. Le Secrétaire peut consulter tous les domaines, y compris les données financières en lecture seule, mais ne peut exécuter aucune opération financière. Il ne peut attribuer, modifier ou retirer les rôles et permissions, ni exercer les prérogatives de gouvernance réservées au Président. L'administration technique complète de l'application relève du Responsable informatique ; une intervention technique du Secrétaire nécessite une autorisation explicite du Président.
