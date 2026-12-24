@@ -284,6 +284,7 @@ Le modèle doit représenter séparément le titulaire d'une fonction, la person
 - `entity_role_continuity_assignments` : entité, fonction couverte, compte/personne titulaire, compte/personne suppléant, périmètre de permissions de suppléance, état, dates d'effet et de fin, auteur de la désignation et historique. Une attribution distincte est enregistrée pour chaque fonction à couvrir.
 - `presidential_delegations` : entité, Président titulaire, Vice-président désigné, état (préparée/active/terminée/révoquée selon le workflow final), motif ou contexte, auteur de l'activation, dates d'activation et de fin, motif de fin et historique.
 - `entity_governance_events` : événements de nomination du Vice-président, changement de suppléant, activation/fin de délégation, démission, élection, succession et opérations de récupération.
+- L'historique de fin de délégation doit distinguer la reprise par le Président titulaire, l'enregistrement d'une nouvelle présidence après rapprochement des deux signalements indépendants du Président sortant et du Secrétaire, et la décision motivée de l'équipe centrale.
 
 Ces noms sont conceptuels et pourront être normalisés lors du schéma relationnel final. Les événements d'audit doivent permettre d'identifier le compte et la personne physique ayant réellement effectué chaque opération, ainsi que le fait qu'elle agissait éventuellement en qualité de suppléant ou de Vice-président délégué.
 
@@ -293,7 +294,7 @@ Ces noms sont conceptuels et pourront être normalisés lors du schéma relation
 - La désignation du Vice-président ne lui donne pas, à elle seule, les droits présidentiels complets.
 - Une délégation active donne au Vice-président les droits du Président dans l'entité, sauf le droit de révoquer, suspendre ou réduire les droits du Président.
 - La délégation ne modifie pas le titulaire de la Présidence et ne vaut pas succession.
-- Le nouveau Président issu d'une élection/désignation régulière reçoit tous les droits présidentiels ; la délégation antérieure est clôturée et un nouveau Vice-président est désigné.
+- Le nouveau Président issu d'une élection/désignation régulière reçoit tous les droits présidentiels après rapprochement et vérification des signalements indépendants du Président en fonction (sortant) et du Secrétaire ; l'enregistrement de la nouvelle présidence clôture la délégation antérieure. Un nouveau Vice-président doit être désigné pour la nouvelle présidence.
 - Pour chaque fonction, une personne suppléante distincte du titulaire doit être habilitée à assurer la continuité. Les habilitations sont explicites, datées, limitées à l'entité et historisées. Le cumul de plusieurs suppléances par une même personne est possible uniquement si chacune est attribuée explicitement et respecte les règles de séparation des responsabilités.
 - Le serveur calcule les droits effectifs en fonction des attributions actives et des délégations en cours. Les champs de rôle ou de délégation envoyés par le client ne sont jamais considérés comme une preuve d'autorisation.
 
