@@ -84,3 +84,50 @@ Les modèles séparent activités, parcours, cibles, composants, positions, form
 La V1 fournit un socle métier riche, notamment pour activités, parcours, feuilles, résultats, licences et instantanés. Elle n'est pas une architecture multi-utilisateur prête à publier : la couche identité, les relations de propriété, les permissions serveur, les politiques RLS et le stockage distant doivent être conçus pour V2.
 
 Aucune table SQL ni politique RLS n'est générée dans le cadre de cet audit.
+
+
+## 7. Complément d'audit — champs et relations vérifiés dans les modèles TypeScript
+
+Les fichiers suivants ont été relus directement dans la branche de référence V2. Cet inventaire décrit les modèles V1 observés ; il ne signifie pas que leurs champs doivent être recopiés tels quels dans PostgreSQL.
+
+### Identité et rattachement Archer
+
+- `Person` : identifiant, prénom, nom, date de naissance facultative, sexe facultatif, e-mail, téléphone, photo, dates de création et de mise à jour.
+- `ArcherProfile` : identifiant, `personId`, statut actif/inactif, dates de création et de mise à jour.
+- Aucun lien direct vers un compte Auth n'est porté par ces deux modèles. V2 doit donc distinguer explicitement le compte de connexion, la personne civile et le profil Archer. Un Archer peut avoir un profil métier sans que ce profil soit assimilé à l'identité d'authentification.
+
+### Organisation, Fédération et affiliation
+
+- `Organization` : nom, nom court, ville, code pays, type d'organisation, statut juridique facultatif, description, référence du logo, état actif/inactif et horodatages.
+- `Federation` : nom, code pays, abréviation, site web, URL de référence des règlements, état actif/inactif et horodatages.
+- `OrganizationFederationAffiliation` : relation Organisation–Fédération, dates de début/fin et statut actif/inactif/terminé.
+- L'affiliation est une relation datée autonome. V2 devra préserver son historique et distinguer l'affiliation d'une organisation de la licence personnelle d'un Archer.
+
+### Adhésions et licences
+
+- `Membership` : référence ArcherProfile et Organisation, dates de début/fin, saison, statut actif/inactif/terminé et horodatages.
+- `License` : référence `membershipId` et `federationId`, numéro, saison, dates de validité, statut actif/inactif/expiré et horodatages.
+- Le lien V1 entre licence et adhésion est trop contraignant pour le fonctionnement V2 validé : une licence fédérale doit rester rattachée à l'Archer et à la Fédération, indépendamment d'un changement d'organisation. L'historique des adhésions et celui des licences doivent rester distincts.
+
+### Activités, participants et instantanés
+
+- `Activity` : organisation facultative, logo propre à l'événement, titre, type, statut, description, lieu, dates de début/fin, activation de la saisie des scores, historique append-only des clôtures/réouvertures et horodatages.
+- `ActivityParticipant` : activité, statut d'inscription/présence/retrait/participation terminée, arrivée éventuelle, catégories déclarée et confirmée, instantané d'identité, instantané d'inscription en compétition, rattachement éventuel à un profil Archer ou identité visiteur.
+- L'instantané d'inscription en compétition conserve notamment l'organisation déclarée, son nom, le numéro de licence et les dates/auteurs de mise à jour. Ces données historiques ne doivent pas être recalculées depuis les affiliations actuelles.
+
+### Feuilles de marque et résultats officiels
+
+- `ScoreSheet` : activité, parcours, participant, rôle de saisie (simple/marqueur/contre-marqueur), liens de contre-marque et de révision, identifiants de correction/litige, numéro de révision, total, spots, cibles et flèches tirées, cibles validées, instantanés d'inscription, de parcours et de règlement, format de tir, catégorie de score, peloton, état de workflow, auteur de saisie et horodatages du cycle.
+- `OfficialScore` : participant et parcours, identité figée, instantanés d'inscription/parcours/règlement, format et catégorie de score, références des feuilles sources, méthode de consolidation, peloton, score sportif et score officiel distincts, spots, état, litiges et corrections en attente, auteur et dates de réception/validation.
+- Les modèles dédiés de réception, notification et résolution conservent la provenance des saisies, les divergences et les décisions de l'organisateur. Les feuilles sources et le résultat officiel consolidé sont des objets distincts ; leur fusion ferait perdre la traçabilité.
+
+### Conséquences de conception V2 confirmées
+
+1. Ajouter une relation explicite entre compte Auth et personne civile, sans confondre compte, ArcherProfile, adhésion et licence.
+2. Prévoir des relations datées et historisées pour les adhésions, licences et affiliations Organisation–Fédération.
+3. Préserver les instantanés d'identité et d'inscription attachés aux activités, feuilles et résultats.
+4. Conserver une provenance explicite des saisies et des consolidations officielles, avec historique append-only des révisions et décisions.
+5. Appliquer les permissions au niveau serveur à chaque lecture et écriture ; les identifiants de personne ou de profil présents dans une requête ne prouvent jamais que l'utilisateur connecté peut agir au nom de cette personne.
+6. Définir les règles de conservation et de suppression avant de traduire ces objets historiques en tables et politiques RLS.
+
+Cet audit reste à compléter sur les services de workflow, les transitions détaillées de litiges/corrections, les archives et suppressions de comptes, les données médicales d'urgence et les règles de conservation.
