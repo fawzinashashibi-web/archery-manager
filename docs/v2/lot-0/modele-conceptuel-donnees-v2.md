@@ -1,0 +1,128 @@
+# Archery Manager V2 — modèle conceptuel des données (proposition)
+
+Date : 24 décembre 2026  
+État : **proposition de conception — non encore validée**  
+Branche : `feature/v2-lot0-foundation`
+
+Ce document définit les grands objets métier et leurs relations avant toute migration SQL. Il ne constitue pas encore le schéma physique PostgreSQL ni les politiques RLS finales.
+
+## 1. Principes structurants
+
+1. **Identité de connexion distincte des profils métier.** Supabase Auth gère l'identité technique et les sessions. Les informations métier sont conservées dans des tables applicatives.
+2. **Une personne peut être liée à plusieurs organisations et fédérations.** Les appartenances sont des relations datées, indépendantes les unes des autres.
+3. **Les droits découlent du rôle, de la relation active, de la propriété de la ressource et de son état.** Un identifiant transmis par le navigateur ne confère jamais un droit.
+4. **La propriété et la gestion sont explicites.** Chaque activité, feuille, document ou contenu possède un propriétaire et, si nécessaire, un gestionnaire.
+5. **Les données historiques ne sont pas écrasées.** Les changements d'identité, d'affiliation, de licence, de résultat et de configuration sont historisés.
+6. **Les données sensibles sont séparées.** Les informations médicales d'urgence ne sont pas dans le profil courant général.
+7. **Les données publiques sont explicitement publiées.** L'existence d'un profil ou d'un événement ne rend pas automatiquement ses données publiques.
+
+## 2. Identité, comptes et profils
+
+### Objets proposés
+
+- `auth.users` : identité technique gérée exclusivement par Supabase Auth.
+- `user_accounts` : compte applicatif rattaché à l'identité Auth, état du compte, dates de création et de désactivation.
+- `persons` : identité civile d'une personne, si nécessaire pour éviter de dupliquer la même personne lorsqu'elle possède plusieurs fonctions.
+- `archer_profiles` : données du profil Archer (nom, prénom, date de naissance, nationalité facultative, coordonnées, photo, etc.).
+- `organization_profiles` : profil des clubs, compagnies et associations.
+- `federation_profiles` : profil des fédérations.
+- `account_roles` : rôles attribués à un compte dans un périmètre déterminé.
+- `account_invitations` : invitations et rattachements administratifs, avec expiration et historique.
+
+Le portail Visiteur est un accès public sans compte obligatoire. Il ne correspond donc pas nécessairement à un type de compte enregistré.
+
+**Point à arbitrer :** faut-il autoriser une même identité de connexion à accéder à plusieurs espaces (par exemple Archer et gestionnaire d'une Organisation), ou imposer un compte distinct par espace ? Le modèle proposé privilégie une identité unique avec plusieurs rôles/périmètres, mais ce choix doit être confirmé.
+
+## 3. Organisations, fédérations et appartenances
+
+- `organizations` : entités organisationnelles.
+- `federations` : entités fédérales.
+- `organization_federation_affiliations` : relation entre une organisation et une fédération, avec statut, périodes de validité, suspension/radiation, motif et responsable.
+- `organization_memberships` : adhésion d'un Archer à une organisation, avec dates, statut, catégorie de cotisation et historique.
+- `federation_seasons` : saisons propres à une fédération.
+- `federation_age_categories` : catégories d'âge fédérales versionnées et datées d'effet.
+- `federation_license_types` : types de licences définis par la fédération.
+- `federation_license_tariffs` : tarifs Jeune/Adulte ou catégories définies par la fédération, figés pour une saison.
+- `federation_licenses` : licence d'un Archer dans une fédération, numéro stable dans cette fédération, statut actif/inactif et historique.
+- `license_renewal_requests` : demandes initiées par une Organisation après accord de l'Archer, avec décision fédérale individuelle, motif de refus, paiement/remboursement et historique.
+- `organization_dues` : tarifs d'adhésion propres à chaque Organisation et à chaque saison, indépendants des tarifs fédéraux.
+- `organization_payment_statuses` : suivi distinct de l'adhésion et de chaque licence ; ce suivi n'est pas une comptabilité générale.
+
+Contraintes métier à matérialiser :
+- un Archer peut avoir plusieurs adhésions d'organisation, y compris dans plusieurs organisations affiliées à la même fédération ;
+- une licence est unique par Archer et par fédération, son numéro est stable lors des renouvellements ;
+- quitter une organisation ne supprime ni les autres adhésions ni automatiquement la licence fédérale ;
+- une suspension de relation Organisation–Fédération ne radie pas l'Organisation et n'annule pas les licences individuelles déjà actives ;
+- les montants payés par l'Archer à l'Organisation restent privés vis-à-vis de la Fédération ; celle-ci voit les remises de l'Organisation.
+
+## 4. Activités, parcours et feuilles de marque
+
+- `activities` : entraînement individuel/collectif, entraînement ouvert, compétition ou compétition amicale ; propriétaire, organisateur, dates prévues/réelles, état et périmètre.
+- `activity_participants` : participants, rôle dans l'activité, rattachement éventuel à un compte Archer ou identité temporaire d'un invité.
+- `courses` : parcours/séquences associés à une activité ou détenus personnellement.
+- `targets`, `target_components`, `target_positions` : cibles simples ou composites et leurs composants/positions.
+- `shooting_formats` : formats de tir versionnés.
+- `target_configurations` : configurations de cibles et zones.
+- `rulesets`, `ruleset_versions`, `ruleset_snapshots` : règlements et instantanés immuables utilisés par une activité/feuille.
+- `score_sheets` : feuille individuelle rattachée à une activité, un participant et éventuellement un parcours ; propriétaire courant, créateur, gestionnaire, état, verrous de consultation/édition, dates de validation et transfert.
+- `score_sheet_entries` : lignes, volées, flèches, zones, points et états de saisie.
+- `score_sheet_signatures` : marqueur, contre-marqueur et Archer selon le type de feuille.
+- `score_sheet_revisions` / `score_sheet_events` : corrections, validations, contestations, changements d'état et journal d'événements.
+- `official_results` : résultats officiels publiés, distincts des feuilles provisoires.
+- `result_publications` : versions publiées et historique des corrections.
+- `federation_score_cards` : historique individuel des résultats fédéraux éligibles, alimenté à partir des résultats officiels finalisés.
+
+Règle de propriété à préserver : pour un entraînement collectif créé par un Archer, l'organisateur détient les feuilles pendant la séance. Chaque feuille est transférée à son Archer participant au moment exact où le marqueur valide définitivement cette feuille ; le transfert est donc individuel, pas global à l'heure de fin prévue.
+
+Les feuilles officielles d'une compétition deviennent verrouillées en édition après validation finale et publication. L'Archer peut importer une copie dans son espace, sans modifier l'original officiel.
+
+## 5. Médias, confidentialité, communication et audit
+
+- `media_assets` : métadonnées des fichiers ; contenu binaire dans Supabase Storage, privé par défaut.
+- `privacy_settings` : autorisations globales de visibilité du profil et de contact, distinctes les unes des autres.
+- `emergency_contacts` : jusqu'à deux contacts d'urgence, avec au moins un requis selon la règle fonctionnelle retenue.
+- `emergency_medical_notes` : informations médicales facultatives, isolées et accessibles uniquement aux personnes autorisées qui en ont besoin pour la sécurité.
+- `content_publications` : contenus explicitement rendus publics.
+- `content_shares` : autorisations explicites de partage entre Organisation et Fédération, avec portée, durée et révocation.
+- `messages` / `message_participants` : messagerie interne ; coordonnées privées non exposées par défaut.
+- `notifications` : notifications applicatives et préférences.
+- `audit_events` : journal non modifiable par les utilisateurs ordinaires, avec acteur, action, ressource, date et contexte minimal nécessaire.
+
+Les événements publics d'une Organisation peuvent être repris dans le calendrier fédéral selon les règles validées. Cela ne donne pas un droit automatique de réutiliser ses actualités, photos, albums ou documents internes.
+
+## 6. Frontières d'accès à appliquer
+
+| Acteur | Périmètre de base |
+|---|---|
+| Archer | Son profil, ses données personnelles et ses ressources ; accès aux données d'une Organisation selon son adhésion active et les règles fonctionnelles |
+| Organisation | Ses propres données et les dossiers complets des Archers qui lui sont actuellement affiliés |
+| Fédération | Ses propres données, ses Organisations affiliées et les Archers affiliés à cette Fédération |
+| Visiteur | Contenus explicitement publics ; aucun profil individuel d'Archer |
+| Gestionnaire Archery Manager | Accès administratif exceptionnel, contrôlé, journalisé et limité au besoin d'intervention |
+
+Ces règles sont des frontières métier. Chaque table devra ensuite recevoir des politiques RLS spécifiques ; une politique générique fondée uniquement sur `user_id` serait insuffisante.
+
+## 7. Découpage logique PostgreSQL envisagé
+
+Le schéma physique pourra être réparti en domaines logiques :
+- identité et accès ;
+- personnes et profils ;
+- organisations, fédérations et affiliations ;
+- adhésions, saisons, licences et paiements ;
+- activités, parcours, cibles et règlements ;
+- feuilles, signatures, résultats et Score Cards ;
+- médias et publications ;
+- confidentialité, urgence et messagerie ;
+- audit et administration.
+
+Les clés primaires techniques seront des UUID. Les références métier (numéro de licence, code fédéral, numéro de peloton, etc.) seront des attributs distincts, soumis aux contraintes d'unicité adaptées à leur périmètre.
+
+## 8. Décisions restant à prendre avant le SQL
+
+1. Confirmer ou non l'identité de connexion unique avec plusieurs rôles et espaces.
+2. Définir précisément les comptes des responsables : compte personnel rattaché à une Organisation/Fédération, ou compte institutionnel partagé. La recommandation est un compte nominatif par personne, avec rôles attribués dans l'organisation.
+3. Valider la matrice des droits complète, notamment les accès historiques après fin d'affiliation.
+4. Fixer les règles de conservation/suppression et les cas de gel légal ou fédéral.
+5. Définir les états et transitions des demandes de licence, feuilles, résultats et publications.
+
+Aucune table ni politique RLS ne doit être générée à partir de cette proposition avant validation des arbitrages qui affectent le modèle.
