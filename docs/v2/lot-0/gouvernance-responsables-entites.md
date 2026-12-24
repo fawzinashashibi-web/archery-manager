@@ -253,3 +253,19 @@ Les quatre fonctions obligatoires sont distinctes : Président, Secrétaire, Tr�
 L'administration de l'application Archery Manager est un domaine séparé des fonctions métier de l'entité. Le Responsable informatique assure la gestion principale de l'application dans ce périmètre technique/applicatif, sans droit métier implicite sur les adhérents, affiliations, licences, finances, activités, parcours, feuilles de marque, résultats, compétitions, contenus ou documents. Il ne peut pas attribuer, modifier ou retirer les droits des autres gestionnaires. Par défaut, seul le Président attribue, modifie ou retire les autorisations et droits. Le Secrétaire peut intervenir sur l'administration de l'application uniquement sur autorisation explicite du Président.
 
 Les détails opérationnels de ce que recouvre l'administration applicative (assistance aux utilisateurs, gestion des comptes techniques, paramètres de fonctionnement, intégrations et diagnostic) restent à préciser avant implémentation ; cette précision ne modifie pas la séparation des droits déjà validée.
+
+
+## 11. Périmètre complet du Responsable informatique — règle validée
+
+Le Responsable informatique est chargé de **tout ce qui est technique et relatif à l'utilisation ou au fonctionnement de l'application Archery Manager dans son entité**. Cette responsabilité couvre notamment :
+
+- **Comptes et accès techniques dans l'entité** : préparer et administrer les accès techniques des adhérents déjà autorisés par l'entité ; déclencher ou accompagner les invitations techniques ; activer, désactiver ou dépanner un accès à l'espace de l'entité lorsque la décision métier d'attribution ou de retrait a été prise par l'autorité compétente ; gérer les problèmes d'authentification, de connexion et de session. Il ne peut ni créer une identité personnelle à la place de l'utilisateur, ni accéder à son compte personnel, ni s'attribuer ou attribuer un rôle métier.
+- **Configuration technique** : paramètres techniques de l'espace, préférences d'intégration, configuration des fonctionnalités et outils techniques mis à disposition de l'entité.
+- **Exploitation** : suivi du fonctionnement de l'application, diagnostic des dysfonctionnements, incidents, disponibilité et remontée des anomalies.
+- **Données et services techniques** : suivi des opérations techniques de sauvegarde, restauration, import, export, synchronisation et intégration, uniquement dans les limites des fonctions autorisées et sans accès métier général aux données.
+- **Équipements et environnement** : accompagnement des utilisateurs pour leurs navigateurs, appareils, périphériques et conditions techniques d'accès.
+- **Support** : assistance de premier niveau aux utilisateurs de l'entité et coordination avec le support Archery Manager.
+
+Cette fonction **ne confère aucun droit métier ou financier par elle-même**. Le Responsable informatique ne peut pas attribuer, modifier ou retirer les rôles et permissions métier, modifier la gouvernance, révoquer un gestionnaire, ni exercer les pouvoirs réservés au Président. Il ne peut pas consulter le contenu des dossiers métier au seul motif qu'il administre techniquement l'application. Les opérations techniques sensibles et leurs accès éventuels sont journalisés et limités au strict besoin d'intervention.
+
+La gestion technique d'un accès ne vaut donc jamais décision d'autorisation métier : le droit d'une personne à accéder à l'espace doit avoir été accordé selon le processus de gouvernance et les règles d'adhésion déjà validées.
