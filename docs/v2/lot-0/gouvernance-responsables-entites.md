@@ -365,6 +365,10 @@ L'alerte peut être transmise soit au moyen d'une fonction dédiée dans l'espac
 
 ## 14. Notification du Président lors d'une délégation exceptionnelle — règle validée
 
+## 13 bis. Information obligatoire de tout bénéficiaire d'une délégation — règle validée
+
+Toute personne à qui Archery Manager attribue une délégation de pouvoirs ou de droits doit être personnellement notifiée de cette attribution, quelle que soit sa fonction, son entité ou le périmètre concerné. La notification précise au minimum la nature de la délégation, son périmètre et sa date de prise d'effet. Elle est informative : le bénéficiaire n'a aucune acceptation, confirmation, réponse ou autre démarche à effectuer. Les droits prennent effet conformément à la décision d'attribution et ne sont pas subordonnés à la lecture, à la réception effective ou à une réponse du bénéficiaire. L'envoi et son état sont historisés. Cette règle générale s'applique à toutes les délégations ; elle ne remplace pas les notifications spécifiques dues au Président titulaire lors de l'activation ou de la fin de sa délégation.
+
 Lorsqu'une délégation présidentielle est activée exceptionnellement par l'équipe centrale Archery Manager à la suite d'une alerte émise au nom de l'entité, le Président titulaire doit être informé dès que cela est possible. Son injoignabilité au moment de l'activation ne bloque pas la décision ni sa prise d'effet.
 
 Le Président reçoit également une notification lorsque la délégation prend fin. La notification d'activation précise au minimum qu'une délégation a été activée, l'identité du Vice-président bénéficiaire, la date de prise d'effet et le motif communiqué, dans les limites des informations pouvant lui être communiquées de manière sécurisée. La notification de fin confirme la clôture de la délégation et la date de fin.
