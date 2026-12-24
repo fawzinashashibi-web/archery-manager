@@ -17,7 +17,8 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de deux gestionnaires actifs ; chaque entité conserve en permanence au moins deux adhérents actifs ayant un accès de gestion.
 - Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
 - Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
-- Une révocation qui ferait passer sous le seuil de deux gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
+- Une révocation volontaire décidée par le Président qui ferait passer sous le seuil de deux gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
+- La perte effective de qualité d'adhérent entraîne néanmoins la révocation automatique de l'accès de cette personne, même si le seuil tombe temporairement sous deux gestionnaires actifs.
 - Les actions sont journalisées avec l'identité de la personne qui les a réellement effectuées.
 - La création d'un compte ne confère pas automatiquement un rôle de responsable ou un accès à une entité.
 
@@ -100,3 +101,13 @@ Cette matrice est volontairement conservatrice. Les accès exceptionnels de supp
 5. Modalités d'accès exceptionnel du support Archery Manager.
 
 Aucune politique RLS de production ne doit être générée à partir de cette matrice avant validation des périmètres et exceptions.
+
+
+## 7. Perte de qualité d'adhérent d'un gestionnaire
+
+- La fin effective de l'adhésion retire automatiquement l'accès de gestion lié à cette adhésion ; le compte personnel et les autres rôles de la personne ne sont pas supprimés.
+- Si l'entité compte alors moins de deux gestionnaires actifs, son état devient « Gouvernance à régulariser ».
+- Le Président et les gestionnaires restants sont alertés.
+- Les opérations sensibles de gouvernance sont temporairement bloquées ; les autres fonctions restent accessibles selon les permissions existantes.
+- L'état de régularisation est levé dès qu'un nouvel adhérent a accepté son invitation et que son accès est actif.
+- Cette règle s'applique séparément à chaque Organisation et Fédération : la perte d'adhésion dans l'une ne modifie pas les accès dans les autres.
