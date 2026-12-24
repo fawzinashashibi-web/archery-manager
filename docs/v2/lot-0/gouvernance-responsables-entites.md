@@ -12,7 +12,7 @@ Branche : `feature/v2-lot0-foundation`
 4. Le responsable principal peut inviter d'autres personnes à devenir responsables ; chaque personne utilise ou crée son propre compte.
 5. Le responsable principal peut transférer cette fonction à une autre personne habilitée.
 6. Les nominations, changements de rôle, révocations et transferts sont historisés et attribués à la personne qui les a effectués.
-7. L'entité doit disposer en permanence d'au moins deux adhérents actifs autorisés à gérer son espace.
+7. L'entité doit normalement disposer d'au moins deux adhérents actifs autorisés à gérer son espace. Une perte effective de qualité d'adhérent peut créer un écart temporaire non évitable : l'accès de l'ancien adhérent est alors retiré immédiatement et l'entité passe en « Gouvernance à régulariser » jusqu'au rétablissement du seuil.
 8. Le Président est le seul à pouvoir révoquer l'autorisation de gestion d'un autre gestionnaire ; tout autre gestionnaire ne peut pas révoquer le Président.
 
 ## 2. Modèle de rôles
@@ -40,7 +40,7 @@ Le rôle d'une personne dans une entité ne lui donne aucun droit dans une autre
 
 Le responsable principal est la fonction de gouvernance de référence de l'entité. Le transfert doit être une opération explicite, confirmée par le responsable sortant et acceptée par le responsable entrant. L'opération conserve l'identité des deux personnes, l'entité, la date et l'auteur de l'initiative.
 
-La règle de continuité validée est qu'une entité doit toujours conserver un Président (responsable principal) actif et au moins deux adhérents disposant d'un accès de gestion actif. Le Président ne peut pas simplement supprimer son compte ou abandonner sa fonction : il doit d'abord transférer la présidence à une personne qui l'accepte. La révocation d'un autre gestionnaire ne peut être effectuée que par le Président, avec un motif obligatoire. Si cette révocation ferait passer l'entité sous le seuil de deux gestionnaires actifs, un remplaçant doit d'abord avoir accepté son accès ; le système bloque la révocation tant que le seuil ne peut pas être respecté.
+La règle de continuité validée est qu'une entité doit conserver un Président (responsable principal) actif et viser en permanence au moins deux adhérents disposant d'un accès de gestion actif. La perte effective de qualité d'adhérent constitue l'exception opérationnelle : l'accès est retiré immédiatement et l'entité passe temporairement en « Gouvernance à régulariser ». Le Président ne peut pas simplement supprimer son compte ou abandonner sa fonction : il doit d'abord transférer la présidence à une personne qui l'accepte. La révocation d'un autre gestionnaire ne peut être effectuée que par le Président, avec un motif obligatoire. Si cette révocation ferait passer l'entité sous le seuil de deux gestionnaires actifs, un remplaçant doit d'abord avoir accepté son accès ; le système bloque la révocation tant que le seuil ne peut pas être respecté.
 
 Une procédure exceptionnelle de récupération administrée par Archery Manager est également validée si le responsable principal est indisponible, a perdu l'accès à son compte ou ne peut plus exercer sa fonction. Aucun membre ne peut s'auto-attribuer cette fonction.
 
