@@ -234,7 +234,7 @@ Le domaine financier comprend l'ensemble des recettes et dépenses de l'entité,
 
 Le Président conserve tous les droits de l'entité, y compris l'accès complet au domaine financier. Le Trésorier reçoit les droits nécessaires à la gestion financière complète, mais aucun droit hors de ce domaine au titre de sa fonction. Aucun autre gestionnaire ou collaborateur ne peut accéder aux opérations, données, pièces ou exports financiers, ni directement, ni par profil de mission, ni par délégation.
 
-Cette règle s'applique séparément et de manière identique à chaque Organisation et à chaque Fédération. Elle ne préjuge pas du nombre minimal de gestionnaires actifs ni de l'éventuelle prise en compte du Trésorier dans ce décompte, qui devra être arbitrée séparément.
+Cette règle s'applique séparément et de manière identique à chaque Organisation et à chaque Fédération. Le seuil minimal applicable aux responsables applicatifs est de deux personnes physiques distinctes couvrant les quatre responsabilités applicatives, selon les règles de cumul validées ; le Trésorier compte comme l'une de ces personnes s'il est distinct du Président.
 
 
 ## 12. Fonctions minimales et matrice des droits — règle validée
@@ -275,7 +275,7 @@ Le Président demeure seul responsable de l'attribution, de la modification et d
 
 ### Règle définitive de répartition des quatre fonctions — validée par l'utilisateur
 
-Les quatre fonctions de gouvernance et d'administration sont obligatoires dans chaque Organisation et Fédération : **Président, Secrétaire, Trésorier et Responsable informatique**. Elles doivent être attribuées nominativement, mais elles ne nécessitent pas quatre titulaires différents.
+Les quatre responsabilités applicatives de gouvernance et d'administration dans Archery Manager sont requises pour chaque espace Organisation et Fédération : **Président, Secrétaire, Trésorier et Responsable informatique**. Elles doivent être attribuées nominativement, mais elles ne nécessitent pas quatre titulaires différents.
 
 Les contraintes de répartition sont impératives :
 - **Président** : une seule personne exerce la présidence de l'entité. Le Président dispose de tous les droits fonctionnels, financiers et administratifs dans le périmètre de son entité.
