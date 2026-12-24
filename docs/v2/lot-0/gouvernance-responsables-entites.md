@@ -1,7 +1,7 @@
 # Archery Manager V2 — gouvernance des responsables d'entités
 
 Date : 24 décembre 2026  
-État : **continuité, récupération, minimum de deux gestionnaires actifs, pouvoir exclusif de révocation du Président et traitement de la perte de qualité d'adhérent validés ; modalités complémentaires à définir**  
+État : **principes de gouvernance, accès par adhérents désignés et processus différencié de création/vérification validés ; permissions détaillées et modalités opérationnelles complémentaires à définir**  
 Branche : `feature/v2-lot0-foundation`
 
 ## 1. Principes validés
@@ -75,28 +75,30 @@ Les événements d'audit ne doivent pas être modifiables par les responsables o
 ## 7. Points restant à valider
 
 1. Quelles permissions détaillées peuvent être déléguées aux gestionnaires secondaires et collaborateurs ?
-2. La création effective d'une Fédération ou d'une Organisation nécessite-t-elle une vérification par Archery Manager, ou est-elle immédiate après déclaration du créateur ?
+2. Quelles pièces, contrôles et délais proportionnés doivent être retenus pour vérifier une Organisation ou une Fédération ?
 
 Aucune attribution de rôle ne doit être implémentée comme une simple valeur de profil modifiable par le navigateur. Les opérations de gouvernance devront être autorisées côté serveur et journalisées.
 
-## 8. Proposition de processus de création à arbitrer
+## 8. Processus différencié de création et de vérification — règle validée
 
-Pour éviter à la fois les créations frauduleuses et les blocages inutiles, une approche différenciée est proposée :
+Le processus est différencié afin de permettre la préparation d'une Organisation sans lui accorder prématurément les prérogatives d'une entité vérifiée, tout en vérifiant préalablement l'existence et la représentation d'une Fédération.
 
 ### Organisation
 - Le compte personnel peut créer une fiche Organisation en état « Brouillon ».
-- La fiche et son espace de préparation sont accessibles au créateur, qui devient responsable principal provisoire.
+- La fiche et son espace de préparation sont accessibles au créateur, qui devient responsable principal provisoire. Ce statut provisoire ne vaut pas validation de l'entité.
 - L'Organisation peut compléter ses informations et déposer une demande de vérification.
 - Avant vérification, elle ne figure pas dans l'annuaire public comme organisation vérifiée et ne peut pas initier une affiliation fédérale ni effectuer d'opérations réservées à une Organisation reconnue.
-- Après contrôle proportionné par Archery Manager, son état passe à « Vérifiée » ou la demande est refusée avec motif.
+- Après contrôle proportionné par Archery Manager, son état passe à « Vérifiée » ou la demande est refusée avec motif. La vérification autorise l'accès aux fonctions réservées aux Organisations vérifiées, sous réserve des autres conditions métier.
 
 ### Fédération
 - La création d'une fiche Fédération est également possible en brouillon.
 - L'activation de l'espace Fédération et des fonctions Information/Gestion nécessite une vérification préalable par Archery Manager de l'existence de la fédération et de l'autorité du demandeur.
 - Le créateur devient responsable principal lorsque la création est approuvée ; avant cela, il reste demandeur et ne dispose pas de droits de gestion fédérale actifs.
 
-### Objectif
-Le statut de vérification doit être distinct du statut d'activité de l'entité et de son affiliation à d'autres entités. Une Organisation peut être vérifiée par Archery Manager tout en n'étant affiliée à aucune Fédération, et une suspension d'affiliation fédérale ne doit pas annuler sa vérification plateforme.
+### Règles de séparation des états
+Le statut de vérification est distinct du statut d'activité de l'entité et de son affiliation à d'autres entités. Une Organisation peut être vérifiée par Archery Manager tout en n'étant affiliée à aucune Fédération, et une suspension d'affiliation fédérale ne doit pas annuler sa vérification plateforme. Une entité vérifiée peut ensuite être suspendue ou clôturée selon un cycle de vie distinct.
+
+La vérification porte sur l'existence de l'entité et la qualité du demandeur à agir en son nom. Les justificatifs, contrôles précis, délais, motifs normalisés de refus et voies de réexamen restent à définir. La vérification ne remplace ni les règles d'affiliation fédérale ni les contrôles d'accès par adhésion.
 
 
 ## 9. Accès à l'espace d'une Organisation ou Fédération par ses adhérents (règles validées)
