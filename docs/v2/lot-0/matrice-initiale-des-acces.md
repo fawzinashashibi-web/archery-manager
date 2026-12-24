@@ -14,11 +14,11 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Un compte peut cumuler plusieurs rôles dans plusieurs périmètres.
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
 - Les rôles sont attribués par un responsable habilité de l'entité concernée.
-- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de quatre gestionnaires actifs ; chaque entité conserve en permanence au moins deux adhérents actifs ayant un accès de gestion.
+- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de quatre gestionnaires actifs ; chaque entité conserve en permanence au moins quatre gestionnaires actifs.
 - Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
 - Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
 - Une révocation volontaire décidée par le Président qui ferait passer sous le seuil de quatre gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
-- La perte effective de qualité d'adhérent entraîne néanmoins la révocation automatique de l'accès de cette personne, même si le seuil tombe temporairement sous deux gestionnaires actifs.
+- La perte effective de qualité d'adhérent entraîne néanmoins la révocation automatique de l'accès de cette personne, même si le seuil tombe temporairement sous quatre gestionnaires actifs.
 - Les actions sont journalisées avec l'identité de la personne qui les a réellement effectuées.
 - La création d'un compte ne confère pas automatiquement un rôle de responsable ou un accès à une entité.
 
@@ -106,7 +106,7 @@ Aucune politique RLS de production ne doit être générée à partir de cette m
 ## 7. Perte de qualité d'adhérent d'un gestionnaire
 
 - La fin effective de l'adhésion retire automatiquement l'accès de gestion lié à cette adhésion ; le compte personnel et les autres rôles de la personne ne sont pas supprimés.
-- Si l'entité compte alors moins de deux gestionnaires actifs, son état devient « Gouvernance à régulariser ».
+- Si l'entité compte alors moins de quatre gestionnaires actifs, son état devient « Gouvernance à régulariser ».
 - Le Président et les gestionnaires restants sont alertés.
 - Les opérations sensibles de gouvernance sont temporairement bloquées ; les autres fonctions restent accessibles selon les permissions existantes.
 - L'état de régularisation est levé dès qu'un nouvel adhérent a accepté son invitation et que son accès est actif.
@@ -253,3 +253,8 @@ Le droit de regard du Secrétaire est un droit de consultation et ne vaut pas dr
 Par défaut, seul le Président attribue, modifie ou retire les droits des gestionnaires. Le Secrétaire ne peut administrer l'application que sur autorisation explicite du Président. Le Responsable informatique ne peut pas s'attribuer de droits métier ou modifier les droits des autres personnes. Les permissions financières restent réservées au Président et au Trésorier pour les opérations ; le Secrétaire peut uniquement les consulter. Aucun autre gestionnaire ne peut les exécuter.
 
 Si une personne détient plusieurs fonctions distinctes, les droits sont cumulés uniquement en raison des attributions nominatives correspondantes ; aucun cumul n'est implicite. Les quatre fonctions minimales doivent être pourvues par des gestionnaires actifs. La perte d'une qualité d'adhérent ou l'indisponibilité d'un titulaire déclenche l'état « Gouvernance à régulariser » jusqu'au rétablissement des quatre fonctions actives.
+
+
+### Clarification — consultation financière du Secrétaire
+
+L'exclusivité financière du Président et du Trésorier porte sur les opérations et la gestion financière. Le Secrétaire bénéficie d'un droit de consultation des informations financières, sans droit de création, modification, validation, paiement, encaissement, remboursement ou export opérationnel financier. Cette consultation ne constitue pas une délégation de gestion financière.
