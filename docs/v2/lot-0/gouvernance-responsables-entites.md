@@ -40,7 +40,7 @@ Le rôle d'une personne dans une entité ne lui donne aucun droit dans une autre
 
 Le responsable principal est la fonction de gouvernance de référence de l'entité. Le transfert doit être une opération explicite, confirmée par le responsable sortant et acceptée par le responsable entrant. L'opération conserve l'identité des deux personnes, l'entité, la date et l'auteur de l'initiative.
 
-La règle de continuité validée est qu'une entité doit conserver un Président (responsable principal) actif et viser en permanence au moins deux adhérents disposant d'un accès de gestion actif. La perte effective de qualité d'adhérent constitue l'exception opérationnelle : l'accès est retiré immédiatement et l'entité passe temporairement en « Gouvernance à régulariser ». Le Président ne peut pas simplement supprimer son compte ou abandonner sa fonction : il doit d'abord transférer la présidence à une personne qui l'accepte. La révocation d'un autre gestionnaire ne peut être effectuée que par le Président, avec un motif obligatoire. Si cette révocation ferait passer l'entité sous le seuil de quatre gestionnaires actifs, un remplaçant doit d'abord avoir accepté son accès ; le système bloque la révocation tant que le seuil ne peut pas être respecté.
+La règle de continuité validée est qu'une entité doit conserver un Président (responsable principal) actif et disposer en permanence d'au moins quatre gestionnaires actifs correspondant aux quatre fonctions minimales. La perte effective de qualité d'adhérent constitue l'exception opérationnelle : l'accès est retiré immédiatement et l'entité passe temporairement en « Gouvernance à régulariser ». Le Président ne peut pas simplement supprimer son compte ou abandonner sa fonction : il doit d'abord transférer la présidence à une personne qui l'accepte. La révocation d'un autre gestionnaire ne peut être effectuée que par le Président, avec un motif obligatoire. Si cette révocation ferait passer l'entité sous le seuil de quatre gestionnaires actifs, un remplaçant doit d'abord avoir accepté son accès ; le système bloque la révocation tant que le seuil ne peut pas être respecté.
 
 Une procédure exceptionnelle de récupération administrée par Archery Manager est également validée si le responsable principal est indisponible, a perdu l'accès à son compte ou ne peut plus exercer sa fonction. Aucun membre ne peut s'auto-attribuer cette fonction.
 
@@ -108,7 +108,7 @@ Les justificatifs, contrôles précis, délais, motifs normalisés de refus et v
 
 ### Principe proposé par l'utilisateur
 
-L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Le Président et le responsable informatique constituent un exemple courant de binôme autorisé. Au moins deux adhérents doivent conserver un accès de gestion actif en permanence.
+L'accès à l'espace Archery Manager d'une Organisation ou d'une Fédération est réservé aux personnes que l'entité désigne parmi ses propres adhérents enregistrés. Le Président et le responsable informatique constituent un exemple courant de binôme autorisé. Au moins quatre gestionnaires actifs doivent conserver un accès de gestion en permanence, correspondant aux fonctions de Président, Secrétaire, Trésorier et Responsable informatique.
 
 Le gestionnaire habilité dispose d'une liste des adhérents de son entité et peut sélectionner, au moyen de cases à cocher, la ou les personnes auxquelles l'accès doit être accordé. La sélection porte sur une personne déjà présente dans le registre des adhérents de l'entité ; elle ne crée pas un compte partagé.
 
@@ -150,7 +150,7 @@ Le gestionnaire habilité dispose d'une liste des adhérents de son entité et p
 
 La fin effective de l'adhésion (démission, radiation ou échéance non renouvelée selon les règles de l'entité) déclenche automatiquement la révocation de l'accès de gestion attaché à cette adhésion. Cette révocation automatique ne dépend pas d'une décision du Président et ne peut pas être empêchée pour préserver artificiellement le seuil minimal.
 
-Si cette révocation fait passer l'entité sous deux gestionnaires actifs, l'entité prend l'état « Gouvernance à régulariser ». Le Président et les gestionnaires restants reçoivent une alerte. Les opérations sensibles de gouvernance — notamment les nominations, révocations et transferts de présidence — sont suspendues jusqu'à régularisation ; les autres fonctions de l'espace restent accessibles selon les permissions existantes. L'état est levé dès qu'un nouvel adhérent accepte son invitation et dispose effectivement de son accès de gestion.
+Si cette révocation fait passer l'entité sous quatre gestionnaires actifs, l'entité prend l'état « Gouvernance à régulariser ». Le Président et les gestionnaires restants reçoivent une alerte. Les opérations sensibles de gouvernance — notamment les nominations, révocations et transferts de présidence — sont suspendues jusqu'à régularisation ; les autres fonctions de l'espace restent accessibles selon les permissions existantes. L'état est levé dès qu'un nouvel adhérent accepte son invitation et dispose effectivement de son accès de gestion.
 
 La perte d'adhésion dans une entité ne modifie pas les accès éventuellement détenus dans une autre Organisation ou Fédération.
 
