@@ -139,3 +139,25 @@ Le statut « Vérifiée » est distinct du statut d'activité (active, suspendue
 - Un responsable informatique, trésorier ou titulaire d'une fonction associative ne reçoit aucun droit technique du seul fait de son titre.
 - Les permissions sensibles sont explicites pour les personnes autres que le Président. Toute modification de droits est journalisée.
 - Le contrôle effectif est réalisé côté serveur, selon l'entité, l'adhésion active, le rôle, les permissions et l'état de gouvernance.
+
+
+## 10. Architecture technique des permissions — cadre validé, catalogue à construire
+
+Le modèle d'autorisation combine trois niveaux :
+
+| Niveau | Question traitée | Exemple |
+|---|---|---|
+| Rôle | Quelle fonction la personne exerce-t-elle dans cette entité ? | Président, responsable Gestion, collaborateur |
+| Permission | Quelle opération peut-elle effectuer ? | Consulter, créer, modifier, valider, publier, exporter |
+| Périmètre | Sur quelle entité ou quel domaine s'applique le droit ? | Organisation A, Fédération B, domaine Licences |
+
+Principes :
+- Une attribution de rôle est toujours rattachée à une entité précise.
+- Les permissions peuvent être accordées via un profil de mission et ajustées individuellement.
+- Les permissions effectives sont contrôlées côté serveur ; le navigateur ne peut pas s'accorder un rôle ou une permission.
+- Le refus est appliqué par défaut en l'absence d'autorisation explicite.
+- Le Président dispose de tous les droits fonctionnels et administratifs de son entité ; les prérogatives de gouvernance réservées au Président ne sont pas délégables.
+- Les permissions ne traversent jamais automatiquement les périmètres Organisation/Fédération.
+- Les contrôles doivent être cohérents entre services serveur, Server Actions, Route Handlers, PostgreSQL RLS et Storage.
+
+Le catalogue précis des permissions et les profils de mission restent à définir domaine par domaine. Cette matrice reste une proposition de travail et ne doit pas encore être utilisée pour générer les politiques RLS de production.
