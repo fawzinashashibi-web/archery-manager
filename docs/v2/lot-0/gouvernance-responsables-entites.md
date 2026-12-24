@@ -1,7 +1,7 @@
 # Archery Manager V2 — gouvernance des responsables d'entités
 
 Date : 24 décembre 2026  
-État : **principes de gouvernance, accès par adhérents désignés, création/vérification des entités et droits par défaut du Président validés ; catalogue détaillé des permissions et modalités opérationnelles à définir**  
+État : **principes de gouvernance et droits par défaut du Président validés ; architecture technique des permissions définie ; catalogue métier détaillé à construire**  
 Branche : `feature/v2-lot0-foundation`
 
 ## 1. Principes validés
@@ -72,33 +72,36 @@ Le modèle conceptuel devra permettre de conserver :
 
 Les événements d'audit ne doivent pas être modifiables par les responsables ordinaires de l'entité.
 
-## 7. Points restant à valider
+## 7. Points restant à définir
 
-1. Quelles permissions détaillées peuvent être déléguées aux gestionnaires secondaires et collaborateurs ?
-2. Quelles pièces, contrôles et délais proportionnés doivent être retenus pour vérifier une Organisation ou une Fédération ?
+1. Le catalogue métier détaillé des permissions pour chaque domaine fonctionnel.
+2. Les profils de mission prédéfinis pour les gestionnaires secondaires et collaborateurs.
+3. Les opérations sensibles nécessitant une confirmation renforcée ou une double validation.
+
+Les justificatifs, contrôles documentaires, délais et voies de réexamen liés à la vérification administrative des entités sont reportés à une version ultérieure. Dans le périmètre actuel, seule la distinction fonctionnelle entre brouillon, vérifié, actif, suspendu et clôturé est conservée.
 
 Aucune attribution de rôle ne doit être implémentée comme une simple valeur de profil modifiable par le navigateur. Les opérations de gouvernance devront être autorisées côté serveur et journalisées.
 
 ## 8. Processus différencié de création et de vérification — règle validée
 
-Le processus est différencié afin de permettre la préparation d'une Organisation sans lui accorder prématurément les prérogatives d'une entité vérifiée, tout en vérifiant préalablement l'existence et la représentation d'une Fédération.
+Le processus fonctionnel distingue la préparation d'une Organisation et l'activation d'une Fédération. Les modalités administratives de vérification sont hors du périmètre de conception actuel et seront précisées dans une version ultérieure.
 
 ### Organisation
 - Le compte personnel peut créer une fiche Organisation en état « Brouillon ».
 - La fiche et son espace de préparation sont accessibles au créateur, qui devient responsable principal provisoire. Ce statut provisoire ne vaut pas validation de l'entité.
 - L'Organisation peut compléter ses informations et déposer une demande de vérification.
 - Avant vérification, elle ne figure pas dans l'annuaire public comme organisation vérifiée et ne peut pas initier une affiliation fédérale ni effectuer d'opérations réservées à une Organisation reconnue.
-- Après contrôle proportionné par Archery Manager, son état passe à « Vérifiée » ou la demande est refusée avec motif. La vérification autorise l'accès aux fonctions réservées aux Organisations vérifiées, sous réserve des autres conditions métier.
+- Après traitement du processus de vérification défini dans une version ultérieure, son état passe à « Vérifiée » ou reste en attente/refusée. La vérification autorise l'accès aux fonctions réservées aux Organisations vérifiées, sous réserve des autres conditions métier.
 
 ### Fédération
 - La création d'une fiche Fédération est également possible en brouillon.
-- L'activation de l'espace Fédération et des fonctions Information/Gestion nécessite une vérification préalable par Archery Manager de l'existence de la fédération et de l'autorité du demandeur.
+- L'activation de l'espace Fédération et des fonctions Information/Gestion est conditionnée à l'état fonctionnel « Vérifiée ». Les critères et modalités administratives qui permettent d'atteindre cet état seront définis dans une version ultérieure.
 - Le créateur devient responsable principal lorsque la création est approuvée ; avant cela, il reste demandeur et ne dispose pas de droits de gestion fédérale actifs.
 
 ### Règles de séparation des états
 Le statut de vérification est distinct du statut d'activité de l'entité et de son affiliation à d'autres entités. Une Organisation peut être vérifiée par Archery Manager tout en n'étant affiliée à aucune Fédération, et une suspension d'affiliation fédérale ne doit pas annuler sa vérification plateforme. Une entité vérifiée peut ensuite être suspendue ou clôturée selon un cycle de vie distinct.
 
-La vérification porte sur l'existence de l'entité et la qualité du demandeur à agir en son nom. Les justificatifs, contrôles précis, délais, motifs normalisés de refus et voies de réexamen restent à définir. La vérification ne remplace ni les règles d'affiliation fédérale ni les contrôles d'accès par adhésion.
+Les justificatifs, contrôles précis, délais, motifs normalisés de refus et voies de réexamen sont explicitement reportés à une version ultérieure. La vérification ne remplace ni les règles d'affiliation fédérale ni les contrôles d'accès par adhésion.
 
 
 ## 9. Accès à l'espace d'une Organisation ou Fédération par ses adhérents (règles validées)
@@ -186,3 +189,27 @@ Pour une Organisation : gestion des adhérents/adhésions, gestion des cotisatio
 Pour une Fédération : gestion des affiliations d'organisations, gestion des archers/licences, gestion des catégories et tarifs, gestion des compétitions et résultats, gestion des contenus Information, statistiques et exports.
 
 Ces profils sont des regroupements pratiques de permissions, pas des rôles hiérarchiques supplémentaires. Le catalogue exact des opérations et les restrictions légales ou fonctionnelles éventuelles restent à définir.
+
+
+## 11. Architecture fonctionnelle des permissions — cadre technique validé
+
+Le système d'autorisation repose sur trois niveaux complémentaires :
+
+1. **Rôle** : définit la fonction de la personne dans un périmètre donné (Président, gestionnaire, responsable Information, responsable Gestion, collaborateur, Archer, etc.).
+2. **Permission** : définit une capacité précise sur un domaine et un type de ressource (consulter, créer, modifier, supprimer, gérer, valider, publier, exporter, administrer les accès).
+3. **Périmètre** : définit l'entité et, si nécessaire, le domaine ou les ressources sur lesquels la permission s'applique.
+
+Une décision d'accès est évaluée côté serveur à partir du compte authentifié, de l'attribution active, du rôle, des permissions effectives, du périmètre, de la relation d'adhésion/affiliation et de l'état de la ressource ou de la gouvernance. Le refus est la règle par défaut.
+
+Le rôle ne doit pas être confondu avec une permission : deux personnes portant le même rôle peuvent avoir des permissions déléguées différentes, dans les limites des prérogatives de gouvernance. Les profils de mission sont des ensembles pratiques de permissions, pas des rôles globaux ni des comptes distincts.
+
+Le modèle de données devra distinguer au minimum :
+- le catalogue des permissions disponibles ;
+- les profils de mission regroupant des permissions ;
+- les attributions de rôles à un compte dans une entité ;
+- les permissions effectivement accordées à cette attribution, directement ou via un profil ;
+- l'historique des changements et leur auteur.
+
+Le Président conserve les droits fonctionnels et administratifs par défaut dans son entité. Les prérogatives réservées à la présidence ne sont jamais déléguées. Un gestionnaire secondaire ne peut ni étendre ses propres droits, ni modifier les attributions de gouvernance, ni accéder à une autre entité par simple changement d'identifiant.
+
+Les contrôles doivent être appliqués uniformément dans les Server Actions, Route Handlers, services serveur, requêtes de données et politiques RLS/Storage. Masquer un bouton ou une page dans l'interface ne constitue jamais un contrôle d'autorisation.
