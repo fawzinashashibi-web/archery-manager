@@ -190,3 +190,10 @@ Le premier périmètre de catalogue concerne les Organisations : adhérents/doss
 Les profils de mission seront des ensembles de permissions réutilisables, attribués à une personne dans une Organisation précise et ajustables individuellement par le Président. Les permissions de gestion des accès ne permettent pas de contourner les prérogatives exclusives du Président. Les accès aux données médicales d'urgence restent hors des profils génériques et doivent être définis séparément.
 
 Ce catalogue est une proposition fonctionnelle à arbitrer avant traduction en données de référence et en politiques RLS.
+
+
+### Exclusivité des opérations financières — règle validée pour chaque entité
+
+Pour chaque Organisation et chaque Fédération, toutes les permissions et opérations financières sont réservées exclusivement au Président et au Trésorier de cette entité. Le périmètre inclut la consultation des tarifs, cotisations, créances, paiements et impayés ; la fixation ou modification des tarifs ; l'enregistrement des encaissements et décaissements ; les corrections, régularisations et remboursements ; le suivi comptable fonctionnel ; ainsi que les rapports et exports financiers.
+
+Le modèle doit représenter explicitement la fonction de Trésorier dans l'entité et rattacher les autorisations financières à cette fonction ou à la présidence. Aucun autre gestionnaire ou collaborateur ne peut recevoir de permission financière, que ce soit directement, par profil de mission ou par délégation individuelle. Les profils de mission ne peuvent donc pas inclure de permissions financières. Les droits financiers du Trésorier ne lui confèrent aucune prérogative de gouvernance réservée au Président.
