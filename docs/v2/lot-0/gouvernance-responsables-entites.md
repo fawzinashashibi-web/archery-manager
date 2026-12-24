@@ -75,3 +75,22 @@ Les événements d'audit ne doivent pas être modifiables par les responsables o
 4. La création effective d'une Fédération ou d'une Organisation nécessite-t-elle une vérification par Archery Manager, ou est-elle immédiate après déclaration du créateur ?
 
 Aucune attribution de rôle ne doit être implémentée comme une simple valeur de profil modifiable par le navigateur. Les opérations de gouvernance devront être autorisées côté serveur et journalisées.
+
+## 8. Proposition de processus de création à arbitrer
+
+Pour éviter à la fois les créations frauduleuses et les blocages inutiles, une approche différenciée est proposée :
+
+### Organisation
+- Le compte personnel peut créer une fiche Organisation en état « Brouillon ».
+- La fiche et son espace de préparation sont accessibles au créateur, qui devient responsable principal provisoire.
+- L'Organisation peut compléter ses informations et déposer une demande de vérification.
+- Avant vérification, elle ne figure pas dans l'annuaire public comme organisation vérifiée et ne peut pas initier une affiliation fédérale ni effectuer d'opérations réservées à une Organisation reconnue.
+- Après contrôle proportionné par Archery Manager, son état passe à « Vérifiée » ou la demande est refusée avec motif.
+
+### Fédération
+- La création d'une fiche Fédération est également possible en brouillon.
+- L'activation de l'espace Fédération et des fonctions Information/Gestion nécessite une vérification préalable par Archery Manager de l'existence de la fédération et de l'autorité du demandeur.
+- Le créateur devient responsable principal lorsque la création est approuvée ; avant cela, il reste demandeur et ne dispose pas de droits de gestion fédérale actifs.
+
+### Objectif
+Le statut de vérification doit être distinct du statut d'activité de l'entité et de son affiliation à d'autres entités. Une Organisation peut être vérifiée par Archery Manager tout en n'étant affiliée à aucune Fédération, et une suspension d'affiliation fédérale ne doit pas annuler sa vérification plateforme.
