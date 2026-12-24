@@ -14,11 +14,11 @@ Cette matrice traduit les décisions fonctionnelles déjà exprimées en fronti�
 - Un compte peut cumuler plusieurs rôles dans plusieurs périmètres.
 - Un rôle institutionnel est toujours rattaché à une Organisation ou une Fédération précise.
 - Les rôles sont attribués par un responsable habilité de l'entité concernée.
-- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et fait partie du minimum de quatre gestionnaires actifs ; chaque entité conserve en permanence au moins quatre gestionnaires actifs.
+- Le Président doit obligatoirement disposer d'un accès de gestion nominatif et doit être distinct du Trésorier et du Responsable informatique ; chaque entité conserve en permanence au moins quatre gestionnaires actifs.
 - Seul le Président peut révoquer l'accès de gestion d'un autre gestionnaire ; le motif est obligatoire et l'opération est historisée.
 - Aucun autre gestionnaire ne peut révoquer, suspendre ou réduire les droits du Président.
-- Une révocation volontaire décidée par le Président qui ferait passer sous le seuil de quatre gestionnaires actifs est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
-- La perte effective de qualité d'adhérent entraîne néanmoins la révocation automatique de l'accès de cette personne, même si le seuil tombe temporairement sous quatre gestionnaires actifs.
+- Une révocation volontaire décidée par le Président qui ferait passer sous le seuil minimal de deux personnes distinctes est bloquée jusqu'à l'acceptation et l'activation d'un remplaçant.
+- La perte effective de qualité d'adhérent entraîne néanmoins la révocation automatique de l'accès de cette personne, même si le seuil tombe temporairement sous le minimum de deux personnes distinctes.
 - Les actions sont journalisées avec l'identité de la personne qui les a réellement effectuées.
 - La création d'un compte ne confère pas automatiquement un rôle de responsable ou un accès à une entité.
 
@@ -239,7 +239,7 @@ Cette règle s'applique séparément et de manière identique à chaque Organisa
 
 ## 12. Fonctions minimales et matrice des droits — règle validée
 
-Chaque Organisation et Fédération doit disposer d'au moins quatre gestionnaires actifs : Président, Secrétaire, Trésorier et Responsable informatique. Les droits par défaut sont les suivants :
+Chaque Organisation et Fédération doit disposer d'au moins deux personnes distinctes couvrant les quatre fonctions : Président, Secrétaire, Trésorier et Responsable informatique. Les droits par défaut sont les suivants :
 
 | Fonction | Consultation des domaines métier | Opérations financières | Opérations métier non financières | Administration de l'application | Attribution/modification des droits |
 |---|---|---|---|---|---|
@@ -271,3 +271,20 @@ La séparation des responsabilités est impérative :
 - Les accès techniques à des données ou fonctions sensibles sont limités au strict besoin d'intervention et journalisés ; le titre de Responsable informatique ne donne pas un accès général aux dossiers métier.
 
 Le Président demeure seul responsable de l'attribution, de la modification et du retrait des autorisations métier et des rôles de gestion, sous réserve des révocations automatiques déjà définies.
+
+
+### Règle définitive de répartition des quatre fonctions — validée par l'utilisateur
+
+Les quatre fonctions de gouvernance et d'administration sont obligatoires dans chaque Organisation et Fédération : **Président, Secrétaire, Trésorier et Responsable informatique**. Elles doivent être attribuées nominativement, mais elles ne nécessitent pas quatre titulaires différents.
+
+Les contraintes de répartition sont impératives :
+- **Président** : une seule personne exerce la présidence de l'entité. Le Président dispose de tous les droits fonctionnels, financiers et administratifs dans le périmètre de son entité.
+- **Trésorier** : son titulaire doit obligatoirement être une personne différente du Président.
+- **Responsable informatique** : son titulaire doit obligatoirement être une personne différente du Président.
+- **Secrétaire** : cette fonction peut être exercée par le Président ou par une autre personne.
+- **Cumul Trésorier / Responsable informatique** : autorisé ; une même personne autre que le Président peut exercer les deux fonctions.
+- Tout autre cumul est possible dès lors qu'il respecte les contraintes ci-dessus et que chaque fonction est attribuée explicitement.
+
+Il doit donc toujours y avoir **au moins deux personnes physiques distinctes** parmi les titulaires des quatre fonctions. Une seule personne ne peut jamais cumuler les quatre fonctions. Selon les cumuls retenus, les quatre fonctions peuvent être réparties entre deux, trois ou quatre personnes (ou davantage si des fonctions supplémentaires sont attribuées).
+
+Le contrôle de ces contraintes est effectué côté serveur à chaque nomination, modification, transfert ou révocation. Une opération qui laisserait le Président sans titulaire, qui attribuerait le Trésorat ou la responsabilité informatique au Président, ou qui laisserait les quatre fonctions exercées par une seule personne doit être refusée. Le seuil de continuité de gouvernance est celui de deux personnes distinctes couvrant les quatre fonctions, et non de quatre gestionnaires distincts.
