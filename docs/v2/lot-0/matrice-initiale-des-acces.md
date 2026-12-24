@@ -349,3 +349,13 @@ L'alerte peut être déposée depuis une fonction dédiée de l'espace de l'enti
 La notification d'activation indique au minimum l'existence de la délégation, le Vice-président bénéficiaire, la date d'effet et le motif communiqué, sous réserve d'une transmission sécurisée. La notification de fin confirme la clôture de la délégation.
 
 Les événements de notification sont historisés : destinataire, événement déclencheur, canal, date/heure de préparation et d'envoi, référence du message et état de remise lorsqu'il est disponible. Une notification non remise est enregistrée et ne bloque pas la délégation. Les canaux utilisables, les nouvelles tentatives et la procédure de traitement d'un échec de remise restent à définir.
+
+## 10. Modalités de fin de délégation présidentielle — règles validées
+
+| Modalité | Acteur / déclencheur | Effet sur les droits |
+|---|---|---|
+| Reprise par le Président | Président titulaire, lorsqu'il peut à nouveau exercer | Clôture explicite de la délégation et retrait des droits présidentiels temporaires du Vice-président. |
+| Échéance prévue | Date et heure de fin enregistrées à l'activation | Fin automatique à l'échéance, sauf prolongation ou nouvelle décision explicite enregistrée avant celle-ci. |
+| Clôture exceptionnelle | Équipe centrale Archery Manager, après vérification et décision motivée | Clôture de la délégation et retrait des droits temporaires. |
+
+Toute fin, prolongation ou intervention centrale est historisée avec son auteur, sa date et heure, son motif et son effet sur les droits. Le Président titulaire est notifié de la fin dès que possible ; l'échec de remise est consigné mais ne bloque pas la clôture. Les critères opérationnels de clôture centrale, les délais de prévenance et les modalités de prolongation restent à définir.
