@@ -227,6 +227,26 @@ cross join (values
   ('10000000-0000-4000-8000-000000000002'::uuid, 'treasurer'::text)
 ) as v(account_id, office_code);
 
+insert into public.organization_office_assignments (
+  organization_id, account_id, office_code, assigned_on, assigned_by_account_id
+) values (
+  '20000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000004',
+  'vice_president', current_date,
+  '10000000-0000-4000-8000-000000000001'
+);
+
+insert into public.organization_presidential_delegations (
+  organization_id, vice_president_assignment_id, activation_source,
+  activated_by_account_id, activation_reason, starts_at
+)
+select '20000000-0000-4000-8000-000000000001', a.id,
+       'president_request', '10000000-0000-4000-8000-000000000001',
+       'Temporary absence during board renewal', pg_catalog.now() - interval '1 hour'
+from public.organization_office_assignments a
+where a.organization_id = '20000000-0000-4000-8000-000000000001'
+  and a.office_code = 'vice_president' and a.status = 'active';
+
 insert into public.organization_adjunct_delegations (
   organization_id, titular_assignment_id, adjunct_account_id, assigned_by_account_id, assigned_on
 )
@@ -312,6 +332,11 @@ select extensions.ok(
    where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'active')
   and (select count(*) = 3 from public.organization_office_assignments
        where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'ended')
+  and (select count(*) = 4 from public.organization_office_assignments
+       where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'ended')
+  and (select ends_at is not null and ended_by_account_id = '10000000-0000-4000-8000-000000000001'
+       from public.organization_presidential_delegations
+       where organization_id = '20000000-0000-4000-8000-000000000001')
   and (select status = 'ended' from public.organization_adjunct_delegations
        where organization_id = '20000000-0000-4000-8000-000000000001'
          and adjunct_account_id = '10000000-0000-4000-8000-000000000003')
