@@ -1,8 +1,8 @@
--- pgTAP contract for statutory organization office assignments.
+-- pgTAP contract for organization application-responsibility assignments.
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(12);
+select extensions.plan(13);
 
 select extensions.ok(
   (select c.relrowsecurity from pg_catalog.pg_class c
@@ -24,7 +24,7 @@ select extensions.ok(
   and not pg_catalog.has_table_privilege('authenticated', 'public.organization_office_assignments', 'UPDATE')
   and not pg_catalog.has_table_privilege('authenticated', 'public.organization_office_assignments', 'DELETE')
   and not pg_catalog.has_table_privilege('anon', 'public.organization_office_assignments', 'SELECT'),
-  'browser roles cannot access statutory office assignments'
+  'browser roles cannot access application-responsibility assignments'
 );
 
 select extensions.ok(
@@ -41,7 +41,7 @@ select extensions.ok(
     where schemaname = 'public'
       and indexname = 'organization_office_assignments_one_active_office_idx'
   ),
-  'only one active holder can exist for each statutory office in an organization'
+  'only one active holder can exist for each application responsibility in an organization'
 );
 
 select extensions.ok(
@@ -129,6 +129,19 @@ select extensions.ok(
   ),
   'browser users cannot invoke internal assignment functions'
 );
+
+select extensions.ok(
+   pg_catalog.obj_description('public.organization_office_assignments'::regclass, 'pg_class')
+     like '%application-responsibility%'
+   and pg_catalog.col_description(
+     'public.organization_office_assignments'::regclass, 5
+   ) like '%Application responsibility code%'
+   and pg_catalog.obj_description('public.organization_adjunct_delegations'::regclass, 'pg_class')
+     like '%Application-rights delegation%'
+   and pg_catalog.obj_description('public.organization_board_change_cycles'::regclass, 'pg_class')
+     like '%statutory board composition%',
+   'application responsibilities, adjunct delegations and statutory board snapshots are explicitly documented as separate concepts'
+ );
 
 select * from extensions.finish();
 rollback;
