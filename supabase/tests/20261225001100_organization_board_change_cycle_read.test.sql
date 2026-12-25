@@ -102,7 +102,7 @@ insert into public.organization_board_change_reports (
   'president',
   '11000000-0000-4000-8000-000000000001',
   '11000000-0000-4000-8000-000000000002',
-  '{"composition":"independent-snapshot"}'::jsonb
+  '{"schemaVersion":1,"offices":[{"id":"president","label":"Président","holderAccountId":null,"source":"template"}]}'::jsonb
 );
 
 set local role authenticated;
@@ -117,7 +117,7 @@ select extensions.ok(
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000001', true);
 select extensions.ok(
   (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' ->> 'reporter_role') = 'president'
-  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' -> 'board_composition' ->> 'composition') = 'independent-snapshot'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' -> 'board_composition' -> 'offices' -> 0 ->> 'label') = 'Président'
   and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'can_submit')::boolean,
   'the President sees only their own declaration after submitting it'
 );
@@ -146,13 +146,13 @@ insert into public.organization_board_change_reports (
   'secretary_adjunct',
   '11000000-0000-4000-8000-000000000003',
   '11000000-0000-4000-8000-000000000002',
-  '{"composition":"independent-snapshot"}'::jsonb
+  '{"schemaVersion":1,"offices":[{"id":"president","label":"Président","holderAccountId":null,"source":"template"}]}'::jsonb
 );
 
 select extensions.ok(
   (select status = 'confirmed'
    and confirmed_president_account_id = '11000000-0000-4000-8000-000000000002'
-   and confirmed_board_composition = '{"composition":"independent-snapshot"}'::jsonb
+   and confirmed_board_composition = '{"schemaVersion":1,"offices":[{"id":"president","label":"Président","holderAccountId":null,"source":"template"}]}'::jsonb
    from public.organization_board_change_cycles
    where id = '31000000-0000-4000-8000-000000000001'),
   'matching independent reports confirm the snapshot'
@@ -163,7 +163,7 @@ select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-0
 select extensions.ok(
   (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'confirmed'
   and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'confirmed_president_account_id') = '11000000-0000-4000-8000-000000000002'
-  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'confirmed_board_composition' ->> 'composition') = 'independent-snapshot',
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'confirmed_board_composition' -> 'offices' -> 0 ->> 'label') = 'Président',
   'the newly confirmed President can read the final matching snapshot'
 );
 
@@ -171,7 +171,7 @@ select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-0
 select extensions.ok(
   (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'confirmed'
   and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' ->> 'reporter_role') = 'secretary_adjunct'
-  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'confirmed_board_composition' ->> 'composition') = 'independent-snapshot',
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'confirmed_board_composition' -> 'offices' -> 0 ->> 'label') = 'Président',
   'the second independent reporter can see the final confirmed snapshot after submission'
 );
 
@@ -295,7 +295,7 @@ insert into public.organization_board_change_reports (
   'president',
   '11000000-0000-4000-8000-000000000001',
   '11000000-0000-4000-8000-000000000005',
-  '{"composition":"treasurer-adjunct-fallback"}'::jsonb
+  '{"schemaVersion":1,"offices":[{"id":"president","label":"Président","holderAccountId":null,"source":"template"}]}'::jsonb
 );
 
 set local role authenticated;
@@ -315,7 +315,7 @@ insert into public.organization_board_change_reports (
   'treasurer_adjunct',
   '11000000-0000-4000-8000-000000000005',
   '11000000-0000-4000-8000-000000000005',
-  '{"composition":"treasurer-adjunct-fallback"}'::jsonb
+  '{"schemaVersion":1,"offices":[{"id":"president","label":"Président","holderAccountId":null,"source":"template"}]}'::jsonb
 );
 
 select extensions.ok(
