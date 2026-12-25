@@ -23,7 +23,7 @@ Les tables n'accordent aucun privilège direct à `anon` ou `authenticated`. RLS
 
 ## Frontière fonctionnelle volontaire
 
-Le compte créateur est conservé comme information de provenance. Il ne devient pas automatiquement Président par le seul fait de cette colonne. La désignation du premier responsable, l'activation effective de l'entité, les adhésions, les rôles applicatifs, les suppléances, les délégations, les affiliations fédérales et les droits de consultation/gestion seront implémentés dans les migrations suivantes, ensemble cohérent avec les contraintes de gouvernance validées.
+Le compte créateur reste conservé comme information de provenance. Depuis la migration 0012, la création d'une Organisation en brouillon crée atomiquement une adhésion fondatrice active et attribue au créateur la responsabilité applicative de Président à titre provisoire, afin qu'il puisse préparer la fiche avant vérification. Cette attribution est distincte du registre des mandats statutaires. Les autres responsabilités ne sont pas inventées ni attribuées automatiquement. Pour une Fédération, le créateur reste un demandeur : aucun droit de gestion fédérale n'est attribué avant vérification et activation.
 
 Aucune visibilité publique n'est créée. Aucune donnée d'adhérent, licence ou paiement n'est encore stockée par ces registres.
 
@@ -57,7 +57,7 @@ Une contrainte unique partielle empêche deux périodes d'adhésion actives simu
 
 Cette migration ne crée volontairement aucun formulaire de candidature ni RPC accessible au navigateur. Elle ne permet pas de déduire qu'un Secrétaire a le pouvoir de décider une admission : la décision collégiale préalable et sa preuve doivent être vérifiées dans le workflow métier à venir. L'acteur qui enregistre administrativement un événement est distinct de la source de décision déclarée. Les accès restent réservés au serveur de confiance jusqu'à la mise en place des autorisations métier et des politiques RLS adaptées.
 
-Le test pgTAP associé contrôle RLS, les privilèges, l'unicité d'une adhésion active et la protection de l'historique.
+Les tests pgTAP associés contrôlent RLS, les privilèges, l'unicité d'une adhésion active et la protection de l'historique.
 
 
 ## Registre des décisions collégiales d'adhésion
@@ -90,7 +90,7 @@ Le Vice-président est enregistré comme responsabilité applicative distincte ;
 
 La migration ne crée aucun droit d'accès navigateur ni RPC. Le rôle serveur peut créer et terminer les attributions, mais ne peut pas les supprimer. Le service métier devra contrôler l'autorité du Président pour les nominations et révocations, conserver le motif, et appliquer les règles de continuité (notamment le maintien d'au moins deux personnes autorisées à gérer l'espace). La modification de la composition du bureau ne sera activée qu'après les notifications indépendantes requises du Président et du Secrétaire. Ces contrôles ne sont pas réputés satisfaits par la simple présence d'une ligne dans le registre. Lorsque le Président exerce également la fonction de Secrétaire, la seconde confirmation indépendante est demandée, dans cet ordre, au Secrétaire adjoint, puis au Trésorier, puis au Trésorier adjoint. La personne qui confirme doit être distincte du Président ; le rapprochement des deux déclarations reste obligatoire.
 
-Le test pgTAP vérifie le cloisonnement RLS, les privilèges, l'unicité des fonctions actives, les contraintes de compatibilité et la protection de l'historique.
+Le test pgTAP vérifie le cloisonnement RLS, les privilèges, l'unicité des responsabilités actives, les contraintes de compatibilité et la protection de l'historique.
 
 
 ## Adjoints et activations temporaires
@@ -126,4 +126,23 @@ Les deux compositions sont comparées exactement. Le contenu de l'instantané re
 Les registres sont privés, sous RLS forcé et sans lecture directe depuis le navigateur. Les RPC authentifiées d'ouverture et de dépôt dérivent l'identité du déclarant de `auth.uid()` ; les contrôles de fonction, d'adhésion et d'indépendance sont exécutés en base. La migration 0011 ajoute une RPC de lecture participant-scoped : le Président et le second déclarant éligible peuvent consulter l'état du cycle, mais chacun ne voit que sa propre déclaration avant rapprochement. Le second déclarant ne peut pas soumettre avant l'enregistrement du signalement du Président. La composition finale n'est visible qu'après confirmation, par les deux déclarants et le nouveau Président. Les autres comptes, même titulaires d'une autre fonction, n'ont aucun accès à ce cycle ; un compte non autorisé ne peut pas non plus sonder l'existence d'un cycle.
 
 
-Le service TypeScript `lib/v2/organizations/board-change-service.ts` fournit les appels typés d'ouverture, de dépôt et de lecture. Il n'accepte jamais d'identifiant de déclarant : l'identité est portée par la session Auth et contrôlée par les RPC et déclencheurs SQL. Les tests unitaires couvrent les appels, les erreurs, les instantanés JSON génériques et la validation du payload de lecture. La migration 0011 et ses 14 assertions pgTAP sont validées par la CI GitHub sur le commit `94622b9` ; les 135 assertions pgTAP de l'ensemble des migrations passent. Le scénario complémentaire vérifie le recours au Trésorier lorsque le Président cumule également le Secrétariat et qu'aucun Secrétaire adjoint actif n'est disponible.
+Le service TypeScript `lib/v2/organizations/board-change-service.ts` fournit les appels typés d'ouverture, de dépôt et de lecture. Il n'accepte jamais d'identifiant de déclarant : l'identité est portée par la session Auth et contrôlée par les RPC et déclencheurs SQL. Les tests unitaires couvrent les appels, les erreurs, les instantanés JSON génériques et la validation du payload de lecture. La migration 0011 et ses 14 assertions pgTAP sont validées par la CI GitHub sur le commit `94622b9` ; les 158 assertions pgTAP de l'ensemble des migrations passent sur 12 fichiers de test. Le scénario complémentaire vérifie le recours au Trésorier lorsque le Président cumule également le Secrétariat et qu'aucun Secrétaire adjoint actif n'est disponible.
+
+
+## Création et accès provisoire du créateur d'une Organisation
+
+La migration 0012 ajoute un état de vérification distinct (draft, pending_verification, verified, rejected) aux Organisations et Fédérations. La création d'une Organisation reste en brouillon et réalise dans une seule transaction :
+
+- l'enregistrement de l'entité avec son créateur ;
+- l'enregistrement d'une adhésion fondatrice active ;
+- l'événement append-only correspondant, identifié comme événement de fondation système ;
+- l'attribution provisoire de la responsabilité applicative de Président au créateur ;
+- l'événement d'audit de création.
+
+Cette responsabilité est une habilitation applicative provisoire et ne prétend pas désigner le Président statutaire de l'association. Les autres responsabilités obligatoires doivent être nommées selon les règles de gouvernance ; elles ne sont pas artificiellement affectées au créateur. La création d'une Fédération reste une demande en brouillon et ne confère pas de droits de gestion fédérale.
+
+La RPC public.get_my_organizations() ne retourne que les Organisations pour lesquelles le compte authentifié possède simultanément une adhésion active et une responsabilité applicative active. Aucun identifiant de compte n'est fourni par le navigateur et aucune lecture directe des tables n'est ouverte.
+
+La migration 0013 ajoute public.update_my_organization_draft(...). Seul le Président applicatif provisoire actif peut modifier le nom d'affichage et la dénomination légale d'une fiche en brouillon. Le RPC refuse les comptes tiers, les responsables non autorisés et toute modification après vérification. Chaque modification produit un événement dans le journal d'audit append-only. Aucune mise à jour directe des tables n'est accordée au navigateur.
+
+Les migrations 0012 et 0013 sont validées par la CI Supabase locale. La migration 0012 ajoute 15 assertions pgTAP ; la migration 0013 ajoute 8 assertions. Le total est de 158 assertions réussies sur 12 fichiers de test, validation sur le commit 8ef63c4.
