@@ -91,3 +91,25 @@ Le Vice-président est enregistré comme fonction statutaire, mais cette seule a
 La migration ne crée aucun droit d'accès navigateur ni RPC. Le rôle serveur peut créer et terminer les attributions, mais ne peut pas les supprimer. Le service métier devra contrôler l'autorité du Président pour les nominations et révocations, conserver le motif, et appliquer les règles de continuité (notamment le maintien d'au moins deux personnes autorisées à gérer l'espace). La modification de la composition du bureau ne sera activée qu'après les notifications indépendantes requises du Président et du Secrétaire. Ces contrôles ne sont pas réputés satisfaits par la simple présence d'une ligne dans le registre.
 
 Le test pgTAP vérifie le cloisonnement RLS, les privilèges, l'unicité des fonctions actives, les contraintes de compatibilité et la protection de l'historique.
+
+
+## Adjoints et activations temporaires
+
+La migration 0009 ajoute des registres distincts pour les adjoints du Secrétaire et du Trésorier, les missions qui leur sont confiées, leurs activations temporaires et la délégation présidentielle au Vice-président.
+
+Les règles structurelles appliquées par la base sont les suivantes :
+
+- seul le titulaire actif du Secrétariat ou de la Trésorerie peut nommer son propre adjoint ;
+- l'adjoint doit être membre actif de la même Organisation ;
+- les missions sont enregistrées comme descriptions historiques et ne constituent pas, à elles seules, des permissions exécutables ;
+- l'activation d'un adjoint est explicite, datée et motivée ; elle ne découle pas automatiquement de l'absence du titulaire ;
+- la délégation au Vice-président est séparée des adjoints et exige soit une demande explicite du Président en fonction, soit une procédure exceptionnelle centrale référencée ;
+- le Vice-président ne peut jamais déclencher lui-même sa propre activation ;
+- les activations et désactivations produisent un historique append-only ;
+- une adhésion, une fonction statutaire ou une nomination d'adjoint ne peut être clôturée tant que les délégations qui en dépendent sont encore actives.
+
+Ces tables restent privées, sous RLS forcé, sans accès direct des rôles navigateur. Le rôle serveur peut gérer les cycles de vie autorisés, mais ne peut pas supprimer les enregistrements historiques.
+
+**Limites à traiter dans le service métier avant toute ouverture fonctionnelle :** contrôle de l'acteur qui demande une activation d'adjoint ; vérification de l'alerte émise par l'entité et de l'équipe centrale dans le cas exceptionnel de délégation présidentielle ; application effective des permissions temporaires ; interdiction pour l'adjoint du Trésorier d'exécuter des encaissements ou paiements ; révocation réservée au Président ; maintien d'au moins deux gestionnaires autorisés ; notifications indépendantes du Président et du Secrétaire et rapprochement de leurs déclarations.
+
+Le test pgTAP associé vérifie le cloisonnement, les privilèges, les déclencheurs de validation, les unicités actives et les protections de cycle de vie. La migration doit être considérée comme validée uniquement après réussite du workflow de tests de base de données.

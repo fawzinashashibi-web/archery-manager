@@ -161,7 +161,7 @@ create function app_private.prevent_adjunct_delegation_end_with_open_activation(
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if old.status = 'active' and new.status = 'ended'
     and exists (
@@ -174,7 +174,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function app_private.prevent_adjunct_delegation_end_with_open_activation()
   from public, anon, authenticated, service_role;
@@ -578,7 +578,7 @@ create function app_private.prevent_office_end_with_active_delegations()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if old.status = 'active' and new.status = 'ended' then
     if exists (
@@ -604,7 +604,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function app_private.prevent_office_end_with_active_delegations()
   from public, anon, authenticated, service_role;
