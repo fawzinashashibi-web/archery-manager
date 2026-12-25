@@ -1083,8 +1083,9 @@ export default function NewArcherPage() {
                   };
                   reader.readAsDataURL(file);
                 }}
-                className="mt-2 block w-full text-sm"
-              />
+                  className="sr-only"
+                />
+              </label>
               {photo && (
                 <img
                   src={photo}
