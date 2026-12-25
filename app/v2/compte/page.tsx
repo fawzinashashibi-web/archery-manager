@@ -10,7 +10,7 @@ const statusLabels = {
   closed: "Fermé",
 } as const;
 
-async function AccountDetails() {
+async function AccountDetails({ searchParams }: { searchParams: Promise<{ reactivated?: string }> }) {
   const account = await requireCurrentAccount();
   const params = await searchParams;
   const unavailable = account.status === "suspended" || account.status === "closed";
@@ -20,6 +20,7 @@ async function AccountDetails() {
       <Link className="v2-auth-brand" href="/v2">← Accueil Archery Manager</Link>
       <p className="v2-eyebrow">VOTRE ESPACE PERSONNEL</p>
       <h1 id="v2-account-title">Compte personnel</h1>
+      {params.reactivated === "1" ? <p className="v2-auth-success" role="status">Votre compte personnel est réactivé. Les responsabilités précédemment clôturées ne sont pas réattribuées automatiquement.</p> : null}
       <dl className="v2-account-details">
         <div><dt>Adresse e-mail</dt><dd>{account.email ?? "Non renseignée"}</dd></div>
         <div><dt>État du compte</dt><dd>{statusLabels[account.status]}</dd></div>
@@ -38,11 +39,11 @@ async function AccountDetails() {
   );
 }
 
-export default function AccountPage() {
+export default function AccountPage({ searchParams }: { searchParams: Promise<{ reactivated?: string }> }) {
   return (
     <main className="v2-shell v2-auth-shell">
       <Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement de votre compte…</section>}>
-        <AccountDetails />
+        <AccountDetails searchParams={searchParams} />
       </Suspense>
     </main>
   );
