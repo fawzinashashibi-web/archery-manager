@@ -8,7 +8,7 @@ type ClosureRequest = {
   request_id: string;
   requested_at: string;
   due_at: string;
-  status: "pending" | "cancelled" | "completed" | "suspended";
+  status: "pending" | "cancelled" | "completed" | "suspended" | "reactivated";
   cancelled_at: string | null;
   completed_at: string | null;
 };
