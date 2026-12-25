@@ -134,7 +134,7 @@ select extensions.ok(
    pg_catalog.obj_description('public.organization_office_assignments'::regclass, 'pg_class')
      like '%application-responsibility%'
    and pg_catalog.col_description(
-     'public.organization_office_assignments'::regclass, 5
+     'public.organization_office_assignments'::regclass, 4
    ) like '%Application responsibility code%'
    and pg_catalog.obj_description('public.organization_adjunct_delegations'::regclass, 'pg_class')
      like '%Application-rights delegation%'
