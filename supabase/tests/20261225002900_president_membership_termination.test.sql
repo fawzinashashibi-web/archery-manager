@@ -23,6 +23,7 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
 create temporary table member_admin_org(id uuid);
 create temporary table member_admin_treasurer(uuid uuid);
 create temporary table member_admin_person(uuid uuid);
+create temporary table member_admin_secretary(uuid uuid);
 grant select,insert on member_admin_org,member_admin_treasurer,member_admin_person,member_admin_secretary to authenticated;
 
 set local role authenticated;
@@ -57,7 +58,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
 select extensions.is(
  (select count(*) from public.get_organization_membership_admin_list((select id from member_admin_org))),
- 3::bigint,'the President can list active members for the organization');
+ 4::bigint,'the President can list active members for the organization');
 reset role;
 
 set local role authenticated;
