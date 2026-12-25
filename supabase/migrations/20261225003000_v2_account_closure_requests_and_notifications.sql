@@ -165,6 +165,7 @@ as $$
 declare
   v_actor uuid := auth.uid();
   v_request_id uuid;
+  v_requested_at timestamptz;
   v_due_at timestamptz;
   v_organization_ids uuid[];
   v_organization_id uuid;
@@ -215,10 +216,11 @@ begin
       using errcode = '22023';
   end if;
 
-  v_due_at := pg_catalog.clock_timestamp() + interval '30 days';
+  v_requested_at := pg_catalog.clock_timestamp();
+  v_due_at := v_requested_at + interval '30 days';
 
-  insert into public.account_closure_requests(account_id, due_at, last_reminder_at)
-  values (v_actor, v_due_at, pg_catalog.clock_timestamp())
+  insert into public.account_closure_requests(account_id, requested_at, due_at, last_reminder_at)
+  values (v_actor, v_requested_at, v_due_at, v_requested_at)
   returning id into v_request_id;
 
   foreach v_organization_id in array v_organization_ids
