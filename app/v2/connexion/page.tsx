@@ -2,6 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signIn } from "./actions";
 
+const confirmations: Record<string, string> = {
+  motdepasse: "Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.",
+};
+
 const messages: Record<string, string> = {
   identifiants: "Connexion impossible. Vérifiez votre adresse e-mail et votre mot de passe.",
   confirmation: "Le lien de confirmation est invalide ou a expiré. Vous pouvez demander un nouvel e-mail en créant à nouveau votre demande.",
@@ -11,9 +15,9 @@ const messages: Record<string, string> = {
 async function SignInContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; confirmation?: string }>;
 }) {
-  const { erreur } = await searchParams;
+  const { erreur, confirmation } = await searchParams;
 
   return (
     <section className="v2-auth-card" aria-labelledby="v2-signin-title">
@@ -21,6 +25,7 @@ async function SignInContent({
       <p className="v2-eyebrow">ESPACE PERSONNEL</p>
       <h1 id="v2-signin-title">Connexion</h1>
       <p className="v2-auth-intro">Connectez-vous avec votre compte personnel Archery Manager. Vos espaces et responsabilités seront associés à ce compte unique.</p>
+      {confirmation && confirmations[confirmation] ? <p className="v2-auth-success" role="status">{confirmations[confirmation]}</p> : null}
       {erreur && messages[erreur] ? <p className="v2-auth-error" role="alert">{messages[erreur]}</p> : null}
       <form action={signIn} className="v2-auth-form">
         <label htmlFor="signin-email">Adresse e-mail</label>
