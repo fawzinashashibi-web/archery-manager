@@ -113,3 +113,14 @@ Ces tables restent privées, sous RLS forcé, sans accès direct des rôles navi
 **Limites à traiter dans le service métier avant toute ouverture fonctionnelle :** contrôle de l'acteur qui demande une activation d'adjoint ; vérification de l'alerte émise par l'entité et de l'équipe centrale dans le cas exceptionnel de délégation présidentielle ; application effective des permissions temporaires ; interdiction pour l'adjoint du Trésorier d'exécuter des encaissements ou paiements ; révocation réservée au Président ; maintien d'au moins deux gestionnaires autorisés ; notifications indépendantes du Président et du Secrétaire et rapprochement de leurs déclarations.
 
 Le test pgTAP associé vérifie le cloisonnement, les privilèges, les déclencheurs de validation, les unicités actives et les protections de cycle de vie. La migration doit être considérée comme validée uniquement après réussite du workflow de tests de base de données.
+
+
+## Signalements indépendants lors d'un changement de bureau
+
+La migration 0010 ajoute un cycle de changement de bureau, deux déclarations immuables et un historique append-only. Le Président en fonction ouvre le cycle et transmet le premier signalement. Le second déclarant est contrôlé à partir des fonctions et nominations actives de l'Organisation.
+
+Si le Président et le Secrétaire sont deux personnes différentes, le second signalement doit provenir du Secrétaire. S'ils sont la même personne, le système applique l'ordre de priorité validé : Secrétaire adjoint, Trésorier, puis Trésorier adjoint. Le déclarant doit être une personne distincte du Président. En l'absence de tout déclarant alternatif actif et habilité, le dossier est bloqué pour régularisation ; aucune confirmation automatique n'est possible.
+
+Les deux compositions sont comparées exactement. Si elles concordent, le cycle conserve la composition confirmée et l'identité du nouveau Président. En cas de divergence, le cycle est placé en état divergent et aucune nouvelle présidence n'est confirmée. Les rapports et événements restent historisés et ne peuvent pas être modifiés ou supprimés. La confirmation du bureau ne modifie pas automatiquement les autorisations applicatives : leur conservation ou leur modification relève du nouveau Président selon les règles de gouvernance.
+
+Les registres sont privés, sous RLS forcé et réservés au serveur de confiance. La migration ne crée pas de formulaire public ni de RPC navigateur.
