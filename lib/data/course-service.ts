@@ -734,11 +734,11 @@ export async function saveActivityTargetWithComponents(
     const targetStore = tx.objectStore("activityTargets");
     const existingTarget = await requestToPromise(targetStore.get(target.id)) as ActivityTarget | undefined;
     if (existingTarget && (existingTarget.courseId !== target.courseId || existingTarget.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours.");
+    if (target.imageAssetId && !(await requestToPromise(tx.objectStore("mediaAssets").get(target.imageAssetId)))) throw new Error("La photo de cette cible n'existe pas.");
+    if (target.distanceYards !== undefined && (!Number.isFinite(target.distanceYards) || target.distanceYards <= 0)) throw new Error("La distance doit être un nombre positif de yards.");
     const targets = await requestToPromise(targetStore.index("courseId").getAll(course.id)) as ActivityTarget[];
     if (!existingTarget && insertAt !== undefined) {
       if (!Number.isInteger(insertAt) || insertAt < 1 || insertAt > targets.length + 1) throw new Error("Choisissez un rang compris entre 1 et le nombre de cibles plus un.");
-      if (target.imageAssetId && !(await requestToPromise(tx.objectStore("mediaAssets").get(target.imageAssetId)))) throw new Error("La photo de cette cible n'existe pas.");
-      if (target.distanceYards !== undefined && (!Number.isFinite(target.distanceYards) || target.distanceYards <= 0)) throw new Error("La distance doit être un nombre positif de yards.");
       const ordered = targets.slice().sort((a, b) => Number(a.number) - Number(b.number));
       const stamp = Date.now();
       for (const [index, item] of ordered.entries()) await requestToPromise(targetStore.put({ ...item, number: `__insert_${stamp}_${index}` }));
