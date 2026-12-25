@@ -73,6 +73,7 @@ as $$
       on m.organization_id = d.organization_id
      and m.account_id = d.adjunct_account_id
      and m.status = 'active'
+     and m.joined_on <= current_date
     join public.user_accounts u
       on u.id = d.adjunct_account_id
      and u.status = 'active'
@@ -161,7 +162,7 @@ revoke all on function app_private.enforce_two_active_organization_managers()
 
 -- Verification cannot complete with only the provisional founder.
 create constraint trigger organizations_require_two_active_managers
-after update of verification_status on public.organizations
+after insert or update on public.organizations
 deferrable initially deferred
 for each row
 when (new.verification_status = 'verified')
