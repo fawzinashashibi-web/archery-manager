@@ -38,3 +38,9 @@ Le test pgTAP vérifie notamment :
 - impossibilité pour un utilisateur authentifié d'écrire directement dans le journal d'audit.
 
 Les tests doivent être exécutés par le workflow GitHub Actions avant de considérer cette migration validée.
+
+## API boundary hardening
+
+La migration 0004 ajoute les deux fonctions publiques `public.create_organization` et `public.create_federation`, seules entrées RPC exposées à PostgREST. Elles appellent les implémentations du schéma non exposé `app_private` et conservent le contrôle de l'identité via `auth.uid()`.
+
+La migration 0005 retire les droits d'exécution des rôles API sur les fonctions internes et retire l'usage du schéma privé aux comptes authentifiés. Seuls les wrappers publics sont exécutables par `authenticated`. Les tests pgTAP vérifient explicitement cette séparation.
