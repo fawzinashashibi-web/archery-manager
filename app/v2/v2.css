@@ -172,3 +172,20 @@
 
 .v2-account-hold-card { width:min(100%, 560px); }
 .v2-account-hold-card form { margin-top:26px; }
+
+.v2-recovery-card { width:min(100%, 760px); }
+.v2-recovery-form { display:grid; gap:9px; margin-top:18px; }
+.v2-recovery-form label { color:#405346; font-size:11px; font-weight:700; }
+.v2-recovery-form input:not([type="checkbox"]), .v2-recovery-form select { width:100%; min-height:42px; padding:10px 11px; border:1px solid #dfe7dc; border-radius:6px; background:#fff; color:#2e4033; font:inherit; font-size:11px; }
+.v2-recovery-form input:focus, .v2-recovery-form select:focus { outline:2px solid #b8d5a5; outline-offset:1px; }
+.v2-recovery-form .v2-closure-primary { margin-top:9px; }
+.v2-central-recovery-list { display:grid; gap:16px; }
+.v2-central-confirmations { display:grid; gap:9px; margin:10px 0 18px; padding:0; list-style:none; }
+.v2-central-confirmations li { padding:12px; border:1px solid #e3eae0; border-radius:7px; background:#fff; }
+.v2-central-confirmations strong { color:#315d42; font-size:11px; }
+.v2-central-confirmations p { margin:5px 0; color:#68756b; font-size:10px; overflow-wrap:anywhere; }
+.v2-central-confirmations time { color:#879187; font-size:9px; }
+.v2-recovery-attestation { display:flex; align-items:flex-start; gap:9px; margin:10px 0; line-height:1.6; }
+.v2-recovery-attestation input { margin-top:2px; }
+.v2-closure-notification-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.v2-closure-notification-actions a { color:#315d42; font-size:10px; font-weight:700; text-decoration:underline; }

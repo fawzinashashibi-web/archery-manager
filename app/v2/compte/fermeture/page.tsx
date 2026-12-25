@@ -20,6 +20,7 @@ type AccountNotification = {
   body: string;
   created_at: string;
   read_at: string | null;
+  metadata: { organization_id?: string; organization_name?: string };
 };
 
 async function ClosureContent({ searchParams }: {
@@ -94,7 +95,14 @@ async function ClosureContent({ searchParams }: {
             {notifications.map(item => (
               <li key={item.notification_id} className={item.read_at === null ? "is-unread" : ""}>
                 <div><strong>{item.title}</strong><p>{item.body}</p><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</time></div>
-                {item.read_at === null ? <form action={markNotificationRead}><input type="hidden" name="notificationId" value={item.notification_id} /><button type="submit">Marquer comme lue</button></form> : <span className="v2-closure-read-label">Lue</span>}
+                <div className="v2-closure-notification-actions">
+                  {item.notification_type === "organization.governance_recovery_ready_for_review" ? (
+                    <Link href="/v2/administration/gouvernance">Ouvrir le dossier central</Link>
+                  ) : item.metadata?.organization_id && item.notification_type.startsWith("organization.governance_recovery") ? (
+                    <Link href={`/v2/organisations/${item.metadata.organization_id}/recuperation`}>Ouvrir le dossier de l’Organisation</Link>
+                  ) : null}
+                  {item.read_at === null ? <form action={markNotificationRead}><input type="hidden" name="notificationId" value={item.notification_id} /><button type="submit">Marquer comme lue</button></form> : <span className="v2-closure-read-label">Lue</span>}
+                </div>
               </li>
             ))}
           </ul>
