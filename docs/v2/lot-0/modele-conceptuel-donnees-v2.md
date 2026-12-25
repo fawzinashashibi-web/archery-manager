@@ -1,7 +1,7 @@
 # Archery Manager V2 — modèle conceptuel des données (proposition)
 
-Date : 24 décembre 2026  
-État : **proposition de conception — non encore validée**  
+Date : 25 décembre 2026  
+État : **modèle conceptuel approuvé comme base de départ pour la programmation V2**  
 Branche : `feature/v2-lot0-foundation`
 
 Ce document définit les grands objets métier et leurs relations avant toute migration SQL. Il ne constitue pas encore le schéma physique PostgreSQL ni les politiques RLS finales.
@@ -132,7 +132,7 @@ Les clés primaires techniques seront des UUID. Les références métier (numér
 4. Confirmer les règles de liaison et de dédoublonnage d'une même personne entre ses profils et comptes.
 5. Définir les justificatifs, contrôles, délais et modalités de réexamen pour la vérification des Organisations et Fédérations.
 
-Aucune table ni politique RLS ne doit être générée à partir de cette proposition avant validation des arbitrages qui affectent le modèle.
+Le modèle conceptuel est approuvé comme référence de départ pour la programmation. Les arbitrages explicitement signalés comme restant à prendre demeurent ouverts : ils seront traités avant la mise en œuvre des domaines concernés. Le schéma PostgreSQL et les politiques RLS sont construits progressivement, par migrations versionnées et tests, sans figer prématurément les points métier encore ouverts.
 
 
 ### Accès institutionnel par adhérents désignés — proposition
