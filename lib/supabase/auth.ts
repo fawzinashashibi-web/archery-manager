@@ -11,7 +11,7 @@ export async function getCurrentAccount(): Promise<CurrentAccount | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
 
-  if (error || typeof data.claims?.sub !== "string") {
+  if (error || !data || typeof data.claims?.sub !== "string") {
     return null;
   }
 
