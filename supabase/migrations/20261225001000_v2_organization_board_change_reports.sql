@@ -439,7 +439,7 @@ begin
   where r.cycle_id = old.id;
 
   if v_report_count <> 2
-    or (new.status = 'confirmed' and (not v_reports_match or not pg_catalog.coalesce(v_confirmed_payload_matches, false)))
+    or (new.status = 'confirmed' and (not v_reports_match or not coalesce(v_confirmed_payload_matches, false)))
     or (new.status = 'divergent' and v_reports_match)
   then
     raise exception 'A board-change cycle can be confirmed or marked divergent only after two reports have been compared'
