@@ -41,5 +41,8 @@ export async function requireCurrentAccount(): Promise<CurrentAccount> {
   if (!account) {
     redirect("/v2/connexion");
   }
+  if (account.status === "suspended" || account.status === "closed") {
+    redirect("/v2/compte/veille");
+  }
   return account;
 }

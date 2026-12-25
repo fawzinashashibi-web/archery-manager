@@ -169,3 +169,6 @@
 .v2-closure-notifications li button { padding:7px 9px; border:1px solid #dfe8dc; border-radius:5px; background:#fff; color:#315d42; font-size:9px; font-weight:700; white-space:nowrap; cursor:pointer; }
 .v2-closure-empty { color:#7a877d; font-size:11px; }
 @media (max-width:680px) { .v2-closure-notifications li { flex-direction:column; } .v2-closure-notifications li form { width:100%; } .v2-closure-notifications li button { width:100%; } }
+
+.v2-account-hold-card { width:min(100%, 560px); }
+.v2-account-hold-card form { margin-top:26px; }
