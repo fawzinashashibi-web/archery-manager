@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(12);
+select extensions.plan(13);
 
 select extensions.ok(
   (select p.prosecdef and p.proconfig @> array['search_path=""']
@@ -74,6 +74,26 @@ insert into public.organization_board_change_cycles (
   '11000000-0000-4000-8000-000000000001'
 );
 
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
+select extensions.throws_ok(
+  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000099')$$,
+  '42501', null,
+  'an unrelated authenticated account cannot probe whether an organization has a board-change cycle'
+);
+
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000003', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'awaiting_confirmation'
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'can_submit')::boolean
+  and public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' = 'null'::jsonb
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'reports')
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'confirmed_board_composition'),
+  'the second reporter can see the open cycle but cannot submit before the President''s declaration'
+);
+
+reset role;
+
 insert into public.organization_board_change_reports (
   cycle_id, reporter_role, reporter_account_id,
   new_president_account_id, board_composition
@@ -86,21 +106,12 @@ insert into public.organization_board_change_reports (
 );
 
 set local role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
-select extensions.throws_ok(
-  $select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000099')$,
-  '42501', null,
-  'an unrelated authenticated account cannot probe whether an organization has a board-change cycle'
-);
-
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000003', true);
 select extensions.ok(
-  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'awaiting_confirmation'
-  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'can_submit')::boolean
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'can_submit')::boolean
   and public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' = 'null'::jsonb
-  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'reports')
-  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'confirmed_board_composition'),
-  'the eligible Secretary Adjunct sees the open cycle but not the President''s independent report'
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'reports'),
+  'the second reporter may submit only after the President''s declaration is recorded'
 );
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000001', true);

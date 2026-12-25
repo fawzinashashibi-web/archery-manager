@@ -27,6 +27,7 @@ declare
   v_authorized boolean := false;
   v_required_reporter_role text;
   v_own_report jsonb;
+  v_president_report_exists boolean := false;
 begin
   v_actor_account_id := auth.uid();
   if v_actor_account_id is null then
@@ -232,6 +233,13 @@ begin
   where r.cycle_id = v_cycle.id
     and r.reporter_account_id = v_actor_account_id;
 
+  select exists (
+    select 1
+    from public.organization_board_change_reports r
+    where r.cycle_id = v_cycle.id
+      and r.reporter_role = 'president'
+  ) into v_president_report_exists;
+
   return pg_catalog.jsonb_build_object(
     'id', v_cycle.id,
     'status', v_cycle.status,
@@ -241,6 +249,10 @@ begin
       v_cycle.status = 'awaiting_confirmation'
       and v_required_reporter_role is not null
       and v_own_report is null
+      and (
+        v_required_reporter_role = 'president'
+        or v_president_report_exists
+      )
     ),
     'own_report', v_own_report,
     'confirmed_at', case when v_cycle.status = 'confirmed' then v_cycle.confirmed_at else null end,
