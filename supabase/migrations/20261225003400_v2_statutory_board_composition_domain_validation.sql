@@ -42,6 +42,7 @@ begin
       or pg_catalog.char_length(v_id) > 60
       or v_label is null
       or pg_catalog.char_length(pg_catalog.btrim(v_label)) not between 2 and 100
+      or v_source is null
       or v_source not in ('template', 'custom')
       or not (v_office ? 'holderAccountId')
       or (v_holder <> 'null'::jsonb
