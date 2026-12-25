@@ -94,6 +94,8 @@ jobs:
           app/v2/inscription/actions.ts
           app/v2/compte/actions.ts
           app/v2/compte/page.tsx
+          app/v2/compte/adhesions/actions.ts
+          app/v2/compte/adhesions/page.tsx
           app/v2/organisations/actions.ts
           app/v2/organisations/page.tsx
           app/v2/organisations/nouvelle/page.tsx
