@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(13);
+select extensions.plan(12);
 
 select extensions.ok(
   (select p.prosecdef and p.proconfig @> array['search_path=""']
@@ -86,6 +86,13 @@ insert into public.organization_board_change_reports (
 );
 
 set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
+select extensions.throws_ok(
+  $select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000099')$,
+  '42501', null,
+  'an unrelated authenticated account cannot probe whether an organization has a board-change cycle'
+);
+
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000003', true);
 select extensions.ok(
   (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'awaiting_confirmation'

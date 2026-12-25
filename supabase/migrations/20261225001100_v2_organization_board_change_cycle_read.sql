@@ -40,6 +40,26 @@ begin
   limit 1;
 
   if not found then
+    -- Do not let an unrelated authenticated account probe whether an entity
+    -- has a pending governance cycle. Only its active President may query an
+    -- empty cycle state and start the workflow.
+    if not exists (
+      select 1
+      from public.organization_office_assignments a
+      join public.user_accounts u on u.id = a.account_id
+      join public.organization_memberships m
+        on m.account_id = a.account_id
+       and m.organization_id = a.organization_id
+       and m.status = 'active'
+      where a.organization_id = p_organization_id
+        and a.office_code = 'president'
+        and a.status = 'active'
+        and a.account_id = v_actor_account_id
+        and u.status = 'active'
+    ) then
+      raise exception 'You are not authorized to inspect this organization board-change state'
+        using errcode = '42501';
+    end if;
     return null;
   end if;
 
