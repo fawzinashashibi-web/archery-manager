@@ -167,6 +167,7 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Exiger deux signalements séparés à Archery Manager : l'un du Président en fonction, l'autre du Secrétaire de l'entité.
 - [x] Faire porter les signalements sur la nouvelle composition du bureau et l'identité du nouveau Président ou du Président reconduit.
 - [x] Prévoir le rapprochement et la vérification de concordance des deux déclarations avant confirmation de la nouvelle présidence.
+- [x] En cas de cumul Président-Secrétaire, appliquer l'ordre de confirmation alternative : Secrétaire adjoint, Trésorier, puis Trésorier adjoint ; le déclarant doit être distinct du Président.
 - [x] Laisser au nouveau Président ou au Président reconduit le choix de conserver ou de modifier les nominations et les droits applicatifs ; aucun changement automatique des nominations n'est déclenché par le seul renouvellement du bureau.
 - [x] Historiser les deux déclarations, les vérifications, la décision d'enregistrement et les changements applicatifs ultérieurs.
 

@@ -75,12 +75,11 @@ create table public.organization_board_change_reports (
     check (
       pg_catalog.jsonb_typeof(board_composition) = 'object'
       and pg_catalog.octet_length(board_composition::text) <= 16384
-      and board_composition ->> 'president_account_id' = new_president_account_id::text
     ),
   constraint organization_board_change_reports_channel_check
     check (source_channel in ('secure_space', 'email', 'central_assisted')),
   constraint organization_board_change_reports_reference_check
-    check (source_reference is null or pg_catalog.char_length(source_reference) <= 500),
+    check (source_reference is null or pg_catalog.char_length(source_reference) <= 500)
 );
 
 comment on table public.organization_board_change_reports is
