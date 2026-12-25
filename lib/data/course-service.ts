@@ -1064,7 +1064,7 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
     const now = new Date().toISOString();
     const snapshot: ActivityRulesetSnapshot = {
       id: crypto.randomUUID(), courseId, rulesetId, rulesetName: ruleset.name,
-      rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: now, activityDate, scoringRuleValidity: "complete", createdAt: now,
+      rulesetVersion: ruleset.version, federationId: ruleset.federationId, regulationType: regulationType ?? (ruleset.federationId ? "federation" : "friendly"), capturedAt: now, activityDate, scoringRuleValidity: "complete", createdAt: now,
       configuration: {
         categories: activeCategories.map(({ id, code, name, description, criteria, effectiveFrom, effectiveTo }) => ({ id, code, name, description, criteria, effectiveFrom, effectiveTo })),
         scoringRules: applicableRules.map((item) => ({ id: item.id, categoryId: item.categoryId, targetTypeId: item.targetTypeId, targetZoneId: item.targetZoneId, result: "hit", points: item.points, effectiveFrom: item.effectiveFrom, effectiveTo: item.effectiveTo })),
