@@ -50,7 +50,7 @@ as $$
      and u.status = 'active'
     where d.organization_id = p_organization_id
       and d.starts_at <= pg_catalog.clock_timestamp()
-      and (d.ends_at is null or d.ends_at > pg_catalog.clock_timestamp())
+      and d.ends_at is null
 
     union
 
@@ -59,7 +59,7 @@ as $$
     join public.organization_adjunct_activations activation
       on activation.delegation_id = d.id
      and activation.starts_at <= pg_catalog.clock_timestamp()
-     and (activation.ends_at is null or activation.ends_at > pg_catalog.clock_timestamp())
+     and activation.ends_at is null
     join public.organization_office_assignments titular
       on titular.id = d.titular_assignment_id
      and titular.organization_id = d.organization_id
