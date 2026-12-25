@@ -166,6 +166,8 @@ export interface OrganizationBoardChangeCycleView {
   required_reporter_role: BoardChangeReporterRole | null;
   can_submit: boolean;
   own_report: BoardChangeOwnReport | null;
+  current_statutory_composition: BoardCompositionSnapshot;
+  eligible_members: string[];
   confirmed_at: string | null;
   confirmed_president_account_id: string | null;
   confirmed_board_composition: BoardCompositionSnapshot | null;
@@ -200,6 +202,8 @@ export async function getOrganizationBoardChangeCycle(
   const role = value.required_reporter_role;
   const ownReport = value.own_report;
   const confirmedComposition = value.confirmed_board_composition;
+  const currentComposition = value.current_statutory_composition;
+  const eligibleMembers = value.eligible_members;
 
   if (
     typeof value.id !== "string" ||
@@ -210,6 +214,10 @@ export async function getOrganizationBoardChangeCycle(
     typeof value.can_submit !== "boolean" ||
     !(role === null || (typeof role === "string" && validRoles.includes(role))) ||
     !(ownReport === null || isRecord(ownReport)) ||
+    !isRecord(currentComposition) ||
+    !Array.isArray(eligibleMembers) ||
+    !eligibleMembers.every((member) => typeof member === "string" && UUID_PATTERN.test(member)) ||
+    new Set(eligibleMembers).size !== eligibleMembers.length ||
     !(confirmedComposition === null || isRecord(confirmedComposition)) ||
     !(value.confirmed_at === null || typeof value.confirmed_at === "string") ||
     !(value.confirmed_president_account_id === null ||
@@ -244,6 +252,8 @@ export async function getOrganizationBoardChangeCycle(
     required_reporter_role: role as BoardChangeReporterRole | null,
     can_submit: value.can_submit,
     own_report: parsedOwnReport,
+    current_statutory_composition: validateSnapshot(currentComposition),
+    eligible_members: eligibleMembers as string[],
     confirmed_at: value.confirmed_at as string | null,
     confirmed_president_account_id: value.confirmed_president_account_id as string | null,
     confirmed_board_composition: confirmedComposition === null
