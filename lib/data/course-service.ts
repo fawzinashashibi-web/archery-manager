@@ -1011,7 +1011,7 @@ export async function deleteTargetShootingConfiguration(configurationId: string)
   });
 }
 
-export async function associateRulesetWithCourse(courseId: string, rulesetId: string, scoringCategoryId?: string, shootingFormatId?: string): Promise<ActivityRulesetSnapshot> {
+export async function associateRulesetWithCourse(courseId: string, rulesetId: string, scoringCategoryId?: string, shootingFormatId?: string, regulationType?: "federation" | "friendly"): Promise<ActivityRulesetSnapshot> {
   await ensureCourseDataReady();
   if (readLegacyScoreSheets().some((sheet) => sheet.courseId === courseId && !sheet.courseSnapshotId)) throw new Error("Une feuille historique n'a pas d'instantané de parcours associé ; son règlement ne peut pas être remplacé.");
   return withAppTransaction([...new Set<AppStoreName>([...COURSE_MUTATION_STORES, "activities", "rulesets", "rulesetCategories", "scoringRules", "targetZones", "targetTypes", "targetConfigurations", "shootingFormats"])], "readwrite", async (tx) => {
