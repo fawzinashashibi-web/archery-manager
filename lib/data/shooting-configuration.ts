@@ -1,4 +1,23 @@
-import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, ActivityTargetShootingConfiguration, ShootingFormat } from "@/lib/models";
+import type { ActivityRulesetSnapshot, ActivityTargetComponentPosition, ActivityTargetShootingConfiguration, Ruleset, ShootingFormat } from "@/lib/models";
+
+/**
+ * A friendly regulation is independent from the federation that owns a scoring
+ * reference: every active shooting format can be selected. A federal regulation
+ * keeps the format list restricted to that federation.
+ */
+export function filterShootingFormatsForRegulation(
+  formats: readonly ShootingFormat[],
+  rulesets: readonly Ruleset[],
+  regulationId: string,
+  selectedFormatId?: string,
+): ShootingFormat[] {
+  return formats.filter((format) => {
+    if (!format.isActive && format.id !== selectedFormatId) return false;
+    const owner = rulesets.find((ruleset) => ruleset.id === format.rulesetId);
+    if (!owner || (owner.status !== "active" && owner.id !== rulesets.find((item) => item.id === format.rulesetId)?.id)) return false;
+    return regulationId === "amical" || Boolean(regulationId && owner.federationId === regulationId);
+  });
+}
 
 /** Resolves the arrow quota for one scoring component in the target's scoring sequence. */
 type ShootingFormatMetadata = {
