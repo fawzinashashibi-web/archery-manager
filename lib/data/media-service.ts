@@ -1,4 +1,4 @@
-import type { Activity, ActivityCourseSnapshot, ActivityRulesetSnapshot, ActivityTargetComponent, MediaAsset, Organization, TargetConfiguration } from "@/lib/models";
+import type { Activity, ActivityCourseSnapshot, ActivityRulesetSnapshot, ActivityTarget, ActivityTargetComponent, MediaAsset, Organization, TargetConfiguration } from "@/lib/models";
 import { ensureCourseDataReady } from "@/lib/data/course-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { getRecordByKey } from "@/lib/data/repository";
@@ -59,9 +59,10 @@ export function revokeAllMediaObjectUrls(): void {
 
 export async function deleteMediaAssetIfUnreferenced(id: string): Promise<boolean> {
   await ensureCourseDataReady();
-  return withAppTransaction(["mediaAssets", "targetConfigurations", "activityTargetComponents", "activityRulesetSnapshots", "activityCourseSnapshots", "organizations", "activities"], "readwrite", async (tx) => {
-    const [configs, components, rulesetSnapshots, courseSnapshots, organizations, activities] = await Promise.all([
+  return withAppTransaction(["mediaAssets", "targetConfigurations", "activityTargets", "activityTargetComponents", "activityRulesetSnapshots", "activityCourseSnapshots", "organizations", "activities"], "readwrite", async (tx) => {
+    const [configs, targets, components, rulesetSnapshots, courseSnapshots, organizations, activities] = await Promise.all([
       requestToPromise(tx.objectStore("targetConfigurations").getAll()) as Promise<TargetConfiguration[]>,
+      requestToPromise(tx.objectStore("activityTargets").getAll()) as Promise<ActivityTarget[]>,
       requestToPromise(tx.objectStore("activityTargetComponents").getAll()) as Promise<ActivityTargetComponent[]>,
       requestToPromise(tx.objectStore("activityRulesetSnapshots").getAll()) as Promise<ActivityRulesetSnapshot[]>,
       requestToPromise(tx.objectStore("activityCourseSnapshots").getAll()) as Promise<ActivityCourseSnapshot[]>,
@@ -69,6 +70,7 @@ export async function deleteMediaAssetIfUnreferenced(id: string): Promise<boolea
       requestToPromise(tx.objectStore("activities").getAll()) as Promise<Activity[]>,
     ]);
     const referenced = configs.some((item) => item.imageAssetId === id)
+      || targets.some((item) => item.imageAssetId === id)
       || components.some((item) => item.imageAssetId === id)
       || rulesetSnapshots.some((item) => item.configuration.targetConfigurations?.some((config) => config.imageAssetId === id))
       || courseSnapshots.some((snapshot) => snapshot.targets.some((target) => target.targetConfiguration?.imageAssetId === id || target.components.some((component) => component.component.imageAssetId === id || component.targetConfiguration?.imageAssetId === id)))
