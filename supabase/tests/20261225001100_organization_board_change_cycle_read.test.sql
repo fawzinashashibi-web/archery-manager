@@ -77,7 +77,7 @@ insert into public.organization_board_change_cycles (
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
 select extensions.throws_ok(
-  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000099')$$,
+  $q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000099')$q$,
   '42501', null,
   'an unrelated authenticated account cannot probe whether an organization has a board-change cycle'
 );
@@ -124,14 +124,14 @@ select extensions.ok(
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
 select extensions.throws_ok(
-  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  $q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$q$,
   '42501', null,
   'the Treasurer cannot bypass the higher-priority active Secretary Adjunct'
 );
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
 select extensions.throws_ok(
-  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  $q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$q$,
   '42501', null,
   'an unrelated officeholder cannot inspect an open board-change cycle'
 );
@@ -177,7 +177,7 @@ select extensions.ok(
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
 select extensions.throws_ok(
-  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  $q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$q$,
   '42501', null,
   'an unrelated officeholder cannot inspect a confirmed cycle'
 );
@@ -335,6 +335,18 @@ select extensions.throws_ok(
   'a suspended account cannot read a board-change cycle even if it previously held a role'
 );
 reset role;
+
+-- End the former member's statutory office first; membership closure
+-- deliberately refuses to leave an active office assignment behind.
+update public.organization_office_assignments
+set status = 'ended',
+    ended_on = current_date,
+    ended_by_account_id = '11000000-0000-4000-8000-000000000001',
+    end_reason = 'Governance role ended for access-isolation test'
+where organization_id = '21000000-0000-4000-8000-000000000001'
+  and account_id = '11000000-0000-4000-8000-000000000004'
+  and office_code = 'vice_president'
+  and status = 'active';
 
 update public.organization_memberships
 set status = 'ended', ended_on = current_date
