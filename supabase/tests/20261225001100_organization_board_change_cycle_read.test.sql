@@ -77,7 +77,7 @@ insert into public.organization_board_change_cycles (
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
 select extensions.throws_ok(
-  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000099')$$,
+  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000099')$$,
   '42501', null,
   'an unrelated authenticated account cannot probe whether an organization has a board-change cycle'
 );
@@ -124,14 +124,14 @@ select extensions.ok(
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
 select extensions.throws_ok(
-  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
   '42501', null,
   'the Treasurer cannot bypass the higher-priority active Secretary Adjunct'
 );
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
 select extensions.throws_ok(
-  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
   '42501', null,
   'an unrelated officeholder cannot inspect an open board-change cycle'
 );
@@ -177,7 +177,7 @@ select extensions.ok(
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
 select extensions.throws_ok(
-  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  $$q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
   '42501', null,
   'an unrelated officeholder cannot inspect a confirmed cycle'
 );
@@ -330,7 +330,7 @@ select extensions.ok(
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
 select extensions.throws_ok(
-  $select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000003')$,
+  $q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000003')$q$,
   '42501', null,
   'a suspended account cannot read a board-change cycle even if it previously held a role'
 );
@@ -345,7 +345,7 @@ where organization_id = '21000000-0000-4000-8000-000000000001'
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
 select extensions.throws_ok(
-  $select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$,
+  $q$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$q$,
   '42501', null,
   'a former member cannot read a board-change cycle based only on a historical role assignment'
 );
