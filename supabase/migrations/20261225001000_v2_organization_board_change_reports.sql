@@ -640,4 +640,78 @@ grant select, insert on table public.organization_board_change_reports to servic
 grant select, insert on table public.organization_board_change_events to service_role;
 grant usage, select on sequence public.organization_board_change_events_id_seq to service_role;
 
+
+-- Narrow authenticated RPCs derive the reporter identity from the session.
+-- The client cannot choose an actor account or forge a source channel.
+create function public.open_organization_board_change_cycle(
+  p_organization_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor_account_id uuid;
+  v_cycle_id uuid;
+begin
+  v_actor_account_id := auth.uid();
+  if v_actor_account_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  insert into public.organization_board_change_cycles (
+    organization_id, opened_by_account_id
+  ) values (
+    p_organization_id, v_actor_account_id
+  )
+  returning id into v_cycle_id;
+
+  return v_cycle_id;
+end;
+$;
+
+create function public.submit_organization_board_change_report(
+  p_cycle_id uuid,
+  p_reporter_role text,
+  p_new_president_account_id uuid,
+  p_board_composition jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor_account_id uuid;
+  v_report_id uuid;
+begin
+  v_actor_account_id := auth.uid();
+  if v_actor_account_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  insert into public.organization_board_change_reports (
+    cycle_id, reporter_role, reporter_account_id,
+    new_president_account_id, board_composition, source_channel
+  ) values (
+    p_cycle_id, p_reporter_role, v_actor_account_id,
+    p_new_president_account_id, p_board_composition, 'secure_space'
+  )
+  returning id into v_report_id;
+
+  return v_report_id;
+end;
+$;
+
+revoke all on function public.open_organization_board_change_cycle(uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function public.submit_organization_board_change_report(uuid, text, uuid, jsonb)
+  from public, anon, authenticated, service_role;
+
+grant execute on function public.open_organization_board_change_cycle(uuid)
+  to authenticated;
+grant execute on function public.submit_organization_board_change_report(uuid, text, uuid, jsonb)
+  to authenticated;
+
 commit;

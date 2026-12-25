@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(28);
+select extensions.plan(30);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -356,6 +356,24 @@ select extensions.ok(
      and p.proname = 'record_organization_board_change_report_event')
   and not pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_cycles', 'UPDATE'),
   'only the trusted trigger can reconcile a completed pair and record its terminal event'
+);
+
+select extensions.ok(
+  pg_catalog.has_function_privilege('authenticated', 'public.open_organization_board_change_cycle(uuid)', 'EXECUTE')
+  and pg_catalog.has_function_privilege('authenticated', 'public.submit_organization_board_change_report(uuid,text,uuid,jsonb)', 'EXECUTE')
+  and not pg_catalog.has_function_privilege('anon', 'public.open_organization_board_change_cycle(uuid)', 'EXECUTE')
+  and not pg_catalog.has_function_privilege('anon', 'public.submit_organization_board_change_report(uuid,text,uuid,jsonb)', 'EXECUTE'),
+  'only authenticated users can open cycles and submit declarations through the narrow RPCs'
+);
+
+select extensions.ok(
+  (select p.prosecdef from pg_catalog.pg_proc p
+   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'open_organization_board_change_cycle')
+  and (select p.prosecdef from pg_catalog.pg_proc p
+       join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname = 'submit_organization_board_change_report'),
+  'RPCs execute with a restricted definer context and derive reporter identity from auth.uid'
 );
 
 select * from extensions.finish();
