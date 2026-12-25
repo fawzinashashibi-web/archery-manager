@@ -992,12 +992,10 @@ function ArcherProfileContent() {
                 )}
 
                 <div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoChange}
-                    className="block max-w-full text-sm text-slate-600"
-                  />
+                  <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-amber-600 focus-within:ring-offset-2">
+                    Parcourir
+                    <input type="file" accept="image/*" onChange={handlePhotoChange} className="sr-only" />
+                  </label>
                   {draft.photo && (
                     <button
                       type="button"
