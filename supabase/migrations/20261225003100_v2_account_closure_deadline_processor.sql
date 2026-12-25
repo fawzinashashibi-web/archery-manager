@@ -155,17 +155,18 @@ begin
 
   foreach v_organization_id in array coalesce(v_organization_ids, array[]::uuid[])
   loop
-    if tg_table_name = 'user_accounts'
-      and new.status = 'suspended'
-      and exists (
-        select 1
-        from public.organization_governance_recovery_cases c
-        where c.organization_id = v_organization_id
-          and c.affected_account_id = new.id
-          and c.status = 'open'
-      )
-    then
-      continue;
+    if tg_table_name = 'user_accounts' then
+      if new.status = 'suspended'
+        and exists (
+          select 1
+          from public.organization_governance_recovery_cases c
+          where c.organization_id = v_organization_id
+            and c.affected_account_id = new.id
+            and c.status = 'open'
+        )
+      then
+        continue;
+      end if;
     end if;
 
     perform app_private.assert_two_active_organization_managers(v_organization_id);
