@@ -82,10 +82,6 @@ insert into public.organization_office_assignments(
 create temporary table wf_delegation(id uuid);
 create temporary table wf_activation(id uuid);
 grant select,insert on wf_delegation,wf_activation to authenticated;
-insert into wf_delegation
-select d.id
-from public.organization_adjunct_delegations d
-where false;
 
 insert into public.organization_adjunct_delegations(
  organization_id,titular_assignment_id,adjunct_account_id,
@@ -105,15 +101,16 @@ where d.organization_id=(select id from wf_org)
   and d.adjunct_account_id='51400000-0000-4000-8000-000000000001'
   and d.status='active';
 
-set local role authenticated;
-select set_config('request.jwt.claim.sub','51400000-0000-4000-8000-000000000002',true);
-insert into wf_activation
-select public.activate_organization_adjunct(
- (select id from wf_delegation),
- 'Temporary coverage before titular resignation',
- now() - interval '1 hour'
-);
-reset role;
+with activation as (
+ insert into public.organization_adjunct_activations(
+   delegation_id,activated_by_account_id,activation_reason,starts_at
+ )
+ select id,'51400000-0000-4000-8000-000000000002',
+   'Temporary coverage before titular resignation',now()-interval '1 hour'
+ from wf_delegation
+ returning id
+)
+insert into wf_activation select id from activation;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','51400000-0000-4000-8000-000000000002',true);
