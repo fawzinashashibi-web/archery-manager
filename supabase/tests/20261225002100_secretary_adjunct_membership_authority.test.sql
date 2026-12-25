@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(5);
+select extensions.plan(7);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('52100000-0000-4000-8000-000000000001','authenticated','authenticated','secretary-021@example.test','x',now(),'{}','{}',now(),now()),
@@ -47,6 +47,40 @@ select extensions.throws_ok(
  pg_catalog.format('select * from public.get_organization_membership_application_queue(%L)',(select id from adjunct_fixture_org)),
  '42501',null,'appointed but not activated adjunct cannot access the Secretary queue');
 reset role;
+
+-- An expired activation is historical evidence, not current authority.
+insert into public.organization_adjunct_activations(
+ delegation_id,activated_by_account_id,activation_reason,starts_at,ends_at,
+ deactivated_by_account_id,deactivation_reason
+)
+select id,'52100000-0000-4000-8000-000000000001','Expired absence period',
+ now()-interval '3 hours',now()-interval '2 hours',
+ '52100000-0000-4000-8000-000000000001','Titular returned'
+from adjunct_fixture_delegation;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52100000-0000-4000-8000-000000000002',true);
+select extensions.throws_ok(
+ pg_catalog.format('select * from public.get_organization_membership_application_queue(%L)',(select id from adjunct_fixture_org)),
+ '42501',null,'expired activation does not authorize the adjunct');
+reset role;
+
+-- A future activation must not confer authority before starts_at.
+insert into public.organization_adjunct_activations(
+ delegation_id,activated_by_account_id,activation_reason,starts_at
+)
+select id,'52100000-0000-4000-8000-000000000001','Future absence period',now()+interval '2 hours'
+from adjunct_fixture_delegation;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52100000-0000-4000-8000-000000000002',true);
+select extensions.throws_ok(
+ pg_catalog.format('select * from public.get_organization_membership_application_queue(%L)',(select id from adjunct_fixture_org)),
+ '42501',null,'future activation does not authorize the adjunct early');
+reset role;
+update public.organization_adjunct_activations
+set ends_at=starts_at+interval '1 hour',
+    deactivated_by_account_id='52100000-0000-4000-8000-000000000001',
+    deactivation_reason='Activation test closed'
+where delegation_id=(select id from adjunct_fixture_delegation) and ends_at is null;
 
 insert into public.organization_adjunct_activations(delegation_id,activated_by_account_id,activation_reason,starts_at)
 select id,'52100000-0000-4000-8000-000000000001','Secretary temporarily absent',now()-interval '1 minute'
