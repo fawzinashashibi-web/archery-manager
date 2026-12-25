@@ -1,6 +1,6 @@
 # Suivi de développement — Archery Manager V2
 
-Dernière mise à jour : 24 décembre 2026
+Dernière mise à jour : 25 décembre 2026
 
 ## V2-Lot 0 — Préparation et audit
 
@@ -43,20 +43,20 @@ Dernière mise à jour : 24 décembre 2026
 - [ ] Examiner et valider le catalogue détaillé de l'espace Organisation domaine par domaine ; ajuster les permissions avant de le considérer comme référence.
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
-- [ ] Valider le modèle conceptuel relationnel V2.
-- [ ] Préparer les premières migrations SQL et politiques RLS après validation du modèle.
+- [x] Approuver le modèle conceptuel relationnel V2 comme base de départ pour la programmation ; les arbitrages explicitement ouverts restent réservés.
+- [x] Créer la première migration de cycle de vie du compte personnel, avec RLS restrictive et création automatique du compte applicatif après inscription Auth.\n- [x] Créer la migration du journal d'audit append-only, avec écriture réservée à une fonction serveur dédiée et interdiction des mutations directes.\n- [x] Ajouter les tests pgTAP structurels des deux migrations ; leur exécution reste à faire sur une instance Supabase locale.
 - [ ] Créer le projet Supabase distant et configurer l'intégration Next.js.
 - [ ] Valider les tests d'isolation entre comptes avant toute donnée réelle.
 
 ## Décisions techniques consignées
 
 - Voir [Décision technique — Supabase](./decision-technique-supabase.md).
-- Voir [Modèle conceptuel des données V2](./modele-conceptuel-donnees-v2.md) — proposition non validée, intégrant le compte unique et nominatif multi-espaces.
+- Voir [Modèle conceptuel des données V2](./modele-conceptuel-donnees-v2.md) — approuvé comme base de départ ; les arbitrages explicitement ouverts ne sont pas figés.
 - Voir [Matrice initiale des accès](./matrice-initiale-des-acces.md) — proposition conservatrice intégrant les règles de gouvernance et le cadre de permissions à trois niveaux ; matrice détaillée encore à construire.
 - Voir [Gouvernance des responsables](./gouvernance-responsables-entites.md) — continuité, récupération, accès par adhérents désignés, perte de qualité d'adhérent et droits par défaut du Président validés. Les modalités administratives de vérification sont reportées à une version ultérieure.
 - Voir [Audit du modèle V1 vers V2](./audit-modele-v1-vers-v2.md) — constats et écarts structurants.
 
-Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
+Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.\n\n### Première tranche de programmation V2\n\nBranche : `feature/v2-lot0-foundation`.\n\n- Migration `20261225000100_v2_identity_foundation.sql` : état du compte applicatif lié à `auth.users`, création automatique, lecture limitée à son propre compte et aucune mutation directe par le client.\n- Migration `20261225000200_v2_audit_foundation.sql` : journal d'événements append-only ; aucune lecture ni écriture directe accordée aux rôles applicatifs ; écriture via `app_private.write_audit_event`, réservée au rôle serveur `service_role`.\n- Tests pgTAP : contrôles structurels des privilèges, de RLS, des politiques et des protections contre modification/suppression. Ces tests sont écrits mais pas encore exécutés.\n- Aucune connexion Next.js/Supabase ni aucun déploiement distant n'est activé à ce stade ; les décisions d'architecture imposent d'attendre un schéma et un environnement prêts.
 
 ## Aperçu du portail
 
