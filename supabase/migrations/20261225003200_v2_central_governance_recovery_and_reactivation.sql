@@ -778,7 +778,7 @@ grant execute on function public.submit_organization_governance_recovery_confirm
   to authenticated;
 grant execute on function public.get_platform_governance_recovery_cases()
   to authenticated;
-grant execute on function public.resolve_organization_governance_recovery_case(uuid, uuid, text, text, text, uuid, text)
+grant execute on function public.resolve_organization_governance_recovery_case(uuid, uuid, text, text, text, uuid, text, boolean)
   to authenticated;
 grant execute on function public.can_reactivate_my_account()
   to authenticated;
@@ -787,7 +787,7 @@ grant execute on function public.request_account_reactivation()
 
 comment on table public.organization_governance_recovery_confirmations is
   'Two independent member confirmations for central governance recovery. Statutory capacity and supporting-document references are recorded separately and verified by a platform administrator.';
-comment on function public.resolve_organization_governance_recovery_case(uuid, uuid, text, text, text, uuid, text) is
+comment on function public.resolve_organization_governance_recovery_case(uuid, uuid, text, text, text, uuid, text, boolean) is
   'Platform-administrator-only central recovery. Requires two independent confirmations, records document verification, appoints a successor and, only if needed, a second active manager. It never reactivates the suspended personal account.';
 comment on function public.request_account_reactivation() is
   'Account-holder-only reactivation after all affected verified organizations have restored two active managers and the holder has recently signed in to their confirmed email identity.';

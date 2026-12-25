@@ -14,7 +14,7 @@ select extensions.ok(
 );
 select extensions.ok(
  not pg_catalog.has_function_privilege('anon','public.submit_organization_governance_recovery_confirmation(uuid,text,text)','EXECUTE')
- and not pg_catalog.has_function_privilege('anon','public.resolve_organization_governance_recovery_case(uuid,uuid,text,text,text,uuid,text)','EXECUTE')
+ and not pg_catalog.has_function_privilege('anon','public.resolve_organization_governance_recovery_case(uuid,uuid,text,text,text,uuid,text,boolean)','EXECUTE')
  and not pg_catalog.has_function_privilege('anon','public.request_account_reactivation()','EXECUTE'),
  'anonymous users cannot submit confirmations, resolve cases or reactivate accounts'
 );
