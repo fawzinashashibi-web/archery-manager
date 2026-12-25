@@ -75,10 +75,12 @@ jobs:
           lib/v2/organizations/organization-service.ts
           lib/v2/organizations/membership-application-service.ts
           lib/v2/organizations/membership-application-admin-service.ts
+          lib/v2/organizations/membership-application-target-service.ts
           tests/v2-board-change-service.test.ts
           tests/v2-organization-service.test.ts
           tests/v2-membership-application-service.test.ts
           tests/v2-membership-application-admin-service.test.ts
+          tests/v2-membership-application-target-service.test.ts
           lib/supabase/client.ts
           lib/supabase/env.ts
           lib/supabase/proxy.ts
@@ -104,6 +106,8 @@ jobs:
           'app/v2/organisations/[organizationId]/modifier/page.tsx'
           'app/v2/organisations/[organizationId]/adhesions/page.tsx'
           'app/v2/organisations/[organizationId]/adhesions/actions.ts'
+          'app/v2/adhesion/[organizationId]/page.tsx'
+          'app/v2/adhesion/[organizationId]/actions.ts'
           app/auth/callback/route.ts
       - name: Production build
         run: npm run build
