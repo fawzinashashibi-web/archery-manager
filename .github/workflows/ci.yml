@@ -35,7 +35,7 @@ jobs:
         run: npm test
       - name: TypeScript check
         run: npx tsc --noEmit --incremental false
-      - name: ESLint on all Lot 4 changed files
+      - name: ESLint on targeted changed files
         run: >-
           npx eslint
           'app/activites/[id]/feuilles-de-marque/[scoreSheetId]/page.tsx'
@@ -73,6 +73,11 @@ jobs:
           tests/lot4-upgrade.test.ts
           lib/v2/organizations/board-change-service.ts
           tests/v2-board-change-service.test.ts
+          lib/supabase/client.ts
+          lib/supabase/env.ts
+          lib/supabase/proxy.ts
+          lib/supabase/server.ts
+          proxy.ts
       - name: Production build
         run: npm run build
       - name: Full repository ESLint diagnostic (existing backlog)
