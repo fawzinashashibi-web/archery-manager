@@ -58,3 +58,16 @@ Une contrainte unique partielle empêche deux périodes d'adhésion actives simu
 Cette migration ne crée volontairement aucun formulaire de candidature ni RPC accessible au navigateur. Elle ne permet pas de déduire qu'un Secrétaire a le pouvoir de décider une admission : la décision collégiale préalable et sa preuve doivent être vérifiées dans le workflow métier à venir. L'acteur qui enregistre administrativement un événement est distinct de la source de décision déclarée. Les accès restent réservés au serveur de confiance jusqu'à la mise en place des autorisations métier et des politiques RLS adaptées.
 
 Le test pgTAP associé contrôle RLS, les privilèges, l'unicité d'une adhésion active et la protection de l'historique.
+
+
+## Registre des décisions collégiales d'adhésion
+
+La migration 0007 ajoute `organization_membership_decisions`, un registre privé et append-only des décisions du corps collégial compétent concernant une première admission ou un renouvellement. Chaque entrée identifie l'Organisation, le compte concerné, la nature et le résultat de la décision, sa date, le corps compétent, le compte qui l'a transcrite et une référence restreinte vers la source faisant autorité.
+
+La personne qui enregistre la décision n'est pas assimilée à l'organe qui l'a prise. Le champ `recorded_by_account_id` ne confère donc aucun pouvoir de décision. Le registre ne stocke pas le procès-verbal complet ni de données personnelles superflues.
+
+Ce registre prépare le contrôle métier : une première adhésion ne pourra être administrativement enregistrée qu'après vérification d'une décision préalable d'admission favorable. Pour les renouvellements, l'absence de décision contraire ne doit pas être interprétée comme une nouvelle décision négative ; le workflow appliquera la règle de renouvellement validée. La démission reste un événement distinct, fondé sur la déclaration de l'adhérent, et ne dépend pas d'une autorisation présidentielle.
+
+Aucune interface ni RPC utilisateur n'est encore exposée. Les vérifications d'autorité, la concordance entre décision et période d'adhésion, ainsi que l'administration par le Secrétaire seront ajoutées dans le service métier avec les contrôles d'accès correspondants.
+
+Le test pgTAP vérifie le cloisonnement, l'append-only, les privilèges du serveur et les contraintes de typologie des décisions.
