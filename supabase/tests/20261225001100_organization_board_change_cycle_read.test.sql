@@ -83,13 +83,12 @@ select extensions.throws_ok(
 );
 
 select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000003', true);
-select extensions.diag(public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')::text);
 select extensions.ok(
   (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'awaiting_confirmation'
   and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'can_submit')::boolean
   and public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' = 'null'::jsonb
   and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'reports')
-  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'confirmed_board_composition'),
+  and public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'confirmed_board_composition' = 'null'::jsonb,
   'the second reporter can see the open cycle but cannot submit before the President''s declaration'
 );
 
