@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(13);
+select extensions.plan(14);
 
 select extensions.ok(
   (select p.prosecdef and p.proconfig @> array['search_path=""']
@@ -182,6 +182,45 @@ select extensions.throws_ok(
   'an unrelated officeholder cannot inspect a confirmed cycle'
 );
 
+reset role;
+
+-- When no active Secretary Adjunct exists, the active Treasurer is the next
+-- eligible independent reporter for a President who also holds the Secretary role.
+insert into public.organizations (id, display_name, created_by_account_id)
+values (
+  '21000000-0000-4000-8000-000000000002',
+  'Treasurer fallback read test',
+  '11000000-0000-4000-8000-000000000001'
+);
+
+insert into public.organization_memberships (
+  organization_id, account_id, joined_on, created_by_account_id
+) values
+  ('21000000-0000-4000-8000-000000000002', '11000000-0000-4000-8000-000000000001', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000002', '11000000-0000-4000-8000-000000000002', current_date, '11000000-0000-4000-8000-000000000001');
+
+insert into public.organization_office_assignments (
+  organization_id, account_id, office_code, assigned_on, assigned_by_account_id
+) values
+  ('21000000-0000-4000-8000-000000000002', '11000000-0000-4000-8000-000000000001', 'president', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000002', '11000000-0000-4000-8000-000000000001', 'secretary', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000002', '11000000-0000-4000-8000-000000000002', 'treasurer', current_date, '11000000-0000-4000-8000-000000000001');
+
+insert into public.organization_board_change_cycles (
+  id, organization_id, opened_by_account_id
+) values (
+  '31000000-0000-4000-8000-000000000002',
+  '21000000-0000-4000-8000-000000000002',
+  '11000000-0000-4000-8000-000000000001'
+);
+
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000002') ->> 'required_reporter_role') = 'treasurer'
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000002') ->> 'can_submit')::boolean,
+  'the Treasurer is the second reporter when President and Secretary are the same and no Secretary Adjunct is active'
+);
 reset role;
 
 select * from extensions.finish();
