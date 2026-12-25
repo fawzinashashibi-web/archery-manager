@@ -139,7 +139,7 @@ reset role;
 
 select extensions.is(
  (select status from public.organization_office_assignments
-  where id=(select id from member_admin_secretary)),
+  where id=(select uuid from member_admin_secretary)),
  'ended','membership termination also closes the member application responsibility');
 
 
