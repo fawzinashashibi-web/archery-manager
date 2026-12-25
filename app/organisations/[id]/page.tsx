@@ -177,7 +177,8 @@ function OrganizationDetail() {
           <div className="mt-5 rounded-lg border border-slate-200 p-4">
             <label htmlFor="organization-logo" className="block text-sm font-medium">Logo de l&apos;organisation</label>
             <p className="mt-1 text-xs text-slate-500">Image JPEG, PNG, WebP ou GIF — 10 Mo maximum. Elle apparaîtra en haut à gauche des feuilles de marque.</p>
-            <input id="organization-logo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void handleLogoChange(event)} className="mt-3 block w-full text-sm" />
+            <label htmlFor="organization-logo" className="mt-3 inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-amber-600 focus-within:ring-offset-2">Parcourir</label>
+            <input id="organization-logo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void handleLogoChange(event)} className="sr-only" />
             {logoUrl && <img src={logoUrl} alt={organization.name} className="mt-4 h-20 w-20 rounded border object-contain p-1" />}
             {organization.logoMediaAssetId && <button type="button" onClick={() => { setLogoUrl(""); setOrganization((current) => current ? { ...current, logoMediaAssetId: undefined } : current); }} className="mt-3 text-sm text-red-700 underline">Retirer le logo</button>}
           </div>
