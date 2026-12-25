@@ -1061,23 +1061,25 @@ export default function NewArcherPage() {
               <label className="text-sm font-medium">
                 Photo de l&apos;archer (facultative)
               </label>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
+              <label className="mt-2 inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-amber-600 focus-within:ring-offset-2">
+                Parcourir
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
 
-                  if (file.size > 2 * 1024 * 1024) {
-                    setMessage("La photo ne doit pas dépasser 2 Mo.");
-                    e.target.value = "";
-                    return;
-                  }
+                    if (file.size > 2 * 1024 * 1024) {
+                      setMessage("La photo ne doit pas dépasser 2 Mo.");
+                      e.target.value = "";
+                      return;
+                    }
 
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    setPhoto(String(reader.result));
-                    setMessage("");
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setPhoto(String(reader.result));
+                      setMessage("");
                   };
                   reader.readAsDataURL(file);
                 }}
