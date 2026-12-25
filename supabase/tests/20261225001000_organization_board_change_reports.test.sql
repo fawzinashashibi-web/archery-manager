@@ -330,8 +330,6 @@ select extensions.ok(
 select extensions.ok(
   (select count(*) = 4 from public.organization_office_assignments
    where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'active')
-  and (select count(*) = 3 from public.organization_office_assignments
-       where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'ended')
   and (select count(*) = 4 from public.organization_office_assignments
        where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'ended')
   and (select ends_at is not null and ended_by_account_id = '10000000-0000-4000-8000-000000000001'
