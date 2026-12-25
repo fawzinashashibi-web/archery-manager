@@ -44,6 +44,7 @@ export type ActivityRulesetSnapshot = {
   rulesetName: string;
   rulesetVersion: string;
   federationId?: string;
+  regulationType?: "federation" | "friendly";
   capturedAt: string;
 
   /** Date locale de l'activité à laquelle les périodes de validité sont appliquées. */
