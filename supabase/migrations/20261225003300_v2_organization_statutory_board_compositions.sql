@@ -179,10 +179,12 @@ begin
     or pg_catalog.jsonb_typeof(p_composition) is distinct from 'object'
     or p_composition->>'schemaVersion' is distinct from '1'
     or pg_catalog.jsonb_typeof(p_composition->'offices') is distinct from 'array'
-    or case when pg_catalog.jsonb_typeof(p_composition->'offices') = 'array' then pg_catalog.jsonb_array_length(p_composition->'offices') not between 1 and 40 else true end
     or pg_catalog.octet_length(p_composition::text) > 16384
   then
     raise exception 'Statutory composition is invalid' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_array_length(p_composition->'offices') not between 1 and 40 then
+    raise exception 'Statutory composition must contain between 1 and 40 offices' using errcode = '22023';
   end if;
 
   for v_office in select value from pg_catalog.jsonb_array_elements(p_composition->'offices')
