@@ -73,13 +73,13 @@ test("V1 règlement amical : tous les formats actifs restent disponibles, quelle
   const rulesets = [
     { id: "rules-fftl", status: "active", federationId: "fed-fftl" },
     { id: "rules-ffta", status: "active", federationId: "fed-ffta" },
-  ] as Ruleset[];
+  ] as unknown as Ruleset[];
   const formats = [
     { id: "animal-round", rulesetId: "rules-fftl", isActive: true, name: "Animal Round" },
     { id: "two-shoot-fftl", rulesetId: "rules-fftl", isActive: true, name: "Two-shoot FFTL" },
     { id: "two-shoot-ffta", rulesetId: "rules-ffta", isActive: true, name: "Two-shoot FFTA" },
     { id: "inactive", rulesetId: "rules-ffta", isActive: false, name: "Format archivé" },
-  ] as ShootingFormat[];
+  ] as unknown as ShootingFormat[];
 
   assert.deepEqual(
     filterShootingFormatsForRegulation(formats, rulesets, "amical").map((format) => format.id),
