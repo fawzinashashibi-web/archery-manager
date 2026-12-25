@@ -12,7 +12,7 @@ import { applyOfficialScoreCorrection, listScoreCorrections } from "@/lib/data/c
 import { createScoreDispute, listScoreDisputeEvents, updateScoreDispute } from "@/lib/data/competition-score-dispute-service";
 import { migrateLegacyScoreSheets } from "@/lib/data/score-sheet-migration";
 import { getAllRecords } from "@/lib/data/repository";
-import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getActivityCourseData, saveActivityTarget, saveTargetShootingConfiguration, validateActivityCourseTargets, validateOpenTrainingTargetCount } from "@/lib/data/course-service";
+import { associateRulesetWithCourse, createActivityCourse, duplicateCourse, getActivityCourseData, saveActivityTarget, deleteActivityTarget, saveTargetShootingConfiguration, validateActivityCourseTargets, validateOpenTrainingTargetCount } from "@/lib/data/course-service";
 import { selectCanonicalTrainingScoreSheets } from "@/lib/data/score-sheet-service";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
 import { deleteUnreferencedMediaAssets } from "@/lib/data/media-service";
@@ -2944,4 +2944,38 @@ test("V1 feuilles de compétition : la suppression par l'archer est refusée", a
   const sheet = await createScoreSheet({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
   await assert.rejects(deleteTrainingScoreSheetForArcher("archer-profile-1", sheet.id), /réservée à ses feuilles d'entraînement/);
   assert.ok((await getAllRecords("scoreSheets")).some((item) => item.id === sheet.id));
+});
+
+
+test("V1 Lot 5 : insertion d'une cible à un rang et renumérotation après suppression", async () => {
+  await resetDatabase();
+  const { activity, course } = await seed();
+  await withAppTransaction(["targetTypes", "activityCourses"], "readwrite", async (tx) => {
+    await requestToPromise(tx.objectStore("targetTypes").put({
+      id: "type-1", code: "T1", name: "Cible", category: "3d", createdAt: activity.createdAt,
+    }));
+    const current = await requestToPromise(tx.objectStore("activityCourses").get(course.id)) as ActivityCourse;
+    await requestToPromise(tx.objectStore("activityCourses").put({ ...current, targetMode: "open", targetCount: undefined }));
+  });
+  const base = {
+    activityId: activity.id, courseId: course.id, kind: "simple" as const,
+    targetTypeId: "type-1", createdAt: activity.createdAt,
+  };
+  await saveActivityTarget({ ...base, id: "lot5-target-1", number: "1", name: "Première" });
+  await saveActivityTarget({ ...base, id: "lot5-target-2", number: "2", name: "Deuxième" });
+  await saveActivityTarget({ ...base, id: "lot5-target-inserted", number: "2", name: "Insérée" }, 2);
+
+  let targets = (await getAllRecords("activityTargets")).filter((item) => item.courseId === course.id);
+  assert.deepEqual(targets.sort((a, b) => Number(a.number) - Number(b.number)).map((item) => [item.id, item.number]), [
+    ["lot5-target-1", "1"],
+    ["lot5-target-inserted", "2"],
+    ["lot5-target-2", "3"],
+  ]);
+
+  await deleteActivityTarget("lot5-target-inserted");
+  targets = (await getAllRecords("activityTargets")).filter((item) => item.courseId === course.id);
+  assert.deepEqual(targets.sort((a, b) => Number(a.number) - Number(b.number)).map((item) => [item.id, item.number]), [
+    ["lot5-target-1", "1"],
+    ["lot5-target-2", "2"],
+  ]);
 });
