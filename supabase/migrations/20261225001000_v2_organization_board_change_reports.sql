@@ -194,6 +194,7 @@ declare
   v_current_president_is_active boolean;
   v_board_composition_is_active boolean;
   v_report_count integer;
+  v_board_key_count integer;
 begin
   select c.organization_id, c.status, c.opened_by_account_id
     into v_organization_id, v_cycle_status, v_opened_by_account_id
@@ -246,7 +247,10 @@ begin
       using errcode = '23514';
   end if;
 
-  if pg_catalog.jsonb_object_length(new.board_composition) <> 5
+  select count(*) into v_board_key_count
+  from pg_catalog.jsonb_object_keys(new.board_composition);
+
+  if v_board_key_count <> 5
     or not (new.board_composition ?& array[
       'president_account_id',
       'secretary_account_id',
