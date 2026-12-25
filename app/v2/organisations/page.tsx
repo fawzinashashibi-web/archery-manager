@@ -10,7 +10,6 @@ const verificationLabels = {
   verified: "Vérifiée",
   rejected: "Vérification refusée",
 } as const;
-
 const responsibilityLabels = {
   president: "Président — responsable principal",
   secretary: "Secrétaire",
@@ -19,16 +18,13 @@ const responsibilityLabels = {
   vice_president: "Vice-président",
 } as const;
 
-async function OrganizationsContent({
-  searchParams,
-}: {
+async function OrganizationsContent({ searchParams }: {
   searchParams: Promise<{ created?: string; updated?: string }>;
 }) {
   await requireCurrentAccount();
   const { created, updated } = await searchParams;
   const supabase = await createClient();
   const organizations = await listMyOrganizations(supabase);
-
   return (
     <section className="v2-organizations-content">
       <div className="v2-organizations-heading">
@@ -62,13 +58,14 @@ async function OrganizationsContent({
                 </span>
               </div>
               <div className="v2-org-responsibilities">
-                {organization.responsibilities.map((role) => (
-                  <span key={role}>{responsibilityLabels[role]}</span>
-                ))}
+                {organization.responsibilities.map((role) => <span key={role}>{responsibilityLabels[role]}</span>)}
               </div>
               {organization.isProvisional ? <p className="v2-org-provisional">Accès provisoire : la fiche n’est pas encore vérifiée par Archery Manager.</p> : null}
               {organization.verificationStatus === "draft" && organization.responsibilities.includes("president") ? (
                 <Link className="v2-org-edit-link" href={`/v2/organisations/${organization.organizationId}/modifier`}>Modifier la fiche brouillon <span aria-hidden="true">→</span></Link>
+              ) : null}
+              {organization.verificationStatus === "verified" && organization.responsibilities.includes("secretary") ? (
+                <Link className="v2-org-edit-link" href={`/v2/organisations/${organization.organizationId}/adhesions`}>Gérer les demandes d’adhésion <span aria-hidden="true">→</span></Link>
               ) : null}
             </article>
           ))}
@@ -78,11 +75,8 @@ async function OrganizationsContent({
     </section>
   );
 }
-
-export default function OrganizationsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ created?: string }>;
+export default function OrganizationsPage({ searchParams }: {
+  searchParams: Promise<{ created?: string; updated?: string }>;
 }) {
   return (
     <main className="v2-shell v2-auth-shell">
