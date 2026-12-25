@@ -92,11 +92,22 @@ insert into public.organization_office_assignments (
   '52000000-0000-4000-8000-000000000001'
 );
 
+insert into public.organization_office_assignments (
+  organization_id, account_id, office_code, status, assigned_on, assigned_by_account_id
+) values (
+  '22000000-0000-4000-8000-000000000001',
+  '52000000-0000-4000-8000-000000000001',
+  'secretary',
+  'active',
+  current_date,
+  '52000000-0000-4000-8000-000000000001'
+);
+
 select extensions.ok(
   not app_private.organization_has_two_active_managers(
     '22000000-0000-4000-8000-000000000001'
   ),
-  'one provisional founder does not satisfy the two-person manager requirement'
+  'one person holding both President and Secretary responsibilities still counts as only one manager'
 );
 
 insert into public.organization_memberships (
@@ -114,7 +125,7 @@ insert into public.organization_office_assignments (
 ) values (
   '22000000-0000-4000-8000-000000000001',
   '52000000-0000-4000-8000-000000000002',
-  'secretary',
+  'treasurer',
   'active',
   current_date,
   '52000000-0000-4000-8000-000000000001'
