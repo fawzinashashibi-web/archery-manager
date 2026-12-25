@@ -269,7 +269,7 @@ select extensions.ok(
 
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000001', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
-'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+'{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb);
 
 select extensions.ok(
   (select count(*) = 1 from public.organization_board_change_reports where cycle_id = '30000000-0000-4000-8000-000000000001' and reporter_role = 'president'),
@@ -279,13 +279,13 @@ select extensions.ok(
 select extensions.throws_ok(
   $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
     values ('30000000-0000-4000-8000-000000000001', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
-    '{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb)$,
+    '{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb)$,
   '23514', null, 'a Treasurer cannot bypass an active Secretary Adjunct in the approved priority order'
 );
 
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000001', 'secretary_adjunct', '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
-'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+'{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb);
 
 select extensions.ok(
   (select status = 'confirmed' and confirmed_president_account_id = '10000000-0000-4000-8000-000000000001'
@@ -299,18 +299,18 @@ values ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-0000000
 
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000002', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
-'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+'{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb);
 
 select extensions.throws_ok(
   $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
     values ('30000000-0000-4000-8000-000000000002', 'secretary_adjunct', '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
-    '{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb)$,
+    '{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb)$,
   '23514', null, 'a Secretary Adjunct appointed in another organization cannot report for this organization'
 );
 
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000002', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
-'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000003"}'::jsonb);
+'{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000003","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb);
 
 select extensions.ok(
   (select status = 'divergent' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000002')
@@ -325,18 +325,18 @@ values ('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-0000000
 
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000003', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
-'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+'{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000004","it_manager_account_id":"10000000-0000-4000-8000-000000000003","vice_president_account_id":null}'::jsonb);
 
 select extensions.throws_ok(
   $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
     values ('30000000-0000-4000-8000-000000000003', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
-    '{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb)$,
+    '{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000004","it_manager_account_id":"10000000-0000-4000-8000-000000000003","vice_president_account_id":null}'::jsonb)$,
   '23514', null, 'a suspended Treasurer cannot provide the independent confirmation'
 );
 
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000003', 'treasurer_adjunct', '10000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001',
-'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+'{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000004","it_manager_account_id":"10000000-0000-4000-8000-000000000003","vice_president_account_id":null}'::jsonb);
 
 select extensions.ok(
   (select status = 'confirmed' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000003'),
