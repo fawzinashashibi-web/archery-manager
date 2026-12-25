@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { signIn } from "./actions";
 
 const messages: Record<string, string> = {
@@ -6,7 +7,7 @@ const messages: Record<string, string> = {
   confirmation: "Le lien de confirmation est invalide ou a expiré. Vous pouvez demander un nouvel e-mail en créant à nouveau votre demande.",
 };
 
-export default async function SignInPage({
+async function SignInContent({
   searchParams,
 }: {
   searchParams: Promise<{ erreur?: string }>;
@@ -14,22 +15,34 @@ export default async function SignInPage({
   const { erreur } = await searchParams;
 
   return (
+    <section className="v2-auth-card" aria-labelledby="v2-signin-title">
+      <Link className="v2-auth-brand" href="/v2">← Archery Manager</Link>
+      <p className="v2-eyebrow">ESPACE PERSONNEL</p>
+      <h1 id="v2-signin-title">Connexion</h1>
+      <p className="v2-auth-intro">Connectez-vous avec votre compte personnel Archery Manager. Vos espaces et responsabilités seront associés à ce compte unique.</p>
+      {erreur && messages[erreur] ? <p className="v2-auth-error" role="alert">{messages[erreur]}</p> : null}
+      <form action={signIn} className="v2-auth-form">
+        <label htmlFor="signin-email">Adresse e-mail</label>
+        <input id="signin-email" name="email" type="email" autoComplete="email" required />
+        <label htmlFor="signin-password">Mot de passe</label>
+        <input id="signin-password" name="password" type="password" autoComplete="current-password" required />
+        <button type="submit">Se connecter <span aria-hidden="true">→</span></button>
+      </form>
+      <p className="v2-auth-switch">Vous n’avez pas encore de compte ? <Link href="/v2/inscription">Créer un compte personnel</Link></p>
+    </section>
+  );
+}
+
+export default function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ erreur?: string }>;
+}) {
+  return (
     <main className="v2-shell v2-auth-shell">
-      <section className="v2-auth-card" aria-labelledby="v2-signin-title">
-        <Link className="v2-auth-brand" href="/v2">← Archery Manager</Link>
-        <p className="v2-eyebrow">ESPACE PERSONNEL</p>
-        <h1 id="v2-signin-title">Connexion</h1>
-        <p className="v2-auth-intro">Connectez-vous avec votre compte personnel Archery Manager. Vos espaces et responsabilités seront associés à ce compte unique.</p>
-        {erreur && messages[erreur] ? <p className="v2-auth-error" role="alert">{messages[erreur]}</p> : null}
-        <form action={signIn} className="v2-auth-form">
-          <label htmlFor="signin-email">Adresse e-mail</label>
-          <input id="signin-email" name="email" type="email" autoComplete="email" required />
-          <label htmlFor="signin-password">Mot de passe</label>
-          <input id="signin-password" name="password" type="password" autoComplete="current-password" required />
-          <button type="submit">Se connecter <span aria-hidden="true">→</span></button>
-        </form>
-        <p className="v2-auth-switch">Vous n’avez pas encore de compte ? <Link href="/v2/inscription">Créer un compte personnel</Link></p>
-      </section>
+      <Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement…</section>}>
+        <SignInContent searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }
