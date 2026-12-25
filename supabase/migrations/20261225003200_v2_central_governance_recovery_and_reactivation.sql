@@ -158,8 +158,7 @@ begin
        where x.case_id = c.id and x.confirming_account_id = v_actor)
     from public.organization_governance_recovery_cases c
     where c.organization_id = p_organization_id and c.status = 'open'
-    order by c.opened_at desc
-    limit 1;
+    order by c.opened_at desc;
 end;
 $$;
 

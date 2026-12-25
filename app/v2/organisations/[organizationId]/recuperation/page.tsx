@@ -31,7 +31,6 @@ async function RecoveryContent({
   }
 
   const cases = Array.isArray(data) ? data as RecoveryCase[] : [];
-  const recoveryCase = cases[0] ?? null;
 
   return (
     <section className="v2-auth-card v2-recovery-card" aria-labelledby="v2-recovery-title">
@@ -43,37 +42,41 @@ async function RecoveryContent({
       {query.submitted === "1" ? <p className="v2-auth-success" role="status">Votre confirmation a été enregistrée. Elle sera examinée avec celle d’une seconde personne indépendante.</p> : null}
       {query.error ? <p className="v2-auth-error" role="alert">La confirmation n’a pas pu être enregistrée. Vérifiez les informations fournies ou contactez l’assistance.</p> : null}
 
-      {!recoveryCase ? (
+      {cases.length === 0 ? (
         <p className="v2-closure-empty">Aucun dossier de rétablissement ouvert n’est actuellement accessible pour cette Organisation.</p>
       ) : (
-        <>
-          <div className="v2-closure-pending">
-            <p className="v2-eyebrow">CONFIRMATIONS INDÉPENDANTES</p>
-            <h2>{recoveryCase.confirmations_count} sur 2 reçue(s)</h2>
-            <p>Ouverture du dossier : {new Date(recoveryCase.opened_at).toLocaleDateString("fr-FR", { dateStyle: "long" })}.</p>
-            {recoveryCase.confirmations_count >= 2 ? (
-              <p>Les deux confirmations sont reçues. Le dossier est en attente de vérification par l’autorité centrale.</p>
-            ) : recoveryCase.my_confirmation_submitted ? (
-              <p className="v2-auth-success">Votre confirmation est enregistrée. Une seconde personne distincte doit confirmer avant l’examen central.</p>
-            ) : (
-              <form action={submitGovernanceRecoveryConfirmation} className="v2-recovery-form">
-                <input type="hidden" name="organizationId" value={organizationId} />
-                <input type="hidden" name="caseId" value={recoveryCase.case_id} />
-                <label htmlFor="statutoryCapacity">Votre qualité au regard des statuts</label>
-                <input id="statutoryCapacity" name="statutoryCapacity" required minLength={2} maxLength={120} placeholder="Ex. Secrétaire adjoint, membre du bureau…" />
-                <label htmlFor="sourceReference">Référence du justificatif</label>
-                <input id="sourceReference" name="sourceReference" required minLength={3} maxLength={500} placeholder="Ex. Procès-verbal d’assemblée du…" />
-                <p className="v2-closure-empty">Votre déclaration doit être personnelle et indépendante. L’autorité centrale vérifiera la qualité statutaire déclarée et le justificatif référencé.</p>
-                <label className="v2-recovery-attestation">
-                  <input type="checkbox" name="statutoryAttestation" required />
-                  J’atteste être habilité par les statuts à confirmer la composition de l’Organisation et certifie l’exactitude de la référence du justificatif.
-                </label>
-                <button className="v2-closure-primary" type="submit">Enregistrer ma confirmation</button>
-              </form>
-            )}
-          </div>
-        </>
+        <div className="v2-central-recovery-list">
+          {cases.map(recoveryCase => (
+            <article key={recoveryCase.case_id} className="v2-closure-pending">
+              <p className="v2-eyebrow">DOSSIER {recoveryCase.case_id}</p>
+              <p>Ouverture du dossier : {new Date(recoveryCase.opened_at).toLocaleDateString("fr-FR", { dateStyle: "long" })}.</p>
+              <p className="v2-eyebrow">CONFIRMATIONS INDÉPENDANTES</p>
+              <h2>{recoveryCase.confirmations_count} sur 2 reçue(s)</h2>
+              {recoveryCase.confirmations_count >= 2 ? (
+                <p>Les deux confirmations sont reçues. Le dossier est en attente de vérification par l’autorité centrale.</p>
+              ) : recoveryCase.my_confirmation_submitted ? (
+                <p className="v2-auth-success">Votre confirmation est enregistrée. Une seconde personne distincte doit confirmer avant l’examen central.</p>
+              ) : (
+                <form action={submitGovernanceRecoveryConfirmation} className="v2-recovery-form">
+                  <input type="hidden" name="organizationId" value={organizationId} />
+                  <input type="hidden" name="caseId" value={recoveryCase.case_id} />
+                  <label htmlFor={`statutoryCapacity-${recoveryCase.case_id}`}>Votre qualité au regard des statuts</label>
+                  <input id={`statutoryCapacity-${recoveryCase.case_id}`} name="statutoryCapacity" required minLength={2} maxLength={120} placeholder="Ex. Secrétaire adjoint, membre du bureau…" />
+                  <label htmlFor={`sourceReference-${recoveryCase.case_id}`}>Référence du justificatif</label>
+                  <input id={`sourceReference-${recoveryCase.case_id}`} name="sourceReference" required minLength={3} maxLength={500} placeholder="Ex. Procès-verbal d’assemblée du…" />
+                  <p className="v2-closure-empty">Votre déclaration doit être personnelle et indépendante. L’autorité centrale vérifiera la qualité statutaire déclarée et le justificatif référencé.</p>
+                  <label className="v2-recovery-attestation">
+                    <input type="checkbox" name="statutoryAttestation" required />
+                    J’atteste être habilité par les statuts à confirmer la composition de l’Organisation et certifie l’exactitude de la référence du justificatif.
+                  </label>
+                  <button className="v2-closure-primary" type="submit">Enregistrer ma confirmation</button>
+                </form>
+              )}
+            </article>
+          ))}
+        </div>
       )}
+
     </section>
   );
 }
