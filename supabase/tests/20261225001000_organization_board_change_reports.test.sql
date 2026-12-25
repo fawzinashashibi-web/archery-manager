@@ -330,18 +330,18 @@ select extensions.ok(
 select extensions.ok(
   (select count(*) = 4 from public.organization_office_assignments
    where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'active')
-  and (select count(*) = 4 from public.organization_office_assignments
+  and (select count(*) = 0 from public.organization_office_assignments
        where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'ended')
   and (select ends_at is not null and ended_by_account_id = '10000000-0000-4000-8000-000000000001'
        from public.organization_presidential_delegations
        where organization_id = '20000000-0000-4000-8000-000000000001')
-  and (select status = 'ended' from public.organization_adjunct_delegations
+  and (select status = 'active' from public.organization_adjunct_delegations
        where organization_id = '20000000-0000-4000-8000-000000000001'
          and adjunct_account_id = '10000000-0000-4000-8000-000000000003')
-  and (select count(*) = 1 from public.organization_board_change_events
+  and not exists (select 1 from public.organization_board_change_events
        where cycle_id = '30000000-0000-4000-8000-000000000001'
          and event_type = 'board_assignments_applied'),
-  'confirmation applies the four statutory offices and closes dependent Secretary Adjunct appointments'
+  'confirmation records the new board and ends the previous presidential delegation without changing application role assignments or adjunct appointments'
 );
 
 insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
@@ -394,15 +394,15 @@ select extensions.ok(
 );
 
 select extensions.ok(
-  (select status = 'ended' from public.organization_adjunct_delegations
+  (select status = 'active' from public.organization_adjunct_delegations
    where organization_id = '20000000-0000-4000-8000-000000000003'
      and adjunct_account_id = '10000000-0000-4000-8000-000000000004')
   and exists (select 1 from public.organization_office_assignments
               where organization_id = '20000000-0000-4000-8000-000000000003'
                 and office_code = 'treasurer'
-                and account_id = '10000000-0000-4000-8000-000000000004'
+                and account_id = '10000000-0000-4000-8000-000000000002'
                 and status = 'active'),
-  'the former Treasurer Adjunct appointment closes as the confirmed board records the new Treasurer'
+  'the confirmed statutory composition does not rewrite the Treasurer application assignment or adjunct appointment'
 );
 
 select extensions.ok(

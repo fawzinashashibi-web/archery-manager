@@ -73,9 +73,9 @@ Aucune interface ni RPC utilisateur n'est encore exposée. Les vérifications d'
 Le test pgTAP vérifie le cloisonnement, l'append-only, les privilèges du serveur et les contraintes de typologie des décisions.
 
 
-## Registre des fonctions statutaires des Organisations
+## Responsabilités applicatives des Organisations
 
-La migration 0008 ajoute le registre privé `organization_office_assignments` et son historique append-only `organization_office_assignment_events`. Les fonctions représentées sont le Président, le Secrétaire, le Trésorier, le responsable informatique et le Vice-président.
+La migration 0008 ajoute le registre privé `organization_office_assignments` et son historique append-only `organization_office_assignment_events`. Les responsabilités applicatives représentées sont le Président, le Secrétaire, le Trésorier, le responsable informatique et le Vice-président. Elles définissent les habilitations dans Archery Manager et ne constituent pas le registre des mandats statutaires de l'association.
 
 Les contraintes structurelles appliquent les règles déjà définies :
 
@@ -86,7 +86,7 @@ Les contraintes structurelles appliquent les règles déjà définies :
 - le Trésorier et le responsable informatique peuvent être la même personne ;
 - une attribution terminée est conservée ; sa suppression est interdite et son historique est append-only.
 
-Le Vice-président est enregistré comme fonction statutaire, mais cette seule attribution ne lui confère aucun droit applicatif de Président. Les adjoints ne sont pas des titulaires statutaires : leurs missions, délégations et activations temporaires seront conservées dans des registres distincts.
+Le Vice-président est enregistré comme responsabilité applicative distincte ; sa désignation nominative est obligatoire, mais cette seule attribution ne lui confère aucun droit applicatif de Président. Les adjoints ne sont pas des titulaires statutaires : leurs missions, délégations et activations temporaires seront conservées dans des registres distincts.
 
 La migration ne crée aucun droit d'accès navigateur ni RPC. Le rôle serveur peut créer et terminer les attributions, mais ne peut pas les supprimer. Le service métier devra contrôler l'autorité du Président pour les nominations et révocations, conserver le motif, et appliquer les règles de continuité (notamment le maintien d'au moins deux personnes autorisées à gérer l'espace). La modification de la composition du bureau ne sera activée qu'après les notifications indépendantes requises du Président et du Secrétaire. Ces contrôles ne sont pas réputés satisfaits par la simple présence d'une ligne dans le registre. Lorsque le Président exerce également la fonction de Secrétaire, la seconde confirmation indépendante est demandée, dans cet ordre, au Secrétaire adjoint, puis au Trésorier, puis au Trésorier adjoint. La personne qui confirme doit être distincte du Président ; le rapprochement des deux déclarations reste obligatoire.
 
@@ -121,6 +121,6 @@ La migration 0010 ajoute un cycle de changement de bureau, deux déclarations im
 
 Si le Président et le Secrétaire sont deux personnes différentes, le second signalement doit provenir du Secrétaire. S'ils sont la même personne, le système applique l'ordre de priorité validé : Secrétaire adjoint, Trésorier, puis Trésorier adjoint. Le déclarant doit être une personne distincte du Président. En l'absence de tout déclarant alternatif actif et habilité, le dossier est bloqué pour régularisation ; aucune confirmation automatique n'est possible.
 
-Les deux compositions sont comparées exactement. Si elles concordent, le cycle conserve la composition confirmée et l'identité du nouveau Président. En cas de divergence, le cycle est placé en état divergent et aucune nouvelle présidence n'est confirmée. Les rapports et événements restent historisés et ne peuvent pas être modifiés ou supprimés. La confirmation du bureau ne modifie pas automatiquement les autorisations applicatives : leur conservation ou leur modification relève du nouveau Président selon les règles de gouvernance.
+Les deux compositions sont comparées exactement. Si elles concordent, le cycle conserve la composition confirmée et l'identité du nouveau Président. En cas de divergence, le cycle est placé en état divergent et aucune nouvelle présidence n'est confirmée. Les rapports et événements restent historisés et ne peuvent pas être modifiés ou supprimés. La confirmation du bureau ne modifie pas automatiquement les responsabilités applicatives, les nominations d'adjoints ni leurs délégations : leur conservation ou leur modification relève du nouveau Président selon les règles de gouvernance. La seule clôture automatique prévue à cette étape est celle de la délégation présidentielle temporaire au Vice-président, conformément à la règle validée de fin de délégation lors de l'enregistrement d'une nouvelle présidence.
 
 Les registres sont privés, sous RLS forcé et réservés au serveur de confiance. La migration ne crée pas de formulaire public ni de RPC navigateur.

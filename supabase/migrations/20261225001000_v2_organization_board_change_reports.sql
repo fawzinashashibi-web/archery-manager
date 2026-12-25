@@ -112,8 +112,7 @@ create table public.organization_board_change_events (
       'cycle_opened',
       'report_received',
       'reports_matched',
-      'reports_diverged',
-      'board_assignments_applied'
+      'reports_diverged'
     )),
   constraint organization_board_change_events_details_check
     check (
@@ -549,101 +548,41 @@ create trigger organization_board_change_cycles_validate_update
 before update on public.organization_board_change_cycles
 for each row execute function app_private.validate_organization_board_change_cycle_update();
 
-create function app_private.apply_confirmed_organization_board_change()
+-- A confirmed new presidency ends the temporary delegation to the former
+-- Vice-President, as explicitly required by the governance rules. It does not
+-- rewrite application office assignments or adjunct appointments: those remain
+-- separate application permissions and are reviewed by the new President.
+create function app_private.end_presidential_delegation_after_board_confirmation()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_actor_account_id uuid := new.opened_by_account_id;
-  v_end_reason text := 'Board composition confirmed after two independent reports';
 begin
   if old.status <> 'awaiting_confirmation' or new.status <> 'confirmed' then
-    raise exception 'Only a newly confirmed board-change cycle can apply statutory offices'
+    raise exception 'Only a newly confirmed board-change cycle can end the previous presidential delegation'
       using errcode = '55000';
   end if;
 
-  -- Close dependent delegations before ending the statutory appointments they
-  -- rely on. These closures are part of the same transaction as board approval.
-  update public.organization_adjunct_activations a
-  set ends_at = greatest(pg_catalog.clock_timestamp(), a.starts_at + interval '1 microsecond'),
-      deactivated_by_account_id = v_actor_account_id,
-      deactivation_reason = v_end_reason
-  where a.ends_at is null
-    and exists (
-      select 1
-      from public.organization_adjunct_delegations d
-      join public.organization_office_assignments o
-        on o.id = d.titular_assignment_id
-      where d.id = a.delegation_id
-        and d.organization_id = new.organization_id
-        and d.status = 'active'
-        and o.status = 'active'
-    );
-
-  update public.organization_adjunct_delegations d
-  set status = 'ended',
-      ended_on = greatest(current_date, d.assigned_on),
-      ended_by_account_id = v_actor_account_id,
-      end_reason = v_end_reason
-  where d.organization_id = new.organization_id
-    and d.status = 'active';
-
   update public.organization_presidential_delegations d
   set ends_at = greatest(pg_catalog.clock_timestamp(), d.starts_at + interval '1 microsecond'),
-      ended_by_account_id = v_actor_account_id,
-      end_reason = v_end_reason
+      ended_by_account_id = new.opened_by_account_id,
+      end_reason = 'A new presidency was confirmed after two independent board reports'
   where d.organization_id = new.organization_id
     and d.ends_at is null;
-
-  update public.organization_office_assignments a
-  set status = 'ended',
-      ended_on = greatest(current_date, a.assigned_on),
-      ended_by_account_id = v_actor_account_id,
-      end_reason = v_end_reason
-  where a.organization_id = new.organization_id
-    and a.status = 'active';
-
-  insert into public.organization_office_assignments (
-    organization_id, account_id, office_code, assigned_on, assigned_by_account_id
-  )
-  select new.organization_id, proposed.account_id, proposed.office_code,
-         current_date, v_actor_account_id
-  from (values
-    ((new.confirmed_board_composition ->> 'president_account_id')::uuid, 'president'::text),
-    ((new.confirmed_board_composition ->> 'secretary_account_id')::uuid, 'secretary'::text),
-    ((new.confirmed_board_composition ->> 'treasurer_account_id')::uuid, 'treasurer'::text),
-    ((new.confirmed_board_composition ->> 'it_manager_account_id')::uuid, 'it_manager'::text),
-    ((new.confirmed_board_composition ->> 'vice_president_account_id')::uuid, 'vice_president'::text)
-  ) as proposed(account_id, office_code)
-  where proposed.account_id is not null;
-
-  insert into public.organization_board_change_events (
-    cycle_id, event_type, actor_account_id, details
-  ) values (
-    new.id,
-    'board_assignments_applied',
-    v_actor_account_id,
-    pg_catalog.jsonb_build_object(
-      'president_account_id', new.confirmed_president_account_id,
-      'statutory_offices_applied', 4
-        + 1
-    )
-  );
 
   return new;
 end;
 $$;
 
-revoke all on function app_private.apply_confirmed_organization_board_change()
+revoke all on function app_private.end_presidential_delegation_after_board_confirmation()
   from public, anon, authenticated, service_role;
 
-create trigger organization_board_change_cycles_apply_confirmed_board
+create trigger organization_board_change_cycles_end_presidential_delegation
 after update of status on public.organization_board_change_cycles
 for each row
 when (old.status = 'awaiting_confirmation' and new.status = 'confirmed')
-execute function app_private.apply_confirmed_organization_board_change();
+execute function app_private.end_presidential_delegation_after_board_confirmation();
 
 create function app_private.prevent_organization_board_change_cycle_delete()
 returns trigger
