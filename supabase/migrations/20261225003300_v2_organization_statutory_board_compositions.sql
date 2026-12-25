@@ -13,8 +13,8 @@ create table public.organization_statutory_board_compositions (
   updated_at timestamptz not null default pg_catalog.clock_timestamp(),
   constraint organization_statutory_board_compositions_version_check check (version >= 1),
   constraint organization_statutory_board_compositions_shape_check check (
-    pg_catalog.jsonb_typeof(composition) = 'object'
-    and composition->>'schemaVersion' = '1'
+    pg_catalog.jsonb_typeof(composition) is not distinct from 'object'
+    and composition->>'schemaVersion' is not distinct from '1'
     and pg_catalog.jsonb_typeof(composition->'offices') = 'array'
     and case when pg_catalog.jsonb_typeof(composition->'offices') = 'array' then pg_catalog.jsonb_array_length(composition->'offices') between 1 and 40 else false end
     and pg_catalog.octet_length(composition::text) <= 16384
@@ -32,8 +32,8 @@ create table public.organization_statutory_board_composition_history (
   changed_at timestamptz not null default pg_catalog.clock_timestamp(),
   unique (organization_id, version),
   constraint organization_statutory_board_composition_history_shape_check check (
-    pg_catalog.jsonb_typeof(composition) = 'object'
-    and composition->>'schemaVersion' = '1'
+    pg_catalog.jsonb_typeof(composition) is not distinct from 'object'
+    and composition->>'schemaVersion' is not distinct from '1'
     and pg_catalog.jsonb_typeof(composition->'offices') = 'array'
     and case when pg_catalog.jsonb_typeof(composition->'offices') = 'array' then pg_catalog.jsonb_array_length(composition->'offices') between 1 and 40 else false end
     and pg_catalog.octet_length(composition::text) <= 16384
@@ -176,9 +176,9 @@ begin
     raise exception 'Expected composition version is invalid' using errcode = '22023';
   end if;
   if p_composition is null
-    or pg_catalog.jsonb_typeof(p_composition) <> 'object'
-    or p_composition->>'schemaVersion' <> '1'
-    or pg_catalog.jsonb_typeof(p_composition->'offices') <> 'array'
+    or pg_catalog.jsonb_typeof(p_composition) is distinct from 'object'
+    or p_composition->>'schemaVersion' is distinct from '1'
+    or pg_catalog.jsonb_typeof(p_composition->'offices') is distinct from 'array'
     or case when pg_catalog.jsonb_typeof(p_composition->'offices') = 'array' then pg_catalog.jsonb_array_length(p_composition->'offices') not between 1 and 40 else true end
     or pg_catalog.octet_length(p_composition::text) > 16384
   then
