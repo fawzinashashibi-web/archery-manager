@@ -5,6 +5,15 @@ import { getCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { requestAccountReactivation, signOut } from "../actions";
 
+type RecoveryHold = {
+  case_id: string;
+  organization_id: string;
+  organization_name: string;
+  case_status: string;
+  opened_at: string;
+  confirmations_count: number;
+};
+
 async function AccountStatusContent({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const account = await getCurrentAccount();
   if (!account) redirect("/v2/connexion");
@@ -17,6 +26,10 @@ async function AccountStatusContent({ searchParams }: { searchParams: Promise<{ 
   const readiness = !closed && account.status === "suspended"
     ? await supabase.rpc("can_reactivate_my_account")
     : { data: false };
+  const holdsResult = !closed && account.status === "suspended"
+    ? await supabase.rpc("get_my_governance_recovery_holds")
+    : { data: [] };
+  const holds = Array.isArray(holdsResult.data) ? holdsResult.data as RecoveryHold[] : [];
   const canReactivate = readiness.data === true;
   const params = await searchParams;
 
@@ -31,6 +44,19 @@ async function AccountStatusContent({ searchParams }: { searchParams: Promise<{ 
         <>
           <p className="v2-auth-error" role="status">L’accès aux espaces métier est temporairement suspendu, car la continuité de gouvernance d’au moins une Organisation concernée doit être rétablie.</p>
           <p className="v2-auth-intro">Votre compte, vos données et vos historiques ne sont pas supprimés. La gouvernance doit d’abord être rétablie dans toutes les Organisations concernées. Le responsable qui effectue ce rétablissement ne peut pas réactiver votre compte personnel à votre place.</p>
+          {holds.length > 0 ? (
+            <div className="v2-closure-pending">
+              <p className="v2-eyebrow">ORGANISATIONS CONCERNÉES</p>
+              <ul>
+                {holds.map(hold => (
+                  <li key={hold.case_id}>
+                    <strong>{hold.organization_name}</strong>
+                    <p>{hold.case_status === "resolved" ? "Gouvernance rétablie" : `Rétablissement en cours — ${hold.confirmations_count} confirmation(s) reçue(s) sur 2`}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {params.error === "reactivation" ? <p className="v2-auth-error" role="alert">La réactivation n’a pas pu être effectuée. Vérifiez que la gouvernance est rétablie et reconnectez-vous avec votre adresse e-mail confirmée.</p> : null}
           {canReactivate ? (
             <div className="v2-closure-pending">
