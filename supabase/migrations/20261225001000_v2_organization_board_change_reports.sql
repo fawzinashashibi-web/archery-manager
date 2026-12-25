@@ -81,8 +81,6 @@ create table public.organization_board_change_reports (
     check (source_channel in ('secure_space', 'email', 'central_assisted')),
   constraint organization_board_change_reports_reference_check
     check (source_reference is null or pg_catalog.char_length(source_reference) <= 500),
-  constraint organization_board_change_reports_distinct_reporter_check
-    check (reporter_account_id <> new_president_account_id or reporter_role = 'president')
 );
 
 comment on table public.organization_board_change_reports is
@@ -257,6 +255,15 @@ begin
   if v_secretary_account_id <> v_current_president_account_id then
     if new.reporter_role <> 'secretary'
       or new.reporter_account_id <> v_secretary_account_id
+      or not exists (
+        select 1 from public.user_accounts u
+        join public.organization_memberships m
+          on m.account_id = u.id
+         and m.organization_id = v_organization_id
+         and m.status = 'active'
+        where u.id = v_secretary_account_id
+          and u.status = 'active'
+      )
     then
       raise exception 'The independent second report must come from the active Secretary'
         using errcode = '23514';
