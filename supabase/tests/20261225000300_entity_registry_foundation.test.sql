@@ -71,23 +71,23 @@ select extensions.ok(
 );
 
 select extensions.ok(
-  pg_catalog.has_function_privilege(
+  not pg_catalog.has_function_privilege(
     'authenticated', 'app_private.create_organization(text,text)', 'EXECUTE'
   )
   and not pg_catalog.has_function_privilege(
     'anon', 'app_private.create_organization(text,text)', 'EXECUTE'
   ),
-  'only authenticated users can call the organization creation RPC'
+  'private organization implementation is not executable by API roles'
 );
 
 select extensions.ok(
-  pg_catalog.has_function_privilege(
+  not pg_catalog.has_function_privilege(
     'authenticated', 'app_private.create_federation(text,text)', 'EXECUTE'
   )
   and not pg_catalog.has_function_privilege(
     'anon', 'app_private.create_federation(text,text)', 'EXECUTE'
   ),
-  'only authenticated users can call the federation creation RPC'
+  'private federation implementation is not executable by API roles'
 );
 
 select extensions.ok(
