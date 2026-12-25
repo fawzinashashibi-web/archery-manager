@@ -1,7 +1,7 @@
 -- pgTAP contract for President-only membership termination.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(11);
+select extensions.plan(13);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_membership_admin_list(uuid)','EXECUTE')
@@ -17,12 +17,13 @@ select extensions.ok(
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('52900000-0000-4000-8000-000000000001','authenticated','authenticated','president-029@example.test','x',now(),'{}','{}',now(),now()),
  ('52900000-0000-4000-8000-000000000002','authenticated','authenticated','treasurer-029@example.test','x',now(),'{}','{}',now(),now()),
- ('52900000-0000-4000-8000-000000000003','authenticated','authenticated','member-029@example.test','x',now(),'{}','{}',now(),now());
+ ('52900000-0000-4000-8000-000000000003','authenticated','authenticated','member-029@example.test','x',now(),'{}','{}',now(),now()),
+ ('52900000-0000-4000-8000-000000000004','authenticated','authenticated','secretary-029@example.test','x',now(),'{}','{}',now(),now());
 
 create temporary table member_admin_org(id uuid);
 create temporary table member_admin_treasurer(uuid uuid);
 create temporary table member_admin_person(uuid uuid);
-grant select,insert on member_admin_org,member_admin_treasurer,member_admin_person to authenticated;
+grant select,insert on member_admin_org,member_admin_treasurer,member_admin_person,member_admin_secretary to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
@@ -33,12 +34,21 @@ insert into public.organization_memberships(organization_id,account_id,status,jo
 select id,'52900000-0000-4000-8000-000000000002','active',current_date,'52900000-0000-4000-8000-000000000001' from member_admin_org;
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'52900000-0000-4000-8000-000000000003','active',current_date,'52900000-0000-4000-8000-000000000001' from member_admin_org;
+insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
+select id,'52900000-0000-4000-8000-000000000004','active',current_date,'52900000-0000-4000-8000-000000000001' from member_admin_org;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
 insert into member_admin_treasurer
 select public.assign_organization_application_responsibility(
  (select id from member_admin_org),'52900000-0000-4000-8000-000000000002','treasurer');
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
+insert into member_admin_secretary
+select public.assign_organization_application_responsibility(
+ (select id from member_admin_org),'52900000-0000-4000-8000-000000000004','secretary');
 reset role;
 
 update public.organizations set verification_status='verified' where id=(select id from member_admin_org);
@@ -88,6 +98,30 @@ select extensions.ok(
     and event_type='membership_ended' and source_kind='administrative_record'
     and metadata->>'ended_by_president'='true'),
  'membership termination is recorded as an auditable administrative event');
+select extensions.ok(
+ exists(select 1 from public.organization_membership_events
+  where membership_id=pg_catalog.current_setting('test.member_to_remove')::uuid
+    and actor_account_id='52900000-0000-4000-8000-000000000001'
+    and metadata->>'reason'='Fin de l’adhésion décidée par le Président'),
+ 'the event preserves the President as actor and the stated administrative reason');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
+select pg_catalog.set_config('test.secretary_to_remove',(select id::text from public.organization_memberships
+ where organization_id=(select id from member_admin_org) and account_id='52900000-0000-4000-8000-000000000004'),true);
+select extensions.lives_ok(
+ pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
+  (select id from member_admin_org),
+  pg_catalog.current_setting('test.secretary_to_remove'),
+  'Fin de responsabilité du Secrétaire'),
+ 'the President can end a member membership and its associated application responsibility');
+reset role;
+
+select extensions.is(
+ (select status from public.organization_office_assignments
+  where id=(select id from member_admin_secretary)),
+ 'ended','membership termination also closes the member application responsibility');
+
 
 set constraints all immediate;
 set local role authenticated;
