@@ -27,7 +27,7 @@ create temporary table member_admin_secretary(uuid uuid);
 create temporary table member_admin_president_membership(uuid uuid);
 create temporary table member_admin_treasurer_membership(uuid uuid);
 create temporary table member_admin_secretary_membership(uuid uuid);
-grant select,insert on member_admin_org,member_admin_treasurer,member_admin_person,member_admin_secretary to authenticated;
+grant select,insert on member_admin_org,member_admin_treasurer,member_admin_person,member_admin_secretary,member_admin_president_membership,member_admin_treasurer_membership,member_admin_secretary_membership to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
