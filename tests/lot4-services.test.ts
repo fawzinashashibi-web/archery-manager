@@ -2985,7 +2985,7 @@ test("V1 Lot 5 : insertion d'une cible à un rang et renumérotation après supp
     activityId: activity.id, courseId: course.id, kind: "simple" as const,
     targetTypeId: "type-1", createdAt: activity.createdAt,
   };
-  await saveActivityTarget({ ...base, id: "lot5-target-1", number: "1", name: "Première" });
+  await saveActivityTarget({ ...base, id: "lot5-target-1", number: "1", name: "Première", category: "Groupe II", distanceYards: 30 });
   await saveActivityTarget({ ...base, id: "lot5-target-2", number: "2", name: "Deuxième" });
   await saveActivityTarget({ ...base, id: "lot5-target-inserted", number: "2", name: "Insérée" }, 2);
 
@@ -2995,6 +2995,9 @@ test("V1 Lot 5 : insertion d'une cible à un rang et renumérotation après supp
     ["lot5-target-inserted", "2"],
     ["lot5-target-2", "3"],
   ]);
+  const enrichedTarget = targets.find((item) => item.id === "lot5-target-1");
+  assert.equal(enrichedTarget?.category, "Groupe II");
+  assert.equal(enrichedTarget?.distanceYards, 30);
 
   await deleteActivityTarget("lot5-target-inserted");
   targets = (await getAllRecords("activityTargets")).filter((item) => item.courseId === course.id);
