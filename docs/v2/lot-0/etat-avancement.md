@@ -46,12 +46,13 @@ Dernière mise à jour : 25 décembre 2026
 - [x] Approuver le modèle conceptuel relationnel V2 comme base de départ pour la programmation ; les arbitrages explicitement ouverts restent réservés.
 - [x] Créer la première migration de cycle de vie du compte personnel, avec RLS restrictive et création automatique du compte applicatif après inscription Auth.\n- [x] Créer la migration du journal d'audit append-only, avec écriture réservée à une fonction serveur dédiée et interdiction des mutations directes.\n- [x] Ajouter les tests pgTAP structurels des deux migrations ; leur exécution reste à faire sur une instance Supabase locale.
 - [x] Intégrer la fondation SSR Next.js 16 : clients navigateur/serveur, proxy de session, configuration publique et dépendances verrouillées (CI validée sur `aa261eb`).
-- [x] Construire les premiers parcours Auth : inscription à un compte personnel unique, confirmation e-mail, connexion, déconnexion et consultation de son propre compte ; validation complète CI (104 tests, TypeScript, ESLint ciblé et global, build de production, commit `ea30678`).
-- [x] Ajouter la récupération et la réinitialisation du mot de passe par e-mail, avec réponse anti-énumération et vérification de la session de récupération ; validation complète CI sur le commit `2471e6f`.
+- [x] Construire les premiers parcours Auth : inscription à un compte personnel unique, confirmation e-mail, connexion, déconnexion et consultation de son propre compte ; validation CI (113 tests, TypeScript, ESLint ciblé et build de production, commit `ea30678`).
+- [x] Ajouter la récupération et la réinitialisation du mot de passe par e-mail, avec réponse anti-énumération et vérification de la session de récupération ; validation CI sur le commit `2471e6f`.
 - [ ] Compléter les réglages de sécurité du compte (changement d'adresse e-mail, gestion des sessions et facteurs supplémentaires selon les capacités Auth retenues).
-- [x] Créer la migration 0012 : état de vérification distinct pour Organisations/Fédérations, adhésion fondatrice et responsabilité applicative provisoire du créateur d'une Organisation, RPC de liste limitée aux Organisations où le compte connecté a une adhésion et une responsabilité actives (150 assertions pgTAP validées sur `3f6cfc6`).
+- [x] Créer la migration 0012 : état de vérification distinct pour Organisations/Fédérations, adhésion fondatrice et responsabilité applicative provisoire du créateur d'une Organisation, RPC de liste limitée aux Organisations où le compte connecté a une adhésion et une responsabilité actives (158 assertions pgTAP validées sur `8ef63c4`).
 - [x] Ajouter le service typé de création/liste des Organisations et ses tests unitaires.
-- [x] Ajouter les écrans de création d'une Organisation en brouillon et de liste personnelle, avec accès provisoire du créateur (CI applicative validée sur `b88a7aa`).
+- [x] Ajouter les écrans de création, de liste personnelle et de modification d'une Organisation en brouillon ; la modification est réservée au Président provisoire et interdite après vérification (CI applicative validée sur `249a95b`).
+- [x] Ajouter la migration 0013 et ses 8 tests pgTAP : modification limitée à l'identité d'une fiche brouillon, audit append-only, refus d'un compte tiers et refus après vérification ; 158 assertions pgTAP réussies sur 12 fichiers.
 - [ ] Créer le projet Supabase distant et renseigner ses variables publiques dans l'environnement de déploiement.
 - [ ] Valider les tests d'isolation entre comptes avant toute donnée réelle.
 
