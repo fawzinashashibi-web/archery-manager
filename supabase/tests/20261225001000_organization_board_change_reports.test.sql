@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(17);
+select extensions.plan(27);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -180,6 +180,173 @@ select extensions.ok(
     where schemaname = 'public'
       and indexname = 'organization_board_change_reports_reporter_history_idx'),
   'board-change reports and events are indexed for controlled history access'
+);
+
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values
+  ('10000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'board-president@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now()),
+  ('10000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'board-treasurer@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now()),
+  ('10000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'board-secretary-adjunct@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now()),
+  ('10000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated', 'board-treasurer-adjunct@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now());
+
+insert into public.organizations (id, display_name, created_by_account_id) values
+  ('20000000-0000-4000-8000-000000000001', 'Board report priority — secretary adjunct', '10000000-0000-4000-8000-000000000001'),
+  ('20000000-0000-4000-8000-000000000002', 'Board report priority — treasurer', '10000000-0000-4000-8000-000000000001'),
+  ('20000000-0000-4000-8000-000000000003', 'Board report priority — treasurer adjunct', '10000000-0000-4000-8000-000000000001');
+
+insert into public.organization_memberships (organization_id, account_id, joined_on, created_by_account_id)
+select o.organization_id, a.account_id, current_date, '10000000-0000-4000-8000-000000000001'
+from (values
+  ('20000000-0000-4000-8000-000000000001'::uuid),
+  ('20000000-0000-4000-8000-000000000002'::uuid),
+  ('20000000-0000-4000-8000-000000000003'::uuid)
+) as o(organization_id)
+cross join (values
+  ('10000000-0000-4000-8000-000000000001'::uuid),
+  ('10000000-0000-4000-8000-000000000002'::uuid),
+  ('10000000-0000-4000-8000-000000000003'::uuid),
+  ('10000000-0000-4000-8000-000000000004'::uuid)
+) as a(account_id);
+
+insert into public.organization_office_assignments (
+  organization_id, account_id, office_code, assigned_on, assigned_by_account_id
+)
+select o.organization_id, v.account_id, v.office_code, current_date,
+       '10000000-0000-4000-8000-000000000001'
+from (values
+  ('20000000-0000-4000-8000-000000000001'::uuid),
+  ('20000000-0000-4000-8000-000000000002'::uuid),
+  ('20000000-0000-4000-8000-000000000003'::uuid)
+) as o(organization_id)
+cross join (values
+  ('10000000-0000-4000-8000-000000000001'::uuid, 'president'::text),
+  ('10000000-0000-4000-8000-000000000001'::uuid, 'secretary'::text),
+  ('10000000-0000-4000-8000-000000000002'::uuid, 'treasurer'::text)
+) as v(account_id, office_code);
+
+insert into public.organization_adjunct_delegations (
+  organization_id, titular_assignment_id, adjunct_account_id, assigned_by_account_id, assigned_on
+)
+select '20000000-0000-4000-8000-000000000001', a.id,
+       '10000000-0000-4000-8000-000000000003',
+       '10000000-0000-4000-8000-000000000001', current_date
+from public.organization_office_assignments a
+where a.organization_id = '20000000-0000-4000-8000-000000000001'
+  and a.office_code = 'secretary' and a.status = 'active';
+
+insert into public.organization_adjunct_delegations (
+  organization_id, titular_assignment_id, adjunct_account_id, assigned_by_account_id, assigned_on
+)
+select '20000000-0000-4000-8000-000000000003', a.id,
+       '10000000-0000-4000-8000-000000000004',
+       '10000000-0000-4000-8000-000000000002', current_date
+from public.organization_office_assignments a
+where a.organization_id = '20000000-0000-4000-8000-000000000003'
+  and a.office_code = 'treasurer' and a.status = 'active';
+
+select extensions.ok(
+  (select count(*) = 4 from public.user_accounts
+   where id in (
+     '10000000-0000-4000-8000-000000000001',
+     '10000000-0000-4000-8000-000000000002',
+     '10000000-0000-4000-8000-000000000003',
+     '10000000-0000-4000-8000-000000000004'
+   )),
+  'behavioral fixtures create four linked active personal accounts'
+);
+
+insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
+values ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001');
+
+select extensions.ok(
+  (select status = 'awaiting_confirmation' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000001')
+  and (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000001' and event_type = 'cycle_opened'),
+  'opening a cycle requires the current President and records its opening'
+);
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000001', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
+'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+
+select extensions.ok(
+  (select count(*) = 1 from public.organization_board_change_reports where cycle_id = '30000000-0000-4000-8000-000000000001' and reporter_role = 'president'),
+  'the President can submit the first independent declaration'
+);
+
+select extensions.throws_ok(
+  $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+    values ('30000000-0000-4000-8000-000000000001', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
+    '{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb)$,
+  '23514', null, 'a Treasurer cannot bypass an active Secretary Adjunct in the approved priority order'
+);
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000001', 'secretary_adjunct', '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
+'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+
+select extensions.ok(
+  (select status = 'confirmed' and confirmed_president_account_id = '10000000-0000-4000-8000-000000000001'
+   from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000001')
+  and (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000001' and event_type = 'reports_matched'),
+  'a matching Secretary Adjunct declaration confirms the board snapshot'
+);
+
+insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
+values ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001');
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000002', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
+'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+
+select extensions.throws_ok(
+  $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+    values ('30000000-0000-4000-8000-000000000002', 'secretary_adjunct', '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
+    '{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb)$,
+  '23514', null, 'a Secretary Adjunct appointed in another organization cannot report for this organization'
+);
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000002', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
+'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000003"}'::jsonb);
+
+select extensions.ok(
+  (select status = 'divergent' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000002')
+  and (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000002' and event_type = 'reports_diverged'),
+  'without a Secretary Adjunct, the Treasurer is next and conflicting reports remain unconfirmed'
+);
+
+update public.user_accounts set status = 'suspended' where id = '10000000-0000-4000-8000-000000000002';
+
+insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
+values ('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001');
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000003', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
+'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+
+select extensions.throws_ok(
+  $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+    values ('30000000-0000-4000-8000-000000000003', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
+    '{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb)$,
+  '23514', null, 'a suspended Treasurer cannot provide the independent confirmation'
+);
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000003', 'treasurer_adjunct', '10000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001',
+'{"president":"10000000-0000-4000-8000-000000000001","secretary":"10000000-0000-4000-8000-000000000001"}'::jsonb);
+
+select extensions.ok(
+  (select status = 'confirmed' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000003'),
+  'when the Treasurer is inactive, the active Treasurer Adjunct is the final fallback'
+);
+
+select extensions.ok(
+  (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000002' and event_type = 'reports_diverged')
+  and (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000003' and event_type = 'reports_matched'),
+  'divergence and final fallback outcomes are retained in append-only history'
 );
 
 select * from extensions.finish();
