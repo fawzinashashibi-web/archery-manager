@@ -25,8 +25,8 @@ begin
   end if;
 
   for v_holder in
-    select office->'holderAccountId'
-    from pg_catalog.jsonb_array_elements(new.confirmed_board_composition->'offices') office
+    select item.value->'holderAccountId'
+    from pg_catalog.jsonb_array_elements(new.confirmed_board_composition->'offices') as item(value)
   loop
     if v_holder <> 'null'::jsonb then
       v_holder_id := (v_holder #>> '{}')::uuid;
