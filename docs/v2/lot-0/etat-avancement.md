@@ -179,3 +179,16 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Distinguer la redondance fonctionnelle permanente de la délégation temporaire décidée par le Président.
 - [x] Maintenir les restrictions d'accès aux opérations financières : une délégation ne peut pas étendre les habilitations financières autorisées.
 - [x] Tracer la création, les modifications, la clôture, les notifications et toutes les opérations réalisées dans le cadre de chaque délégation ; informer le bénéficiaire sans acceptation ni démarche requise.
+
+
+## V2-Lot 1 — Socle de gouvernance des Organisations
+
+- [x] Migration 0006 : adhésions et qualité de membre des Organisations.
+- [x] Migration 0007 : décisions d'adhésion, renouvellements et démissions.
+- [x] Migration 0008 : responsabilités applicatives des titulaires.
+- [x] Migration 0009 : adjoints, activations temporaires et délégation présidentielle au Vice-président.
+- [x] Migration 0010 : déclarations indépendantes de changement de bureau, avec priorité Secrétaire adjoint, Trésorier, puis Trésorier adjoint lorsque Président et Secrétaire sont la même personne.
+- [x] Vérifier l'application complète des migrations sur Supabase local et l'exécution des tests pgTAP de la migration 0010 (CI GitHub, commit `693c42b`).
+- [ ] Construire le service TypeScript client des RPC de changement de bureau ; les identités des déclarants restent exclusivement dérivées de la session Auth et contrôlées en base.
+- [ ] Construire les lectures sécurisées et les écrans de suivi du cycle ; aucune lecture directe des tables de gouvernance depuis le navigateur.
+- [ ] Définir les permissions métier détaillées et les notifications avant d'ouvrir le workflow aux utilisateurs.

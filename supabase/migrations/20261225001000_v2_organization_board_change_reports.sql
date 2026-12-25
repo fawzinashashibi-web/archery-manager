@@ -37,7 +37,7 @@ create table public.organization_board_change_cycles (
 );
 
 comment on table public.organization_board_change_cycles is
-  'One controlled workflow for a reported change or renewal of an organization board. A matching pair applies the confirmed statutory office snapshot; application permissions remain separately managed.';
+  'One controlled workflow for a reported change or renewal of an organization board. A matching pair records the generic confirmed composition snapshot and the new President; statutory office fields and application permissions remain separately managed.';
 comment on column public.organization_board_change_cycles.opened_by_account_id is
   'The active President who submitted the first declaration and opened this cycle.';
 comment on column public.organization_board_change_cycles.confirmed_board_composition is
