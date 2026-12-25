@@ -19,7 +19,7 @@ export default async function SignUpPage({
           <p className="v2-auth-success" role="status">Si cette adresse peut être inscrite, un e-mail de confirmation vient d’être envoyé. Consultez votre messagerie pour activer votre compte.</p>
         ) : null}
         {erreur === "formulaire" ? <p className="v2-auth-error" role="alert">Vérifiez l’adresse e-mail et assurez-vous que les deux mots de passe sont identiques.</p> : null}
-        {erreur === "inscription" ? <p className="v2-auth-error" role="alert">L'inscription n'a pas pu aboutir. Vérifiez les informations et réessayez plus tard.</p> : null}
+        {erreur === "inscription" ? <p className="v2-auth-error" role="alert">L’inscription n’a pas pu aboutir. Vérifiez les informations et réessayez plus tard.</p> : null}
         <form action={signUp} className="v2-auth-form">
           <label htmlFor="signup-email">Adresse e-mail</label>
           <input id="signup-email" name="email" type="email" autoComplete="email" required />

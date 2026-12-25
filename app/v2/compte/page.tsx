@@ -25,7 +25,7 @@ export default async function AccountPage() {
           <div><dt>Identifiant personnel</dt><dd>{account.id}</dd></div>
         </dl>
         {unavailable ? (
-          <p className="v2-auth-error" role="status">L’accès aux espaces métier est suspendu pour ce compte. Contactez l'assistance Archery Manager si vous pensez qu'il s’agit d'une erreur.</p>
+          <p className="v2-auth-error" role="status">L’accès aux espaces métier est suspendu pour ce compte. Contactez l’assistance Archery Manager si vous pensez qu’il s’agit d’une erreur.</p>
         ) : (
           <p className="v2-auth-success">Votre authentification est active. Les espaces Archer, Organisation et Fédération seront ouverts selon les profils, nominations et permissions qui vous seront attribués.</p>
         )}
