@@ -24,6 +24,8 @@ create temporary table member_admin_org(id uuid);
 create temporary table member_admin_treasurer(uuid uuid);
 create temporary table member_admin_person(uuid uuid);
 create temporary table member_admin_secretary(uuid uuid);
+create temporary table member_admin_president_membership(uuid uuid);
+create temporary table member_admin_treasurer_membership(uuid uuid);
 grant select,insert on member_admin_org,member_admin_treasurer,member_admin_person,member_admin_secretary to authenticated;
 
 set local role authenticated;
@@ -37,6 +39,20 @@ insert into public.organization_memberships(organization_id,account_id,status,jo
 select id,'52900000-0000-4000-8000-000000000003','active',current_date,'52900000-0000-4000-8000-000000000001' from member_admin_org;
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'52900000-0000-4000-8000-000000000004','active',current_date,'52900000-0000-4000-8000-000000000001' from member_admin_org;
+
+insert into member_admin_president_membership
+select id from public.organization_memberships
+where organization_id=(select id from member_admin_org)
+  and account_id='52900000-0000-4000-8000-000000000001';
+insert into member_admin_treasurer_membership
+select id from public.organization_memberships
+where organization_id=(select id from member_admin_org)
+  and account_id='52900000-0000-4000-8000-000000000002';
+insert into member_admin_person
+select id from public.organization_memberships
+where organization_id=(select id from member_admin_org)
+  and account_id='52900000-0000-4000-8000-000000000003';
+
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
@@ -73,15 +89,14 @@ select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001'
 select extensions.throws_ok(
  pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
   (select id from member_admin_org),
-  (select id from public.organization_memberships where organization_id=(select id from member_admin_org) and account_id='52900000-0000-4000-8000-000000000001'),
+  (select uuid from member_admin_president_membership),
   'Retrait volontaire'),
  '42501',null,'the President cannot use administrative revocation to end their own membership');
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
-select pg_catalog.set_config('test.member_to_remove',(select id::text from public.organization_memberships
- where organization_id=(select id from member_admin_org) and account_id='52900000-0000-4000-8000-000000000003'),true);
+select pg_catalog.set_config('test.member_to_remove',(select uuid::text from member_admin_person),true);
 select extensions.lives_ok(
  pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
   (select id from member_admin_org),
@@ -108,8 +123,7 @@ select extensions.ok(
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
-select pg_catalog.set_config('test.secretary_to_remove',(select id::text from public.organization_memberships
- where organization_id=(select id from member_admin_org) and account_id='52900000-0000-4000-8000-000000000004'),true);
+select pg_catalog.set_config('test.secretary_to_remove',(select id::text from member_admin_secretary),true);
 select extensions.lives_ok(
  pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
   (select id from member_admin_org),
@@ -130,7 +144,7 @@ select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001'
 select extensions.throws_ok(
  pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
   (select id from member_admin_org),
-  (select id from public.organization_memberships where organization_id=(select id from member_admin_org) and account_id='52900000-0000-4000-8000-000000000002'),
+  (select uuid from member_admin_treasurer_membership),
   'Retrait du Tresorier'),
  '23514',null,'the President cannot remove the only other distinct manager from a verified organization');
 reset role;
