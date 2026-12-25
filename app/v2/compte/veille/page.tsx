@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/supabase/auth";
-import { signOut } from "../actions";
+import { createClient } from "@/lib/supabase/server";
+import { requestAccountReactivation, signOut } from "../actions";
 
-async function AccountStatusContent() {
+async function AccountStatusContent({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const account = await getCurrentAccount();
   if (!account) redirect("/v2/connexion");
   if (account.status === "active" || account.status === "closure_requested") {
@@ -12,6 +13,12 @@ async function AccountStatusContent() {
   }
 
   const closed = account.status === "closed";
+  const supabase = await createClient();
+  const readiness = !closed && account.status === "suspended"
+    ? await supabase.rpc("can_reactivate_my_account")
+    : { data: false };
+  const canReactivate = readiness.data === true;
+  const params = await searchParams;
 
   return (
     <section className="v2-auth-card v2-account-hold-card" aria-labelledby="v2-hold-title">
@@ -23,7 +30,18 @@ async function AccountStatusContent() {
       ) : (
         <>
           <p className="v2-auth-error" role="status">L’accès aux espaces métier est temporairement suspendu, car la continuité de gouvernance d’au moins une Organisation concernée doit être rétablie.</p>
-          <p className="v2-auth-intro">Votre compte, vos données et vos historiques ne sont pas supprimés. Une fois la gouvernance rétablie, vous pourrez demander une réactivation après vérification de votre identité. Un autre responsable peut rétablir la gouvernance, mais ne peut pas réactiver votre compte personnel à votre place.</p>
+          <p className="v2-auth-intro">Votre compte, vos données et vos historiques ne sont pas supprimés. La gouvernance doit d’abord être rétablie dans toutes les Organisations concernées. Le responsable qui effectue ce rétablissement ne peut pas réactiver votre compte personnel à votre place.</p>
+          {params.error === "reactivation" ? <p className="v2-auth-error" role="alert">La réactivation n’a pas pu être effectuée. Vérifiez que la gouvernance est rétablie et reconnectez-vous avec votre adresse e-mail confirmée.</p> : null}
+          {canReactivate ? (
+            <div className="v2-closure-pending">
+              <p>La gouvernance est rétablie. Une nouvelle connexion à votre adresse e-mail confirmée permet maintenant de vérifier votre identité.</p>
+              <form action={requestAccountReactivation}>
+                <button className="v2-closure-primary" type="submit">Demander la réactivation de mon compte</button>
+              </form>
+            </div>
+          ) : (
+            <p className="v2-auth-intro">La demande de réactivation sera disponible dès que toutes les Organisations concernées auront retrouvé deux responsables applicatifs distincts. Une nouvelle connexion à votre adresse e-mail confirmée sera alors exigée.</p>
+          )}
         </>
       )}
       <form action={signOut}><button className="v2-auth-secondary" type="submit">Se déconnecter</button></form>
@@ -31,11 +49,11 @@ async function AccountStatusContent() {
   );
 }
 
-export default function AccountHoldPage() {
+export default function AccountHoldPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   return (
     <main className="v2-shell v2-auth-shell">
       <Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement de l’état du compte…</section>}>
-        <AccountStatusContent />
+        <AccountStatusContent searchParams={searchParams} />
       </Suspense>
     </main>
   );

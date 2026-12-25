@@ -74,6 +74,7 @@ async function ClosureContent({ searchParams }: {
       ) : (
         <div className="v2-closure-start">
           {request?.status === "cancelled" ? <p className="v2-auth-success">Votre précédente demande a été annulée.</p> : null}
+          {request?.status === "reactivated" ? <p className="v2-auth-success">Votre compte a été réactivé après vérification de votre identité et rétablissement de la gouvernance.</p> : null}
           {request?.status === "completed" ? <p className="v2-auth-success">La fermeture du compte a été finalisée.</p> : null}
           {request?.status === "suspended" ? <p className="v2-auth-error">Le compte est en veille dans l’attente du rétablissement de la gouvernance des entités concernées.</p> : null}
           <p>La demande informe les responsables des Organisations où vous exercez une responsabilité active. Elle ne désactive pas immédiatement votre compte.</p>

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireCurrentAccount } from "@/lib/supabase/auth";
+import { getCurrentAccount, requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export async function signOut(): Promise<void> {
@@ -42,4 +42,15 @@ export async function markNotificationRead(formData: FormData): Promise<void> {
   });
   if (error) redirect("/v2/compte/fermeture?error=notification");
   redirect("/v2/compte/fermeture");
+}
+
+export async function requestAccountReactivation(): Promise<void> {
+  const account = await getCurrentAccount();
+  if (!account || account.status !== "suspended") {
+    redirect("/v2/compte");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_account_reactivation");
+  if (error) redirect("/v2/compte/veille?error=reactivation");
+  redirect("/v2/compte?reactivated=1");
 }

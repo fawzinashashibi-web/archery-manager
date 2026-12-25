@@ -12,6 +12,7 @@ const statusLabels = {
 
 async function AccountDetails() {
   const account = await requireCurrentAccount();
+  const params = await searchParams;
   const unavailable = account.status === "suspended" || account.status === "closed";
 
   return (
@@ -31,7 +32,7 @@ async function AccountDetails() {
       )}
       <Link className="v2-account-org-link" href="/v2/organisations">Gérer mes Organisations <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/compte/adhesions">Mes demandes d’adhésion <span aria-hidden="true">→</span></Link>
-      <Link className="v2-account-org-link" href="/v2/compte/fermeture">Fermeture de mon compte <span aria-hidden="true">→</span></Link>
+      <Link className="v2-account-org-link" href="/v2/compte/fermeture">Fermeture de compte et notifications <span aria-hidden="true">→</span></Link>
       <form action={signOut}><button className="v2-auth-secondary" type="submit">Se déconnecter</button></form>
     </section>
   );
