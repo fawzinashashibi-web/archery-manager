@@ -23,6 +23,10 @@ export type ActivityCourse = {
   rulesetId?: string;
   rulesetVersion?: string;
 
+  // Distingue un règlement amical d'un règlement fédéral, indépendamment
+  // du référentiel de barème utilisé par le format de tir sélectionné.
+  regulationType?: "federation" | "friendly";
+
   // Instantané immuable du règlement associé à ce parcours.
   rulesetSnapshotId?: string;
 
