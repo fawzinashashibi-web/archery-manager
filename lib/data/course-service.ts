@@ -95,6 +95,7 @@ function asCourse(value: unknown, now: string): ActivityCourse | undefined {
     targetCountValidatedAt: text(value.targetCountValidatedAt),
     rulesetId: text(value.rulesetId),
     rulesetVersion: text(value.rulesetVersion),
+    regulationType: value.regulationType === "friendly" ? "friendly" : value.regulationType === "federation" ? "federation" : undefined,
     rulesetSnapshotId: text(value.rulesetSnapshotId),
     shootingFormatId: text(value.shootingFormatId),
     configurationSnapshotId: text(value.configurationSnapshotId),
@@ -276,7 +277,7 @@ function legacyRulesetSnapshot(value: unknown, now: string): ActivityRulesetSnap
     const categoryId = text(raw.id); const code = text(raw.code); const name = text(raw.name);
     return categoryId && code && name ? [{ id: categoryId, code, name, description: text(raw.description), criteria: record(raw.criteria) ? raw.criteria : undefined, effectiveFrom: text(raw.effectiveFrom), effectiveTo: text(raw.effectiveTo) }] : [];
   });
-  return { id, courseId, rulesetId, rulesetName: text(value.rulesetName) ?? "Règlement historique", rulesetVersion: text(value.rulesetVersion) ?? "1", federationId: text(value.federationId), capturedAt: text(value.capturedAt) ?? now, activityDate: text(value.activityDate), scoringRuleValidity: value.scoringRuleValidity === "complete" && text(value.activityDate) ? "complete" : "unknown_legacy", createdAt: text(value.createdAt) ?? now, configuration: { categories, scoringRules, targetZones, targetTypes, targetConfigurations, shootingFormats, additionalRules } };
+  return { id, courseId, rulesetId, rulesetName: text(value.rulesetName) ?? "Règlement historique", rulesetVersion: text(value.rulesetVersion) ?? "1", federationId: text(value.federationId), regulationType: value.regulationType === "friendly" ? "friendly" : value.regulationType === "federation" ? "federation" : undefined, capturedAt: text(value.capturedAt) ?? now, activityDate: text(value.activityDate), scoringRuleValidity: value.scoringRuleValidity === "complete" && text(value.activityDate) ? "complete" : "unknown_legacy", createdAt: text(value.createdAt) ?? now, configuration: { categories, scoringRules, targetZones, targetTypes, targetConfigurations, shootingFormats, additionalRules } };
 }
 
 /** Captures the browser's legacy data, then imports it once without deleting source keys. */
