@@ -131,6 +131,7 @@ set search_path = ''
 as $$
 declare
   v_president_account_id uuid;
+  v_president_is_active boolean;
 begin
   if new.status <> 'awaiting_confirmation' then
     raise exception 'A board-change cycle must be opened awaiting independent confirmation'
@@ -143,8 +144,20 @@ begin
     and a.office_code = 'president'
     and a.status = 'active';
 
+  select exists (
+    select 1
+    from public.user_accounts u
+    join public.organization_memberships m
+      on m.account_id = u.id
+     and m.organization_id = new.organization_id
+     and m.status = 'active'
+    where u.id = v_president_account_id
+      and u.status = 'active'
+  ) into v_president_is_active;
+
   if v_president_account_id is null
     or new.opened_by_account_id <> v_president_account_id
+    or not v_president_is_active
   then
     raise exception 'Only the active President can open a board-change cycle'
       using errcode = '23514';
@@ -177,6 +190,7 @@ declare
   v_treasurer_assignment_id uuid;
   v_expected_adjunct_exists boolean;
   v_new_president_is_member boolean;
+  v_current_president_is_active boolean;
   v_report_count integer;
 begin
   select c.organization_id, c.status, c.opened_by_account_id
@@ -195,8 +209,17 @@ begin
     and a.office_code = 'president'
     and a.status = 'active';
 
-  if v_current_president_account_id is null then
-    raise exception 'The organization has no active President'
+  select exists (
+    select 1 from public.organization_memberships m
+    join public.user_accounts u on u.id = m.account_id
+    where m.organization_id = v_organization_id
+      and m.account_id = v_current_president_account_id
+      and m.status = 'active'
+      and u.status = 'active'
+  ) into v_current_president_is_active;
+
+  if v_current_president_account_id is null or not v_current_president_is_active then
+    raise exception 'The organization has no active President with an active account and membership'
       using errcode = '23514';
   end if;
 
