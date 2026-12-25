@@ -189,6 +189,8 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Migration 0009 : adjoints, activations temporaires et délégation présidentielle au Vice-président.
 - [x] Migration 0010 : déclarations indépendantes de changement de bureau, avec priorité Secrétaire adjoint, Trésorier, puis Trésorier adjoint lorsque Président et Secrétaire sont la même personne.
 - [x] Vérifier l'application complète des migrations sur Supabase local et l'exécution des tests pgTAP de la migration 0010 (CI GitHub, commit `693c42b`).
-- [ ] Construire le service TypeScript client des RPC de changement de bureau ; les identités des déclarants restent exclusivement dérivées de la session Auth et contrôlées en base.
+- [x] Construire le service TypeScript des RPC de changement de bureau ; les identités des déclarants restent exclusivement dérivées de la session Auth et contrôlées en base.
+- [x] Ajouter six tests unitaires du service, puis intégrer ses fichiers au contrôle ESLint ciblé de la CI ; tests, TypeScript, ESLint ciblé et build de production réussis sur le commit `b91b737`.
+- [ ] Construire les lectures sécurisées et les écrans de suivi du cycle ; aucune lecture directe des tables de gouvernance depuis le navigateur. Les droits de consultation doivent être définis avant d'exposer les déclarations, notamment pour préserver l'indépendance du second signalement.
 - [ ] Construire les lectures sécurisées et les écrans de suivi du cycle ; aucune lecture directe des tables de gouvernance depuis le navigateur.
 - [ ] Définir les permissions métier détaillées et les notifications avant d'ouvrir le workflow aux utilisateurs.
