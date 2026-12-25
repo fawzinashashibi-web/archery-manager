@@ -32,6 +32,12 @@ L'intégration de référence utilise `@supabase/supabase-js` et `@supabase/ssr`
 
 Les jetons et clés secrètes ne doivent jamais être exposés au navigateur. La clé publishable peut être utilisée côté client avec des politiques RLS correctement configurées. La clé secrète/service-role reste exclusivement côté serveur et ne doit jamais contourner les contrôles métier.
 
+### Fondation SSR intégrée
+
+Les dépendances `@supabase/ssr` et `@supabase/supabase-js` sont verrouillées dans `package-lock.json`. Les modules `lib/supabase/client.ts`, `lib/supabase/server.ts` et `lib/supabase/proxy.ts` fournissent respectivement le client navigateur, le client serveur à cookies et le rafraîchissement de session. Le `proxy.ts` racine de Next.js 16 délègue à ce dernier et appelle `auth.getClaims()` pour valider/rafraîchir les claims de session. Les clients serveur ne s'appuient pas sur `getSession()` comme preuve d'identité.
+
+Les variables publiques attendues sont `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (modèle dans `.env.example`). En leur absence, le proxy laisse passer la requête sans tenter d'authentification ; les fabriques de clients signalent explicitement une configuration manquante lorsqu'elles sont utilisées. Aucun projet distant, identifiant de projet ou secret n'est fourni ni enregistré par cette intégration. L'autorisation des ressources reste à implémenter dans les RPC et politiques RLS ; la présence d'une session ne confère aucun droit métier.
+
 ## Principes de sécurité obligatoires
 
 1. Activer et tester RLS sur toutes les tables accessibles via l'API.
