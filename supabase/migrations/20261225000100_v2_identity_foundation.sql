@@ -35,6 +35,9 @@ comment on column public.user_accounts.status is
 
 create index user_accounts_status_idx on public.user_accounts (status);
 
+create schema if not exists app_private;
+revoke all on schema app_private from public, anon, authenticated;
+
 create function app_private.set_updated_at()
 returns trigger
 language plpgsql
@@ -46,8 +49,7 @@ begin
 end;
 $$;
 
-create schema if not exists app_private;
-revoke all on schema app_private from public, anon, authenticated;
+revoke all on function app_private.set_updated_at() from public, anon, authenticated;
 
 create function app_private.create_user_account()
 returns trigger
