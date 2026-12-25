@@ -191,6 +191,9 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Vérifier l'application complète des migrations sur Supabase local et l'exécution des tests pgTAP de la migration 0010 (CI GitHub, commit `693c42b`).
 - [x] Construire le service TypeScript des RPC de changement de bureau ; les identités des déclarants restent exclusivement dérivées de la session Auth et contrôlées en base.
 - [x] Ajouter six tests unitaires du service, puis intégrer ses fichiers au contrôle ESLint ciblé de la CI ; tests, TypeScript, ESLint ciblé et build de production réussis sur le commit `b91b737`.
-- [ ] Construire les lectures sécurisées et les écrans de suivi du cycle ; aucune lecture directe des tables de gouvernance depuis le navigateur. Les droits de consultation doivent être définis avant d'exposer les déclarations, notamment pour préserver l'indépendance du second signalement.
+- [x] Construire la RPC de lecture participant-scoped : chaque déclarant ne voit que sa propre déclaration avant rapprochement ; le nouveau Président et les déclarants voient la composition finale après confirmation ; aucun accès direct aux tables.
+- [x] Ajouter le service TypeScript typé pour l'ouverture, le dépôt et la lecture du cycle, avec tests unitaires ; tests, TypeScript, ESLint ciblé et build de production réussis sur le commit `b793d0f`.
+- [ ] Valider en CI l'application de la migration 0011 et ses 13 assertions pgTAP.
+- [ ] Construire les écrans de suivi du cycle et les notifications indépendantes ; aucune lecture directe des tables de gouvernance depuis le navigateur.
 - [ ] Construire les lectures sécurisées et les écrans de suivi du cycle ; aucune lecture directe des tables de gouvernance depuis le navigateur.
 - [ ] Définir les permissions métier détaillées et les notifications avant d'ouvrir le workflow aux utilisateurs.
