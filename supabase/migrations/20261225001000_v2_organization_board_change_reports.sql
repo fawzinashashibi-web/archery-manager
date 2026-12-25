@@ -240,6 +240,11 @@ begin
 
   -- A board snapshot has a fixed schema. Every statutory officeholder in the
   -- proposed composition must be an active account with active membership.
+  if pg_catalog.jsonb_typeof(new.board_composition) <> 'object' then
+    raise exception 'The board composition must be a JSON object'
+      using errcode = '23514';
+  end if;
+
   if pg_catalog.jsonb_object_length(new.board_composition) <> 5
     or not (new.board_composition ?& array[
       'president_account_id',
@@ -253,7 +258,55 @@ begin
     or pg_catalog.jsonb_typeof(new.board_composition -> 'treasurer_account_id') <> 'string'
     or pg_catalog.jsonb_typeof(new.board_composition -> 'it_manager_account_id') <> 'string'
     or pg_catalog.jsonb_typeof(new.board_composition -> 'vice_president_account_id') not in ('string', 'null')
-    or (new.board_composition ->> 'president_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+    or (new.board_composition ->> 'president_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    or (new.board_composition ->> 'secretary_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    or (new.board_composition ->> 'treasurer_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    or (new.board_composition ->> 'it_manager_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    or (
+      new.board_composition ->> 'vice_president_account_id' is not null
+      and (new.board_composition ->> 'vice_president_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    )
+  then
+    raise exception 'The board composition must contain the five documented account fields with valid UUID values'
+      using errcode = '23514';
+  end if;
+
+  if (new.board_composition ->> 'president_account_id')::uuid <> new.new_president_account_id
+    or (new.board_composition ->> 'president_account_id')::uuid = (new.board_composition ->> 'treasurer_account_id')::uuid
+    or (new.board_composition ->> 'president_account_id')::uuid = (new.board_composition ->> 'it_manager_account_id')::uuid
+  then
+    raise exception 'The declared President must match the board snapshot and cannot also be Treasurer or IT Manager'
+      using errcode = '23514';
+  end if;
+
+  select not exists (
+    select 1
+    from (values
+      ((new.board_composition ->> 'president_account_id')::uuid),
+      ((new.board_composition ->> 'secretary_account_id')::uuid),
+      ((new.board_composition ->> 'treasurer_account_id')::uuid),
+      ((new.board_composition ->> 'it_manager_account_id')::uuid),
+      (nullif(new.board_composition ->> 'vice_president_account_id', '')::uuid)
+    ) as proposed(account_id)
+    where proposed.account_id is not null
+      and not exists (
+        select 1
+        from public.user_accounts u
+        join public.organization_memberships m
+          on m.account_id = u.id
+         and m.organization_id = v_organization_id
+         and m.status = 'active'
+        where u.id = proposed.account_id
+          and u.status = 'active'
+      )
+  ) into v_board_composition_is_active;
+
+  if not v_board_composition_is_active then
+    raise exception 'Every person in the proposed board composition must have an active account and organization membership'
+      using errcode = '23514';
+  end if;
+
+  select count(*) into v_report_count
   from public.organization_board_change_reports r
   where r.cycle_id = new.cycle_id;
 
