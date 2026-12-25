@@ -115,6 +115,8 @@ revoke all on function app_private.write_audit_event(
   uuid, text, text, uuid, text, jsonb, uuid
 ) from public, anon, authenticated, service_role;
 
+grant usage on schema app_private to service_role;
+
 grant execute on function app_private.write_audit_event(
   uuid, text, text, uuid, text, jsonb, uuid
 ) to service_role;
