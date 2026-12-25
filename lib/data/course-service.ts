@@ -120,6 +120,9 @@ function asTarget(value: unknown, course: ActivityCourse, now: string): Activity
     number,
     name: text(value.name),
     targetConfigurationId: text(value.targetConfigurationId),
+    imageAssetId: text(value.imageAssetId),
+    category: value.category === "Groupe I" || value.category === "Groupe II" || value.category === "Groupe III" || value.category === "Groupe IV" ? value.category : undefined,
+    distanceYards: Number.isFinite(Number(value.distanceYards)) && Number(value.distanceYards) > 0 ? Number(value.distanceYards) : undefined,
     createdAt: text(value.createdAt) ?? now,
     updatedAt: text(value.updatedAt),
   };
@@ -674,7 +677,7 @@ export async function deleteActivityCourse(courseId: string): Promise<void> {
   });
 }
 
-export async function saveActivityTarget(target: ActivityTarget): Promise<ActivityTarget> {
+export async function saveActivityTarget(target: ActivityTarget, insertAt?: number): Promise<ActivityTarget> {
   return withCourseMutation(target.courseId, async (tx, course) => {
     const existing = await requestToPromise(tx.objectStore("activityTargets").get(target.id)) as ActivityTarget | undefined;
     if (existing && (existing.courseId !== target.courseId || existing.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours; créez une nouvelle cible afin de conserver les historiques.");
@@ -691,8 +694,20 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
       const config = await requestToPromise(tx.objectStore("targetConfigurations").get(target.targetConfigurationId)) as TargetConfiguration | undefined;
       if (!config || (typeId && config.targetTypeId !== typeId)) throw new Error("La configuration choisie ne correspond pas au type de cible.");
     }
+    if (target.imageAssetId && !(await requestToPromise(tx.objectStore("mediaAssets").get(target.imageAssetId)))) throw new Error("La photo de cette cible n'existe pas.");
+    if (target.distanceYards !== undefined && (!Number.isFinite(target.distanceYards) || target.distanceYards <= 0)) throw new Error("La distance doit être un nombre positif de yards.");
     const targets = await requestToPromise(tx.objectStore("activityTargets").index("courseId").getAll(course.id)) as ActivityTarget[];
-    if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
+    if (!existing && insertAt !== undefined) {
+      if (!Number.isInteger(insertAt) || insertAt < 1 || insertAt > targets.length + 1) throw new Error("Choisissez un rang compris entre 1 et le nombre de cibles plus un.");
+      const ordered = targets.slice().sort((a, b) => Number(a.number) - Number(b.number));
+      const stamp = Date.now();
+      for (const [index, item] of ordered.entries()) await requestToPromise(tx.objectStore("activityTargets").put({ ...item, number: `__insert_${stamp}_${index}` }));
+      ordered.splice(insertAt - 1, 0, target);
+      for (const [index, item] of ordered.entries()) {
+        if (item.id !== target.id) await requestToPromise(tx.objectStore("activityTargets").put({ ...item, number: String(index + 1), updatedAt: new Date().toISOString() }));
+      }
+    }
+    if (insertAt === undefined && targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
     if (!existing && course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) throw new Error(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
     const now = new Date().toISOString();
     await requestToPromise(tx.objectStore("activityTargets").put({ ...target, number: target.number.trim(), updatedAt: now }));
@@ -707,6 +722,7 @@ export async function saveActivityTarget(target: ActivityTarget): Promise<Activi
 export async function saveActivityTargetWithComponents(
   target: Extract<ActivityTarget, { kind: "composite" }>,
   components: ActivityTargetComponent[],
+  insertAt?: number,
 ): Promise<ActivityTarget> {
   if (components.length < 1 || components.length > 20) throw new Error("Une cible composée doit contenir entre 1 et 20 composants.");
   if (!target.number.trim()) throw new Error("Le numéro de la cible est obligatoire.");
@@ -719,7 +735,16 @@ export async function saveActivityTargetWithComponents(
     const existingTarget = await requestToPromise(targetStore.get(target.id)) as ActivityTarget | undefined;
     if (existingTarget && (existingTarget.courseId !== target.courseId || existingTarget.activityId !== target.activityId)) throw new Error("Une cible existante ne peut pas être déplacée vers un autre parcours.");
     const targets = await requestToPromise(targetStore.index("courseId").getAll(course.id)) as ActivityTarget[];
-    if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
+    if (!existingTarget && insertAt !== undefined) {
+      if (!Number.isInteger(insertAt) || insertAt < 1 || insertAt > targets.length + 1) throw new Error("Choisissez un rang compris entre 1 et le nombre de cibles plus un.");
+      if (target.imageAssetId && !(await requestToPromise(tx.objectStore("mediaAssets").get(target.imageAssetId)))) throw new Error("La photo de cette cible n'existe pas.");
+      if (target.distanceYards !== undefined && (!Number.isFinite(target.distanceYards) || target.distanceYards <= 0)) throw new Error("La distance doit être un nombre positif de yards.");
+      const ordered = targets.slice().sort((a, b) => Number(a.number) - Number(b.number));
+      const stamp = Date.now();
+      for (const [index, item] of ordered.entries()) await requestToPromise(targetStore.put({ ...item, number: `__insert_${stamp}_${index}` }));
+      ordered.splice(insertAt - 1, 0, target);
+      for (const [index, item] of ordered.entries()) if (item.id !== target.id) await requestToPromise(targetStore.put({ ...item, number: String(index + 1), updatedAt: new Date().toISOString() }));
+    } else if (targets.some((item) => item.number.trim().toLocaleLowerCase() === target.number.trim().toLocaleLowerCase() && item.id !== target.id)) throw new Error("Ce numéro est déjà utilisé dans le parcours.");
     if (!existingTarget && course.targetMode !== "open" && course.targetCount !== undefined && targets.length >= course.targetCount) throw new Error(`Le parcours contient déjà les ${course.targetCount} cibles prévues.`);
     const orders = new Set<number>();
     for (const component of components) {
@@ -777,6 +802,10 @@ export async function deleteActivityTarget(targetId: string): Promise<void> {
     for (const item of (await all<ActivityTargetPosition>(tx, "activityTargetPositions")).filter((row) => row.activityTargetId === targetId)) await requestToPromise(tx.objectStore("activityTargetPositions").delete(item.id));
     for (const item of (await all<ActivityTargetShootingConfiguration>(tx, "activityTargetShootingConfigurations")).filter((row) => row.activityTargetId === targetId)) await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").delete(item.id));
     await requestToPromise(tx.objectStore("activityTargets").delete(targetId));
+    const remainingTargets = (await all<ActivityTarget>(tx, "activityTargets")).filter((item) => item.courseId === target.courseId).sort((a, b) => Number(a.number) - Number(b.number));
+    const renumberStamp = Date.now();
+    for (const [index, item] of remainingTargets.entries()) await requestToPromise(tx.objectStore("activityTargets").put({ ...item, number: `__delete_${renumberStamp}_${index}` }));
+    for (const [index, item] of remainingTargets.entries()) await requestToPromise(tx.objectStore("activityTargets").put({ ...item, number: String(index + 1), updatedAt: new Date().toISOString() }));
     if (course.targetsValidatedAt) await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetsValidatedAt: undefined, updatedAt: new Date().toISOString() }));
     if (course.targetMode === "open" && course.targetCountValidatedAt) {
       await requestToPromise(tx.objectStore("activityCourses").put({ ...course, validatedTargetCount: undefined, targetCountValidatedAt: undefined, updatedAt: new Date().toISOString() }));
