@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(17);
+select extensions.plan(19);
 
 select extensions.ok(
   (select p.prosecdef and p.proconfig @> array['search_path=""']
@@ -325,6 +325,31 @@ select extensions.ok(
    where id = '31000000-0000-4000-8000-000000000003'),
   'the Treasurer Adjunct report is accepted and confirms the matching composition'
 );
+
+
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
+select extensions.throws_ok(
+  $select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000003')$,
+  '42501', null,
+  'a suspended account cannot read a board-change cycle even if it previously held a role'
+);
+reset role;
+
+update public.organization_memberships
+set status = 'ended', ended_on = current_date
+where organization_id = '21000000-0000-4000-8000-000000000001'
+  and account_id = '11000000-0000-4000-8000-000000000004'
+  and status = 'active';
+
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
+select extensions.throws_ok(
+  $select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$,
+  '42501', null,
+  'a former member cannot read a board-change cycle based only on a historical role assignment'
+);
+reset role;
 
 select * from extensions.finish();
 rollback;
