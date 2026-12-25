@@ -141,11 +141,21 @@ select extensions.ok(
 
 select extensions.ok(
   exists (select 1 from pg_catalog.pg_trigger t
-    join pg_catalog.pg_class c on c.oid = c.oid
+    join pg_catalog.pg_class c on c.oid = t.tgrelid
     where c.relname = 'organization_memberships'
       and t.tgname = 'organization_memberships_require_office_closure'
+      and not t.tgisinternal)
+  and exists (select 1 from pg_catalog.pg_trigger t
+    join pg_catalog.pg_class c on c.oid = t.tgrelid
+    where c.relname = 'organization_office_assignments'
+      and t.tgname = 'organization_office_assignments_close_delegations_first'
+      and not t.tgisinternal)
+  and exists (select 1 from pg_catalog.pg_trigger t
+    join pg_catalog.pg_class c on c.oid = t.tgrelid
+    where c.relname = 'organization_adjunct_delegations'
+      and t.tgname = 'organization_adjunct_delegations_close_activation_first'
       and not t.tgisinternal),
-  'membership cannot end while statutory office assignment remains active'
+  'membership, office and adjunct lifecycles require dependent delegations to close first'
 );
 
 select extensions.ok(
