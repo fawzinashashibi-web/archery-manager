@@ -78,6 +78,11 @@ jobs:
           lib/v2/organizations/membership-application-target-service.ts
           lib/v2/organizations/responsibility-management-service.ts
           lib/v2/organizations/statutory-board.ts
+          lib/v2/organizations/statutory-board-service.ts
+          tests/v2-statutory-board-service.test.ts
+          'app/v2/organisations/[organizationId]/composition-statutaire/page.tsx'
+          'app/v2/organisations/[organizationId]/composition-statutaire/actions.ts'
+          'app/v2/organisations/[organizationId]/composition-statutaire/statutory-board-editor.tsx'
           tests/v2-board-change-service.test.ts
           tests/v2-organization-service.test.ts
           tests/v2-membership-application-service.test.ts
