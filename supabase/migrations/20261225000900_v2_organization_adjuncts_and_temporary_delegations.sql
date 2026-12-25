@@ -16,15 +16,24 @@ set search_path = ''
 as $$
 begin
   if old.status = 'active' and new.status = 'ended'
-    and exists (
-      select 1
-      from public.organization_office_assignments a
-      where a.organization_id = old.organization_id
-        and a.account_id = old.account_id
-        and a.status = 'active'
+    and (
+      exists (
+        select 1
+        from public.organization_office_assignments a
+        where a.organization_id = old.organization_id
+          and a.account_id = old.account_id
+          and a.status = 'active'
+      )
+      or exists (
+        select 1
+        from public.organization_adjunct_delegations d
+        where d.organization_id = old.organization_id
+          and d.adjunct_account_id = old.account_id
+          and d.status = 'active'
+      )
     )
   then
-    raise exception 'End statutory office assignments before ending organization membership'
+    raise exception 'End statutory office assignments and adjunct appointments before ending organization membership'
       using errcode = '23514';
   end if;
   return new;
@@ -147,6 +156,32 @@ revoke all on function app_private.validate_organization_adjunct_delegation()
 create trigger organization_adjunct_delegations_validate
 before insert or update on public.organization_adjunct_delegations
 for each row execute function app_private.validate_organization_adjunct_delegation();
+
+create function app_private.prevent_adjunct_delegation_end_with_open_activation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if old.status = 'active' and new.status = 'ended'
+    and exists (
+      select 1 from public.organization_adjunct_activations a
+      where a.delegation_id = old.id and a.ends_at is null
+    )
+  then
+    raise exception 'Deactivate an adjunct before ending the adjunct appointment'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function app_private.prevent_adjunct_delegation_end_with_open_activation()
+  from public, anon, authenticated, service_role;
+
+create trigger organization_adjunct_delegations_close_activation_first
+before update on public.organization_adjunct_delegations
+for each row execute function app_private.prevent_adjunct_delegation_end_with_open_activation();
 
 create function app_private.prevent_organization_adjunct_delegation_delete()
 returns trigger
@@ -536,6 +571,47 @@ for each row execute function app_private.prevent_temporary_activation_event_mut
 create trigger organization_temporary_activation_events_reject_truncate
 before truncate on public.organization_temporary_activation_events
 for each statement execute function app_private.prevent_temporary_activation_event_mutation();
+
+-- An office cannot end while an adjunct appointment or presidential
+-- delegation still depends on it. Close temporary activations first.
+create function app_private.prevent_office_end_with_active_delegations()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if old.status = 'active' and new.status = 'ended' then
+    if exists (
+      select 1 from public.organization_adjunct_delegations d
+      where d.titular_assignment_id = old.id and d.status = 'active'
+    ) then
+      raise exception 'End adjunct appointments before ending the titular office'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      select 1 from public.organization_presidential_delegations d
+      where d.organization_id = old.organization_id
+        and d.ends_at is null
+        and (
+          d.vice_president_assignment_id = old.id
+          or old.office_code = 'president'
+        )
+    ) then
+      raise exception 'End the presidential delegation before ending the President or Vice-President office'
+        using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function app_private.prevent_office_end_with_active_delegations()
+  from public, anon, authenticated, service_role;
+
+create trigger organization_office_assignments_close_delegations_first
+before update on public.organization_office_assignments
+for each row execute function app_private.prevent_office_end_with_active_delegations();
 
 -- All registers remain server-only until the authorization service exists.
 alter table public.organization_adjunct_delegations enable row level security;
