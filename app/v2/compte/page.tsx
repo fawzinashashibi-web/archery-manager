@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { signOut } from "./actions";
 
-export const dynamic = "force-dynamic";
 
 const statusLabels = {
   active: "Actif",
@@ -12,6 +12,7 @@ const statusLabels = {
 } as const;
 
 export default async function AccountPage() {
+  await connection();
   const account = await requireCurrentAccount();
   const unavailable = account.status === "suspended" || account.status === "closed";
 
