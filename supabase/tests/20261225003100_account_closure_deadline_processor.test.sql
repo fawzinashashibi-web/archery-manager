@@ -4,7 +4,7 @@ create extension if not exists pgtap with schema extensions;
 select extensions.plan(15);
 
 select extensions.ok(
- exists(select 1 from cron.job where jobname='archery-manager-account-closure'),
+ exists(select 1 from cron.job where jobname='archery-manager-account-closure' and schedule='0 * * * *'),
  'the daily account closure processor is scheduled in pg_cron'
 );
 select extensions.ok(

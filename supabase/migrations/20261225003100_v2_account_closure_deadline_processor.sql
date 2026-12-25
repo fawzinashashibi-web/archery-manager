@@ -510,13 +510,13 @@ revoke all on function app_private.process_account_closure_requests()
 create extension if not exists pg_cron;
 select cron.schedule(
   'archery-manager-account-closure',
-  '0 3 * * *',
+  '0 * * * *',
   $$select app_private.process_account_closure_requests();$$
 );
 
 comment on table public.organization_governance_recovery_cases is
   'Restricted central-recovery case opened when suspending an account would leave a verified organization below the two-distinct-manager invariant.';
 comment on function app_private.process_account_closure_requests() is
-  'Daily scheduled processor for weekly in-app reminders and 30-day account closure deadlines. Suspends rather than closes an account if any affected verified organization still needs governance recovery.';
+  'Hourly scheduled processor for weekly in-app reminders and 30-day account closure deadlines. Suspends rather than closes an account if any affected verified organization still needs governance recovery.';
 
 commit;
