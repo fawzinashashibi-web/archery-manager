@@ -85,7 +85,7 @@ create table public.organization_board_change_reports (
 comment on table public.organization_board_change_reports is
   'Immutable independent declarations of a new organization board composition. The second declaration is accepted only from the role required by the active governance configuration.';
 comment on column public.organization_board_change_reports.board_composition is
-  'Structured board snapshot. The president_account_id key must identify the declared new President. Two reports are compared as JSONB values.';
+  'Structured board snapshot stored separately from the declared new President account ID. Two reports are compared as JSONB values.';
 
 create unique index organization_board_change_reports_one_role_per_cycle_idx
   on public.organization_board_change_reports (cycle_id, reporter_role);
@@ -409,7 +409,7 @@ create function app_private.validate_organization_board_change_cycle_update()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 declare
   v_report_count integer;
   v_reports_match boolean;
@@ -446,7 +446,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 revoke all on function app_private.validate_organization_board_change_cycle_update()
   from public, anon, authenticated, service_role;
