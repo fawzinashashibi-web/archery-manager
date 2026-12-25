@@ -26,8 +26,8 @@ create table public.organization_governance_recovery_cases (
     check (resolution_reference is null or pg_catalog.char_length(resolution_reference) <= 500)
 );
 
-create unique index organization_governance_recovery_cases_one_open_per_org
-  on public.organization_governance_recovery_cases(organization_id)
+create unique index organization_governance_recovery_cases_one_open_per_account
+  on public.organization_governance_recovery_cases(organization_id, affected_account_id)
   where status = 'open';
 create index organization_governance_recovery_cases_request_idx
   on public.organization_governance_recovery_cases(closure_request_id, opened_at desc);
@@ -377,7 +377,7 @@ begin
         ) values (
           v_org.organization_id, v_request.id, v_request.account_id
         )
-        on conflict (organization_id) where status = 'open' do nothing;
+        on conflict (organization_id, affected_account_id) where status = 'open' do nothing;
 
         v_requires_recovery := true;
       end if;
