@@ -10,11 +10,12 @@ export function filterShootingFormatsForRegulation(
   rulesets: readonly Ruleset[],
   regulationId: string,
   selectedFormatId?: string,
+  selectedRulesetId?: string,
 ): ShootingFormat[] {
   return formats.filter((format) => {
     if (!format.isActive && format.id !== selectedFormatId) return false;
     const owner = rulesets.find((ruleset) => ruleset.id === format.rulesetId);
-    if (!owner || (owner.status !== "active" && owner.id !== rulesets.find((item) => item.id === format.rulesetId)?.id)) return false;
+    if (!owner || (owner.status !== "active" && owner.id !== selectedRulesetId)) return false;
     return regulationId === "amical" || Boolean(regulationId && owner.federationId === regulationId);
   });
 }
