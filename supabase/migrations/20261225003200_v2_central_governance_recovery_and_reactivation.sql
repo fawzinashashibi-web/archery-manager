@@ -166,7 +166,8 @@ $$;
 create function public.submit_organization_governance_recovery_confirmation(
   p_case_id uuid,
   p_statutory_capacity text,
-  p_source_reference text
+  p_source_reference text,
+  p_statutory_attestation boolean default false
 )
 returns uuid
 language plpgsql
@@ -182,6 +183,11 @@ begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
+  if p_statutory_attestation is not true then
+    raise exception 'The declarant must attest to their statutory authority and the accuracy of the supporting reference'
+      using errcode = '42501';
+  end if;
+
   if p_statutory_capacity is null
     or pg_catalog.char_length(pg_catalog.btrim(p_statutory_capacity)) not between 2 and 120
     or p_source_reference is null
@@ -761,7 +767,7 @@ $$;
 
 revoke all on function public.get_organization_governance_recovery_case(uuid)
   from public, anon, authenticated, service_role;
-revoke all on function public.submit_organization_governance_recovery_confirmation(uuid, text, text)
+revoke all on function public.submit_organization_governance_recovery_confirmation(uuid, text, text, boolean)
   from public, anon, authenticated, service_role;
 revoke all on function public.get_platform_governance_recovery_cases()
   from public, anon, authenticated, service_role;
@@ -774,7 +780,7 @@ revoke all on function public.request_account_reactivation()
 
 grant execute on function public.get_organization_governance_recovery_case(uuid)
   to authenticated;
-grant execute on function public.submit_organization_governance_recovery_confirmation(uuid, text, text)
+grant execute on function public.submit_organization_governance_recovery_confirmation(uuid, text, text, boolean)
   to authenticated;
 grant execute on function public.get_platform_governance_recovery_cases()
   to authenticated;

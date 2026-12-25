@@ -5,7 +5,7 @@ select extensions.plan(25);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_governance_recovery_case(uuid)','EXECUTE')
- and pg_catalog.has_function_privilege('authenticated','public.submit_organization_governance_recovery_confirmation(uuid,text,text)','EXECUTE')
+ and pg_catalog.has_function_privilege('authenticated','public.submit_organization_governance_recovery_confirmation(uuid,text,text,boolean)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.get_platform_governance_recovery_cases()','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.resolve_organization_governance_recovery_case(uuid,uuid,text,text,text,uuid,text,boolean)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.can_reactivate_my_account()','EXECUTE')
@@ -13,7 +13,7 @@ select extensions.ok(
  'the scoped recovery and reactivation RPCs are granted to authenticated users'
 );
 select extensions.ok(
- not pg_catalog.has_function_privilege('anon','public.submit_organization_governance_recovery_confirmation(uuid,text,text)','EXECUTE')
+ not pg_catalog.has_function_privilege('anon','public.submit_organization_governance_recovery_confirmation(uuid,text,text,boolean)','EXECUTE')
  and not pg_catalog.has_function_privilege('anon','public.resolve_organization_governance_recovery_case(uuid,uuid,text,text,text,uuid,text,boolean)','EXECUTE')
  and not pg_catalog.has_function_privilege('anon','public.request_account_reactivation()','EXECUTE'),
  'anonymous users cannot submit confirmations, resolve cases or reactivate accounts'
@@ -100,7 +100,7 @@ values ('53200000-0000-4000-8000-000000000005','active');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53200000-0000-4000-8000-000000000003',true);
 select public.submit_organization_governance_recovery_confirmation(
- (select id from recovery_test_case),'Membre du bureau','Procès-verbal du 20 décembre 2026');
+ (select id from recovery_test_case),'Membre du bureau','Procès-verbal du 20 décembre 2026',true);
 select extensions.is(
  (select confirmations_count from public.get_organization_governance_recovery_case((select id from recovery_test_org))),
  1::bigint,'the first independent confirmation is recorded');
@@ -109,7 +109,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53200000-0000-4000-8000-000000000004',true);
 select public.submit_organization_governance_recovery_confirmation(
- (select id from recovery_test_case),'Secrétaire adjoint','Procès-verbal du 20 décembre 2026');
+ (select id from recovery_test_case),'Secrétaire adjoint','Procès-verbal du 20 décembre 2026',true);
 select extensions.is(
  (select confirmations_count from public.get_organization_governance_recovery_case((select id from recovery_test_org))),
  2::bigint,'the second distinct confirmation completes the independent double confirmation');

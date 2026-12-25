@@ -64,6 +64,10 @@ async function RecoveryContent({
                 <label htmlFor="sourceReference">Référence du justificatif</label>
                 <input id="sourceReference" name="sourceReference" required minLength={3} maxLength={500} placeholder="Ex. Procès-verbal d’assemblée du…" />
                 <p className="v2-closure-empty">Votre déclaration doit être personnelle et indépendante. L’autorité centrale vérifiera la qualité statutaire déclarée et le justificatif référencé.</p>
+                <label className="v2-recovery-attestation">
+                  <input type="checkbox" name="statutoryAttestation" required />
+                  J’atteste être habilité par les statuts à confirmer la composition de l’Organisation et certifie l’exactitude de la référence du justificatif.
+                </label>
                 <button className="v2-closure-primary" type="submit">Enregistrer ma confirmation</button>
               </form>
             )}

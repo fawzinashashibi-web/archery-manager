@@ -10,12 +10,14 @@ export async function submitGovernanceRecoveryConfirmation(formData: FormData): 
   const caseId = formData.get("caseId");
   const statutoryCapacity = formData.get("statutoryCapacity");
   const sourceReference = formData.get("sourceReference");
+  const statutoryAttestation = formData.get("statutoryAttestation");
 
   if (
     typeof organizationId !== "string" ||
     typeof caseId !== "string" ||
     typeof statutoryCapacity !== "string" ||
     typeof sourceReference !== "string" ||
+    statutoryAttestation !== "on" ||
     statutoryCapacity.trim().length < 2 ||
     sourceReference.trim().length < 3
   ) {
@@ -27,6 +29,7 @@ export async function submitGovernanceRecoveryConfirmation(formData: FormData): 
     p_case_id: caseId,
     p_statutory_capacity: statutoryCapacity,
     p_source_reference: sourceReference,
+    p_statutory_attestation: true,
   });
 
   if (error) {
