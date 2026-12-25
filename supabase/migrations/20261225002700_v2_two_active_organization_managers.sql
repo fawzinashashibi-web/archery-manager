@@ -25,11 +25,13 @@ as $$
       on m.organization_id = a.organization_id
      and m.account_id = a.account_id
      and m.status = 'active'
+     and m.joined_on <= current_date
     join public.user_accounts u
       on u.id = a.account_id
      and u.status = 'active'
     where a.organization_id = p_organization_id
       and a.status = 'active'
+      and a.assigned_on <= current_date
       and a.office_code in ('president', 'secretary', 'treasurer', 'it_manager')
 
     union
@@ -41,10 +43,12 @@ as $$
      and vp.organization_id = d.organization_id
      and vp.office_code = 'vice_president'
      and vp.status = 'active'
+     and vp.assigned_on <= current_date
     join public.organization_memberships m
       on m.organization_id = vp.organization_id
      and m.account_id = vp.account_id
      and m.status = 'active'
+     and m.joined_on <= current_date
     join public.user_accounts u
       on u.id = vp.account_id
      and u.status = 'active'
@@ -64,6 +68,7 @@ as $$
       on titular.id = d.titular_assignment_id
      and titular.organization_id = d.organization_id
      and titular.status = 'active'
+     and titular.assigned_on <= current_date
     join public.organization_memberships m
       on m.organization_id = d.organization_id
      and m.account_id = d.adjunct_account_id
@@ -73,6 +78,7 @@ as $$
      and u.status = 'active'
     where d.organization_id = p_organization_id
       and d.status = 'active'
+      and d.assigned_on <= current_date
   )
   select pg_catalog.count(distinct account_id) >= 2
   from eligible_managers;
