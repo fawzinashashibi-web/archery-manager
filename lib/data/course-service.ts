@@ -121,7 +121,7 @@ function asTarget(value: unknown, course: ActivityCourse, now: string): Activity
     name: text(value.name),
     targetConfigurationId: text(value.targetConfigurationId),
     imageAssetId: text(value.imageAssetId),
-    category: value.category === "Groupe I" || value.category === "Groupe II" || value.category === "Groupe III" || value.category === "Groupe IV" ? value.category : undefined,
+    category: (value.category === "Groupe I" || value.category === "Groupe II" || value.category === "Groupe III" || value.category === "Groupe IV" ? value.category : undefined) as ActivityTarget["category"],
     distanceYards: Number.isFinite(Number(value.distanceYards)) && Number(value.distanceYards) > 0 ? Number(value.distanceYards) : undefined,
     createdAt: text(value.createdAt) ?? now,
     updatedAt: text(value.updatedAt),
