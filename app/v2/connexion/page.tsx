@@ -28,7 +28,7 @@ export default async function SignInPage({
           <input id="signin-password" name="password" type="password" autoComplete="current-password" required />
           <button type="submit">Se connecter <span aria-hidden="true">→</span></button>
         </form>
-        <p className="v2-auth-switch">Vous n'avez pas encore de compte ? <Link href="/v2/inscription">Créer un compte personnel</Link></p>
+        <p className="v2-auth-switch">Vous n’avez pas encore de compte ? <Link href="/v2/inscription">Créer un compte personnel</Link></p>
       </section>
     </main>
   );

@@ -14,11 +14,11 @@ export default async function SignUpPage({
         <Link className="v2-auth-brand" href="/v2">← Archery Manager</Link>
         <p className="v2-eyebrow">CRÉER VOTRE ACCÈS</p>
         <h1 id="v2-signup-title">Un compte personnel</h1>
-        <p className="v2-auth-intro">Un seul compte vous permettra ensuite d'accéder à votre espace Archer et, selon vos nominations et autorisations, aux espaces de vos organisations et fédérations.</p>
+        <p className="v2-auth-intro">Un seul compte vous permettra ensuite d’accéder à votre espace Archer et, selon vos nominations et autorisations, aux espaces de vos organisations et fédérations.</p>
         {confirmation === "envoyee" ? (
-          <p className="v2-auth-success" role="status">Si cette adresse peut être inscrite, un e-mail de confirmation vient d'être envoyé. Consultez votre messagerie pour activer votre compte.</p>
+          <p className="v2-auth-success" role="status">Si cette adresse peut être inscrite, un e-mail de confirmation vient d’être envoyé. Consultez votre messagerie pour activer votre compte.</p>
         ) : null}
-        {erreur === "formulaire" ? <p className="v2-auth-error" role="alert">Vérifiez l'adresse e-mail et assurez-vous que les deux mots de passe sont identiques.</p> : null}
+        {erreur === "formulaire" ? <p className="v2-auth-error" role="alert">Vérifiez l’adresse e-mail et assurez-vous que les deux mots de passe sont identiques.</p> : null}
         {erreur === "inscription" ? <p className="v2-auth-error" role="alert">L'inscription n'a pas pu aboutir. Vérifiez les informations et réessayez plus tard.</p> : null}
         <form action={signUp} className="v2-auth-form">
           <label htmlFor="signup-email">Adresse e-mail</label>
@@ -29,7 +29,7 @@ export default async function SignUpPage({
           <input id="signup-confirmation" name="password_confirmation" type="password" autoComplete="new-password" required />
           <button type="submit">Créer mon compte <span aria-hidden="true">→</span></button>
         </form>
-        <p className="v2-auth-legal">La création du compte ne crée aucune adhésion et n'attribue aucun rôle dans une organisation ou une fédération.</p>
+        <p className="v2-auth-legal">La création du compte ne crée aucune adhésion et n’attribue aucun rôle dans une organisation ou une fédération.</p>
         <p className="v2-auth-switch">Vous avez déjà un compte ? <Link href="/v2/connexion">Se connecter</Link></p>
       </section>
     </main>

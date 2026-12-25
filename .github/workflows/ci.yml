@@ -82,6 +82,7 @@ jobs:
           app/v2/connexion/actions.ts
           app/v2/connexion/page.tsx
           app/v2/inscription/page.tsx
+          app/v2/inscription/actions.ts
           app/v2/compte/actions.ts
           app/v2/compte/page.tsx
           app/auth/callback/route.ts
