@@ -92,17 +92,21 @@ select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000008'
 insert into deadline_request_three select public.request_account_closure();
 reset role;
 
-update public.account_closure_requests
-set requested_at=pg_catalog.clock_timestamp()-interval '31 days',
-    due_at=(pg_catalog.clock_timestamp()-interval '31 days')+interval '30 days',
-    last_reminder_at=pg_catalog.clock_timestamp()-interval '31 days'
-where id in ((select id from deadline_request_one),(select id from deadline_request_two));
+with anchor as (select pg_catalog.clock_timestamp()-interval '31 days' as requested_at)
+update public.account_closure_requests r
+set requested_at=anchor.requested_at,
+    due_at=anchor.requested_at+interval '30 days',
+    last_reminder_at=anchor.requested_at
+from anchor
+where r.id in ((select id from deadline_request_one),(select id from deadline_request_two));
 
-update public.account_closure_requests
-set requested_at=pg_catalog.clock_timestamp()-interval '8 days',
-    due_at=(pg_catalog.clock_timestamp()-interval '8 days')+interval '30 days',
-    last_reminder_at=pg_catalog.clock_timestamp()-interval '8 days'
-where id=(select id from deadline_request_three);
+with anchor as (select pg_catalog.clock_timestamp()-interval '8 days' as requested_at)
+update public.account_closure_requests r
+set requested_at=anchor.requested_at,
+    due_at=anchor.requested_at+interval '30 days',
+    last_reminder_at=anchor.requested_at
+from anchor
+where r.id=(select id from deadline_request_three);
 
 select app_private.process_account_closure_requests();
 set constraints all immediate;
@@ -168,6 +172,9 @@ select extensions.ok(
   where actor_user_id='53100000-0000-4000-8000-000000000002'
    and action='account.suspended_governance_recovery'),
  'closure and suspension outcomes are recorded in the append-only audit trail');
+select extensions.ok(
+ app_private.organization_has_two_active_managers((select id from deadline_org_two)),
+ 'the organization retains two distinct active managers after closure completes');
 
 select * from extensions.finish();
 rollback;

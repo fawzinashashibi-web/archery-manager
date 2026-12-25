@@ -389,6 +389,8 @@ begin
       where id = v_request.account_id
         and status = 'active';
 
+      delete from auth.sessions where user_id = v_request.account_id;
+
       update public.account_closure_requests
       set status = 'suspended', completed_at = v_now
       where id = v_request.id;
@@ -447,6 +449,8 @@ begin
           closed_at = v_now
       where id = v_request.account_id
         and status = 'active';
+
+      delete from auth.sessions where user_id = v_request.account_id;
 
       update public.account_closure_requests
       set status = 'completed', completed_at = v_now
