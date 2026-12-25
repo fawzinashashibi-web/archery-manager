@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(32);
+select extensions.plan(34);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -307,6 +307,20 @@ select extensions.ok(
   'a matching Secretary Adjunct declaration confirms the board snapshot'
 );
 
+select extensions.ok(
+  (select count(*) = 4 from public.organization_office_assignments
+   where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'active')
+  and (select count(*) = 3 from public.organization_office_assignments
+       where organization_id = '20000000-0000-4000-8000-000000000001' and status = 'ended')
+  and (select status = 'ended' from public.organization_adjunct_delegations
+       where organization_id = '20000000-0000-4000-8000-000000000001'
+         and adjunct_account_id = '10000000-0000-4000-8000-000000000003')
+  and (select count(*) = 1 from public.organization_board_change_events
+       where cycle_id = '30000000-0000-4000-8000-000000000001'
+         and event_type = 'board_assignments_applied'),
+  'confirmation applies the four statutory offices and closes dependent Secretary Adjunct appointments'
+);
+
 insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
 values ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001');
 
@@ -354,6 +368,18 @@ values ('30000000-0000-4000-8000-000000000003', 'treasurer_adjunct', '10000000-0
 select extensions.ok(
   (select status = 'confirmed' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000003'),
   'when the Treasurer is inactive, the active Treasurer Adjunct is the final fallback'
+);
+
+select extensions.ok(
+  (select status = 'ended' from public.organization_adjunct_delegations
+   where organization_id = '20000000-0000-4000-8000-000000000003'
+     and adjunct_account_id = '10000000-0000-4000-8000-000000000004')
+  and exists (select 1 from public.organization_office_assignments
+              where organization_id = '20000000-0000-4000-8000-000000000003'
+                and office_code = 'treasurer'
+                and account_id = '10000000-0000-4000-8000-000000000004'
+                and status = 'active'),
+  'the former Treasurer Adjunct appointment closes as the confirmed board records the new Treasurer'
 );
 
 select extensions.ok(
