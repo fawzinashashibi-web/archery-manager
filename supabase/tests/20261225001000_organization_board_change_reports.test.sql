@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(27);
+select extensions.plan(28);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -36,7 +36,7 @@ select extensions.ok(
 select extensions.ok(
   pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_cycles', 'SELECT')
   and pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_cycles', 'INSERT')
-  and pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_cycles', 'UPDATE')
+  and not pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_cycles', 'UPDATE')
   and pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_reports', 'INSERT')
   and not pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_reports', 'UPDATE')
   and not pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_events', 'UPDATE'),
@@ -347,6 +347,15 @@ select extensions.ok(
   (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000002' and event_type = 'reports_diverged')
   and (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000003' and event_type = 'reports_matched'),
   'divergence and final fallback outcomes are retained in append-only history'
+);
+
+select extensions.ok(
+  (select p.prosecdef from pg_catalog.pg_proc p
+   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app_private'
+     and p.proname = 'record_organization_board_change_report_event')
+  and not pg_catalog.has_table_privilege('service_role', 'public.organization_board_change_cycles', 'UPDATE'),
+  'only the trusted trigger can reconcile a completed pair and record its terminal event'
 );
 
 select * from extensions.finish();
