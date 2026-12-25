@@ -85,7 +85,7 @@ create table public.organization_board_change_reports (
 comment on table public.organization_board_change_reports is
   'Immutable independent declarations of a new organization board composition. The second declaration is accepted only from the role required by the active governance configuration.';
 comment on column public.organization_board_change_reports.board_composition is
-  'Fixed five-field snapshot: president_account_id, secretary_account_id, treasurer_account_id, it_manager_account_id and required vice_president_account_id. Every listed person must have an active account and membership; the President cannot also be Treasurer or IT Manager.';
+  'Opaque, bounded JSON snapshot of the composition reported independently by both authorized reporters. Statutory mandate fields are intentionally not fixed here; the new President is identified separately.';
 
 create unique index organization_board_change_reports_one_role_per_cycle_idx
   on public.organization_board_change_reports (cycle_id, reporter_role);
@@ -191,9 +191,7 @@ declare
   v_expected_adjunct_exists boolean;
   v_new_president_is_member boolean;
   v_current_president_is_active boolean;
-  v_board_composition_is_active boolean;
   v_report_count integer;
-  v_board_key_count integer;
 begin
   select c.organization_id, c.status, c.opened_by_account_id
     into v_organization_id, v_cycle_status, v_opened_by_account_id
@@ -239,71 +237,13 @@ begin
       using errcode = '23514';
   end if;
 
-  -- A board snapshot has a fixed schema. Every statutory officeholder in the
-  -- proposed composition must be an active account with active membership.
-  if pg_catalog.jsonb_typeof(new.board_composition) <> 'object' then
-    raise exception 'The board composition must be a JSON object'
-      using errcode = '23514';
-  end if;
-
-  select count(*) into v_board_key_count
-  from pg_catalog.jsonb_object_keys(new.board_composition);
-
-  if v_board_key_count <> 5
-    or not (new.board_composition ?& array[
-      'president_account_id',
-      'secretary_account_id',
-      'treasurer_account_id',
-      'it_manager_account_id',
-      'vice_president_account_id'
-    ])
-    or pg_catalog.jsonb_typeof(new.board_composition -> 'president_account_id') <> 'string'
-    or pg_catalog.jsonb_typeof(new.board_composition -> 'secretary_account_id') <> 'string'
-    or pg_catalog.jsonb_typeof(new.board_composition -> 'treasurer_account_id') <> 'string'
-    or pg_catalog.jsonb_typeof(new.board_composition -> 'it_manager_account_id') <> 'string'
-    or pg_catalog.jsonb_typeof(new.board_composition -> 'vice_president_account_id') <> 'string'
-    or (new.board_composition ->> 'president_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    or (new.board_composition ->> 'secretary_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    or (new.board_composition ->> 'treasurer_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    or (new.board_composition ->> 'it_manager_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    or (new.board_composition ->> 'vice_president_account_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  -- The statutory composition payload remains deliberately generic. Its
+  -- exact structure is not fixed until the statutory mandate model is defined.
+  -- Both authorized reporters must submit the same non-empty JSON object.
+  if pg_catalog.jsonb_typeof(new.board_composition) <> 'object'
+    or new.board_composition = '{}'::jsonb
   then
-    raise exception 'The board composition must contain the five documented account fields with valid UUID values'
-      using errcode = '23514';
-  end if;
-
-  if (new.board_composition ->> 'president_account_id')::uuid <> new.new_president_account_id
-    or (new.board_composition ->> 'president_account_id')::uuid = (new.board_composition ->> 'treasurer_account_id')::uuid
-    or (new.board_composition ->> 'president_account_id')::uuid = (new.board_composition ->> 'it_manager_account_id')::uuid
-  then
-    raise exception 'The declared President must match the board snapshot and cannot also be Treasurer or IT Manager'
-      using errcode = '23514';
-  end if;
-
-  select not exists (
-    select 1
-    from (values
-      ((new.board_composition ->> 'president_account_id')::uuid),
-      ((new.board_composition ->> 'secretary_account_id')::uuid),
-      ((new.board_composition ->> 'treasurer_account_id')::uuid),
-      ((new.board_composition ->> 'it_manager_account_id')::uuid),
-      ((new.board_composition ->> 'vice_president_account_id')::uuid)
-    ) as proposed(account_id)
-    where proposed.account_id is not null
-      and not exists (
-        select 1
-        from public.user_accounts u
-        join public.organization_memberships m
-          on m.account_id = u.id
-         and m.organization_id = v_organization_id
-         and m.status = 'active'
-        where u.id = proposed.account_id
-          and u.status = 'active'
-      )
-  ) into v_board_composition_is_active;
-
-  if not v_board_composition_is_active then
-    raise exception 'Every person in the proposed board composition must have an active account and organization membership'
+    raise exception 'The board composition must be a non-empty JSON object'
       using errcode = '23514';
   end if;
 
