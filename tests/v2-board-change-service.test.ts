@@ -106,7 +106,7 @@ test("rejects empty or structurally invalid statutory compositions before callin
       ...base,
       boardComposition: { schemaVersion: 1, offices: [] },
     }),
-    /between 1 and 40 functions/,
+    /entre 1 et 40 fonctions/,
   );
   await assert.rejects(
     submitOrganizationBoardChangeReport(client, {
@@ -121,7 +121,7 @@ test("rejects empty or structurally invalid statutory compositions before callin
         })),
       },
     }),
-    /between 1 and 40 functions/,
+    /entre 1 et 40 fonctions/,
   );
   assert.equal(client.calls.length, 0);
 });
