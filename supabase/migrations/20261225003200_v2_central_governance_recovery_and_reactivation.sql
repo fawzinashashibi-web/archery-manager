@@ -214,7 +214,7 @@ begin
   from public.organization_governance_recovery_confirmations
   where case_id = p_case_id;
 
-  if v_confirmation_count >= 2 then
+  if v_confirmation_count = 2 then
     insert into public.user_notifications(
       recipient_account_id, notification_type, title, body,
       resource_type, resource_id, metadata
@@ -317,6 +317,7 @@ begin
   end if;
 
   if p_successor_account_id is null
+    or p_successor_responsibility_code is null
     or p_successor_responsibility_code not in ('president', 'secretary', 'treasurer', 'it_manager')
     or p_successor_statutory_capacity is null
     or pg_catalog.char_length(pg_catalog.btrim(p_successor_statutory_capacity)) not between 2 and 120
@@ -458,6 +459,7 @@ begin
 
   if not app_private.organization_has_two_active_managers(v_case.organization_id) then
     if v_second_manager_account_id is null
+      or v_second_manager_role is null
       or v_second_manager_role not in ('secretary', 'treasurer', 'it_manager')
       or v_second_manager_account_id = p_successor_account_id
     then
