@@ -73,7 +73,7 @@ export async function deleteMediaAssetIfUnreferenced(id: string): Promise<boolea
       || targets.some((item) => item.imageAssetId === id)
       || components.some((item) => item.imageAssetId === id)
       || rulesetSnapshots.some((item) => item.configuration.targetConfigurations?.some((config) => config.imageAssetId === id))
-      || courseSnapshots.some((snapshot) => snapshot.targets.some((target) => target.targetConfiguration?.imageAssetId === id || target.components.some((component) => component.component.imageAssetId === id || component.targetConfiguration?.imageAssetId === id)))
+      || courseSnapshots.some((snapshot) => snapshot.targets.some((target) => target.target.imageAssetId === id || target.targetConfiguration?.imageAssetId === id || target.components.some((component) => component.component.imageAssetId === id || component.targetConfiguration?.imageAssetId === id)))
       || organizations.some((organization) => organization.logoMediaAssetId === id)
       || activities.some((activity) => activity.organizerLogoMediaAssetId === id);
     if (referenced) return false;
