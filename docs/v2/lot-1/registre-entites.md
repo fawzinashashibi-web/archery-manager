@@ -44,3 +44,17 @@ Les tests doivent être exécutés par le workflow GitHub Actions avant de consi
 La migration 0004 ajoute les deux fonctions publiques `public.create_organization` et `public.create_federation`, seules entrées RPC exposées à PostgREST. Elles appellent les implémentations du schéma non exposé `app_private` et conservent le contrôle de l'identité via `auth.uid()`.
 
 La migration 0005 retire les droits d'exécution des rôles API sur les fonctions internes et retire l'usage du schéma privé aux comptes authentifiés. Seuls les wrappers publics sont exécutables par `authenticated`. Les tests pgTAP vérifient explicitement cette séparation.
+
+
+## Registre des adhésions aux Organisations
+
+La migration 0006 ajoute deux structures privées :
+
+- `organization_memberships` conserve les périodes d'adhésion confirmées d'un compte personnel à une Organisation, avec dates d'effet et état actif/terminé ;
+- `organization_membership_events` conserve l'historique métier append-only des admissions enregistrées, renouvellements, démissions déclarées, fins d'adhésion et corrections.
+
+Une contrainte unique partielle empêche deux périodes d'adhésion actives simultanées pour le même compte dans la même Organisation. Une nouvelle période peut être enregistrée après la clôture de la précédente. L'historique des événements ne peut être ni modifié ni supprimé par les privilèges SQL ordinaires.
+
+Cette migration ne crée volontairement aucun formulaire de candidature ni RPC accessible au navigateur. Elle ne permet pas de déduire qu'un Secrétaire a le pouvoir de décider une admission : la décision collégiale préalable et sa preuve doivent être vérifiées dans le workflow métier à venir. L'acteur qui enregistre administrativement un événement est distinct de la source de décision déclarée. Les accès restent réservés au serveur de confiance jusqu'à la mise en place des autorisations métier et des politiques RLS adaptées.
+
+Le test pgTAP associé contrôle RLS, les privilèges, l'unicité d'une adhésion active et la protection de l'historique.
