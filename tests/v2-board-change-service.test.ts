@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createDefaultStatutoryBoardComposition } from "../lib/v2/organizations/statutory-board";
 import {
   BoardChangeServiceError,
   openOrganizationBoardChangeCycle,
@@ -44,7 +45,7 @@ test("does not allow callers to provide a reporter account identity", async () =
     cycleId,
     reporterRole: "president",
     newPresidentAccountId: presidentId,
-    boardComposition: { board: [{ role: "president", accountId: presidentId }] },
+    boardComposition: createDefaultStatutoryBoardComposition(),
   });
 
   assert.deepEqual(client.calls[0], {
@@ -53,21 +54,15 @@ test("does not allow callers to provide a reporter account identity", async () =
       p_cycle_id: cycleId,
       p_reporter_role: "president",
       p_new_president_account_id: presidentId,
-      p_board_composition: {
-        board: [{ role: "president", accountId: presidentId }],
-      },
+      p_board_composition: createDefaultStatutoryBoardComposition(),
     },
   });
   assert.equal("p_reporter_account_id" in client.calls[0].args, false);
 });
 
-test("keeps the board composition schema generic and accepts a non-empty JSON object", async () => {
+test("accepts a versioned statutory composition with editable offices", async () => {
   const client = fakeClient();
-  const snapshot = {
-    composition: {
-      "mandat-libre-1": { titulaire: presidentId, metadata: ["member", "elected"] },
-    },
-  };
+  const snapshot = createDefaultStatutoryBoardComposition();
 
   await submitOrganizationBoardChangeReport(client, {
     cycleId,
@@ -91,7 +86,7 @@ test("rejects malformed identifiers before calling the database", async () => {
       cycleId: "bad-cycle",
       reporterRole: "president",
       newPresidentAccountId: presidentId,
-      boardComposition: { composition: "valid" },
+      boardComposition: createDefaultStatutoryBoardComposition(),
     }),
     BoardChangeServiceError,
   );
@@ -109,14 +104,22 @@ test("rejects empty or oversized composition snapshots before calling the databa
   await assert.rejects(
     submitOrganizationBoardChangeReport(client, {
       ...base,
-      boardComposition: {},
+      boardComposition: { schemaVersion: 1, offices: [] },
     }),
     /non-empty JSON object/,
   );
   await assert.rejects(
     submitOrganizationBoardChangeReport(client, {
       ...base,
-      boardComposition: { text: "x".repeat(17_000) },
+      boardComposition: {
+        schemaVersion: 1,
+        offices: Array.from({ length: 40 }, (_, index) => ({
+          id: `office-${index}-${"x".repeat(55)}`,
+          label: "F".repeat(100),
+          holderAccountId: null,
+          source: "custom" as const,
+        })),
+      },
     }),
     /16 KiB limit/,
   );
@@ -134,7 +137,7 @@ test("surfaces database authorization and governance errors without masking them
       cycleId,
       reporterRole: "treasurer",
       newPresidentAccountId: presidentId,
-      boardComposition: { composition: "valid" },
+      boardComposition: createDefaultStatutoryBoardComposition(),
     }),
     (error: unknown) =>
       error instanceof BoardChangeServiceError &&

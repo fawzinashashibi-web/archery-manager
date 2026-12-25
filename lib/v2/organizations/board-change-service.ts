@@ -1,11 +1,12 @@
 /**
  * Typed application boundary for the organization board-change RPCs.
- *
- * Reporter identity is intentionally absent from the input: PostgreSQL derives
- * it from auth.uid() and validates the active office/adjunct assignment.
- * The board composition remains an opaque JSON snapshot until statutory
- * mandates are modelled separately.
+ * Reporter identity is derived by PostgreSQL from auth.uid(). Statutory
+ * composition snapshots use the versioned domain model, not app permissions.
  */
+import {
+  validateStatutoryBoardComposition,
+  type StatutoryBoardComposition,
+} from "./statutory-board";
 
 export type BoardChangeReporterRole =
   | "president"
@@ -14,7 +15,7 @@ export type BoardChangeReporterRole =
   | "treasurer"
   | "treasurer_adjunct";
 
-export type BoardCompositionSnapshot = Record<string, unknown>;
+export type BoardCompositionSnapshot = StatutoryBoardComposition;
 
 export interface BoardChangeRpcError {
   message: string;
@@ -53,17 +54,12 @@ function requireUuid(value: string, field: string): void {
   }
 }
 
-function validateSnapshot(
-  snapshot: BoardCompositionSnapshot,
-): BoardCompositionSnapshot {
-  if (
-    snapshot === null ||
-    typeof snapshot !== "object" ||
-    Array.isArray(snapshot) ||
-    Object.keys(snapshot).length === 0
-  ) {
+function validateSnapshot(snapshot: unknown): BoardCompositionSnapshot {
+  try {
+    validateStatutoryBoardComposition(snapshot);
+  } catch (error) {
     throw new BoardChangeServiceError(
-      "The board composition must be a non-empty JSON object",
+      error instanceof Error ? error.message : "The statutory board composition is invalid",
     );
   }
 
@@ -72,29 +68,17 @@ function validateSnapshot(
     serialized = JSON.stringify(snapshot);
   } catch {
     throw new BoardChangeServiceError(
-      "The board composition must contain only JSON-serializable values",
+      "The statutory board composition must contain only JSON-serializable values",
     );
   }
 
   if (new TextEncoder().encode(serialized).byteLength > MAX_SNAPSHOT_BYTES) {
     throw new BoardChangeServiceError(
-      "The board composition exceeds the 16 KiB limit",
+      "The statutory board composition exceeds the 16 KiB limit",
     );
   }
 
-  const parsed: unknown = JSON.parse(serialized);
-  if (
-    parsed === null ||
-    typeof parsed !== "object" ||
-    Array.isArray(parsed) ||
-    Object.keys(parsed).length === 0
-  ) {
-    throw new BoardChangeServiceError(
-      "The board composition must serialize to a non-empty JSON object",
-    );
-  }
-
-  return parsed as BoardCompositionSnapshot;
+  return JSON.parse(serialized) as BoardCompositionSnapshot;
 }
 
 async function invokeUuidRpc(
@@ -247,7 +231,10 @@ export async function getOrganizationBoardChangeCycle(
     ) {
       throw new BoardChangeServiceError("The board-change read RPC returned an invalid own report");
     }
-    parsedOwnReport = ownReport as unknown as BoardChangeOwnReport;
+    parsedOwnReport = {
+      ...(ownReport as unknown as BoardChangeOwnReport),
+      board_composition: validateSnapshot(ownReport.board_composition),
+    };
   }
 
   return {
@@ -259,6 +246,8 @@ export async function getOrganizationBoardChangeCycle(
     own_report: parsedOwnReport,
     confirmed_at: value.confirmed_at as string | null,
     confirmed_president_account_id: value.confirmed_president_account_id as string | null,
-    confirmed_board_composition: confirmedComposition as BoardCompositionSnapshot | null,
+    confirmed_board_composition: confirmedComposition === null
+      ? null
+      : validateSnapshot(confirmedComposition),
   };
 }
