@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(12);
+select extensions.plan(14);
 
 select extensions.ok(
   (select c.relrowsecurity from pg_catalog.pg_class c
@@ -95,6 +95,30 @@ select extensions.ok(
     'authenticated', 'app_private.write_audit_event(uuid,text,text,uuid,text,jsonb,uuid)', 'EXECUTE'
   ),
   'authenticated users cannot forge audit events directly'
+);
+
+
+select extensions.ok(
+  (select p.prosecdef
+   from pg_catalog.pg_proc p
+   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app_private' and p.proname = 'create_organization')
+  and
+  (select p.prosecdef
+   from pg_catalog.pg_proc p
+   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app_private' and p.proname = 'create_federation'),
+  'both entity creation RPCs execute with a restricted definer context'
+);
+
+select extensions.ok(
+  not pg_catalog.has_function_privilege(
+    'service_role', 'app_private.create_organization(text,text)', 'EXECUTE'
+  )
+  and not pg_catalog.has_function_privilege(
+    'service_role', 'app_private.create_federation(text,text)', 'EXECUTE'
+  ),
+  'service_role cannot call end-user entity creation RPCs'
 );
 
 select * from extensions.finish();
