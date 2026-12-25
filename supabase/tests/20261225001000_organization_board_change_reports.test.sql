@@ -289,8 +289,8 @@ select extensions.ok(
 
 select extensions.throws_ok(
   $$insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
-    values ('30000000-0000-4000-8000-000000000001', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":"10000000-0000-4000-8000-000000000004"}'::jsonb)$$,
-  '23514', null, 'an incomplete board snapshot is rejected'
+    values ('30000000-0000-4000-8000-000000000001', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000002","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb)$$,
+  '23514', null, 'a board snapshot without the required Vice-President is rejected'
 );
 
 select extensions.throws_ok(
