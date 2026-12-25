@@ -1,4 +1,4 @@
-# Archery Manager V2 — modèle conceptuel des données (proposition)
+# Archery Manager V2 — modèle conceptuel des données
 
 Date : 25 décembre 2026  
 État : **modèle conceptuel approuvé comme base de départ pour la programmation V2**  
