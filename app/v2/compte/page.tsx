@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { signOut } from "./actions";
 
+export const dynamic = "force-dynamic";
+
 const statusLabels = {
   active: "Actif",
   closure_requested: "Fermeture demandée",
