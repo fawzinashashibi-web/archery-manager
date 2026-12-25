@@ -630,8 +630,8 @@ function IndividualScoreSheetContent() {
             </div>
             {isCompetition && (
               <div className="space-y-1 text-center print:hidden">
-                <label className="block cursor-pointer text-xs font-semibold text-blue-700 underline">
-                  {logoUploading ? "Chargement…" : activity.organizerLogoMediaAssetId ? "Changer le logo" : "Importer le logo"}
+                <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-sm hover:bg-amber-400">
+                  {logoUploading ? "Chargement…" : "Parcourir"}
                   <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={logoUploading} onChange={(event) => void handleCompetitionLogoChange(event)} className="sr-only" />
                 </label>
                 {activity.organizerLogoMediaAssetId && <button type="button" onClick={() => void removeCompetitionLogo()} disabled={logoUploading} className="block w-full text-xs text-red-700 underline disabled:opacity-50">Retirer</button>}
