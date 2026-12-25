@@ -102,7 +102,8 @@ begin
   select o.verification_status
     into v_verification_status
   from public.organizations o
-  where o.id = p_organization_id;
+  where o.id = p_organization_id
+  for update;
 
   if not found or v_verification_status <> 'verified' then
     return;
@@ -132,7 +133,7 @@ begin
     v_organization_ids := array[new.id];
 
   elsif tg_table_name = 'user_accounts' then
-    select pg_catalog.array_agg(distinct m.organization_id)
+    select pg_catalog.array_agg(distinct m.organization_id order by m.organization_id)
       into v_organization_ids
     from public.organization_memberships m
     where m.account_id = new.id
