@@ -144,3 +144,5 @@
 .v2-org-empty { margin:18px 0 24px; }
 .v2-org-empty .v2-org-create-link { margin-top:18px; }
 @media (max-width:680px) { .v2-organizations-heading { flex-direction:column; } .v2-org-card-top { flex-direction:column; } }
+
+.v2-org-edit-link { display:inline-flex; gap:10px; margin-top:15px; color:#315d42; font-size:11px; font-weight:700; text-decoration:none; }

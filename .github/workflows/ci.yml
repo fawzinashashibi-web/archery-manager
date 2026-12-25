@@ -95,6 +95,7 @@ jobs:
           app/v2/organisations/actions.ts
           app/v2/organisations/page.tsx
           app/v2/organisations/nouvelle/page.tsx
+          'app/v2/organisations/[organizationId]/modifier/page.tsx'
           app/auth/callback/route.ts
       - name: Production build
         run: npm run build

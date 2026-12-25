@@ -22,10 +22,10 @@ const responsibilityLabels = {
 async function OrganizationsContent({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; updated?: string }>;
 }) {
   await requireCurrentAccount();
-  const { created } = await searchParams;
+  const { created, updated } = await searchParams;
   const supabase = await createClient();
   const organizations = await listMyOrganizations(supabase);
 
@@ -40,6 +40,7 @@ async function OrganizationsContent({
         <Link className="v2-org-create-link" href="/v2/organisations/nouvelle">Créer une Organisation <span aria-hidden="true">+</span></Link>
       </div>
       {created === "1" ? <p className="v2-auth-success" role="status">Votre Organisation a été créée en brouillon. Vous en êtes le responsable principal provisoire.</p> : null}
+      {updated === "1" ? <p className="v2-auth-success" role="status">La fiche de votre Organisation a été mise à jour.</p> : null}
       {organizations.length === 0 ? (
         <div className="v2-org-empty">
           <h2>Aucune Organisation rattachée</h2>
@@ -66,6 +67,9 @@ async function OrganizationsContent({
                 ))}
               </div>
               {organization.isProvisional ? <p className="v2-org-provisional">Accès provisoire : la fiche n’est pas encore vérifiée par Archery Manager.</p> : null}
+              {organization.verificationStatus === "draft" && organization.responsibilities.includes("president") ? (
+                <Link className="v2-org-edit-link" href={`/v2/organisations/${organization.organizationId}/modifier`}>Modifier la fiche brouillon <span aria-hidden="true">→</span></Link>
+              ) : null}
             </article>
           ))}
         </div>

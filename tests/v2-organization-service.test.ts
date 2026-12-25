@@ -121,3 +121,61 @@ test("rejects malformed or privacy-incompatible list payloads", async () => {
   const notAnArray = fakeClient({ data: null, error: null });
   await assert.rejects(listMyOrganizations(notAnArray), /invalid list/);
 });
+
+test("updates only the supplied draft identity fields through the scoped RPC", async () => {
+  const client = fakeClient({ data: null, error: null });
+  const { updateOrganizationDraft } = await import("../lib/v2/organizations/organization-service");
+  await updateOrganizationDraft(client, {
+    organizationId,
+    displayName: "  Updated club  ",
+    legalName: "  Updated legal identity  ",
+  });
+
+  assert.deepEqual(client.calls, [{
+    name: "update_my_organization_draft",
+    args: {
+      p_organization_id: organizationId,
+      p_display_name: "Updated club",
+      p_legal_name: "Updated legal identity",
+    },
+  }]);
+});
+
+test("rejects malformed draft identifiers and names before calling the database", async () => {
+  const client = fakeClient({ data: null, error: null });
+  const { updateOrganizationDraft } = await import("../lib/v2/organizations/organization-service");
+
+  await assert.rejects(
+    updateOrganizationDraft(client, {
+      organizationId: "not-a-uuid",
+      displayName: "Valid club",
+    }),
+    OrganizationServiceError,
+  );
+  await assert.rejects(
+    updateOrganizationDraft(client, {
+      organizationId,
+      displayName: " ",
+    }),
+    OrganizationServiceError,
+  );
+  assert.equal(client.calls.length, 0);
+});
+
+test("surfaces draft update authorization failures", async () => {
+  const client = fakeClient({
+    data: null,
+    error: { message: "Draft organization not found or you are not its active provisional President", code: "42501" },
+  });
+  const { updateOrganizationDraft } = await import("../lib/v2/organizations/organization-service");
+
+  await assert.rejects(
+    updateOrganizationDraft(client, {
+      organizationId,
+      displayName: "Updated club",
+    }),
+    (error: unknown) =>
+      error instanceof OrganizationServiceError &&
+      error.code === "42501",
+  );
+});

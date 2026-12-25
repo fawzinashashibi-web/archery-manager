@@ -78,6 +78,40 @@ export async function createOrganization(
   return result.data;
 }
 
+export interface UpdateOrganizationDraftInput {
+  organizationId: string;
+  displayName: string;
+  legalName?: string | null;
+}
+
+export async function updateOrganizationDraft(
+  client: OrganizationRpcClient,
+  input: UpdateOrganizationDraftInput,
+): Promise<void> {
+  const displayName = input.displayName.trim();
+  const legalName = input.legalName?.trim() || null;
+
+  if (!UUID_PATTERN.test(input.organizationId)) {
+    throw new OrganizationServiceError("organizationId must be a valid UUID");
+  }
+  if (displayName.length < 2 || displayName.length > 160) {
+    throw new OrganizationServiceError("Organization name must contain 2 to 160 characters");
+  }
+  if (legalName !== null && (legalName.length < 2 || legalName.length > 200)) {
+    throw new OrganizationServiceError("Legal name must contain 2 to 200 characters");
+  }
+
+  const result = await client.rpc("update_my_organization_draft", {
+    p_organization_id: input.organizationId,
+    p_display_name: displayName,
+    p_legal_name: legalName,
+  });
+
+  if (result.error) {
+    throw new OrganizationServiceError(result.error.message, result.error.code);
+  }
+}
+
 export async function listMyOrganizations(
   client: OrganizationRpcClient,
 ): Promise<ManagedOrganization[]> {
