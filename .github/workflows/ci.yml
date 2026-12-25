@@ -83,6 +83,9 @@ jobs:
           'app/v2/organisations/[organizationId]/composition-statutaire/page.tsx'
           'app/v2/organisations/[organizationId]/composition-statutaire/actions.ts'
           'app/v2/organisations/[organizationId]/composition-statutaire/statutory-board-editor.tsx'
+          'app/v2/organisations/[organizationId]/changement-bureau/page.tsx'
+          'app/v2/organisations/[organizationId]/changement-bureau/actions.ts'
+          'app/v2/organisations/[organizationId]/changement-bureau/board-change-editor.tsx'
           tests/v2-board-change-service.test.ts
           tests/v2-organization-service.test.ts
           tests/v2-membership-application-service.test.ts
