@@ -26,6 +26,7 @@ create temporary table member_admin_person(uuid uuid);
 create temporary table member_admin_secretary(uuid uuid);
 create temporary table member_admin_president_membership(uuid uuid);
 create temporary table member_admin_treasurer_membership(uuid uuid);
+create temporary table member_admin_secretary_membership(uuid uuid);
 grant select,insert on member_admin_org,member_admin_treasurer,member_admin_person,member_admin_secretary to authenticated;
 
 set local role authenticated;
@@ -48,6 +49,10 @@ insert into member_admin_treasurer_membership
 select id from public.organization_memberships
 where organization_id=(select id from member_admin_org)
   and account_id='52900000-0000-4000-8000-000000000002';
+insert into member_admin_secretary_membership
+select id from public.organization_memberships
+where organization_id=(select id from member_admin_org)
+  and account_id='52900000-0000-4000-8000-000000000004';
 insert into member_admin_person
 select id from public.organization_memberships
 where organization_id=(select id from member_admin_org)
@@ -123,7 +128,7 @@ select extensions.ok(
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
-select pg_catalog.set_config('test.secretary_to_remove',(select id::text from member_admin_secretary),true);
+select pg_catalog.set_config('test.secretary_to_remove',(select uuid::text from member_admin_secretary_membership),true);
 select extensions.lives_ok(
  pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
   (select id from member_admin_org),
