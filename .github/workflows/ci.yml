@@ -76,11 +76,13 @@ jobs:
           lib/v2/organizations/membership-application-service.ts
           lib/v2/organizations/membership-application-admin-service.ts
           lib/v2/organizations/membership-application-target-service.ts
+          lib/v2/organizations/responsibility-management-service.ts
           tests/v2-board-change-service.test.ts
           tests/v2-organization-service.test.ts
           tests/v2-membership-application-service.test.ts
           tests/v2-membership-application-admin-service.test.ts
           tests/v2-membership-application-target-service.test.ts
+          tests/v2-responsibility-management-service.test.ts
           lib/supabase/client.ts
           lib/supabase/env.ts
           lib/supabase/proxy.ts
