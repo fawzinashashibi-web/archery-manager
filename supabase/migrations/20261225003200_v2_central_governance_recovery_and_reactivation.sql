@@ -632,6 +632,44 @@ begin
 end;
 $;
 
+create function public.get_my_governance_recovery_holds()
+returns table(
+  case_id uuid,
+  organization_id uuid,
+  organization_name text,
+  case_status text,
+  opened_at timestamptz,
+  confirmations_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  if not exists (
+    select 1 from public.user_accounts u
+    where u.id = v_actor and u.status = 'suspended'
+  ) then
+    return;
+  end if;
+
+  return query
+    select c.id, c.organization_id, o.display_name, c.status, c.opened_at,
+      (select pg_catalog.count(*) from public.organization_governance_recovery_confirmations x
+       where x.case_id = c.id)
+    from public.organization_governance_recovery_cases c
+    join public.organizations o on o.id = c.organization_id
+    where c.affected_account_id = v_actor
+    order by c.opened_at;
+end;$$;
+
 create table public.account_reactivation_events (
   id uuid primary key default pg_catalog.gen_random_uuid(),
   account_id uuid not null references public.user_accounts(id) on delete restrict,
