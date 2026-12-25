@@ -1,0 +1,170 @@
+-- pgTAP contract for participant-scoped board-change cycle reads.
+begin;
+
+create extension if not exists pgtap with schema extensions;
+select extensions.plan(13);
+
+select extensions.ok(
+  (select p.prosecdef and p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname = 'get_organization_board_change_cycle'),
+  'cycle read RPC is SECURITY DEFINER with an empty search_path'
+);
+
+select extensions.ok(
+  pg_catalog.has_function_privilege('authenticated', 'public.get_organization_board_change_cycle(uuid)', 'EXECUTE')
+  and not pg_catalog.has_function_privilege('anon', 'public.get_organization_board_change_cycle(uuid)', 'EXECUTE'),
+  'only authenticated users can call the participant-scoped read RPC'
+);
+
+select extensions.ok(
+  not pg_catalog.has_table_privilege('authenticated', 'public.organization_board_change_cycles', 'SELECT')
+  and not pg_catalog.has_table_privilege('authenticated', 'public.organization_board_change_reports', 'SELECT')
+  and not pg_catalog.has_table_privilege('authenticated', 'public.organization_board_change_events', 'SELECT'),
+  'the RPC does not grant direct browser access to governance tables'
+);
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values
+  ('11000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'cycle-president@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now()),
+  ('11000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'cycle-treasurer@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now()),
+  ('11000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'cycle-secretary-adjunct@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now()),
+  ('11000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated', 'cycle-vice-president@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now());
+
+insert into public.organizations (id, display_name, created_by_account_id)
+values ('21000000-0000-4000-8000-000000000001', 'Cycle read isolation test', '11000000-0000-4000-8000-000000000001');
+
+insert into public.organization_memberships (organization_id, account_id, joined_on, created_by_account_id)
+select '21000000-0000-4000-8000-000000000001',
+       v.account_id, current_date, '11000000-0000-4000-8000-000000000001'
+from (values
+  ('11000000-0000-4000-8000-000000000001'::uuid),
+  ('11000000-0000-4000-8000-000000000002'::uuid),
+  ('11000000-0000-4000-8000-000000000003'::uuid),
+  ('11000000-0000-4000-8000-000000000004'::uuid)
+) as v(account_id);
+
+insert into public.organization_office_assignments (
+  organization_id, account_id, office_code, assigned_on, assigned_by_account_id
+) values
+  ('21000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000001', 'president', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000001', 'secretary', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000002', 'treasurer', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000004', 'vice_president', current_date, '11000000-0000-4000-8000-000000000001');
+
+insert into public.organization_adjunct_delegations (
+  organization_id, titular_assignment_id, adjunct_account_id, assigned_by_account_id, assigned_on
+)
+select '21000000-0000-4000-8000-000000000001', a.id,
+       '11000000-0000-4000-8000-000000000003',
+       '11000000-0000-4000-8000-000000000001', current_date
+from public.organization_office_assignments a
+where a.organization_id = '21000000-0000-4000-8000-000000000001'
+  and a.office_code = 'secretary' and a.status = 'active';
+
+insert into public.organization_board_change_cycles (
+  id, organization_id, opened_by_account_id
+) values (
+  '31000000-0000-4000-8000-000000000001',
+  '21000000-0000-4000-8000-000000000001',
+  '11000000-0000-4000-8000-000000000001'
+);
+
+insert into public.organization_board_change_reports (
+  cycle_id, reporter_role, reporter_account_id,
+  new_president_account_id, board_composition
+) values (
+  '31000000-0000-4000-8000-000000000001',
+  'president',
+  '11000000-0000-4000-8000-000000000001',
+  '11000000-0000-4000-8000-000000000002',
+  '{"composition":"independent-snapshot"}'::jsonb
+);
+
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000003', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'awaiting_confirmation'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'can_submit')::boolean
+  and public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' = 'null'::jsonb
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'reports')
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ? 'confirmed_board_composition'),
+  'the eligible Secretary Adjunct sees the open cycle but not the President''s independent report'
+);
+
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000001', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' ->> 'reporter_role') = 'president'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' -> 'board_composition' ->> 'composition') = 'independent-snapshot'
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'can_submit')::boolean,
+  'the President sees only their own declaration after submitting it'
+);
+
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
+select extensions.throws_ok(
+  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  '42501', null,
+  'the Treasurer cannot bypass the higher-priority active Secretary Adjunct'
+);
+
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
+select extensions.throws_ok(
+  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  '42501', null,
+  'an unrelated officeholder cannot inspect an open board-change cycle'
+);
+
+reset role;
+
+insert into public.organization_board_change_reports (
+  cycle_id, reporter_role, reporter_account_id,
+  new_president_account_id, board_composition
+) values (
+  '31000000-0000-4000-8000-000000000001',
+  'secretary_adjunct',
+  '11000000-0000-4000-8000-000000000003',
+  '11000000-0000-4000-8000-000000000002',
+  '{"composition":"independent-snapshot"}'::jsonb
+);
+
+select extensions.ok(
+  (select status = 'confirmed'
+   and confirmed_president_account_id = '11000000-0000-4000-8000-000000000002'
+   and confirmed_board_composition = '{"composition":"independent-snapshot"}'::jsonb
+   from public.organization_board_change_cycles
+   where id = '31000000-0000-4000-8000-000000000001'),
+  'matching independent reports confirm the snapshot'
+);
+
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'confirmed'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'confirmed_president_account_id') = '11000000-0000-4000-8000-000000000002'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'confirmed_board_composition' ->> 'composition') = 'independent-snapshot',
+  'the newly confirmed President can read the final matching snapshot'
+);
+
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000003', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') ->> 'status') = 'confirmed'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'own_report' ->> 'reporter_role') = 'secretary_adjunct'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001') -> 'confirmed_board_composition' ->> 'composition') = 'independent-snapshot',
+  'the second independent reporter can see the final confirmed snapshot after submission'
+);
+
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000004', true);
+select extensions.throws_ok(
+  $$select public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000001')$$,
+  '42501', null,
+  'an unrelated officeholder cannot inspect a confirmed cycle'
+);
+
+reset role;
+
+select * from extensions.finish();
+rollback;

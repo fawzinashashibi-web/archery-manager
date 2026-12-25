@@ -167,3 +167,98 @@ export async function submitOrganizationBoardChangeReport(
     },
   );
 }
+
+export interface BoardChangeOwnReport {
+  reporter_role: BoardChangeReporterRole;
+  new_president_account_id: string;
+  board_composition: BoardCompositionSnapshot;
+  received_at: string;
+}
+
+export interface OrganizationBoardChangeCycleView {
+  id: string;
+  status: "awaiting_confirmation" | "confirmed" | "divergent";
+  opened_at: string;
+  required_reporter_role: BoardChangeReporterRole | null;
+  can_submit: boolean;
+  own_report: BoardChangeOwnReport | null;
+  confirmed_at: string | null;
+  confirmed_president_account_id: string | null;
+  confirmed_board_composition: BoardCompositionSnapshot | null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export async function getOrganizationBoardChangeCycle(
+  client: BoardChangeRpcClient,
+  organizationId: string,
+): Promise<OrganizationBoardChangeCycleView | null> {
+  requireUuid(organizationId, "organizationId");
+  const result = await client.rpc(
+    "get_organization_board_change_cycle",
+    { p_organization_id: organizationId },
+  );
+
+  if (result.error) {
+    throw new BoardChangeServiceError(result.error.message, result.error.code);
+  }
+  if (result.data === null) return null;
+  if (!isRecord(result.data)) {
+    throw new BoardChangeServiceError("The board-change read RPC returned an invalid payload");
+  }
+
+  const value = result.data;
+  const validStatuses = ["awaiting_confirmation", "confirmed", "divergent"];
+  const validRoles = ["president", "secretary", "secretary_adjunct", "treasurer", "treasurer_adjunct"];
+  const status = value.status;
+  const role = value.required_reporter_role;
+  const ownReport = value.own_report;
+  const confirmedComposition = value.confirmed_board_composition;
+
+  if (
+    typeof value.id !== "string" ||
+    !UUID_PATTERN.test(value.id) ||
+    typeof status !== "string" ||
+    !validStatuses.includes(status) ||
+    typeof value.opened_at !== "string" ||
+    typeof value.can_submit !== "boolean" ||
+    !(role === null || (typeof role === "string" && validRoles.includes(role))) ||
+    !(ownReport === null || isRecord(ownReport)) ||
+    !(confirmedComposition === null || isRecord(confirmedComposition)) ||
+    !(value.confirmed_at === null || typeof value.confirmed_at === "string") ||
+    !(value.confirmed_president_account_id === null ||
+      (typeof value.confirmed_president_account_id === "string" &&
+        UUID_PATTERN.test(value.confirmed_president_account_id)))
+  ) {
+    throw new BoardChangeServiceError("The board-change read RPC returned an invalid payload");
+  }
+
+  let parsedOwnReport: BoardChangeOwnReport | null = null;
+  if (ownReport !== null) {
+    if (
+      typeof ownReport.reporter_role !== "string" ||
+      !validRoles.includes(ownReport.reporter_role) ||
+      typeof ownReport.new_president_account_id !== "string" ||
+      !UUID_PATTERN.test(ownReport.new_president_account_id) ||
+      !isRecord(ownReport.board_composition) ||
+      typeof ownReport.received_at !== "string"
+    ) {
+      throw new BoardChangeServiceError("The board-change read RPC returned an invalid own report");
+    }
+    parsedOwnReport = ownReport as unknown as BoardChangeOwnReport;
+  }
+
+  return {
+    id: value.id,
+    status: status as OrganizationBoardChangeCycleView["status"],
+    opened_at: value.opened_at,
+    required_reporter_role: role as BoardChangeReporterRole | null,
+    can_submit: value.can_submit,
+    own_report: parsedOwnReport,
+    confirmed_at: value.confirmed_at as string | null,
+    confirmed_president_account_id: value.confirmed_president_account_id as string | null,
+    confirmed_board_composition: confirmedComposition as BoardCompositionSnapshot | null,
+  };
+}

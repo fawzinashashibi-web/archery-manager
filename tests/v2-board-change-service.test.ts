@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   BoardChangeServiceError,
   openOrganizationBoardChangeCycle,
+  getOrganizationBoardChangeCycle,
   submitOrganizationBoardChangeReport,
   type BoardChangeRpcClient,
   type BoardChangeRpcResult,
@@ -139,5 +140,61 @@ test("surfaces database authorization and governance errors without masking them
       error instanceof BoardChangeServiceError &&
       error.code === "23514" &&
       error.message.includes("active Secretary"),
+  );
+});
+
+test("reads the participant-scoped cycle through its dedicated RPC", async () => {
+  const view = {
+    id: cycleId,
+    status: "awaiting_confirmation",
+    opened_at: "2026-12-25T10:00:00.000Z",
+    required_reporter_role: "secretary_adjunct",
+    can_submit: true,
+    own_report: null,
+    confirmed_at: null,
+    confirmed_president_account_id: null,
+    confirmed_board_composition: null,
+  };
+  const client = fakeClient({ data: view, error: null });
+
+  const result = await getOrganizationBoardChangeCycle(client, organizationId);
+
+  assert.deepEqual(result, view);
+  assert.deepEqual(client.calls, [{
+    name: "get_organization_board_change_cycle",
+    args: { p_organization_id: organizationId },
+  }]);
+});
+
+test("returns null when the organization has no board-change cycle", async () => {
+  const client = fakeClient({ data: null, error: null });
+  assert.equal(await getOrganizationBoardChangeCycle(client, organizationId), null);
+});
+
+test("rejects malformed or privacy-incompatible read payloads", async () => {
+  const malformed = fakeClient({
+    data: {
+      id: cycleId,
+      status: "awaiting_confirmation",
+      opened_at: "2026-12-25T10:00:00.000Z",
+      required_reporter_role: "secretary_adjunct",
+      can_submit: true,
+      own_report: null,
+      confirmed_at: null,
+      confirmed_president_account_id: null,
+      confirmed_board_composition: null,
+      reports: [{ reporter_role: "president", board_composition: { private: true } }],
+    },
+    error: null,
+  });
+
+  const result = await getOrganizationBoardChangeCycle(malformed, organizationId);
+  assert.equal(result?.own_report, null);
+  assert.equal("reports" in (result as unknown as Record<string, unknown>), false);
+
+  const invalid = fakeClient({ data: { id: cycleId, status: "unknown" }, error: null });
+  await assert.rejects(
+    getOrganizationBoardChangeCycle(invalid, organizationId),
+    /invalid payload/,
   );
 });
