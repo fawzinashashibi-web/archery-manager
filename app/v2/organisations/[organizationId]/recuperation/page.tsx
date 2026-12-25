@@ -51,10 +51,10 @@ async function RecoveryContent({
             <p className="v2-eyebrow">CONFIRMATIONS INDÉPENDANTES</p>
             <h2>{recoveryCase.confirmations_count} sur 2 reçue(s)</h2>
             <p>Ouverture du dossier : {new Date(recoveryCase.opened_at).toLocaleDateString("fr-FR", { dateStyle: "long" })}.</p>
-            {recoveryCase.my_confirmation_submitted ? (
-              <p className="v2-auth-success">Votre confirmation est enregistrée. Une seconde personne distincte doit confirmer avant l’examen central.</p>
-            ) : recoveryCase.confirmations_count >= 2 ? (
+            {recoveryCase.confirmations_count >= 2 ? (
               <p>Les deux confirmations sont reçues. Le dossier est en attente de vérification par l’autorité centrale.</p>
+            ) : recoveryCase.my_confirmation_submitted ? (
+              <p className="v2-auth-success">Votre confirmation est enregistrée. Une seconde personne distincte doit confirmer avant l’examen central.</p>
             ) : (
               <form action={submitGovernanceRecoveryConfirmation} className="v2-recovery-form">
                 <input type="hidden" name="organizationId" value={organizationId} />
