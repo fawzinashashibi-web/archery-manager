@@ -98,7 +98,7 @@ async function ClosureContent({ searchParams }: {
                 <div className="v2-closure-notification-actions">
                   {item.notification_type === "organization.governance_recovery_ready_for_review" ? (
                     <Link href="/v2/administration/gouvernance">Ouvrir le dossier central</Link>
-                  ) : item.metadata?.organization_id && item.notification_type.startsWith("organization.governance_recovery") ? (
+                  ) : item.metadata?.organization_id && item.notification_type === "organization.governance_recovery_required" ? (
                     <Link href={`/v2/organisations/${item.metadata.organization_id}/recuperation`}>Ouvrir le dossier de l’Organisation</Link>
                   ) : null}
                   {item.read_at === null ? <form action={markNotificationRead}><input type="hidden" name="notificationId" value={item.notification_id} /><button type="submit">Marquer comme lue</button></form> : <span className="v2-closure-read-label">Lue</span>}
