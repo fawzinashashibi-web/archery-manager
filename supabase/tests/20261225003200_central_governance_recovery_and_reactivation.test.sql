@@ -1,7 +1,7 @@
 -- pgTAP contract for independent confirmations, central appointment and personal reactivation.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(24);
+select extensions.plan(25);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_governance_recovery_case(uuid)','EXECUTE')
@@ -86,6 +86,13 @@ set constraints all deferred;
 select extensions.is(
  (select status::text from public.user_accounts where id='53200000-0000-4000-8000-000000000002'),
  'suspended','the former secretary remains suspended after the governance hold');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53200000-0000-4000-8000-000000000002',true);
+select extensions.is(
+ public.can_reactivate_my_account(),
+ false,'the former account holder cannot reactivate while the governance recovery case remains open');
+reset role;
 
 insert into public.platform_administrators(account_id,status)
 values ('53200000-0000-4000-8000-000000000005','active');
