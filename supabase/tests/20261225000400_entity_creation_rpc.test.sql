@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(8);
+select extensions.plan(9);
 
 select extensions.ok(
   pg_catalog.has_function_privilege(
@@ -74,6 +74,19 @@ select extensions.ok(
     'postgres', 'app_private.create_federation(text,text)', 'EXECUTE'
   ),
   'database-owned wrappers can invoke the private implementations'
+);
+
+select extensions.ok(
+  (select pg_catalog.array_position(p.proconfig, 'search_path=""') is not null
+   from pg_catalog.pg_proc p
+   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'create_organization')
+  and
+  (select pg_catalog.array_position(p.proconfig, 'search_path=""') is not null
+   from pg_catalog.pg_proc p
+   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'create_federation'),
+  'public RPC wrappers use an empty search_path'
 );
 
 select * from extensions.finish();
