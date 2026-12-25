@@ -1,7 +1,7 @@
 -- pgTAP contract for independent confirmations, central appointment and personal reactivation.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(22);
+select extensions.plan(23);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_governance_recovery_case(uuid)','EXECUTE')
@@ -83,6 +83,9 @@ select extensions.is(
  (select status::text from public.user_accounts where id='53200000-0000-4000-8000-000000000002'),
  'suspended','the former secretary remains suspended after the governance hold');
 
+insert into public.platform_administrators(account_id,status)
+values ('53200000-0000-4000-8000-000000000005','active');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53200000-0000-4000-8000-000000000003',true);
 select public.submit_organization_governance_recovery_confirmation(
@@ -101,8 +104,11 @@ select extensions.is(
  2::bigint,'the second distinct confirmation completes the independent double confirmation');
 reset role;
 
-insert into public.platform_administrators(account_id,status)
-values ('53200000-0000-4000-8000-000000000005','active');
+select extensions.ok(
+ exists(select 1 from public.user_notifications
+  where recipient_account_id='53200000-0000-4000-8000-000000000005'
+   and notification_type='organization.governance_recovery_ready_for_review'),
+ 'the central authority is notified when the second independent confirmation arrives');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53200000-0000-4000-8000-000000000005',true);
@@ -127,6 +133,12 @@ set constraints all immediate;
 select extensions.is(
  (select status from public.organization_governance_recovery_cases where id=(select id from recovery_test_case)),
  'resolved','the central recovery case is marked resolved');
+select extensions.is(
+ (select successor_statutory_capacity from public.organization_governance_recovery_cases where id=(select id from recovery_test_case)),
+ 'Secrétaire désigné par le bureau confirmé','the central authority records the successor statutory capacity');
+select extensions.is(
+ (select resolution_reference from public.organization_governance_recovery_cases where id=(select id from recovery_test_case)),
+ 'Dossier central REC-2026-001','the central authority records the verified resolution reference');
 select extensions.is(
  (select status from public.organization_office_assignments
   where organization_id=(select id from recovery_test_org)
