@@ -28,6 +28,7 @@
 - Pour Next.js 16 App Router, l'intégration SSR de référence est `@supabase/ssr`, avec un client navigateur, un client serveur et un `proxy.ts` à la racine.
 - Les clés secrètes et la clé service-role restent exclusivement côté serveur ; les tables exposées et les objets Storage doivent appliquer des politiques d'accès explicites.
 - Ne pas installer ni configurer les clients Supabase tant que le schéma initial, le projet distant et les variables d'environnement ne sont pas prêts.
+- Prévoir une recherche transversale commune aux quatre espaces, avec résultats strictement filtrés par le périmètre public ou les autorisations du compte. Son cadrage est consigné dans [Recherche transversale](./recherche-transversale.md) ; son implémentation est planifiée dans une version fonctionnelle ultérieure et ne conditionne pas les migrations de fondation actuelles.
 
 ## Choix restant à instruire
 
