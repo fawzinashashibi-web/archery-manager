@@ -66,7 +66,7 @@ insert into auth.users (
   ('51000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'other@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now());
 
 create temporary table test_created_organization (id uuid);
-grant insert on test_created_organization to authenticated;
+grant insert, select on test_created_organization to authenticated;
 
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub', '51000000-0000-4000-8000-000000000001', true);

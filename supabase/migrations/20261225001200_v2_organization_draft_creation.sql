@@ -96,7 +96,7 @@ begin
     v_organization_id,
     v_actor,
     'active',
-    pg_catalog.current_date,
+    current_date,
     v_actor
   )
   returning id into v_membership_id;
@@ -116,7 +116,7 @@ begin
     v_organization_id,
     v_actor,
     'membership_recorded',
-    pg_catalog.current_date,
+    current_date,
     v_actor,
     'system',
     pg_catalog.jsonb_build_object('reason', 'founding_creator')
@@ -136,7 +136,7 @@ begin
     v_organization_id,
     v_actor,
     'president',
-    pg_catalog.current_date,
+    current_date,
     v_actor
   );
 
