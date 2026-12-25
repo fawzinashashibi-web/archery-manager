@@ -7,7 +7,7 @@ select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_governance_recovery_case(uuid)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.submit_organization_governance_recovery_confirmation(uuid,text,text)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.get_platform_governance_recovery_cases()','EXECUTE')
- and pg_catalog.has_function_privilege('authenticated','public.resolve_organization_governance_recovery_case(uuid,uuid,text,text,text,uuid,text)','EXECUTE')
+ and pg_catalog.has_function_privilege('authenticated','public.resolve_organization_governance_recovery_case(uuid,uuid,text,text,text,uuid,text,boolean)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.can_reactivate_my_account()','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.request_account_reactivation()','EXECUTE'),
  'the scoped recovery and reactivation RPCs are granted to authenticated users'
@@ -124,8 +124,9 @@ select extensions.lives_ok(
    'Secrétaire désigné par le bureau confirmé',
    'Dossier central REC-2026-001',
    null,
-   null
- )$$,
+   null,
+   true
+ )$,
  'the central authority can resolve the case after verifying the supporting documents');
 reset role;
 set constraints all immediate;

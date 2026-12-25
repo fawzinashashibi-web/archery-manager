@@ -313,7 +313,8 @@ create function public.resolve_organization_governance_recovery_case(
   p_successor_statutory_capacity text,
   p_resolution_reference text,
   p_second_manager_account_id uuid default null,
-  p_second_manager_responsibility_code text default null
+  p_second_manager_responsibility_code text default null,
+  p_documents_verified boolean default false
 )
 returns void
 language plpgsql
@@ -331,6 +332,11 @@ declare
 begin
   if v_actor is null or not app_private.is_platform_administrator(v_actor) then
     raise exception 'Platform administrator access required'
+      using errcode = '42501';
+  end if;
+
+  if p_documents_verified is not true then
+    raise exception 'The central authority must attest that the independent confirmations and supporting documents were verified'
       using errcode = '42501';
   end if;
 
@@ -759,7 +765,7 @@ revoke all on function public.submit_organization_governance_recovery_confirmati
   from public, anon, authenticated, service_role;
 revoke all on function public.get_platform_governance_recovery_cases()
   from public, anon, authenticated, service_role;
-revoke all on function public.resolve_organization_governance_recovery_case(uuid, uuid, text, text, text, uuid, text)
+revoke all on function public.resolve_organization_governance_recovery_case(uuid, uuid, text, text, text, uuid, text, boolean)
   from public, anon, authenticated, service_role;
 revoke all on function public.can_reactivate_my_account()
   from public, anon, authenticated, service_role;
