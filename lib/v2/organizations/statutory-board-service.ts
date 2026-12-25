@@ -19,3 +19,11 @@ export async function saveStatutoryBoardComposition(c:StatutoryBoardRpcClient,i:
  const r=await rpc(c,"save_organization_statutory_board_composition",{p_organization_id:i.organizationId,p_composition:i.composition,p_expected_version:i.expectedVersion});
  if(!Number.isInteger(r)||(r as number)<1)throw new StatutoryBoardServiceError("Version de sauvegarde invalide.");return r as number;
 }
+
+export interface StatutoryBoardHistoryEntry{version:number;changedAt:string;officeCount:number}
+export async function getStatutoryBoardCompositionHistory(c:StatutoryBoardRpcClient,organizationId:string):Promise<StatutoryBoardHistoryEntry[]>{
+ if(!UUID.test(organizationId))throw new StatutoryBoardServiceError("Identifiant d’Organisation invalide.");
+ const r=await rpc(c,"get_organization_statutory_board_composition_history",{p_organization_id:organizationId});
+ if(!Array.isArray(r))throw new StatutoryBoardServiceError("Historique de composition invalide.");
+ return r.map((entry)=>{if(!isRecord(entry)||!Number.isInteger(entry.version)||(entry.version as number)<1||typeof entry.changed_at!=="string"||!Number.isFinite(Date.parse(entry.changed_at))||!Number.isInteger(entry.office_count)||(entry.office_count as number)<1||(entry.office_count as number)>40)throw new StatutoryBoardServiceError("Entrée d’historique invalide.");return{version:entry.version as number,changedAt:entry.changed_at,officeCount:entry.office_count as number};});
+}
