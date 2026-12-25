@@ -1,54 +1,49 @@
--- Structural security contract for the first V2 migration.
--- Run with: supabase test db
-do $$
-declare
-  rls_enabled boolean;
-  rls_forced boolean;
-begin
-  select c.relrowsecurity, c.relforcerowsecurity
-    into rls_enabled, rls_forced
-  from pg_catalog.pg_class c
-  join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public' and c.relname = 'user_accounts';
+-- pgTAP security contract for the first V2 migration.
+begin;
 
-  if rls_enabled is distinct from true then
-    raise exception 'user_accounts must have RLS enabled';
-  end if;
+create extension if not exists pgtap with schema extensions;
+select extensions.plan(6);
 
-  if rls_forced is distinct from true then
-    raise exception 'user_accounts must have FORCE ROW LEVEL SECURITY';
-  end if;
+select extensions.ok(
+  (select c.relrowsecurity from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='user_accounts'),
+  'RLS is enabled on user_accounts'
+);
 
-  if not pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'SELECT') then
-    raise exception 'authenticated role must be able to select its own account through RLS';
-  end if;
+select extensions.ok(
+  (select c.relforcerowsecurity from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='user_accounts'),
+  'RLS is forced on user_accounts'
+);
 
-  if pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'INSERT')
-     or pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'UPDATE')
-     or pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'DELETE') then
-    raise exception 'authenticated role must not mutate account lifecycle rows directly';
-  end if;
+select extensions.ok(
+  pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'SELECT'),
+  'authenticated can issue SELECT, subject to the own-row policy'
+);
 
-  if exists (
-    select 1
-    from pg_catalog.pg_policies
-    where schemaname = 'public'
-      and tablename = 'user_accounts'
-      and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
-  ) then
-    raise exception 'user_accounts must not expose direct write policies';
-  end if;
+select extensions.ok(
+  not pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'INSERT')
+  and not pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'UPDATE')
+  and not pg_catalog.has_table_privilege('authenticated', 'public.user_accounts', 'DELETE'),
+  'authenticated cannot directly mutate account lifecycle rows'
+);
 
-  if not exists (
-    select 1
-    from pg_catalog.pg_policies
-    where schemaname = 'public'
-      and tablename = 'user_accounts'
-      and policyname = 'users_can_read_their_own_account'
-      and cmd = 'SELECT'
+select extensions.is_empty(
+  $$select policyname from pg_catalog.pg_policies
+    where schemaname='public' and tablename='user_accounts'
+      and cmd in ('INSERT','UPDATE','DELETE','ALL')$$,
+  'no direct write policies exist'
+);
+
+select extensions.ok(
+  exists (
+    select 1 from pg_catalog.pg_policies
+    where schemaname='public'
+      and tablename='user_accounts'
+      and policyname='users_can_read_their_own_account'
+      and cmd='SELECT'
       and roles @> array['authenticated']::name[]
-  ) then
-    raise exception 'own-account SELECT policy is missing';
-  end if;
-end;
-$$;
+  ),
+  'the own-account SELECT policy exists'
+);
+
+select * from extensions.finish();
+rollback;
