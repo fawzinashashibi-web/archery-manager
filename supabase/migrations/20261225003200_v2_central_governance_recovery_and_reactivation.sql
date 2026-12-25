@@ -630,7 +630,7 @@ begin
     where c.affected_account_id = v_actor
     order by c.opened_at;
 end;
-$;
+$$;
 
 create table public.account_reactivation_events (
   id uuid primary key default pg_catalog.gen_random_uuid(),
