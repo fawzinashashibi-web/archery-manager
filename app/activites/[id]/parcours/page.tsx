@@ -11,6 +11,7 @@ import { createMediaObjectUrl, importImageFile } from "@/lib/data/media-service"
 import type { ActivityCourseData } from "@/lib/data/course-service";
 import type { RulesetData } from "@/lib/data/ruleset-service";
 import { federations } from "@/lib/data/references";
+import { filterShootingFormatsForRegulation } from "@/lib/data/shooting-configuration";
 
 const emptyCourseData: ActivityCourseData = { courses: [], targets: [], components: [], positions: [], componentPositions: [], shootingConfigurations: [], snapshots: [], rulesetSnapshots: [] };
 const emptyRules: RulesetData = { rulesets: [], categories: [], equipmentRules: [], scoringRules: [], shootingFormats: [], targetTypes: [], targetConfigurations: [], targetZones: [] };
@@ -113,12 +114,13 @@ function ActivityCoursesContent() {
   const selectedRuleset = references.rulesets.find((item) => item.id === courseRulesetId);
   const activeCategories = references.categories.filter((item) => item.rulesetId === courseRulesetId && item.isActive);
   const activeRulesets = references.rulesets.filter((item) => item.status === "active" || item.id === course?.rulesetId);
-  const availableFormats = references.shootingFormats.filter((format) => {
-    if (!format.isActive && format.id !== course?.shootingFormatId) return false;
-    const owner = references.rulesets.find((item) => item.id === format.rulesetId);
-    if (!owner || (owner.status !== "active" && owner.id !== course?.rulesetId)) return false;
-    return courseFederationId === "amical" || Boolean(courseFederationId && owner.federationId === courseFederationId);
-  });
+  const availableFormats = filterShootingFormatsForRegulation(
+    references.shootingFormats,
+    references.rulesets,
+    courseFederationId,
+    course?.shootingFormatId,
+    course?.rulesetId,
+  );
   const selectedFormat = references.shootingFormats.find((item) => item.id === courseFormatId);
 
   async function run(action: () => Promise<unknown>, success: string, keep = selectedCourseId) {
