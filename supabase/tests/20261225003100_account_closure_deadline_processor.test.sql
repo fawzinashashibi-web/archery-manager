@@ -77,6 +77,12 @@ reset role;
 update public.organizations set verification_status='verified'
 where id in ((select id from deadline_org_one),(select id from deadline_org_two),(select id from deadline_org_three));
 
+-- Flush the deferred verification checks while every organization still has
+-- its initial two or three managers, then restore deferred behavior for the
+-- atomic account-closure transitions exercised below.
+set constraints all immediate;
+set constraints all deferred;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000002',true);
 insert into deadline_request_one select public.request_account_closure();
