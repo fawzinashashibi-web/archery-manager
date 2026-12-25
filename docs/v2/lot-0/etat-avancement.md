@@ -46,6 +46,8 @@ Dernière mise à jour : 25 décembre 2026
 - [x] Approuver le modèle conceptuel relationnel V2 comme base de départ pour la programmation ; les arbitrages explicitement ouverts restent réservés.
 - [x] Créer la première migration de cycle de vie du compte personnel, avec RLS restrictive et création automatique du compte applicatif après inscription Auth.\n- [x] Créer la migration du journal d'audit append-only, avec écriture réservée à une fonction serveur dédiée et interdiction des mutations directes.\n- [x] Ajouter les tests pgTAP structurels des deux migrations ; leur exécution reste à faire sur une instance Supabase locale.
 - [x] Intégrer la fondation SSR Next.js 16 : clients navigateur/serveur, proxy de session, configuration publique et dépendances verrouillées (CI validée sur `aa261eb`).
+- [x] Construire les premiers parcours Auth : inscription à un compte personnel unique, confirmation e-mail, connexion, déconnexion et consultation de son propre compte ; validation complète CI (104 tests, TypeScript, ESLint ciblé et global, build de production, commit `ea30678`).
+- [ ] Ajouter la récupération/réinitialisation du mot de passe et les réglages de sécurité du compte.
 - [ ] Créer le projet Supabase distant et renseigner ses variables publiques dans l'environnement de déploiement.
 - [ ] Valider les tests d'isolation entre comptes avant toute donnée réelle.
 
@@ -65,7 +67,7 @@ Route : `/v2`
 
 État : **Aperçu de conception**.
 
-L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours de création de compte personnel et de connexion sont en cours d'intégration ; les espaces métier et leur autorisation restent à construire.
+L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours d'inscription, confirmation e-mail, connexion, déconnexion et consultation du compte personnel sont intégrés. La récupération du mot de passe et les espaces métier restent à construire.
 
 - [x] Valider un minimum de deux personnes distinctes par entité : Président, Secrétaire, Trésorier et Responsable informatique.
 - [x] Valider les périmètres distincts des quatre fonctions : Président tous droits ; Secrétaire tous droits opérationnels non financiers sauf révocation, consultation financière en lecture seule, sans pouvoir de modifier les rôles et permissions ; Trésorier opérations financières complètes ; Responsable informatique administration applicative sans droits métier.
