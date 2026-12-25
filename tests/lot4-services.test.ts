@@ -2971,6 +2971,27 @@ test("V1 feuilles de compétition : la suppression par l'archer est refusée", a
 });
 
 
+test("V1 règlement amical : un format FFTA peut être enregistré sans transformer le règlement en fédéral", async () => {
+  await resetDatabase();
+  const { course } = await seed();
+  await ensureTrainingReferenceDataSeeded();
+
+  const snapshot = await associateRulesetWithCourse(
+    course.id,
+    "seed-ruleset-two-shoot-ffta",
+    undefined,
+    "seed-format-two-shoot-ffta",
+    "friendly",
+  );
+  const data = await getActivityCourseData(course.activityId);
+  const savedCourse = data.courses.find((item) => item.id === course.id);
+
+  assert.equal(savedCourse?.regulationType, "friendly");
+  assert.equal(savedCourse?.shootingFormatId, "seed-format-two-shoot-ffta");
+  assert.equal(snapshot.regulationType, "friendly");
+  assert.ok(snapshot.configuration.shootingFormats?.some((format) => format.id === "seed-format-two-shoot-ffta"));
+});
+
 test("V1 Lot 5 : insertion d'une cible à un rang et renumérotation après suppression", async () => {
   await resetDatabase();
   const { activity, course } = await seed();
