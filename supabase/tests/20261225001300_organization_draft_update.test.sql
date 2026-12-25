@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(10);
+select extensions.plan(8);
 
 select extensions.ok(
   pg_catalog.has_function_privilege('authenticated', 'public.update_my_organization_draft(uuid,text,text)', 'EXECUTE')
@@ -59,8 +59,8 @@ select extensions.is(
 select extensions.is(
   (select pg_catalog.count(*)
    from public.audit_events e
-   join test_editable_organization t on t.id = e.entity_id
-   where e.event_type = 'organization.draft_updated'),
+   join test_editable_organization t on t.id = e.resource_id
+   where e.action = 'organization.draft_updated'),
   1::bigint,
   'draft edits create an audit event'
 );
