@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(30);
+select extensions.plan(32);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -265,6 +265,19 @@ select extensions.ok(
   (select status = 'awaiting_confirmation' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000001')
   and (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000001' and event_type = 'cycle_opened'),
   'opening a cycle requires the current President and records its opening'
+);
+
+select extensions.throws_ok(
+  $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+    values ('30000000-0000-4000-8000-000000000001', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '{"president_account_id":"10000000-0000-4000-8000-000000000001"}'::jsonb)$,
+  '23514', null, 'an incomplete board snapshot is rejected'
+);
+
+select extensions.throws_ok(
+  $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+    values ('30000000-0000-4000-8000-000000000001', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
+    '{"president_account_id":"10000000-0000-4000-8000-000000000001","secretary_account_id":"10000000-0000-4000-8000-000000000001","treasurer_account_id":"10000000-0000-4000-8000-000000000001","it_manager_account_id":"10000000-0000-4000-8000-000000000002","vice_president_account_id":null}'::jsonb)$,
+  '23514', null, 'the President cannot also be Treasurer'
 );
 
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)

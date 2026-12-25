@@ -85,7 +85,7 @@ create table public.organization_board_change_reports (
 comment on table public.organization_board_change_reports is
   'Immutable independent declarations of a new organization board composition. The second declaration is accepted only from the role required by the active governance configuration.';
 comment on column public.organization_board_change_reports.board_composition is
-  'Structured board snapshot stored separately from the declared new President account ID. Two reports are compared as JSONB values.';
+  'Fixed five-field snapshot: president_account_id, secretary_account_id, treasurer_account_id, it_manager_account_id and nullable vice_president_account_id. Every listed person must have an active account and membership; the President cannot also be Treasurer or IT Manager.';
 
 create unique index organization_board_change_reports_one_role_per_cycle_idx
   on public.organization_board_change_reports (cycle_id, reporter_role);
