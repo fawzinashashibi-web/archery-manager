@@ -71,3 +71,23 @@ Ce registre prépare le contrôle métier : une première adhésion ne pourra ê
 Aucune interface ni RPC utilisateur n'est encore exposée. Les vérifications d'autorité, la concordance entre décision et période d'adhésion, ainsi que l'administration par le Secrétaire seront ajoutées dans le service métier avec les contrôles d'accès correspondants.
 
 Le test pgTAP vérifie le cloisonnement, l'append-only, les privilèges du serveur et les contraintes de typologie des décisions.
+
+
+## Registre des fonctions statutaires des Organisations
+
+La migration 0008 ajoute le registre privé `organization_office_assignments` et son historique append-only `organization_office_assignment_events`. Les fonctions représentées sont le Président, le Secrétaire, le Trésorier, le responsable informatique et le Vice-président.
+
+Les contraintes structurelles appliquent les règles déjà définies :
+
+- une seule attribution active par fonction et par Organisation ;
+- toute personne nommée doit être membre actif de l'Organisation ;
+- le Président ne peut pas cumuler la fonction de Trésorier ni celle de responsable informatique ;
+- le Secrétaire peut également être Président ;
+- le Trésorier et le responsable informatique peuvent être la même personne ;
+- une attribution terminée est conservée ; sa suppression est interdite et son historique est append-only.
+
+Le Vice-président est enregistré comme fonction statutaire, mais cette seule attribution ne lui confère aucun droit applicatif de Président. Les adjoints ne sont pas des titulaires statutaires : leurs missions, délégations et activations temporaires seront conservées dans des registres distincts.
+
+La migration ne crée aucun droit d'accès navigateur ni RPC. Le rôle serveur peut créer et terminer les attributions, mais ne peut pas les supprimer. Le service métier devra contrôler l'autorité du Président pour les nominations et révocations, conserver le motif, et appliquer les règles de continuité (notamment le maintien d'au moins deux personnes autorisées à gérer l'espace). La modification de la composition du bureau ne sera activée qu'après les notifications indépendantes requises du Président et du Secrétaire. Ces contrôles ne sont pas réputés satisfaits par la simple présence d'une ligne dans le registre.
+
+Le test pgTAP vérifie le cloisonnement RLS, les privilèges, l'unicité des fonctions actives, les contraintes de compatibilité et la protection de l'historique.
