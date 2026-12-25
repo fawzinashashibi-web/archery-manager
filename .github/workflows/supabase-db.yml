@@ -1,0 +1,51 @@
+name: Supabase database tests
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-db.yml"
+  pull_request:
+    branches:
+      - main
+      - "feature/**"
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-db.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-db-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  database:
+    name: Apply migrations and run pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.1
+
+      - name: Start local Supabase
+        run: supabase start -x studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Reset database and apply all migrations
+        run: supabase db reset
+
+      - name: Run database tests
+        run: supabase test db
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
