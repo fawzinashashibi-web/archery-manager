@@ -1096,7 +1096,7 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
         }
       }
     }
-    const updated = { ...course, rulesetId, rulesetVersion: ruleset.version, rulesetSnapshotId: snapshot.id, scoringCategoryId, shootingFormatId: selectedFormat?.id, targetsValidatedAt: undefined, updatedAt: now };
+    const updated = { ...course, rulesetId, rulesetVersion: ruleset.version, regulationType: regulationType ?? (ruleset.federationId ? "federation" : "friendly"), rulesetSnapshotId: snapshot.id, scoringCategoryId, shootingFormatId: selectedFormat?.id, targetsValidatedAt: undefined, updatedAt: now };
     await requestToPromise(tx.objectStore("activityCourses").put(updated));
     await captureCourseSnapshot(tx, courseId);
     return snapshot;
