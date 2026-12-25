@@ -40,6 +40,18 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','52800000-0000-4000-8000-000000000001',true);
 insert into responsibility_treasurer
 select public.assign_organization_application_responsibility(
+ (select id from responsibility_org),'52800000-0000-4000-8000-000000000001','secretary');
+reset role;
+
+select extensions.ok(
+ not app_private.organization_has_two_active_managers((select id from responsibility_org)),
+ 'President and Secretary responsibilities held by one person count as one manager'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52800000-0000-4000-8000-000000000001',true);
+insert into responsibility_treasurer
+select public.assign_organization_application_responsibility(
  (select id from responsibility_org),'52800000-0000-4000-8000-000000000002','treasurer');
 reset role;
 
@@ -64,19 +76,7 @@ select extensions.throws_ok(
  '42501',null,'a non-President cannot nominate an application responsibility');
 reset role;
 
-set local role authenticated;
-select set_config('request.jwt.claim.sub','52800000-0000-4000-8000-000000000001',true);
-insert into responsibility_secretary
-select public.assign_organization_application_responsibility(
- (select id from responsibility_org),'52800000-0000-4000-8000-000000000003','secretary');
-reset role;
-
-select extensions.ok(
- (select count(*)=1 from public.organization_office_assignments
-  where organization_id=(select id from responsibility_org)
-    and office_code='secretary' and status='active'),
- 'President can appoint a Secretary without altering statutory board composition'
-);
+set constraints all immediate;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52800000-0000-4000-8000-000000000001',true);
@@ -97,12 +97,16 @@ select pg_catalog.pg_sleep(0.01);
 select extensions.lives_ok(
  pg_catalog.format('select public.end_organization_application_responsibility(%L,%L,%L)',
   (select id from responsibility_org),(select id from responsibility_secretary),'Fin de mission'),
- 'President can revoke a responsibility while two other distinct active managers remain');
+ 'President can revoke the Secretary responsibility held by the President while the Treasurer remains active');
 reset role;
 
 select extensions.ok(
  exists(select 1 from public.organization_office_assignments where id=(select id from responsibility_secretary) and status='ended'),
  'revocation is preserved as a historical ended assignment'
+);
+select extensions.is(
+ (select count(*) from public.organization_office_assignments where id=(select id from responsibility_secretary) and status='active'),
+ 0::bigint,'the ended Secretary responsibility is no longer active'
 );
 
 select * from extensions.finish();
