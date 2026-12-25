@@ -1,7 +1,7 @@
 -- pgTAP contract for independent confirmations, central appointment and personal reactivation.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(23);
+select extensions.plan(24);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_governance_recovery_case(uuid)','EXECUTE')
@@ -187,6 +187,9 @@ set constraints all immediate;
 select extensions.is(
  (select status::text from public.user_accounts where id='53200000-0000-4000-8000-000000000002'),
  'active','the account holder is reactivated without any action by the new manager');
+select extensions.is(
+ (select status from public.account_closure_requests where id=(select id from recovery_test_request)),
+ 'reactivated','the historical closure request records its later reactivation');
 select extensions.ok(
  exists(select 1 from public.account_reactivation_events
   where account_id='53200000-0000-4000-8000-000000000002'

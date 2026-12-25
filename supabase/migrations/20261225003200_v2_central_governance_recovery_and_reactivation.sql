@@ -42,6 +42,24 @@ alter table public.organization_governance_recovery_confirmations force row leve
 revoke all on table public.organization_governance_recovery_confirmations
   from public, anon, authenticated, service_role;
 
+alter table public.account_closure_requests
+  add column reactivated_at timestamptz;
+
+alter table public.account_closure_requests
+  drop constraint account_closure_requests_status_check,
+  drop constraint account_closure_requests_lifecycle_check;
+
+alter table public.account_closure_requests
+  add constraint account_closure_requests_status_check
+    check (status in ('pending', 'cancelled', 'completed', 'suspended', 'reactivated')),
+  add constraint account_closure_requests_lifecycle_check
+    check (
+      (status = 'pending' and cancelled_at is null and completed_at is null and reactivated_at is null)
+      or (status = 'cancelled' and cancelled_at is not null and completed_at is null and reactivated_at is null)
+      or (status in ('completed', 'suspended') and completed_at is not null and cancelled_at is null and reactivated_at is null)
+      or (status = 'reactivated' and completed_at is not null and cancelled_at is null and reactivated_at is not null)
+    );
+
 alter table public.organization_governance_recovery_cases
   add column resolved_by_account_id uuid references public.user_accounts(id) on delete restrict,
   add column successor_account_id uuid references public.user_accounts(id) on delete restrict,
@@ -680,6 +698,11 @@ begin
   update public.user_accounts
   set status = 'active'
   where id = v_actor and status = 'suspended';
+
+  update public.account_closure_requests
+  set status = 'reactivated',
+      reactivated_at = pg_catalog.clock_timestamp()
+  where id = v_request_id and status = 'suspended';
 
   insert into public.account_reactivation_events(
     account_id, closure_request_id, identity_verified_at,
