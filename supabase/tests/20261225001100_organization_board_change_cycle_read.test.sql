@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(14);
+select extensions.plan(17);
 
 select extensions.ok(
   (select p.prosecdef and p.proconfig @> array['search_path=""']
@@ -222,6 +222,109 @@ select extensions.ok(
   'the Treasurer is the second reporter when President and Secretary are the same and no Secretary Adjunct is active'
 );
 reset role;
+
+
+-- If the Treasurer's account is suspended, the Treasurer Adjunct is the
+-- third independent reporter in the approved fallback order.
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values (
+  '11000000-0000-4000-8000-000000000005', 'authenticated', 'authenticated',
+  'cycle-treasurer-adjunct@example.test', 'x', pg_catalog.now(), '{}'::jsonb, '{}'::jsonb,
+  pg_catalog.now(), pg_catalog.now()
+);
+
+insert into public.organizations (id, display_name, created_by_account_id)
+values (
+  '21000000-0000-4000-8000-000000000003',
+  'Treasurer Adjunct fallback read test',
+  '11000000-0000-4000-8000-000000000001'
+);
+
+insert into public.organization_memberships (
+  organization_id, account_id, joined_on, created_by_account_id
+) values
+  ('21000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000002', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000005', current_date, '11000000-0000-4000-8000-000000000001');
+
+insert into public.organization_office_assignments (
+  organization_id, account_id, office_code, assigned_on, assigned_by_account_id
+) values
+  ('21000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001', 'president', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001', 'secretary', current_date, '11000000-0000-4000-8000-000000000001'),
+  ('21000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000002', 'treasurer', current_date, '11000000-0000-4000-8000-000000000001');
+
+insert into public.organization_adjunct_delegations (
+  organization_id, titular_assignment_id, adjunct_account_id, assigned_by_account_id, assigned_on
+)
+select '21000000-0000-4000-8000-000000000003', a.id,
+       '11000000-0000-4000-8000-000000000005',
+       '11000000-0000-4000-8000-000000000002', current_date
+from public.organization_office_assignments a
+where a.organization_id = '21000000-0000-4000-8000-000000000003'
+  and a.office_code = 'treasurer' and a.status = 'active';
+
+update public.user_accounts
+set status = 'suspended'
+where id = '11000000-0000-4000-8000-000000000002';
+
+insert into public.organization_board_change_cycles (
+  id, organization_id, opened_by_account_id
+) values (
+  '31000000-0000-4000-8000-000000000003',
+  '21000000-0000-4000-8000-000000000003',
+  '11000000-0000-4000-8000-000000000001'
+);
+
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000005', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000003') ->> 'required_reporter_role') = 'treasurer_adjunct'
+  and not (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000003') ->> 'can_submit')::boolean,
+  'the Treasurer Adjunct is the fallback when the Treasurer account is suspended'
+);
+reset role;
+
+insert into public.organization_board_change_reports (
+  cycle_id, reporter_role, reporter_account_id,
+  new_president_account_id, board_composition
+) values (
+  '31000000-0000-4000-8000-000000000003',
+  'president',
+  '11000000-0000-4000-8000-000000000001',
+  '11000000-0000-4000-8000-000000000005',
+  '{"composition":"treasurer-adjunct-fallback"}'::jsonb
+);
+
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000005', true);
+select extensions.ok(
+  (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000003') ->> 'required_reporter_role') = 'treasurer_adjunct'
+  and (public.get_organization_board_change_cycle('21000000-0000-4000-8000-000000000003') ->> 'can_submit')::boolean,
+  'the Treasurer Adjunct can submit after the President declaration'
+);
+reset role;
+
+insert into public.organization_board_change_reports (
+  cycle_id, reporter_role, reporter_account_id,
+  new_president_account_id, board_composition
+) values (
+  '31000000-0000-4000-8000-000000000003',
+  'treasurer_adjunct',
+  '11000000-0000-4000-8000-000000000005',
+  '11000000-0000-4000-8000-000000000005',
+  '{"composition":"treasurer-adjunct-fallback"}'::jsonb
+);
+
+select extensions.ok(
+  (select status = 'confirmed'
+   and confirmed_president_account_id = '11000000-0000-4000-8000-000000000005'
+   from public.organization_board_change_cycles
+   where id = '31000000-0000-4000-8000-000000000003'),
+  'the Treasurer Adjunct report is accepted and confirms the matching composition'
+);
 
 select * from extensions.finish();
 rollback;
