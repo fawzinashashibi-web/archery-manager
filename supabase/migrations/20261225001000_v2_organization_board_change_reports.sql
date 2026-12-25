@@ -415,6 +415,7 @@ as $
 declare
   v_report_count integer;
   v_reports_match boolean;
+  v_confirmed_payload_matches boolean;
 begin
   if old.status <> 'awaiting_confirmation'
     or new.status not in ('confirmed', 'divergent')
@@ -428,13 +429,17 @@ begin
   end if;
 
   select count(*), count(distinct r.new_president_account_id) = 1
-      and count(distinct r.board_composition) = 1
-    into v_report_count, v_reports_match
+      and count(distinct r.board_composition) = 1,
+      pg_catalog.bool_and(
+        r.new_president_account_id = new.confirmed_president_account_id
+        and r.board_composition = new.confirmed_board_composition
+      )
+    into v_report_count, v_reports_match, v_confirmed_payload_matches
   from public.organization_board_change_reports r
   where r.cycle_id = old.id;
 
   if v_report_count <> 2
-    or (new.status = 'confirmed' and not v_reports_match)
+    or (new.status = 'confirmed' and (not v_reports_match or not pg_catalog.coalesce(v_confirmed_payload_matches, false)))
     or (new.status = 'divergent' and v_reports_match)
   then
     raise exception 'A board-change cycle can be confirmed or marked divergent only after two reports have been compared'
