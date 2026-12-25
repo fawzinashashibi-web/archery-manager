@@ -3,22 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-
-function getSiteOrigin(requestOrigin: string | null): string {
-  const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL;
-  const candidate = configuredOrigin || requestOrigin;
-
-  if (!candidate) {
-    throw new Error("Set NEXT_PUBLIC_SITE_URL before enabling email registration.");
-  }
-
-  const parsed = new URL(candidate);
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error("NEXT_PUBLIC_SITE_URL must use HTTP or HTTPS.");
-  }
-
-  return parsed.origin;
-}
+import { getSupabaseSiteOrigin } from "@/lib/supabase/site-url";
 
 export async function signUp(formData: FormData): Promise<void> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -29,7 +14,7 @@ export async function signUp(formData: FormData): Promise<void> {
     redirect("/v2/inscription?erreur=formulaire");
   }
 
-  const origin = getSiteOrigin((await headers()).get("origin"));
+  const origin = getSupabaseSiteOrigin((await headers()).get("origin"));
   const emailRedirectTo = new URL(
     "/auth/callback?next=%2Fv2%2Fcompte",
     origin,

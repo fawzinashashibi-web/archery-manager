@@ -81,6 +81,11 @@ jobs:
           lib/supabase/auth.ts
           app/v2/connexion/actions.ts
           app/v2/connexion/page.tsx
+          app/v2/mot-de-passe-oublie/actions.ts
+          app/v2/mot-de-passe-oublie/page.tsx
+          app/v2/nouveau-mot-de-passe/actions.ts
+          app/v2/nouveau-mot-de-passe/page.tsx
+          lib/supabase/site-url.ts
           app/v2/inscription/page.tsx
           app/v2/inscription/actions.ts
           app/v2/compte/actions.ts

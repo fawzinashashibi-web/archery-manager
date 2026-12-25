@@ -5,6 +5,7 @@ import { signIn } from "./actions";
 const messages: Record<string, string> = {
   identifiants: "Connexion impossible. Vérifiez votre adresse e-mail et votre mot de passe.",
   confirmation: "Le lien de confirmation est invalide ou a expiré. Vous pouvez demander un nouvel e-mail en créant à nouveau votre demande.",
+  motdepasse: "Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.",
 };
 
 async function SignInContent({
@@ -28,6 +29,7 @@ async function SignInContent({
         <input id="signin-password" name="password" type="password" autoComplete="current-password" required />
         <button type="submit">Se connecter <span aria-hidden="true">→</span></button>
       </form>
+      <p className="v2-auth-switch"><Link href="/v2/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
       <p className="v2-auth-switch">Vous n’avez pas encore de compte ? <Link href="/v2/inscription">Créer un compte personnel</Link></p>
     </section>
   );
