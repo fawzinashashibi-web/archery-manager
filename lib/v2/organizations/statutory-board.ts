@@ -5,21 +5,17 @@
  * responsibilities. It stores the organization's statutory offices only.
  */
 export interface StatutoryOffice {
-  /** Stable identifier within the composition; custom identifiers are UUID-like slugs. */
+  /** Stable identifier within the composition; custom identifiers are slugs. */
   id: string;
   label: string;
   holderAccountId: string | null;
   source: "template" | "custom";
 }
-
 export interface StatutoryBoardComposition {
   schemaVersion: 1;
   offices: StatutoryOffice[];
 }
-
-export const DEFAULT_STATUTORY_OFFICES: ReadonlyArray<
-  Pick<StatutoryOffice, "id" | "label">
-> = [
+export const DEFAULT_STATUTORY_OFFICES: ReadonlyArray<Pick<StatutoryOffice, "id" | "label">> = [
   { id: "president", label: "Président" },
   { id: "vice-president", label: "Vice-président" },
   { id: "secretary", label: "Secrétaire" },
@@ -27,20 +23,16 @@ export const DEFAULT_STATUTORY_OFFICES: ReadonlyArray<
   { id: "treasurer", label: "Trésorier" },
   { id: "treasurer-adjunct", label: "Trésorier adjoint" },
 ];
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_OFFICES = 40;
 const MAX_LABEL_LENGTH = 100;
-
 export class StatutoryBoardCompositionError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "StatutoryBoardCompositionError";
   }
 }
-
 /** Creates a fresh, editable copy of the suggested standard composition. */
 export function createDefaultStatutoryBoardComposition(): StatutoryBoardComposition {
   return {
@@ -52,7 +44,6 @@ export function createDefaultStatutoryBoardComposition(): StatutoryBoardComposit
     })),
   };
 }
-
 /** Adds a custom statutory office without changing application permissions. */
 export function addCustomStatutoryOffice(
   composition: StatutoryBoardComposition,
@@ -75,15 +66,9 @@ export function addCustomStatutoryOffice(
   }
   return {
     schemaVersion: 1,
-    offices: [...composition.offices, {
-      id,
-      label,
-      holderAccountId: null,
-      source: "custom",
-    }],
+    offices: [...composition.offices, { id, label, holderAccountId: null, source: "custom" }],
   };
 }
-
 /** Renames a statutory office while preserving its stable identifier and holder. */
 export function renameStatutoryOffice(
   composition: StatutoryBoardComposition,
@@ -105,25 +90,23 @@ export function renameStatutoryOffice(
     ),
   };
 }
-
-/** Removes a statutory office; the President entry cannot be removed. */
+/** Removes a statutory office; the application President remains separately managed. */
 export function removeStatutoryOffice(
   composition: StatutoryBoardComposition,
   officeId: string,
 ): StatutoryBoardComposition {
   validateStatutoryBoardComposition(composition);
-  if (officeId === "president") {
-    throw new StatutoryBoardCompositionError("La fonction de Président est obligatoire dans Archery Manager.");
-  }
   if (!composition.offices.some((office) => office.id === officeId)) {
     throw new StatutoryBoardCompositionError("Fonction statutaire introuvable.");
+  }
+  if (composition.offices.length === 1) {
+    throw new StatutoryBoardCompositionError("La composition doit conserver au moins une fonction statutaire.");
   }
   return {
     schemaVersion: 1,
     offices: composition.offices.filter((office) => office.id !== officeId),
   };
 }
-
 /** Assigns or clears the person holding a statutory office. */
 export function assignStatutoryOfficeHolder(
   composition: StatutoryBoardComposition,
@@ -144,11 +127,8 @@ export function assignStatutoryOfficeHolder(
     ),
   };
 }
-
 /** Validates untrusted JSON before it is saved or independently confirmed. */
-export function validateStatutoryBoardComposition(
-  value: unknown,
-): asserts value is StatutoryBoardComposition {
+export function validateStatutoryBoardComposition(value: unknown): asserts value is StatutoryBoardComposition {
   if (
     value === null ||
     typeof value !== "object" ||
@@ -158,14 +138,11 @@ export function validateStatutoryBoardComposition(
   ) {
     throw new StatutoryBoardCompositionError("La composition statutaire est invalide.");
   }
-
   const offices = (value as { offices: unknown[] }).offices;
   if (offices.length === 0 || offices.length > MAX_OFFICES) {
     throw new StatutoryBoardCompositionError("La composition doit contenir entre 1 et 40 fonctions.");
   }
-
   const ids = new Set<string>();
-  let hasPresident = false;
   for (const candidate of offices) {
     if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) {
       throw new StatutoryBoardCompositionError("Une fonction statutaire est invalide.");
@@ -185,9 +162,5 @@ export function validateStatutoryBoardComposition(
       throw new StatutoryBoardCompositionError("Une fonction statutaire contient des données invalides ou un identifiant en double.");
     }
     ids.add(office.id);
-    if (office.id === "president") hasPresident = true;
-  }
-  if (!hasPresident) {
-    throw new StatutoryBoardCompositionError("La fonction de Président doit figurer dans la composition.");
   }
 }
