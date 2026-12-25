@@ -606,7 +606,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_actor uuid := auth.uid();
 begin
