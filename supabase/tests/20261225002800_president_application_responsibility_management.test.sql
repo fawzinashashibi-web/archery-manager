@@ -38,7 +38,7 @@ select id,'52800000-0000-4000-8000-000000000003','active',current_date,'52800000
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52800000-0000-4000-8000-000000000001',true);
-insert into responsibility_treasurer
+insert into responsibility_secretary
 select public.assign_organization_application_responsibility(
  (select id from responsibility_org),'52800000-0000-4000-8000-000000000001','secretary');
 reset role;

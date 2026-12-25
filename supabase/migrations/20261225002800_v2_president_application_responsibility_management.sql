@@ -183,7 +183,7 @@ begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
-  if p_responsibility_code not in ('secretary', 'treasurer', 'it_manager', 'vice_president') then
+  if p_responsibility_code is null or p_responsibility_code not in ('secretary', 'treasurer', 'it_manager', 'vice_president') then
     raise exception 'Only Secretary, Treasurer, IT manager or Vice-President can be nominated here'
       using errcode = '22023';
   end if;
