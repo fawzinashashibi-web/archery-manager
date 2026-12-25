@@ -16,7 +16,7 @@ create table public.organization_statutory_board_compositions (
     pg_catalog.jsonb_typeof(composition) = 'object'
     and composition->>'schemaVersion' = '1'
     and pg_catalog.jsonb_typeof(composition->'offices') = 'array'
-    and pg_catalog.jsonb_array_length(composition->'offices') between 1 and 40
+    and case when pg_catalog.jsonb_typeof(composition->'offices') = 'array' then pg_catalog.jsonb_array_length(composition->'offices') between 1 and 40 else false end
     and pg_catalog.octet_length(composition::text) <= 16384
   )
 );
@@ -35,7 +35,7 @@ create table public.organization_statutory_board_composition_history (
     pg_catalog.jsonb_typeof(composition) = 'object'
     and composition->>'schemaVersion' = '1'
     and pg_catalog.jsonb_typeof(composition->'offices') = 'array'
-    and pg_catalog.jsonb_array_length(composition->'offices') between 1 and 40
+    and case when pg_catalog.jsonb_typeof(composition->'offices') = 'array' then pg_catalog.jsonb_array_length(composition->'offices') between 1 and 40 else false end
     and pg_catalog.octet_length(composition::text) <= 16384
   )
 );
@@ -179,7 +179,7 @@ begin
     or pg_catalog.jsonb_typeof(p_composition) <> 'object'
     or p_composition->>'schemaVersion' <> '1'
     or pg_catalog.jsonb_typeof(p_composition->'offices') <> 'array'
-    or pg_catalog.jsonb_array_length(p_composition->'offices') not between 1 and 40
+    or case when pg_catalog.jsonb_typeof(p_composition->'offices') = 'array' then pg_catalog.jsonb_array_length(p_composition->'offices') not between 1 and 40 else true end
     or pg_catalog.octet_length(p_composition::text) > 16384
   then
     raise exception 'Statutory composition is invalid' using errcode = '22023';
@@ -193,7 +193,7 @@ begin
     if pg_catalog.jsonb_typeof(v_office) <> 'object'
       or v_id is null or v_id !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or pg_catalog.char_length(v_id) > 60
       or v_label is null or pg_catalog.char_length(pg_catalog.btrim(v_label)) not between 2 and 100
-      or v_source not in ('template','custom')
+      or v_source is null or v_source not in ('template','custom')
       or not (v_office ? 'holderAccountId')
     then
       raise exception 'A statutory office contains invalid fields' using errcode = '22023';
