@@ -93,7 +93,7 @@ test("rejects malformed identifiers before calling the database", async () => {
   assert.equal(client.calls.length, 0);
 });
 
-test("rejects empty or oversized composition snapshots before calling the database", async () => {
+test("rejects empty or structurally invalid statutory compositions before calling the database", async () => {
   const client = fakeClient();
   const base = {
     cycleId,
@@ -106,22 +106,22 @@ test("rejects empty or oversized composition snapshots before calling the databa
       ...base,
       boardComposition: { schemaVersion: 1, offices: [] },
     }),
-    /non-empty JSON object/,
+    /between 1 and 40 functions/,
   );
   await assert.rejects(
     submitOrganizationBoardChangeReport(client, {
       ...base,
       boardComposition: {
         schemaVersion: 1,
-        offices: Array.from({ length: 40 }, (_, index) => ({
-          id: `office-${index}-${"x".repeat(55)}`,
-          label: "F".repeat(100),
+        offices: Array.from({ length: 41 }, (_, index) => ({
+          id: `office-${index}`,
+          label: "Fonction statutaire ${index}",
           holderAccountId: null,
           source: "custom" as const,
         })),
       },
     }),
-    /16 KiB limit/,
+    /between 1 and 40 functions/,
   );
   assert.equal(client.calls.length, 0);
 });
