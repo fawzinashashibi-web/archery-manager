@@ -126,7 +126,7 @@ select extensions.lives_ok(
    null,
    null,
    true
- )$,
+ )$$,
  'the central authority can resolve the case after verifying the supporting documents');
 reset role;
 set constraints all immediate;
