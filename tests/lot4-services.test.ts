@@ -22,6 +22,8 @@ import { hasCompleteScoringRuleValidity, isDateWithinValidityPeriod } from "@/li
 import { calculateTargetLaneScore, calculateTargetScore } from "@/lib/data/target-score-calculation";
 import { buildTrainingScoringLanes, calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
 import { selectTrainingScoreZones } from "@/lib/data/training-score-options";
+import { filterShootingFormatsForRegulation } from "@/lib/data/shooting-configuration";
+import type { Ruleset, ShootingFormat } from "@/lib/models";
 import { archiveArcherDirectoryRecord, listActiveArchers, saveArcherDirectoryRecord } from "@/lib/data/archer-directory-service";
 
 const localValues = new Map<string, string>();
@@ -66,6 +68,28 @@ test("V1 fiches de marque : seuls les scores autorisés par Animal Round et Two-
   assert.deepEqual(selectTrainingScoreZones(zones, "3d", null), []);
 });
 
+
+test("V1 règlement amical : tous les formats actifs restent disponibles, quelle que soit leur fédération d'origine", () => {
+  const rulesets = [
+    { id: "rules-fftl", status: "active", federationId: "fed-fftl" },
+    { id: "rules-ffta", status: "active", federationId: "fed-ffta" },
+  ] as Ruleset[];
+  const formats = [
+    { id: "animal-round", rulesetId: "rules-fftl", isActive: true, name: "Animal Round" },
+    { id: "two-shoot-fftl", rulesetId: "rules-fftl", isActive: true, name: "Two-shoot FFTL" },
+    { id: "two-shoot-ffta", rulesetId: "rules-ffta", isActive: true, name: "Two-shoot FFTA" },
+    { id: "inactive", rulesetId: "rules-ffta", isActive: false, name: "Format archivé" },
+  ] as ShootingFormat[];
+
+  assert.deepEqual(
+    filterShootingFormatsForRegulation(formats, rulesets, "amical").map((format) => format.id),
+    ["animal-round", "two-shoot-fftl", "two-shoot-ffta"],
+  );
+  assert.deepEqual(
+    filterShootingFormatsForRegulation(formats, rulesets, "fed-fftl").map((format) => format.id),
+    ["animal-round", "two-shoot-fftl"],
+  );
+});
 
 async function resetDatabase(): Promise<void> {
   closeAppDatabase();
