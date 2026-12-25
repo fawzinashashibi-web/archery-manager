@@ -79,6 +79,10 @@ where organization_id=(select id from recovery_test_org)
   and affected_account_id='53200000-0000-4000-8000-000000000002'
   and status='open';
 
+-- The deadline processor's suspended-account check has been flushed above.
+-- Restore deferred checks so central successor replacement is atomic.
+set constraints all deferred;
+
 select extensions.is(
  (select status::text from public.user_accounts where id='53200000-0000-4000-8000-000000000002'),
  'suspended','the former secretary remains suspended after the governance hold');
