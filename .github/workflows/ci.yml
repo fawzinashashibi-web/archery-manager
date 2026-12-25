@@ -73,8 +73,10 @@ jobs:
           tests/lot4-upgrade.test.ts
           lib/v2/organizations/board-change-service.ts
           lib/v2/organizations/organization-service.ts
+          lib/v2/organizations/membership-application-service.ts
           tests/v2-board-change-service.test.ts
           tests/v2-organization-service.test.ts
+          tests/v2-membership-application-service.test.ts
           lib/supabase/client.ts
           lib/supabase/env.ts
           lib/supabase/proxy.ts
