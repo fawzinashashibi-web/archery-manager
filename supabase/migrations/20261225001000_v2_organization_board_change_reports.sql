@@ -411,7 +411,10 @@ create function app_private.validate_organization_board_change_cycle_update()
 returns trigger
 language plpgsql
 set search_path = ''
-as $$
+as $
+declare
+  v_report_count integer;
+  v_reports_match boolean;
 begin
   if old.status <> 'awaiting_confirmation'
     or new.status not in ('confirmed', 'divergent')
@@ -423,9 +426,24 @@ begin
     raise exception 'A board-change cycle can only transition once from awaiting confirmation to a terminal state'
       using errcode = '55000';
   end if;
+
+  select count(*), count(distinct r.new_president_account_id) = 1
+      and count(distinct r.board_composition) = 1
+    into v_report_count, v_reports_match
+  from public.organization_board_change_reports r
+  where r.cycle_id = old.id;
+
+  if v_report_count <> 2
+    or (new.status = 'confirmed' and not v_reports_match)
+    or (new.status = 'divergent' and v_reports_match)
+  then
+    raise exception 'A board-change cycle can be confirmed or marked divergent only after two reports have been compared'
+      using errcode = '23514';
+  end if;
+
   return new;
 end;
-$$;
+$;
 
 revoke all on function app_private.validate_organization_board_change_cycle_update()
   from public, anon, authenticated, service_role;
