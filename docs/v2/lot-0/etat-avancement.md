@@ -44,15 +44,17 @@ Dernière mise à jour : 25 décembre 2026
 - [ ] Valider la matrice des droits par type de compte, rôle, relation et état de ressource.
 - [ ] Définir les règles de conservation, d'archivage et de suppression.
 - [x] Approuver le modèle conceptuel relationnel V2 comme base de départ pour la programmation ; les arbitrages explicitement ouverts restent réservés.
-- [x] Créer la première migration de cycle de vie du compte personnel, avec RLS restrictive et création automatique du compte applicatif après inscription Auth.\n- [x] Créer la migration du journal d'audit append-only, avec écriture réservée à une fonction serveur dédiée et interdiction des mutations directes.\n- [x] Ajouter les tests pgTAP structurels des deux migrations ; leur exécution reste à faire sur une instance Supabase locale.
+- [x] Créer la première migration de cycle de vie du compte personnel, avec RLS restrictive et création automatique du compte applicatif après inscription Auth.
+- [x] Créer la migration du journal d'audit append-only, avec écriture réservée à une fonction serveur dédiée et interdiction des mutations directes.
+- [x] Ajouter et exécuter les tests pgTAP structurels des migrations ; validation CI Supabase locale confirmée.
 - [x] Intégrer la fondation SSR Next.js 16 : clients navigateur/serveur, proxy de session, configuration publique et dépendances verrouillées (CI validée sur `aa261eb`).
-- [x] Construire les premiers parcours Auth : inscription à un compte personnel unique, confirmation e-mail, connexion, déconnexion et consultation de son propre compte ; validation CI (113 tests, TypeScript, ESLint ciblé et build de production, commit `ea30678`).
+- [x] Construire les premiers parcours Auth : inscription à un compte personnel unique, confirmation e-mail, connexion, déconnexion et consultation de son propre compte ; validation CI (104 tests, TypeScript, ESLint ciblé et build de production, commit `ea30678`).
 - [x] Ajouter la récupération et la réinitialisation du mot de passe par e-mail, avec réponse anti-énumération et vérification de la session de récupération ; validation CI sur le commit `2471e6f`.
 - [ ] Compléter les réglages de sécurité du compte (changement d'adresse e-mail, gestion des sessions et facteurs supplémentaires selon les capacités Auth retenues).
-- [x] Créer la migration 0012 : état de vérification distinct pour Organisations/Fédérations, adhésion fondatrice et responsabilité applicative provisoire du créateur d'une Organisation, RPC de liste limitée aux Organisations où le compte connecté a une adhésion et une responsabilité actives (158 assertions pgTAP validées sur `8ef63c4`).
+- [x] Créer la migration 0012 : état de vérification distinct pour Organisations/Fédérations, adhésion fondatrice et responsabilité applicative provisoire du créateur d'une Organisation, RPC de liste limitée aux Organisations où le compte connecté a une adhésion et une responsabilité actives (150 assertions pgTAP validées sur `3f6cfc6`).
 - [x] Ajouter le service typé de création/liste des Organisations et ses tests unitaires.
 - [x] Ajouter les écrans de création, de liste personnelle et de modification d'une Organisation en brouillon ; la modification est réservée au Président provisoire et interdite après vérification (CI applicative validée sur `249a95b`).
-- [x] Ajouter la migration 0013 et ses 8 tests pgTAP : modification limitée à l'identité d'une fiche brouillon, audit append-only, refus d'un compte tiers et refus après vérification ; 158 assertions pgTAP réussies sur 12 fichiers.
+- [x] Ajouter la migration 0013 et ses 8 tests pgTAP : modification limitée à l'identité d'une fiche brouillon, audit append-only, refus d'un compte tiers et refus après vérification ; 158 assertions pgTAP réussies sur 12 fichiers (commit `8ef63c4`).
 - [ ] Créer le projet Supabase distant et renseigner ses variables publiques dans l'environnement de déploiement.
 - [ ] Valider les tests d'isolation entre comptes avant toute donnée réelle.
 
@@ -64,7 +66,18 @@ Dernière mise à jour : 25 décembre 2026
 - Voir [Gouvernance des responsables](./gouvernance-responsables-entites.md) — continuité, récupération, accès par adhérents désignés, perte de qualité d'adhérent et droits par défaut du Président validés. Les modalités administratives de vérification sont reportées à une version ultérieure.
 - Voir [Audit du modèle V1 vers V2](./audit-modele-v1-vers-v2.md) — constats et écarts structurants.
 
-Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.\n\n### Première tranche de programmation V2\n\nBranche : `feature/v2-lot0-foundation`.\n\n- Migration `20261225000100_v2_identity_foundation.sql` : état du compte applicatif lié à `auth.users`, création automatique, lecture limitée à son propre compte et aucune mutation directe par le client.\n- Migration `20261225000200_v2_audit_foundation.sql` : journal d'événements append-only ; aucune lecture ni écriture directe accordée aux rôles applicatifs ; écriture via `app_private.write_audit_event`, réservée au rôle serveur `service_role`.\n- Tests pgTAP : contrôles structurels des privilèges, de RLS, des politiques et des protections contre modification/suppression. Ces tests sont écrits mais pas encore exécutés.\n- Workflow GitHub Actions dédié : démarrage d'une instance Supabase locale, application des migrations, exécution de pgTAP et arrêt de l'instance ; premier résultat CI en attente de confirmation.\n- Aucune connexion Next.js/Supabase ni aucun déploiement distant n'est activé à ce stade ; les décisions d'architecture imposent d'attendre un schéma et un environnement prêts.
+Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
+
+### Première tranche de programmation V2
+
+Branche : `feature/v2-lot0-foundation`.
+
+- Migration `20261225000100_v2_identity_foundation.sql` : état du compte applicatif lié à `auth.users`, création automatique, lecture limitée à son propre compte et aucune mutation directe par le client.
+- Migration `20261225000200_v2_audit_foundation.sql` : journal d'événements append-only ; aucune lecture ni écriture directe accordée aux rôles applicatifs ; écriture via `app_private.write_audit_event`, réservée au rôle serveur `service_role`.
+- Migrations `20261225000300` à `20261225001300` : registres privés des entités, adhésions, responsabilités applicatives, adjoints, cycles de changement de bureau, création provisoire et modification des Organisations en brouillon.
+- Tests pgTAP : 158 assertions réussies sur 12 fichiers de test, dont les contrôles RLS, privilèges, isolation des comptes, création fondatrice, mises à jour autorisées et refus des opérations non autorisées (CI Supabase locale, commit `8ef63c4`).
+- Fondation Supabase SSR Next.js 16 intégrée : clients navigateur/serveur, proxy de session, Auth, confirmation e-mail et récupération du mot de passe. Les écrans de création/liste/modification des Organisations en brouillon utilisent des RPC sécurisées.
+- Aucun projet Supabase distant n'est encore créé et aucune clé/aucun secret n'est stocké dans Git ; la connexion réelle et les tests e-mail attendent la création de l'environnement distant.
 
 ## Aperçu du portail
 
@@ -72,7 +85,7 @@ Route : `/v2`
 
 État : **Aperçu de conception**.
 
-L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours d'inscription, confirmation e-mail, connexion, déconnexion, récupération/réinitialisation du mot de passe et consultation du compte personnel sont intégrés. La création d'Organisation en brouillon et la liste personnelle sont également disponibles ; les invitations, la gestion complète des responsabilités et la vérification plateforme restent à construire.
+L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours d'inscription, confirmation e-mail, connexion, déconnexion, récupération/réinitialisation du mot de passe et consultation du compte personnel sont intégrés. La création, la liste personnelle et la modification des Organisations en brouillon sont disponibles ; les invitations, la gestion complète des responsabilités, l'admission des membres et la vérification plateforme restent à construire.
 
 - [x] Valider un minimum de deux personnes distinctes par entité : Président, Secrétaire, Trésorier et Responsable informatique.
 - [x] Valider les périmètres distincts des quatre fonctions : Président tous droits ; Secrétaire tous droits opérationnels non financiers sauf révocation, consultation financière en lecture seule, sans pouvoir de modifier les rôles et permissions ; Trésorier opérations financières complètes ; Responsable informatique administration applicative sans droits métier.
@@ -201,6 +214,6 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Ajouter six tests unitaires du service, puis intégrer ses fichiers au contrôle ESLint ciblé de la CI ; tests, TypeScript, ESLint ciblé et build de production réussis sur le commit `b91b737`.
 - [x] Construire la RPC de lecture participant-scoped : chaque déclarant ne voit que sa propre déclaration avant rapprochement ; le nouveau Président et les déclarants voient la composition finale après confirmation ; aucun accès direct aux tables.
 - [x] Ajouter le service TypeScript typé pour l'ouverture, le dépôt et la lecture du cycle, avec tests unitaires ; tests, TypeScript, ESLint ciblé et build de production réussis sur le commit `8591ff0`.
-- [x] Valider en CI l'application de la migration 0011 et ses 14 assertions pgTAP (14/14 ; 135 assertions pgTAP au total, commit `94622b9`), y compris le recours au Trésorier lorsque le Président cumule le Secrétariat et qu'aucun Secrétaire adjoint actif n'est disponible.
+- [x] Valider en CI l'application de la migration 0011 et ses 14 assertions pgTAP (14/14 ; 158 assertions pgTAP au total sur 12 fichiers, commit `8ef63c4`), y compris le recours au Trésorier lorsque le Président cumule le Secrétariat et qu'aucun Secrétaire adjoint actif n'est disponible.
 - [ ] Construire les écrans de suivi du cycle et les notifications indépendantes ; aucune lecture directe des tables de gouvernance depuis le navigateur.
 - [ ] Définir les permissions métier détaillées et les notifications avant d'ouvrir le workflow aux utilisateurs.
