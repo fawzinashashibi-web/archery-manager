@@ -54,7 +54,8 @@ export default function V2PortalPage() {
         </a>
         <div className="v2-header-actions">
           <span className="v2-status"><i /> Nouvelle plateforme</span>
-          <a className="v2-header-link" href="#espaces">Découvrir les espaces</a>
+          <a className="v2-header-link" href="/v2/connexion">Connexion</a>
+          <a className="v2-header-link" href="/v2/inscription">Créer un compte</a>
         </div>
       </header>
 
@@ -110,8 +111,8 @@ export default function V2PortalPage() {
                   <a className="v2-card-primary" href="#informations-publiques">Consulter les informations <span>→</span></a>
                 ) : (
                   <>
-                    <span className="v2-card-primary v2-coming-soon">Espace en préparation</span>
-                    <span className="v2-card-secondary">Création de compte · Connexion</span>
+                    <a className="v2-card-primary" href="/v2/connexion">Accéder à mon compte <span>→</span></a>
+                    <a className="v2-card-secondary v2-card-account-link" href="/v2/inscription">Créer un compte personnel</a>
                   </>
                 )}
               </div>

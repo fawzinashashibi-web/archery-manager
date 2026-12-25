@@ -78,6 +78,13 @@ jobs:
           lib/supabase/proxy.ts
           lib/supabase/server.ts
           proxy.ts
+          lib/supabase/auth.ts
+          app/v2/connexion/actions.ts
+          app/v2/connexion/page.tsx
+          app/v2/inscription/page.tsx
+          app/v2/compte/actions.ts
+          app/v2/compte/page.tsx
+          app/auth/callback/route.ts
       - name: Production build
         run: npm run build
       - name: Full repository ESLint diagnostic (existing backlog)
