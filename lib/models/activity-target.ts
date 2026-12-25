@@ -13,6 +13,9 @@ type ActivityTargetBase = {
 
   // Configuration générale facultative de la cible numérotée.
   targetConfigurationId?: string;
+  imageAssetId?: string;
+  category?: "Groupe I" | "Groupe II" | "Groupe III" | "Groupe IV";
+  distanceYards?: number;
 
   createdAt: string;
   updatedAt?: string;
