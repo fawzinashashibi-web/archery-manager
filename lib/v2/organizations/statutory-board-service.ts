@@ -4,13 +4,13 @@ export class StatutoryBoardServiceError extends Error{readonly code?:string;cons
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function isRecord(v:unknown):v is Record<string,unknown>{return v!==null&&typeof v==="object"&&!Array.isArray(v)}
 async function rpc(c:StatutoryBoardRpcClient,n:string,a:Record<string,unknown>){const r=await c.rpc(n,a);if(r.error)throw new StatutoryBoardServiceError(r.error.message,r.error.code);return r.data}
-export interface StatutoryBoardData{organizationId:string;displayName:string;version:number;composition:StatutoryBoardComposition;eligibleMembers:{accountId:string;email:string|null}[]}
+export interface StatutoryBoardData{organizationId:string;displayName:string;version:number;composition:StatutoryBoardComposition;eligibleMembers:{accountId:string}[]}
 export async function getStatutoryBoardComposition(c:StatutoryBoardRpcClient,organizationId:string):Promise<StatutoryBoardData>{
  if(!UUID.test(organizationId))throw new StatutoryBoardServiceError("Identifiant d’Organisation invalide.");
  const r=await rpc(c,"get_organization_statutory_board_composition",{p_organization_id:organizationId});
  if(!isRecord(r)||r.organization_id!==organizationId||typeof r.display_name!=="string"||!Number.isInteger(r.version)||!Array.isArray(r.eligible_members))throw new StatutoryBoardServiceError("Réponse de composition statutaire invalide.");
  try{validateStatutoryBoardComposition(r.composition)}catch(e){throw new StatutoryBoardServiceError(e instanceof Error?e.message:"Composition invalide.");}
- const eligibleMembers=r.eligible_members.map((m)=>{if(!isRecord(m)||typeof m.account_id!=="string"||!UUID.test(m.account_id)||!(m.email===null||typeof m.email==="string"))throw new StatutoryBoardServiceError("Liste des membres actifs invalide.");return{accountId:m.account_id,email:m.email as string|null};});
+ const eligibleMembers=r.eligible_members.map((accountId)=>{if(typeof accountId!=="string"||!UUID.test(accountId))throw new StatutoryBoardServiceError("Liste des membres actifs invalide.");return{accountId};});
  return{organizationId,displayName:r.display_name,version:r.version as number,composition:r.composition,eligibleMembers};
 }
 export async function saveStatutoryBoardComposition(c:StatutoryBoardRpcClient,i:{organizationId:string;composition:StatutoryBoardComposition;expectedVersion:number}):Promise<number>{
