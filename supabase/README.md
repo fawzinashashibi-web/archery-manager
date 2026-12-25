@@ -63,3 +63,9 @@ The third migration creates the initial private registries for organizations and
 - successful creation is written to the audit event store.
 
 The originating account field is provenance only; it does not itself confer a President or other governance role. Memberships, role assignments, initial governance activation, federation affiliations and public visibility are deliberately not implemented by this migration. Those require their own domain model and RLS contract before being exposed in the application.
+
+## Migrations 0004–0005 — secure RPC boundary
+
+The entity-creation implementation remains in the non-exposed `app_private` schema. Two narrow wrappers, `public.create_organization` and `public.create_federation`, are the PostgREST entry points for authenticated users. They derive identity from the authenticated session; callers cannot supply an actor ID.
+
+The private implementation functions are not executable by API roles, and the private schema is not granted to browser roles. The wrappers alone are granted to `authenticated`; anonymous and service roles cannot invoke these end-user operations.
