@@ -816,7 +816,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_actor_account_id uuid;
   v_cycle_id uuid;
@@ -835,7 +835,7 @@ begin
 
   return v_cycle_id;
 end;
-$;
+$$;
 
 create function public.submit_organization_board_change_report(
   p_cycle_id uuid,
@@ -847,7 +847,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_actor_account_id uuid;
   v_report_id uuid;
@@ -868,7 +868,7 @@ begin
 
   return v_report_id;
 end;
-$;
+$$;
 
 revoke all on function public.open_organization_board_change_cycle(uuid)
   from public, anon, authenticated, service_role;
