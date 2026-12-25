@@ -49,6 +49,9 @@ Dernière mise à jour : 25 décembre 2026
 - [x] Construire les premiers parcours Auth : inscription à un compte personnel unique, confirmation e-mail, connexion, déconnexion et consultation de son propre compte ; validation complète CI (104 tests, TypeScript, ESLint ciblé et global, build de production, commit `ea30678`).
 - [x] Ajouter la récupération et la réinitialisation du mot de passe par e-mail, avec réponse anti-énumération et vérification de la session de récupération ; validation complète CI sur le commit `2471e6f`.
 - [ ] Compléter les réglages de sécurité du compte (changement d'adresse e-mail, gestion des sessions et facteurs supplémentaires selon les capacités Auth retenues).
+- [x] Créer la migration 0012 : état de vérification distinct pour Organisations/Fédérations, adhésion fondatrice et responsabilité applicative provisoire du créateur d'une Organisation, RPC de liste limitée aux Organisations où le compte connecté a une adhésion et une responsabilité actives (150 assertions pgTAP validées sur `3f6cfc6`).
+- [x] Ajouter le service typé de création/liste des Organisations et ses tests unitaires.
+- [x] Ajouter les écrans de création d'une Organisation en brouillon et de liste personnelle, avec accès provisoire du créateur (CI applicative validée sur `b88a7aa`).
 - [ ] Créer le projet Supabase distant et renseigner ses variables publiques dans l'environnement de déploiement.
 - [ ] Valider les tests d'isolation entre comptes avant toute donnée réelle.
 
@@ -68,7 +71,7 @@ Route : `/v2`
 
 État : **Aperçu de conception**.
 
-L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours d'inscription, confirmation e-mail, connexion, déconnexion, récupération/réinitialisation du mot de passe et consultation du compte personnel sont intégrés. Les réglages de sécurité avancés et les espaces métier restent à construire.
+L'interface présente les quatre espaces Fédération, Organisation, Archer et Visiteur. Les parcours d'inscription, confirmation e-mail, connexion, déconnexion, récupération/réinitialisation du mot de passe et consultation du compte personnel sont intégrés. La création d'Organisation en brouillon et la liste personnelle sont également disponibles ; les invitations, la gestion complète des responsabilités et la vérification plateforme restent à construire.
 
 - [x] Valider un minimum de deux personnes distinctes par entité : Président, Secrétaire, Trésorier et Responsable informatique.
 - [x] Valider les périmètres distincts des quatre fonctions : Président tous droits ; Secrétaire tous droits opérationnels non financiers sauf révocation, consultation financière en lecture seule, sans pouvoir de modifier les rôles et permissions ; Trésorier opérations financières complètes ; Responsable informatique administration applicative sans droits métier.
