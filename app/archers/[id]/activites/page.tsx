@@ -51,11 +51,11 @@ function ArcherActivitiesPageContent() {
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-900 md:p-8">
       <div className="mx-auto max-w-5xl space-y-5">
-        <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l'archer</Link>
+        <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l&apos;archer</Link>
         <header className="rounded-xl bg-white p-6 shadow-sm">
           <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Fiche archer</p>
           <h1 className="mt-2 text-2xl font-bold">Mes Activités</h1>
-          <p className="mt-2 text-sm text-slate-600">Ce registre contient uniquement les fiches que l'archer a volontairement sauvegardées après validation.</p>
+          <p className="mt-2 text-sm text-slate-600">Ce registre contient uniquement les fiches que l&apos;archer a volontairement sauvegardées après validation.</p>
           <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Rubriques des activités">
             <span className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Historique</span>
             <Link href={`/archers/${archerProfileId}/activites/graphiques`} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50">Graphiques</Link>
@@ -68,7 +68,7 @@ function ArcherActivitiesPageContent() {
         {loading ? <p className="rounded-xl bg-white p-6 text-slate-600">Chargement des fiches…</p>
           : records.length === 0 ? <section className="rounded-xl border border-dashed bg-white p-8 text-center">
             <h2 className="font-semibold">Aucune fiche enregistrée</h2>
-            <p className="mt-2 text-sm text-slate-500">Après validation d'un entraînement, utilisez « Sauvegarder dans mes Activités » sur sa feuille de marque.</p>
+            <p className="mt-2 text-sm text-slate-500">Après validation d&apos;un entraînement, utilisez « Sauvegarder dans mes Activités » sur sa feuille de marque.</p>
           </section>
           : years.map(([year, yearRecords]) => (
             <section key={year} className="rounded-xl bg-white p-5 shadow-sm">

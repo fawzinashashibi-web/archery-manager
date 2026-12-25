@@ -757,7 +757,7 @@ function ArcherProfileContent() {
     return (
       <main className="min-h-screen bg-slate-100 p-6 md:p-10">
         <div className="mx-auto max-w-5xl rounded-xl bg-white p-8">
-          Chargement de la fiche de l'archer...
+          Chargement de la fiche de l&apos;archer...
         </div>
       </main>
     );
@@ -836,7 +836,7 @@ function ArcherProfileContent() {
                 {draft.firstName} {draft.lastName}
               </h1>
               <p className="mt-2 text-slate-500">
-                Fiche personnelle de l'archer
+                Fiche personnelle de l&apos;archer
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
                 <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700">
@@ -893,7 +893,7 @@ function ArcherProfileContent() {
               Modifier les informations personnelles
             </h2>
             <p className="mt-2 text-sm text-slate-500">
-              Les modifications ne seront appliquées qu'après validation.
+              Les modifications ne seront appliquées qu&apos;après validation.
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -977,7 +977,7 @@ function ArcherProfileContent() {
             </div>
 
             <div className="mt-7 border-t border-slate-100 pt-6">
-              <h3 className="font-semibold">Photo de l'archer</h3>
+              <h3 className="font-semibold">Photo de l&apos;archer</h3>
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 {draft.photo ? (
                   <img
@@ -1021,8 +1021,8 @@ function ArcherProfileContent() {
                     Clubs et affiliations
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    Une organisation ne figure qu'une seule fois. Un archer
-                    ne peut avoir qu'une licence par fédération, toutes
+                    Une organisation ne figure qu&apos;une seule fois. Un archer
+                    ne peut avoir qu&apos;une licence par fédération, toutes
                     organisations confondues. Une adhésion peut être sans licence.
                   </p>
                 </div>
@@ -1269,7 +1269,7 @@ function ArcherProfileContent() {
                       </div>
                       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <label className="text-sm">
-                          Famille d'arc
+                          Famille d&apos;arc
                           <select
                             className={inputClass}
                             value={bow.family}
@@ -1308,7 +1308,7 @@ function ArcherProfileContent() {
                           />
                         </label>
                         <label className="text-sm">
-                          Année d'acquisition
+                          Année d&apos;acquisition
                           <input
                             type="number"
                             className={inputClass}
@@ -1368,7 +1368,7 @@ function ArcherProfileContent() {
                               />
                             </label>
                             <label className="text-sm">
-                              Longueur de l'arc (pouces)
+                              Longueur de l&apos;arc (pouces)
                               <input
                                 type="number"
                                 step="0.5"
@@ -1424,7 +1424,7 @@ function ArcherProfileContent() {
                         {bow.family === "compound" && (
                           <>
                             <label className="text-sm">
-                              Allonge réglée de l'arc (pouces)
+                              Allonge réglée de l&apos;arc (pouces)
                               <input
                                 type="number"
                                 step="0.25"
@@ -1593,7 +1593,7 @@ function ArcherProfileContent() {
 
                           {/* REPOSE-FLÈCHE ET BERGER BUTTON */}
                           <label className="text-sm sm:col-span-2">
-                            Repose-flèche / dispositif d'appui
+                            Repose-flèche / dispositif d&apos;appui
                             <select
                               className={inputClass}
                               value={
@@ -1631,7 +1631,7 @@ function ArcherProfileContent() {
                               }}
                             >
                               <option value="">Non renseigné</option>
-                              <option value="shelf">Table d'arc (sans repose-flèche)</option>
+                              <option value="shelf">Table d&apos;arc (sans repose-flèche)</option>
                               <option value="fixed">Repose-flèche fixe</option>
                               <option value="drop_away">Repose-flèche escamotable</option>
                               <option value="berger_button">Berger Button</option>
@@ -1993,7 +1993,7 @@ function ArcherProfileContent() {
                           </select>
                         </label>
                         <label className="text-sm">
-                          Type d'encoche
+                          Type d&apos;encoche
                           <input
                             className={inputClass}
                             value={set.nockType || ""}
@@ -2114,7 +2114,7 @@ function ArcherProfileContent() {
                 <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
                   <h3 className="font-semibold">Archer indépendant</h3>
                   <p className="mt-2 text-sm text-slate-500">
-                    Cet archer n'a actuellement aucune adhésion à un club et
+                    Cet archer n&apos;a actuellement aucune adhésion à un club et
                     aucune licence fédérale.
                   </p>
                 </div>
@@ -2183,7 +2183,7 @@ function ArcherProfileContent() {
 
                 <p className="mt-2 text-sm text-slate-500">
                   Cet historique conserve les différentes périodes de sortie
-                  des effectifs de l'archer. Les affiliations et licences
+                  des effectifs de l&apos;archer. Les affiliations et licences
                   présentées correspondent à chaque épisode et ne sont pas
                   considérées comme des affiliations ou licences actuellement actives.
                 </p>
@@ -2208,7 +2208,7 @@ function ArcherProfileContent() {
                               {episode.reason || "Motif non renseigné"}
                             </h3>
                             <p className="mt-1 text-sm text-slate-500">
-                              Date d'archivage : {formatDate(episode.archivedAt)}
+                              Date d&apos;archivage : {formatDate(episode.archivedAt)}
                             </p>
                           </div>
                           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
@@ -2304,13 +2304,13 @@ function ArcherProfileContent() {
                   </div>
 
                   <p className="mt-2 text-sm text-slate-500">
-                    Les informations ci-dessous ont été reprises d'une ancienne
+                    Les informations ci-dessous ont été reprises d&apos;une ancienne
                     fiche puis vérifiées lors de la création de cette fiche.
                     Cet historique est conservé à titre de traçabilité.
                   </p>
 
                   <p className="mt-3 text-xs text-slate-400">
-                    Référence de l'archive :{" "}
+                    Référence de l&apos;archive :{" "}
                     {archer.archiveVerification.archiveId}
                   </p>
 
@@ -2347,7 +2347,7 @@ function ArcherProfileContent() {
                           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                               <p className="text-xs font-medium text-slate-500">
-                                Valeur issue de l'archive
+                                Valeur issue de l&apos;archive
                               </p>
                               <p className="mt-1 break-words text-sm text-slate-700">
                                 {record.originalValue || "Non renseignée"}
@@ -2376,7 +2376,7 @@ function ArcherProfileContent() {
 
             {/* MATÉRIEL ENREGISTRÉ */}
             <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-semibold">Matériel de l'archer</h2>
+              <h2 className="text-xl font-semibold">Matériel de l&apos;archer</h2>
               <div className="mt-5">
                 <h3 className="font-semibold">Arcs ({bows.length})</h3>
                 {bows.length === 0 ? (
@@ -2417,7 +2417,7 @@ function ArcherProfileContent() {
             <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
               <h2 className="text-xl font-semibold">Activités</h2>
               <p className="mt-3 text-sm text-slate-500">
-                Retrouvez les fiches d'entraînement que l'archer a volontairement conservées.
+                Retrouvez les fiches d&apos;entraînement que l&apos;archer a volontairement conservées.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link href={`/archers/${id}/entrainements`} className="inline-flex rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">
@@ -2447,7 +2447,7 @@ export default function ArcherProfile() {
       fallback={
         <main className="min-h-screen bg-slate-50 p-8">
           <p className="text-slate-600">
-            Chargement de la fiche de l'archer...
+            Chargement de la fiche de l&apos;archer...
           </p>
         </main>
       }

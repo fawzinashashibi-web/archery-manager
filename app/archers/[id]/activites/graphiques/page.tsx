@@ -67,7 +67,7 @@ function ArcherActivityChartsPageContent() {
         <header className="rounded-xl bg-white p-6 shadow-sm">
           <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Mes Activités · Entraînements</p>
           <h1 className="mt-2 text-2xl font-bold">Graphiques de progression</h1>
-          <p className="mt-2 text-sm text-slate-600">Sélectionnez les fiches de votre registre personnel à comparer. Chaque point représente le score d'une fiche à sa date.</p>
+          <p className="mt-2 text-sm text-slate-600">Sélectionnez les fiches de votre registre personnel à comparer. Chaque point représente le score d&apos;une fiche à sa date.</p>
           <nav className="mt-4 flex flex-wrap gap-2 border-b pb-3" aria-label="Rubriques des activités">
             <Link href={`/archers/${archerProfileId}/activites`} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Historique</Link>
             <Link href={`/archers/${archerProfileId}/activites/derniers-resultats`} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Derniers résultats</Link>
@@ -116,7 +116,7 @@ function ArcherActivityChartsPageContent() {
                     ))}
                   </svg>
                 </div>
-                <p className="mt-2 text-xs text-slate-500">Les fiches datées sont affichées dans l'ordre chronologique. Les fiches dont la date est invalide restent dans le registre mais ne peuvent pas être placées sur l'axe des dates. Les scores ne sont pas normalisés entre les formats : le graphique reprend les points enregistrés sur chaque fiche.</p>
+                <p className="mt-2 text-xs text-slate-500">Les fiches datées sont affichées dans l&apos;ordre chronologique. Les fiches dont la date est invalide restent dans le registre mais ne peuvent pas être placées sur l&apos;axe des dates. Les scores ne sont pas normalisés entre les formats : le graphique reprend les points enregistrés sur chaque fiche.</p>
               </div>
             )}
           </section>}

@@ -30,7 +30,7 @@ export default function Home() {
         </h1>
 
         <p className="mt-2 text-sm text-slate-300">
-          Gestion du tir à l'arc
+          Gestion du tir à l&apos;arc
         </p>
 
         <nav className="mt-6 flex flex-wrap gap-3">

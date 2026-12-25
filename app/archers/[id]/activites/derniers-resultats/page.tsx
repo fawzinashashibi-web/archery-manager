@@ -31,7 +31,7 @@ function LatestTrainingResultsContent() {
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-900 md:p-8">
       <div className="mx-auto max-w-5xl space-y-5">
-        <Link href={`/archers/${archerProfileId}/activites`} className="text-sm text-blue-700 hover:underline">← Retour à l'historique des activités</Link>
+        <Link href={`/archers/${archerProfileId}/activites`} className="text-sm text-blue-700 hover:underline">← Retour à l&apos;historique des activités</Link>
         <header className="rounded-xl bg-white p-6 shadow-sm">
           <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Mes Activités · Entraînements</p>
           <h1 className="mt-2 text-2xl font-bold">Derniers résultats</h1>

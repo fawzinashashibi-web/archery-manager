@@ -833,7 +833,7 @@ export default function ArchersPage() {
                   <th className="px-5 py-4 font-semibold">Archer</th>
                   <th className="px-5 py-4 font-semibold">Licence(s)</th>
                   <th className="px-5 py-4 font-semibold">Club(s)</th>
-                  <th className="px-5 py-4 font-semibold">Type d'arc</th>
+                  <th className="px-5 py-4 font-semibold">Type d&apos;arc</th>
                   <th className="px-5 py-4 font-semibold">Statut</th>
                   <th className="px-5 py-4 text-center font-semibold">
                     Actions

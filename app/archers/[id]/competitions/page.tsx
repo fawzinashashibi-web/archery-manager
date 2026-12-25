@@ -68,18 +68,18 @@ function ArcherCompetitionResultsContent() {
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-900 md:p-8">
       <div className="mx-auto max-w-5xl space-y-5">
-        <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l'archer</Link>
+        <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l&apos;archer</Link>
         <header className="rounded-xl bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Compte de l'archer</p>
+          <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Compte de l&apos;archer</p>
           <h1 className="mt-2 text-2xl font-bold">Mes compétitions</h1>
-          <p className="mt-2 text-sm text-slate-600">Vous pouvez retirer une feuille de marque ou le résultat complet de votre compte sans modifier les archives de l'organisateur.</p>
+          <p className="mt-2 text-sm text-slate-600">Vous pouvez retirer une feuille de marque ou le résultat complet de votre compte sans modifier les archives de l&apos;organisateur.</p>
           <p className="mt-3 text-sm text-slate-500">{results.length} résultat(s)</p>
         </header>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {loading ? <p className="rounded-xl bg-white p-6 text-slate-600">Chargement des résultats…</p>
           : results.length === 0 ? <section className="rounded-xl border border-dashed bg-white p-8 text-center">
             <h2 className="font-semibold">Aucun résultat de compétition dans votre compte</h2>
-            <p className="mt-2 text-sm text-slate-500">Les résultats apparaîtront ici après leur validation par l'organisateur.</p>
+            <p className="mt-2 text-sm text-slate-500">Les résultats apparaîtront ici après leur validation par l&apos;organisateur.</p>
           </section>
           : <section className="space-y-3">
             {results.map((record) => (
