@@ -112,8 +112,7 @@ create table public.organization_board_change_events (
       'cycle_opened',
       'report_received',
       'reports_matched',
-      'reports_diverged',
-      'cycle_cancelled'
+      'reports_diverged'
     )),
   constraint organization_board_change_events_details_check
     check (
