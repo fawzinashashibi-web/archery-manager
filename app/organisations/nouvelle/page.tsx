@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createOrganization } from "@/lib/data/organization-service";
+import { importImageFile } from "@/lib/data/media-service";
 
 const organizationTypes = [
   { value: "club", label: "Club" },
@@ -23,6 +24,7 @@ export default function NewOrganizationPage() {
   const [legalStatus, setLegalStatus] = useState("");
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -32,8 +34,10 @@ export default function NewOrganizationPage() {
     setSaving(true);
     setMessage("");
     try {
+      const logoAsset = logoFile ? await importImageFile(logoFile) : undefined;
       const organization = await createOrganization({
         name, shortName, countryCode, city, organizationType, legalStatus, description, isActive,
+        logoMediaAssetId: logoAsset?.id,
       });
       router.push(`/organisations/${organization.id}`);
     } catch (error) {
@@ -57,6 +61,7 @@ export default function NewOrganizationPage() {
             <div className="mt-5 space-y-5">
               <div><label className="text-sm font-medium">Nom de l&apos;organisation *</label><input required value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
               <div><label className="text-sm font-medium">Nom abrégé</label><input value={shortName} onChange={(e) => setShortName(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4"><p className="text-sm font-semibold">Logo de l’organisation (facultatif)</p><p className="mt-1 text-sm text-slate-600">Ajoutez une image JPEG, PNG, WebP ou GIF de 10 Mo maximum.</p><label className="mt-3 inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-5 py-3 font-semibold text-slate-950 hover:bg-amber-400">Parcourir<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => setLogoFile(event.target.files?.[0] ?? null)} /></label>{logoFile && <p className="mt-2 text-sm text-slate-700">{logoFile.name}</p>}</div>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div><label className="text-sm font-medium">Pays (code ISO) *</label><input required minLength={2} maxLength={2} value={countryCode} onChange={(e) => setCountryCode(e.target.value.toUpperCase())} placeholder="FR" className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
                 <div><label className="text-sm font-medium">Ville</label><input value={city} onChange={(e) => setCity(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></div>
