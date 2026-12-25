@@ -78,6 +78,26 @@ select extensions.throws_ok(
 );
 reset role;
 
+insert into public.organization_memberships (
+  organization_id, account_id, status, joined_on, created_by_account_id
+) values (
+  (select id from test_editable_organization),
+  '53000000-0000-4000-8000-000000000002',
+  'active',
+  current_date,
+  '53000000-0000-4000-8000-000000000001'
+);
+
+insert into public.organization_office_assignments (
+  organization_id, account_id, office_code, assigned_on, assigned_by_account_id
+) values (
+  (select id from test_editable_organization),
+  '53000000-0000-4000-8000-000000000002',
+  'secretary',
+  current_date,
+  '53000000-0000-4000-8000-000000000001'
+);
+
 update public.organizations
 set verification_status = 'verified'
 where id = (select id from test_editable_organization);

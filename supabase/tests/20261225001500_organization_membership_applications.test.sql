@@ -14,7 +14,8 @@ select extensions.ok(
  'anonymous and direct browser table access are denied');
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('51500000-0000-4000-8000-000000000001','authenticated','authenticated','app-secretary@example.test','x',now(),'{}','{}',now(),now()),
- ('51500000-0000-4000-8000-000000000002','authenticated','authenticated','applicant@example.test','x',now(),'{}','{}',now(),now());
+ ('51500000-0000-4000-8000-000000000002','authenticated','authenticated','applicant@example.test','x',now(),'{}','{}',now(),now()),
+ ('51500000-0000-4000-8000-000000000003','authenticated','authenticated','treasurer@example.test','x',now(),'{}','{}',now(),now());
 create temporary table app_org(id uuid);
 create temporary table first_app(id uuid);
 create temporary table second_app(id uuid);
@@ -27,6 +28,10 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','51500000-0000-4000-8000-000000000001',true);
 insert into app_org select public.create_organization('Application workflow test');
 reset role;
+insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
+select id,'51500000-0000-4000-8000-000000000003','active',current_date,'51500000-0000-4000-8000-000000000001' from app_org;
+insert into public.organization_office_assignments(organization_id,account_id,office_code,assigned_on,assigned_by_account_id)
+select id,'51500000-0000-4000-8000-000000000003','treasurer',current_date,'51500000-0000-4000-8000-000000000001' from app_org;
 update public.organizations set verification_status='verified' where id=(select id from app_org);
 insert into public.organization_office_assignments(organization_id,account_id,office_code,assigned_on,assigned_by_account_id)
 select id,'51500000-0000-4000-8000-000000000001','secretary',current_date,'51500000-0000-4000-8000-000000000001' from app_org;
