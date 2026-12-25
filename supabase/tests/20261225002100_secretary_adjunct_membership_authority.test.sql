@@ -20,9 +20,9 @@ insert into adjunct_fixture_org select public.create_organization('Secretary adj
 reset role;
 
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
-select id,'52100000-0000-4000-8000-000000000004','active',current_date,'52100000-0000-4000-8000-000000000001' from target_org;
+select id,'52100000-0000-4000-8000-000000000004','active',current_date,'52100000-0000-4000-8000-000000000001' from adjunct_fixture_org;
 insert into public.organization_office_assignments(organization_id,account_id,office_code,assigned_on,assigned_by_account_id)
-select id,'52100000-0000-4000-8000-000000000004','treasurer',current_date,'52100000-0000-4000-8000-000000000001' from target_org;
+select id,'52100000-0000-4000-8000-000000000004','treasurer',current_date,'52100000-0000-4000-8000-000000000001' from adjunct_fixture_org;
 update public.organizations set verification_status='verified' where id=(select id from adjunct_fixture_org);
 insert into public.organization_office_assignments(organization_id,account_id,office_code,assigned_on,assigned_by_account_id)
 select id,'52100000-0000-4000-8000-000000000001','secretary',current_date,'52100000-0000-4000-8000-000000000001'
