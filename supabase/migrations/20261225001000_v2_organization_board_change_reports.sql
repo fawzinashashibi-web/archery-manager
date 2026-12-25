@@ -20,7 +20,7 @@ create table public.organization_board_change_cycles (
     references public.user_accounts (id) on delete restrict,
   confirmed_board_composition jsonb,
   constraint organization_board_change_cycles_status_check
-    check (status in ('awaiting_confirmation', 'confirmed', 'divergent', 'cancelled')),
+    check (status in ('awaiting_confirmation', 'confirmed', 'divergent')),
   constraint organization_board_change_cycles_confirmation_check
     check (
       (status = 'confirmed'
@@ -414,7 +414,7 @@ set search_path = ''
 as $$
 begin
   if old.status <> 'awaiting_confirmation'
-    or new.status not in ('confirmed', 'divergent', 'cancelled')
+    or new.status not in ('confirmed', 'divergent')
     or new.id is distinct from old.id
     or new.organization_id is distinct from old.organization_id
     or new.opened_by_account_id is distinct from old.opened_by_account_id
