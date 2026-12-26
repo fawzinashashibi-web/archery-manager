@@ -1,7 +1,13 @@
 -- pgTAP contract for Organization financial and technical permission boundaries.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(31);
+select extensions.plan(32);
+select extensions.is(
+ (select (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'d.assigned_on<=current_date','')))
+   / pg_catalog.length('d.assigned_on<=current_date')
+  from (select pg_catalog.pg_get_functiondef('app_private.has_organization_financial_permission(uuid,text)'::regprocedure) as definition) source),
+ 2::integer,'both Treasurer and Secretary Adjunct financial permissions require an effective delegation date');
+
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('54600000-0000-4000-8000-000000000001','authenticated','authenticated','president-046@example.test','x',now(),'{}','{}',now(),now()),
