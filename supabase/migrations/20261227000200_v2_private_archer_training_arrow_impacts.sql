@@ -97,7 +97,7 @@ begin
          and comp->'component'->>'targetTypeId'=z->>'targetTypeId'
        ))
       )
-      and p_is_spot=(pg_catalog.coalesce((z->>'isSpot')='true',false) or pg_catalog.upper(z->>'code')='SPOT')
+      and p_is_spot=(coalesce((z->>'isSpot')='true',false) or pg_catalog.upper(z->>'code')='SPOT')
     )
    )
  ) then
