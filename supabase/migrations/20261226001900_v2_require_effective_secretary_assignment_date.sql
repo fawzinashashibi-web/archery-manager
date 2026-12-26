@@ -29,8 +29,6 @@ as $$
           on activation.delegation_id=d.id
          and activation.starts_at<=pg_catalog.clock_timestamp()
          and (activation.ends_at is null or activation.ends_at>pg_catalog.clock_timestamp())
-        join public.organizations org
-          on org.id=m.organization_id and org.verification_status='verified'
         join public.user_accounts actor
           on actor.id=m.account_id and actor.status='active'
         where m.organization_id=p_organization_id and m.account_id=p_actor
@@ -44,8 +42,6 @@ as $$
          and secretary.account_id=m.account_id
          and secretary.office_code='secretary' and secretary.status='active'
          and secretary.assigned_on<=current_date
-        join public.organizations org
-          on org.id=m.organization_id and org.verification_status='verified'
         join public.user_accounts actor
           on actor.id=m.account_id and actor.status='active'
         where m.organization_id=p_organization_id and m.account_id=p_actor
@@ -55,6 +51,6 @@ as $$
 $$;
 
 comment on function app_private.has_secretary_membership_admin_authority(uuid,uuid) is
-  'Active Secretary or explicitly activated Secretary Adjunct may administer membership and consult application queues only with effective Organization-space access, active personal account and membership, verified Organization, and an effective (not future-dated) Secretary assignment.';
+  'Active Secretary or explicitly activated Secretary Adjunct may administer membership and consult application queues only with effective Organization-space access, active personal account and membership, and an effective (not future-dated) Secretary assignment.';
 
 commit;
