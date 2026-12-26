@@ -1,6 +1,23 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+
+/**
+ * Génère un identifiant compatible avec les navigateurs mobiles en HTTP local.
+ */
+function createCompatibleId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { getLocalCalendarDate, hasCompleteScoringRuleValidity } from "@/lib/models";
@@ -418,7 +435,7 @@ function IndividualScoreSheetContent() {
           }
         }
         const record = await saveShotRecord({
-          id: previous?.id ?? crypto.randomUUID(),
+          id: previous?.id ?? createCompatibleId(),
           scoreSheetId: sheet.id,
           shotNumber: number,
           targetId: lane.targetId,
@@ -531,18 +548,18 @@ function IndividualScoreSheetContent() {
       if (nextTargetKind === "composite") {
         const componentCount = Math.max(1, Math.min(20, Number(nextTargetComponentCount) || 1));
         const target = {
-          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          id: createCompatibleId(), activityId, courseId: sheet.courseId,
           number: nextNumber, name: targetName, kind: "composite" as const,
           compositeType: "other" as const, createdAt: now, updatedAt: now,
         };
         const components = Array.from({ length: componentCount }, (_, index) => ({
-          id: crypto.randomUUID(), activityTargetId: target.id, order: index + 1,
+          id: createCompatibleId(), activityTargetId: target.id, order: index + 1,
           targetTypeId, name: `Composant ${index + 1}`, createdAt: now, updatedAt: now,
         }));
         await saveActivityTargetWithComponents(target, components);
       } else {
         await saveActivityTarget({
-          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          id: createCompatibleId(), activityId, courseId: sheet.courseId,
           number: nextNumber, name: targetName, kind: "simple", targetTypeId,
           createdAt: now, updatedAt: now,
         });
