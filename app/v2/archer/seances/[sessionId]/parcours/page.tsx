@@ -6,6 +6,7 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
+import ArcherTrainingCourseEditor from "./course-editor";
 
 export default async function ArcherTrainingCoursesPage({
   params,
@@ -28,6 +29,11 @@ export default async function ArcherTrainingCoursesPage({
         <h1 id="training-courses-title">Parcours de la séance</h1>
         <p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(session.training_date + "T12:00:00Z"))}</p>
         <p>Chaque parcours est enregistré comme une configuration propre à cette séance. Une modification ultérieure d’un autre entraînement ne doit pas modifier cet instantané.</p>
+        <ArcherTrainingCourseEditor
+          sessionId={sessionId}
+          sessionDate={session.training_date}
+          nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
+        />
         {courses.length === 0 ? (
           <div className="v2-org-empty">
             <h2>Aucun parcours configuré</h2>
