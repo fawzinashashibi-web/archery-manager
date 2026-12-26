@@ -97,7 +97,7 @@ begin
     raise exception 'Active membership not found' using errcode = 'P0002';
   end if;
   if v_membership.account_id = v_actor then
-    raise exception 'The President must use the personal resignation process to end their own membership'
+    raise exception 'The acting President or delegated Vice-President must use the personal resignation process to end their own membership'
       using errcode = '42501';
   end if;
   if exists (
@@ -166,7 +166,7 @@ begin
   update public.organization_presidential_delegations d
   set ends_at = greatest(v_now, d.starts_at + interval '1 microsecond'),
       ended_by_account_id = v_actor,
-      end_reason = 'Membership ended by the President'
+      end_reason = 'Membership ended under presidential authority'
   where d.organization_id = p_organization_id
     and d.ends_at is null
     and exists (
@@ -181,7 +181,7 @@ begin
   set status = 'ended',
       ended_on = p_effective_on,
       ended_by_account_id = v_actor,
-      end_reason = 'Membership ended by the President'
+      end_reason = 'Membership ended under presidential authority'
   where d.organization_id = p_organization_id
     and d.status = 'active'
     and (
@@ -199,7 +199,7 @@ begin
   set status = 'ended',
       ended_on = p_effective_on,
       ended_by_account_id = v_actor,
-      end_reason = 'Membership ended by the President'
+      end_reason = 'Membership ended under presidential authority'
   where a.organization_id = p_organization_id
     and a.account_id = v_membership.account_id
     and a.status = 'active';
