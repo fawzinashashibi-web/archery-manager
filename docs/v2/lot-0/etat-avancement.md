@@ -38,6 +38,10 @@ Dernière mise à jour : 26 décembre 2026
   - [x] Étendre la gestion des adhésions au Vice-président uniquement pendant une délégation présidentielle active ; protection explicite de l'adhésion du Président et traçabilité distincte de l'autorité déléguée.
   - [x] Autoriser le Secrétaire et son adjoint explicitement activé à consulter la liste des membres, sans droit de révocation ; le Président et le Vice-président délégué conservent seuls le pouvoir de mettre fin à une adhésion (migrations 039–041, tests pgTAP dédiés ajoutés ; validation CI en cours).
   - [x] Autoriser le Secrétaire et son adjoint explicitement activé à consulter le registre des responsabilités applicatives, sans pouvoir de nomination, modification ou révocation ; les écritures restent réservées au Président et au Vice-président délégué (migration 043 et test pgTAP dédiés ajoutés ; validation CI en cours).
+  - [x] Ajouter les prédicats serveur de permissions financières et techniques : Président/Vice-président délégué complets ; Trésorier complet ; adjoint Trésorier activé en consultation/gestion sans encaissement ni paiement ; Secrétaire et adjoint activé en consultation financière seule ; Responsable informatique en consultation/exploitation/configuration sans administration autonome des accès (migration 046, test pgTAP).
+  - [x] Ajouter l'autorisation explicite, limitée à une Organisation, révocable et auditée par le Président ou le Vice-président délégué pour permettre au Responsable informatique courant d'administrer les accès de cette seule entité (migration 047, test pgTAP).
+  - [ ] Construire les opérations concrètes de création, blocage et retrait d'un accès d'entité, séparées de l'adhésion et du compte personnel ; elles ne sont pas encore exposées par cette autorisation.
+
 - [ ] Construire et valider le catalogue détaillé des permissions et profils de mission par domaine fonctionnel.
 - [x] Valider l'exclusivité des opérations financières au Président et au Trésorier de chaque Organisation et Fédération ; aucune délégation financière à un autre gestionnaire ou collaborateur.
 - [x] Valider que le Trésorier dispose exclusivement de l'accès au domaine financier de son entité, tandis que le Président conserve tous les droits, y compris financiers ; périmètre financier étendu à toutes les recettes et dépenses.
@@ -70,6 +74,15 @@ Dernière mise à jour : 26 décembre 2026
 - Voir [Audit du modèle V1 vers V2](./audit-modele-v1-vers-v2.md) — constats et écarts structurants.
 
 Le projet Supabase distant de développement a été créé par l'utilisateur. Le raccordement effectif de la branche V2, la configuration des variables d'environnement et les tests d'isolation sur ce projet restent à vérifier avant toute donnée réelle. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
+
+### Permissions financières, techniques et administration des accès
+
+- Migration 046 : prédicats internes de contrôle des permissions financières et techniques. Ces fonctions n'accordent aucun accès direct aux tables.
+- Migration 047 : autorisation explicite du Président (ou du Vice-président pendant une délégation présidentielle active), avec motif et journalisation, pour permettre au Responsable informatique actuellement nommé d'administrer les accès dans sa seule Organisation.
+- L'autorisation est rattachée à l'affectation précise du Responsable informatique : elle ne suit pas automatiquement un remplacement. Elle est révocable et son historique est conservé.
+- Le Responsable informatique ne peut pas s'autoriser lui-même, accorder une autorisation à un autre responsable, gérer un compte personnel Archery Manager ou agir dans une autre entité.
+- Cette étape ne crée pas encore les opérations de création, blocage ou retrait d'un accès d'entité. Il faut d'abord séparer explicitement l'accès applicatif à l'Organisation de l'adhésion elle-même et du compte personnel, afin qu'un blocage d'accès ne supprime pas une adhésion ni ne touche les autres entités.
+- Les validations CI des migrations 046–047 et des tests associés sont en cours à la date de cette mise à jour ; ne pas considérer ces deux migrations comme validées avant succès des workflows.
 
 ### Première tranche de programmation V2
 
