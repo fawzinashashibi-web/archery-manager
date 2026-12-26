@@ -74,6 +74,21 @@ select public.assign_organization_application_responsibility((select id from dea
 select public.assign_organization_application_responsibility((select id from deadline_org_three),'53100000-0000-4000-8000-000000000008','treasurer');
 reset role;
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000001',true);
+select public.assign_organization_application_responsibility((select id from deadline_org_one),'53100000-0000-4000-8000-000000000002','vice_president');
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000003',true);
+select public.assign_organization_application_responsibility((select id from deadline_org_two),'53100000-0000-4000-8000-000000000005','vice_president');
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000006',true);
+select public.assign_organization_application_responsibility((select id from deadline_org_three),'53100000-0000-4000-8000-000000000008','vice_president');
+reset role;
+
 update public.organizations set verification_status='verified'
 where id in ((select id from deadline_org_one),(select id from deadline_org_two),(select id from deadline_org_three));
 
