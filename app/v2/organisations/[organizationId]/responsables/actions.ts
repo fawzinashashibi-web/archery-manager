@@ -42,3 +42,18 @@ export async function endOrganizationResponsibilityAction(formData: FormData): P
   revalidatePath("/v2/organisations");
   redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/responsables?retire=1`);
 }
+
+export async function setItAccessAdministrationAuthorizationAction(formData: FormData): Promise<void> {
+  const organizationId = String(formData.get("organization_id") ?? "");
+  const authorized = String(formData.get("authorized") ?? "") === "true";
+  const reason = String(formData.get("reason") ?? "");
+  try {
+    const { setItAccessAdministrationAuthorization } = await import("@/lib/v2/organizations/it-access-administration-service");
+    const supabase = await createClient();
+    await setItAccessAdministrationAuthorization(supabase, { organizationId, authorized, reason });
+  } catch {
+    redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/responsables?erreur=autorisation-informatique`);
+  }
+  revalidatePath(`/v2/organisations/${organizationId}/responsables`);
+  redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/responsables?autorisation-informatique=${authorized ? "accordee" : "retiree"}`);
+}
