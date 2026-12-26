@@ -1,22 +1,6 @@
+import { createCompatibleId } from "@/lib/utils/id";
 import type { Activity, ActivityCourseSnapshot, ActivityRulesetSnapshot, PersonalActivityRecord, ScoreSheet, ShotRecord } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
-
-/**
- * Génère un UUID compatible avec les navigateurs mobiles en HTTP local.
- */
-function createCompatibleId(): string {
-  const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
-  if (typeof cryptoApi?.getRandomValues !== "function") {
-    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
-  }
-  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
-}
-
 /** Enregistre une copie personnelle d'une feuille d'entraînement terminée. */
 export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: string): Promise<PersonalActivityRecord> {
   return withAppTransaction(
