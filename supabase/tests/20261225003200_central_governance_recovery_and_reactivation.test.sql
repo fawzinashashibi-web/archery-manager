@@ -53,6 +53,12 @@ select public.assign_organization_application_responsibility(
  (select id from recovery_test_org),'53200000-0000-4000-8000-000000000002','secretary');
 reset role;
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53200000-0000-4000-8000-000000000001',true);
+select public.assign_organization_application_responsibility(
+ (select id from recovery_test_org),'53200000-0000-4000-8000-000000000004','vice_president');
+reset role;
+
 update public.organizations set verification_status='verified'
 where id=(select id from recovery_test_org);
 set constraints all immediate;
