@@ -137,7 +137,8 @@ export function calculateTrainingScoreSummary(
     const targetConfiguration = target.shootingConfigurations
       .find((item) => item.configuration.shootingFormatId === shootingFormatId)?.configuration;
     const spotCounting = targetConfiguration?.spotCounting;
-    const spotsEnabled = spotCounting?.enabled ?? format.spotCounting?.enabled ?? true;
+    // Legacy scoring counts spots by default; only an explicit target override disables it.
+    const spotsEnabled = spotCounting?.enabled ?? true;
     if (spotsEnabled) {
       const maxSpots = spotCounting?.maxPerComponent ?? format.spotCounting?.maxPerComponent;
       for (const entry of laneEntries) {
