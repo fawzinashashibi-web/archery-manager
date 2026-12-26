@@ -1,0 +1,126 @@
+-- pgTAP contract for Organization financial and technical permission boundaries.
+begin;
+create extension if not exists pgtap with schema extensions;
+select extensions.plan(25);
+
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
+ ('54600000-0000-4000-8000-000000000001','authenticated','authenticated','president-046@example.test','x',now(),'{}','{}',now(),now()),
+ ('54600000-0000-4000-8000-000000000002','authenticated','authenticated','secretary-046@example.test','x',now(),'{}','{}',now(),now()),
+ ('54600000-0000-4000-8000-000000000003','authenticated','authenticated','treasurer-046@example.test','x',now(),'{}','{}',now(),now()),
+ ('54600000-0000-4000-8000-000000000004','authenticated','authenticated','it-046@example.test','x',now(),'{}','{}',now(),now()),
+ ('54600000-0000-4000-8000-000000000005','authenticated','authenticated','vice-president-046@example.test','x',now(),'{}','{}',now(),now()),
+ ('54600000-0000-4000-8000-000000000006','authenticated','authenticated','secretary-adjunct-046@example.test','x',now(),'{}','{}',now(),now()),
+ ('54600000-0000-4000-8000-000000000007','authenticated','authenticated','treasurer-adjunct-046@example.test','x',now(),'{}','{}',now(),now());
+
+create temporary table permission_test_org(id uuid);
+create temporary table permission_test_assignments(code text, id uuid);
+grant select,insert on permission_test_org,permission_test_assignments to authenticated;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000001',true);
+insert into permission_test_org select public.create_organization('Finance and technical permissions test');
+reset role;
+
+insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
+select id,account_id,'active',current_date,'54600000-0000-4000-8000-000000000001'
+from permission_test_org
+cross join (values
+ ('54600000-0000-4000-8000-000000000002'::uuid),
+ ('54600000-0000-4000-8000-000000000003'::uuid),
+ ('54600000-0000-4000-8000-000000000004'::uuid),
+ ('54600000-0000-4000-8000-000000000005'::uuid),
+ ('54600000-0000-4000-8000-000000000006'::uuid),
+ ('54600000-0000-4000-8000-000000000007'::uuid)
+) members(account_id);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000001',true);
+insert into permission_test_assignments
+select 'secretary',public.assign_organization_application_responsibility((select id from permission_test_org),'54600000-0000-4000-8000-000000000002','secretary');
+insert into permission_test_assignments
+select 'treasurer',public.assign_organization_application_responsibility((select id from permission_test_org),'54600000-0000-4000-8000-000000000003','treasurer');
+insert into permission_test_assignments
+select 'it_manager',public.assign_organization_application_responsibility((select id from permission_test_org),'54600000-0000-4000-8000-000000000004','it_manager');
+insert into permission_test_assignments
+select 'vice_president',public.assign_organization_application_responsibility((select id from permission_test_org),'54600000-0000-4000-8000-000000000005','vice_president');
+reset role;
+
+update public.organizations set verification_status='verified' where id=(select id from permission_test_org);
+
+insert into public.organization_adjunct_delegations(
+ organization_id,titular_assignment_id,adjunct_account_id,assigned_by_account_id,assigned_on
+)
+select (select id from permission_test_org),a.id,'54600000-0000-4000-8000-000000000006','54600000-0000-4000-8000-000000000002',current_date
+from permission_test_assignments a where a.code='secretary';
+insert into public.organization_adjunct_delegations(
+ organization_id,titular_assignment_id,adjunct_account_id,assigned_by_account_id,assigned_on
+)
+select (select id from permission_test_org),a.id,'54600000-0000-4000-8000-000000000007','54600000-0000-4000-8000-000000000003',current_date
+from permission_test_assignments a where a.code='treasurer';
+
+insert into public.organization_adjunct_activations(delegation_id,activated_by_account_id,activation_reason,starts_at)
+select d.id,'54600000-0000-4000-8000-000000000001','Absence temporaire du titulaire',pg_catalog.statement_timestamp()
+from public.organization_adjunct_delegations d
+where d.organization_id=(select id from permission_test_org);
+
+insert into public.organization_presidential_delegations(
+ organization_id,vice_president_assignment_id,activation_source,activated_by_account_id,
+ activation_reason,starts_at
+)
+select (select id from permission_test_org),a.id,'president_request',
+ '54600000-0000-4000-8000-000000000001','Délégation temporaire de test',pg_catalog.statement_timestamp()
+from permission_test_assignments a where a.code='vice_president';
+
+-- President: complete financial and technical authority.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000001',true);
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'collect'),'President may collect');
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'President may pay');
+select extensions.ok(app_private.has_organization_technical_permission((select id from permission_test_org),'manage_access'),'President may administer entity access');
+
+-- Treasurer: all financial operations, no technical administration.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000003',true);
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Treasurer may view finances');
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),'Treasurer may manage finances');
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'collect'),'Treasurer may collect');
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'Treasurer may pay');
+select extensions.ok(not app_private.has_organization_technical_permission((select id from permission_test_org),'configure'),'Treasurer has no technical configuration rights');
+
+-- Secretary: financial consultation only.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000002',true);
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Secretary may view finances');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),'Secretary cannot manage finances');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'Secretary cannot pay');
+
+-- IT Manager: technical operations only; access administration remains under President control.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000004',true);
+select extensions.ok(app_private.has_organization_technical_permission((select id from permission_test_org),'view'),'IT Manager may view technical settings');
+select extensions.ok(app_private.has_organization_technical_permission((select id from permission_test_org),'operate'),'IT Manager may operate technical services');
+select extensions.ok(app_private.has_organization_technical_permission((select id from permission_test_org),'configure'),'IT Manager may configure technical services');
+select extensions.ok(not app_private.has_organization_technical_permission((select id from permission_test_org),'manage_access'),'IT Manager cannot independently administer entity access');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'IT Manager has no financial access');
+
+-- Activated Secretary Adjunct: Secretary's limited financial consultation only.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000006',true);
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Activated Secretary Adjunct may view finances');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),'Secretary Adjunct cannot manage finances');
+
+-- Activated Treasurer Adjunct: management but never actual collection/payment.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000007',true);
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Activated Treasurer Adjunct may view finances');
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),'Activated Treasurer Adjunct may manage financial records');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'collect'),'Treasurer Adjunct cannot collect');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'Treasurer Adjunct cannot pay');
+
+-- Delegated Vice-President inherits presidential authority only while delegation is active.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000005',true);
+select extensions.ok(app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'Delegated Vice-President may pay');
+select extensions.ok(app_private.has_organization_technical_permission((select id from permission_test_org),'manage_access'),'Delegated Vice-President may administer entity access');
+update public.organization_presidential_delegations
+set ends_at=pg_catalog.statement_timestamp() + interval '1 second',
+    ended_by_account_id='54600000-0000-4000-8000-000000000001',
+    end_reason='Fin de la délégation de test'
+where organization_id=(select id from permission_test_org) and ends_at is null;
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'Vice-President loses financial authority when delegation ends');
+
+select * from extensions.finish();
+rollback;
