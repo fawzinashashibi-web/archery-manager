@@ -4,6 +4,21 @@ import { federations } from "@/lib/data/references";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { getAllRecords } from "@/lib/data/repository";
 
+/** Génère un UUID même lorsque randomUUID() est indisponible en HTTP local. */
+function createCompatibleId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Mettez-le à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+
 export type AvailableArcher = {
   id: string;
   firstName: string;
@@ -80,10 +95,10 @@ function legacyMembershipsForSync(value: Record<string, unknown>, organizations:
         : federations.find((item) => item.name.trim().toLocaleLowerCase("fr") === label || item.abbreviation?.trim().toLocaleLowerCase("fr") === label)?.id;
       const number = typeof license.number === "string" ? license.number.trim() : "";
       if (!federationId || !number) return [];
-      return [{ id: typeof license.id === "string" && license.id ? license.id : `legacy-license-${index}-${licenseIndex}-${crypto.randomUUID()}`, federationId, number }];
+      return [{ id: typeof license.id === "string" && license.id ? license.id : `legacy-license-${index}-${licenseIndex}-${createCompatibleId()}`, federationId, number }];
     });
     return [{
-      id: typeof membership.id === "string" && membership.id ? membership.id : `legacy-membership-${index}-${crypto.randomUUID()}`,
+      id: typeof membership.id === "string" && membership.id ? membership.id : `legacy-membership-${index}-${createCompatibleId()}`,
       organizationId,
       licenses,
     }];
@@ -264,7 +279,7 @@ export async function saveArcherDirectoryRecord(input: SaveArcherDirectoryInput)
       if (!organizationId) throw new Error("Chaque affiliation doit être rattachée à une organisation.");
       const organization = await requestToPromise(tx.objectStore("organizations").get(organizationId)) as Organization | undefined;
       if (!organization || !organization.isActive) throw new Error("Une organisation sélectionnée est introuvable ou inactive.");
-      const membershipId = item.id?.trim() || crypto.randomUUID();
+      const membershipId = item.id?.trim() || createCompatibleId();
       const membership: Membership = {
         id: membershipId,
         archerProfileId: id,
@@ -280,7 +295,7 @@ export async function saveArcherDirectoryRecord(input: SaveArcherDirectoryInput)
         const number = licenseInput.number.trim();
         if (!federationId || !number) throw new Error("Chaque licence doit comporter une fédération et un numéro.");
         const license: License = {
-          id: licenseInput.id?.trim() || crypto.randomUUID(),
+          id: licenseInput.id?.trim() || createCompatibleId(),
           membershipId,
           federationId,
           number,
