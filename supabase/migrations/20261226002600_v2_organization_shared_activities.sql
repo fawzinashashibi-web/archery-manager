@@ -48,9 +48,7 @@ returns table (
   starts_at timestamp without time zone,
   ends_at timestamp without time zone,
   time_zone text,
-  status text,
-  created_by_account_id uuid,
-  created_at timestamptz
+  status text
 )
 language plpgsql
 stable
@@ -69,7 +67,7 @@ begin
   end if;
   return query
     select a.id,a.activity_type,a.title,a.description,a.location,a.starts_at,a.ends_at,
-      a.time_zone,a.status,a.created_by_account_id,a.created_at
+      a.time_zone,a.status
     from public.organization_activities a
     where a.organization_id=p_organization_id
     order by a.starts_at asc,a.created_at asc;
