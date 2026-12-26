@@ -47,10 +47,13 @@ select extensions.lives_ok(
 insert into nominee_assignment
 select public.assign_organization_application_responsibility(
  (select id from delegated_org),'53900000-0000-4000-8000-000000000003','secretary');
+reset role;
 select extensions.ok(
  exists(select 1 from public.organization_office_assignments where id=(select id from nominee_assignment) and account_id='53900000-0000-4000-8000-000000000003'),
  'the delegated Vice-President can nominate an active member'
 );
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53900000-0000-4000-8000-000000000002',true);
 select extensions.lives_ok(
  pg_catalog.format('select public.end_organization_application_responsibility(%L,%L,%L)',
   (select id from delegated_org),(select id from nominee_assignment),'Fin de mission par VP'),
