@@ -1,0 +1,64 @@
+export interface ArcherTrainingSession {
+  id: string;
+  training_date: string;
+  title: string;
+  location: string | null;
+  duration_minutes: number | null;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface ArcherTrainingSessionRpcClient {
+  rpc(name: string,args?:Record<string,unknown>):PromiseLike<{data:unknown;error:{message:string;code?:string}|null}>;
+}
+export class ArcherTrainingSessionServiceError extends Error {
+  readonly code?:string;
+  constructor(message:string,code?:string){super(message);this.name="ArcherTrainingSessionServiceError";this.code=code;}
+}
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
+function record(value:unknown):value is Record<string,unknown>{return value!==null&&typeof value==="object"&&!Array.isArray(value);}
+function validDate(value:string):boolean{
+ if(!DATE.test(value))return false;
+ const [year,month,day]=value.split("-").map(Number);
+ const parsed=new Date(Date.UTC(year,month-1,day));
+ return parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day;
+}
+function parseSession(value:unknown):ArcherTrainingSession{
+ if(!record(value)||typeof value.id!=="string"||!UUID.test(value.id)||
+  typeof value.training_date!=="string"||!validDate(value.training_date)||
+  typeof value.title!=="string"||!(value.location===null||typeof value.location==="string")||
+  !(value.duration_minutes===null||(typeof value.duration_minutes==="number"&&Number.isInteger(value.duration_minutes)&&value.duration_minutes>=1&&value.duration_minutes<=1440))||
+  typeof value.notes!=="string"||typeof value.created_at!=="string"||typeof value.updated_at!=="string"){
+  throw new ArcherTrainingSessionServiceError("The private training journal RPC returned an invalid session");
+ }
+ return value as unknown as ArcherTrainingSession;
+}
+export async function listMyArcherTrainingSessions(client:ArcherTrainingSessionRpcClient):Promise<ArcherTrainingSession[]>{
+ const result=await client.rpc("get_my_archer_training_sessions");
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+ if(!Array.isArray(result.data))throw new ArcherTrainingSessionServiceError("The private training journal RPC returned an invalid list");
+ return result.data.map(parseSession);
+}
+export async function saveMyArcherTrainingSession(client:ArcherTrainingSessionRpcClient,input:{
+ sessionId?:string;trainingDate:string;title:string;location?:string;durationMinutes?:number|null;notes?:string;
+}):Promise<string>{
+ const title=input.title.trim(),location=input.location?.trim()||null,notes=input.notes?.trim()??"",duration=input.durationMinutes??null;
+ if((input.sessionId!==undefined&&!UUID.test(input.sessionId))||!validDate(input.trainingDate)||
+  title.length<2||title.length>160||(location!==null&&location.length>240)||
+  (duration!==null&&(!Number.isInteger(duration)||duration<1||duration>1440))||notes.length>4000){
+  throw new ArcherTrainingSessionServiceError("Invalid personal training session");
+ }
+ const result=await client.rpc("save_my_archer_training_session",{
+  p_training_date:input.trainingDate,p_title:title,p_location:location,p_duration_minutes:duration,
+  p_notes:notes,p_session_id:input.sessionId??null,
+ });
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+ if(typeof result.data!=="string"||!UUID.test(result.data))throw new ArcherTrainingSessionServiceError("The save session RPC did not return a valid UUID");
+ return result.data;
+}
+export async function deleteMyArcherTrainingSession(client:ArcherTrainingSessionRpcClient,sessionId:string):Promise<void>{
+ if(!UUID.test(sessionId))throw new ArcherTrainingSessionServiceError("Invalid training session identifier");
+ const result=await client.rpc("delete_my_archer_training_session",{p_session_id:sessionId});
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+}
