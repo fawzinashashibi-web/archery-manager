@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getOrganizationResponsibilityManagement } from "@/lib/v2/organizations/responsibility-management-service";
-import { assignOrganizationResponsibilityAction, endOrganizationResponsibilityAction } from "./actions";
+import { getItAccessAdministrationStatus } from "@/lib/v2/organizations/it-access-administration-service";
+import { assignOrganizationResponsibilityAction, endOrganizationResponsibilityAction, setItAccessAdministrationAuthorizationAction } from "./actions";
 
 const labels = {
   president: "Président — responsable principal",
@@ -18,14 +19,17 @@ async function ResponsibilityContent({
   searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
-  searchParams: Promise<{ erreur?: string; nomme?: string; retire?: string }>;
+  searchParams: Promise<{ erreur?: string; nomme?: string; retire?: string; "autorisation-informatique"?: string }>;
 }) {
   await requireCurrentAccount();
   const { organizationId } = await params;
-  const { erreur, nomme, retire } = await searchParams;
+  const query = await searchParams;
+  const { erreur, nomme, retire } = query;
   const supabase = await createClient();
   const data = await getOrganizationResponsibilityManagement(supabase, organizationId);
   const assignableMembers = data.eligibleMembers;
+  const itManager = data.assignments.find((assignment) => assignment.responsibilityCode === "it_manager");
+  const itAccessStatus = data.canManage ? await getItAccessAdministrationStatus(supabase, organizationId) : null;
 
   return (
     <section className="v2-organizations-content">
@@ -38,6 +42,9 @@ async function ResponsibilityContent({
       {nomme === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été attribuée.</p> : null}
       {retire === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été clôturée.</p> : null}
       {erreur ? <p className="v2-auth-error" role="alert">L’opération a été refusée. Vérifiez les droits, l’adhésion active, la présence obligatoire d’un Vice-président dans une Organisation vérifiée et le maintien d’au moins deux responsables distincts.</p> : null}
+      {query["autorisation-informatique"] === "accordee" ? <p className="v2-auth-success" role="status">L’autorisation d’administration des accès informatiques a été accordée.</p> : null}
+      {query["autorisation-informatique"] === "retiree" ? <p className="v2-auth-success" role="status">L’autorisation d’administration des accès informatiques a été retirée.</p> : null}
+      {erreur === "autorisation-informatique" ? <p className="v2-auth-error" role="alert">L’autorisation informatique n’a pas pu être modifiée. Vérifiez que vous êtes Président ou Vice-président actuellement délégué et qu’un Responsable informatique actif est nommé.</p> : null}
 
       <div className="v2-org-card">
         <h2>Responsabilités actives</h2>
@@ -67,6 +74,26 @@ async function ResponsibilityContent({
           ))}
         </div>
       </div>
+
+      {data.canManage ? <div className="v2-org-card">
+        <h2>Administration des accès par le Responsable informatique</h2>
+        <p>Cette autorisation permet uniquement au Responsable informatique actuellement nommé d’administrer les accès à cette Organisation. Elle ne permet ni de supprimer un compte personnel Archery Manager, ni d’intervenir dans une autre entité.</p>
+        {!itManager ? (
+          <p className="v2-auth-legal">Nommez d’abord un Responsable informatique actif pour pouvoir lui accorder cette autorisation.</p>
+        ) : (
+          <>
+            <p className="v2-auth-legal">Responsable informatique : {itManager.email ?? itManager.accountId}</p>
+            <p className="v2-auth-legal">État : {itAccessStatus?.authorized ? "Autorisation active" : "Aucune autorisation active"}.</p>
+            <form action={setItAccessAdministrationAuthorizationAction} className="v2-auth-form">
+              <input type="hidden" name="organization_id" value={organizationId} />
+              <input type="hidden" name="authorized" value={itAccessStatus?.authorized ? "false" : "true"} />
+              <label htmlFor="it-access-reason">Motif de la décision</label>
+              <input id="it-access-reason" name="reason" type="text" minLength={3} maxLength={500} required placeholder={itAccessStatus?.authorized ? "Motif du retrait" : "Motif de l’autorisation"} />
+              <button className="v2-auth-secondary" type="submit">{itAccessStatus?.authorized ? "Retirer l’autorisation" : "Autoriser l’administration des accès"}</button>
+            </form>
+          </>
+        )}
+      </div> : null}
 
       {data.canManage ? <div className="v2-org-card">
         <h2>Nommer un responsable</h2>
