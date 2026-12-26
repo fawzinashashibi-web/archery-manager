@@ -1,6 +1,22 @@
 import type { CompetitionScoreDispute, CompetitionScoreDisputeEvent, CompetitionScoreDisputeStatus, OfficialScore, ScoreSheet, ScoreWorkflowNotification } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 
+/**
+ * Génère un UUID compatible avec les navigateurs mobiles en HTTP local.
+ */
+function createCompatibleId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 export async function listScoreDisputes(officialScoreId: string): Promise<CompetitionScoreDispute[]> {
   return withAppTransaction(["competitionScoreDisputes"], "readonly", (tx) => requestToPromise(tx.objectStore("competitionScoreDisputes").index("officialScoreId").getAll(officialScoreId)) as Promise<CompetitionScoreDispute[]>);
 }
@@ -18,11 +34,11 @@ export async function createScoreDispute(input: { officialScoreId: string; shotR
     }
     const now = new Date().toISOString();
     const dispute: CompetitionScoreDispute = {
-      id: crypto.randomUUID(), officialScoreId: official.id, previousOfficialStatus: official.status === "disputed" ? official.statusBeforeDispute ?? "received" : official.status, shotRecordId: input.shotRecordId,
+      id: createCompatibleId(), officialScoreId: official.id, previousOfficialStatus: official.status === "disputed" ? official.statusBeforeDispute ?? "received" : official.status, shotRecordId: input.shotRecordId,
       filedByPersonId: input.filedByPersonId, reason: input.reason.trim(), status: "open", filedAt: now, createdAt: now,
     };
     const event: CompetitionScoreDisputeEvent = {
-      id: crypto.randomUUID(), disputeId: dispute.id, officialScoreId: official.id,
+      id: createCompatibleId(), disputeId: dispute.id, officialScoreId: official.id,
       toStatus: "open", actorPersonId: input.filedByPersonId, note: dispute.reason, occurredAt: now,
     };
     await requestToPromise(tx.objectStore("competitionScoreDisputes").add(dispute));
@@ -30,7 +46,7 @@ export async function createScoreDispute(input: { officialScoreId: string; shotR
     await requestToPromise(tx.objectStore("officialScores").put({ ...official, statusBeforeDispute: official.status === "disputed" ? official.statusBeforeDispute ?? "received" : official.status, status: "disputed", pendingResolution: undefined, updatedAt: now }));
     for (const sheetId of official.sourceScoreSheetIds) {
       const sheet = await requestToPromise(tx.objectStore("scoreSheets").get(sheetId)) as ScoreSheet | undefined;
-      if (sheet?.recordedByPersonId) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: official.id, disputeId: dispute.id, scoreSheetId: sheet.id, recipientPersonId: sheet.recordedByPersonId, type: "divergence_opened", payload: { message: dispute.reason }, createdAt: now } satisfies ScoreWorkflowNotification));
+      if (sheet?.recordedByPersonId) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: createCompatibleId(), officialScoreId: official.id, disputeId: dispute.id, scoreSheetId: sheet.id, recipientPersonId: sheet.recordedByPersonId, type: "divergence_opened", payload: { message: dispute.reason }, createdAt: now } satisfies ScoreWorkflowNotification));
     }
     return dispute;
   });
@@ -64,7 +80,7 @@ export async function updateScoreDispute(input: { id: string; status: Exclude<Co
       updatedAt: now,
     };
     const event: CompetitionScoreDisputeEvent = {
-      id: crypto.randomUUID(), disputeId: current.id, officialScoreId: current.officialScoreId,
+      id: createCompatibleId(), disputeId: current.id, officialScoreId: current.officialScoreId,
       fromStatus: current.status, toStatus: input.status, actorPersonId: input.actorPersonId,
       note: input.decision?.trim(), occurredAt: now,
     };
