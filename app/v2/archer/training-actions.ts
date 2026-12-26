@@ -57,7 +57,8 @@ export async function saveArcherTrainingScorecardShotAction(formData:FormData):P
  const supabase=await createClient();
  try{
   await saveMyArcherTrainingScorecardShot(supabase,{sessionId,targetNumber,shotNumber,
-   result:result as "hit"|"miss"|"not_shot",zoneCode:zone||null,points,isSpot});
+   result:result as "hit"|"miss"|"not_shot",zoneCode:result==="hit"?(zone||null):null,
+   points:result==="hit"?points:0,isSpot:result==="hit"&&isSpot});
  }catch{redirect("/v2/archer?erreur=feuille");}
  redirect("/v2/archer?feuille=1");
 }
