@@ -7,6 +7,7 @@ function value(formData: FormData, key: string): string { return String(formData
 export async function saveArcherEquipmentAction(formData: FormData): Promise<void> {
  await requireCurrentAccount();
  const itemType = value(formData,"item_type");
+ const itemId = value(formData,"item_id");
  const label = value(formData,"label");
  const brand = value(formData,"brand");
  const model = value(formData,"model");
@@ -15,7 +16,7 @@ export async function saveArcherEquipmentAction(formData: FormData): Promise<voi
    brand.length > 100 || model.length > 100 || notes.length > 2000) redirect("/v2/archer?erreur=equipement");
  const supabase = await createClient();
  try {
-  await saveMyArcherEquipmentItem(supabase,{itemType,label,details:{brand,model,notes}});
+  await saveMyArcherEquipmentItem(supabase,{itemType,label,details:{brand,model,notes},...(itemId ? {itemId} : {})});
  } catch { redirect("/v2/archer?erreur=equipement"); }
  redirect("/v2/archer?equipement=1");
 }
