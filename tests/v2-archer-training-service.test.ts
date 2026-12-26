@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
- deleteMyArcherTrainingSession,listMyArcherTrainingSessions,saveMyArcherTrainingResult,saveMyArcherTrainingSession,
+ deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,listMyArcherTrainingSessions,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,
  ArcherTrainingSessionServiceError,type ArcherTrainingSessionRpcClient,
 } from "../lib/v2/archer/training-service";
 const id="52000000-0000-4000-8000-000000000051";
@@ -56,4 +56,31 @@ test("rejects incoherent score summaries before RPC",async()=>{
  await assert.rejects(saveMyArcherTrainingResult(c.rpcClient,{sessionId:id,scoreTotal:null,spotCount:1}),ArcherTrainingSessionServiceError);
  await assert.rejects(saveMyArcherTrainingResult(c.rpcClient,{sessionId:"bad",scoreTotal:10}),ArcherTrainingSessionServiceError);
  assert.equal(c.calls.length,0);
+});
+
+test("lists the owner's private arrow-by-arrow scorecard",async()=>{
+ const c=client([{id, target_number:2,shot_number:1,result:"hit",zone_code:"KILL",points:20,is_spot:true,created_at:"2026-12-20T10:00:00Z",updated_at:"2026-12-20T10:00:00Z"}]);
+ const rows=await listMyArcherTrainingScorecard(c.rpcClient,id);
+ assert.equal(rows[0].points,20);
+ assert.deepEqual(c.calls[0],{name:"get_my_archer_training_scorecard",args:{p_session_id:id}});
+});
+test("saves a validated arrow mark",async()=>{
+ const c=client(id);
+ await saveMyArcherTrainingScorecardShot(c.rpcClient,{sessionId:id,targetNumber:4,shotNumber:2,result:"hit",zoneCode:"WOUND",points:14,isSpot:false});
+ assert.deepEqual(c.calls[0],{name:"save_my_archer_training_scorecard_shot",args:{
+  p_session_id:id,p_target_number:4,p_shot_number:2,p_result:"hit",p_zone_code:"WOUND",p_points:14,p_is_spot:false,
+ }});
+});
+test("rejects incoherent arrow marks before RPC",async()=>{
+ const c=client(id);
+ await assert.rejects(saveMyArcherTrainingScorecardShot(c.rpcClient,{sessionId:id,targetNumber:1,shotNumber:1,result:"hit",points:20}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingScorecardShot(c.rpcClient,{sessionId:id,targetNumber:1,shotNumber:1,result:"miss",zoneCode:"KILL"}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingScorecardShot(c.rpcClient,{sessionId:id,targetNumber:0,shotNumber:1,result:"hit",zoneCode:"KILL",points:20}),ArcherTrainingSessionServiceError);
+ assert.equal(c.calls.length,0);
+});
+test("deletes only a valid arrow mark identifier",async()=>{
+ const c=client(null);
+ await deleteMyArcherTrainingScorecardShot(c.rpcClient,id);
+ assert.deepEqual(c.calls[0],{name:"delete_my_archer_training_scorecard_shot",args:{p_shot_id:id}});
+ await assert.rejects(deleteMyArcherTrainingScorecardShot(c.rpcClient,"bad"),ArcherTrainingSessionServiceError);
 });
