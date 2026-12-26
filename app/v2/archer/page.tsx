@@ -6,6 +6,8 @@ import { saveArcherProfileAction } from "./actions";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { listMyArcherEquipment } from "@/lib/v2/archer/equipment-service";
 import { deleteArcherEquipmentAction, saveArcherEquipmentAction } from "./equipment-actions";
+import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
+import { deleteArcherTrainingSessionAction, saveArcherTrainingSessionAction } from "./training-actions";
 
 type ArcherProfile = {
   first_name: string;
@@ -18,7 +20,7 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string }>;
 }) {
   const account = await requireCurrentAccount();
   const query = await searchParams;
@@ -26,6 +28,7 @@ async function ArcherProfileContent({
   const { data, error } = await supabase.rpc("get_my_archer_profile");
   const organizations = await listMyOrganizations(supabase);
   const equipment = await listMyArcherEquipment(supabase);
+  const trainingSessions = await listMyArcherTrainingSessions(supabase);
 
   if (error || !data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Impossible de charger le profil Archer.");
@@ -46,6 +49,9 @@ async function ArcherProfileContent({
       {query.equipement === "1" ? <p className="v2-auth-success" role="status">Le matériel a été enregistré.</p> : null}
       {query.supprime === "1" ? <p className="v2-auth-success" role="status">Le matériel a été supprimé.</p> : null}
       {query.erreur === "equipement" ? <p className="v2-auth-error" role="alert">L’opération sur le matériel a échoué. Vérifiez les informations et réessayez.</p> : null}
+      {query.entrainement === "1" ? <p className="v2-auth-success" role="status">La séance a été enregistrée.</p> : null}
+      {query.entrainement_supprime === "1" ? <p className="v2-auth-success" role="status">La séance a été supprimée.</p> : null}
+      {query.erreur === "entrainement" ? <p className="v2-auth-error" role="alert">L’opération sur votre journal d’entraînement a échoué. Vérifiez les informations et réessayez.</p> : null}
 
       <dl className="v2-account-details">
         <div><dt>Adresse de connexion</dt><dd>{account.email ?? "Non renseignée"}</dd></div>
@@ -140,9 +146,58 @@ async function ArcherProfileContent({
           <button type="submit">Ajouter ce jeu de flèches</button>
         </form>
       </section>
-      <section className="v2-org-empty">
-        <h2>Mes activités personnelles</h2>
-        <p>Les entraînements, feuilles de marque et analyses seront ajoutés progressivement. Vos entraînements resteront privés.</p>
+      <section className="v2-org-empty" aria-labelledby="archer-training-title">
+        <h2 id="archer-training-title">Mon journal d’entraînement</h2>
+        <p>Ce journal est strictement personnel. Il ne figure pas dans le calendrier de l’Organisation et ses responsables ne peuvent pas le consulter.</p>
+        <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
+          <h3>Ajouter une séance</h3>
+          <label htmlFor="archer-training-date">Date</label>
+          <input id="archer-training-date" name="training_date" type="date" required />
+          <label htmlFor="archer-training-title-input">Intitulé</label>
+          <input id="archer-training-title-input" name="title" minLength={2} maxLength={160} required placeholder="Ex. Travail de groupement" />
+          <label htmlFor="archer-training-location">Lieu (facultatif)</label>
+          <input id="archer-training-location" name="location" maxLength={240} placeholder="Terrain, parcours…" />
+          <label htmlFor="archer-training-duration">Durée en minutes (facultatif)</label>
+          <input id="archer-training-duration" name="duration_minutes" type="number" min={1} max={1440} />
+          <label htmlFor="archer-training-notes">Notes personnelles (facultatif)</label>
+          <textarea id="archer-training-notes" name="notes" maxLength={4000} rows={3} />
+          <button type="submit">Enregistrer la séance</button>
+        </form>
+        <h3>Mes séances ({trainingSessions.length})</h3>
+        {trainingSessions.length===0 ? <p>Aucune séance enregistrée pour le moment.</p> : (
+          <ul className="v2-org-list">
+            {trainingSessions.map((session)=>(
+              <li className="v2-org-card" key={session.id}>
+                <h3>{session.title}</h3>
+                <p>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}</p>
+                {session.location ? <p>Lieu : {session.location}</p> : null}
+                {session.duration_minutes ? <p>Durée : {session.duration_minutes} min</p> : null}
+                {session.notes ? <p>{session.notes}</p> : null}
+                <details>
+                  <summary>Modifier cette séance</summary>
+                  <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
+                    <input type="hidden" name="session_id" value={session.id}/>
+                    <label htmlFor={"training-date-"+session.id}>Date</label>
+                    <input id={"training-date-"+session.id} name="training_date" type="date" defaultValue={session.training_date} required/>
+                    <label htmlFor={"training-title-"+session.id}>Intitulé</label>
+                    <input id={"training-title-"+session.id} name="title" minLength={2} maxLength={160} defaultValue={session.title} required/>
+                    <label htmlFor={"training-location-"+session.id}>Lieu</label>
+                    <input id={"training-location-"+session.id} name="location" maxLength={240} defaultValue={session.location??""}/>
+                    <label htmlFor={"training-duration-"+session.id}>Durée en minutes</label>
+                    <input id={"training-duration-"+session.id} name="duration_minutes" type="number" min={1} max={1440} defaultValue={session.duration_minutes??""}/>
+                    <label htmlFor={"training-notes-"+session.id}>Notes personnelles</label>
+                    <textarea id={"training-notes-"+session.id} name="notes" maxLength={4000} rows={3} defaultValue={session.notes}/>
+                    <button type="submit">Enregistrer les modifications</button>
+                  </form>
+                  <form action={deleteArcherTrainingSessionAction}>
+                    <input type="hidden" name="session_id" value={session.id}/>
+                    <button type="submit" className="v2-auth-secondary">Supprimer cette séance</button>
+                  </form>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <Link className="v2-auth-brand" href="/v2/compte">← Retour à mon compte</Link>
     </section>
