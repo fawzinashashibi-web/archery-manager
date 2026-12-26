@@ -155,7 +155,7 @@ declare
   v_event text;
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
-  if p_action not in ('grant','suspend','reactivate','revoke')
+  if p_action is null or p_action not in ('grant','suspend','reactivate','revoke')
     or v_reason is null or pg_catalog.char_length(v_reason) not between 3 and 500 then
     raise exception 'A supported access action and a reason of 3 to 500 characters are required' using errcode='22023';
   end if;
