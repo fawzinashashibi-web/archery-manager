@@ -4,6 +4,8 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { saveArcherProfileAction } from "./actions";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
+import { listMyArcherEquipment } from "@/lib/v2/archer/equipment-service";
+import { deleteArcherEquipmentAction, saveArcherEquipmentAction } from "./equipment-actions";
 
 type ArcherProfile = {
   first_name: string;
@@ -16,13 +18,14 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string }>;
 }) {
   const account = await requireCurrentAccount();
   const query = await searchParams;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_archer_profile");
   const organizations = await listMyOrganizations(supabase);
+  const equipment = await listMyArcherEquipment(supabase);
 
   if (error || !data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Impossible de charger le profil Archer.");
@@ -40,6 +43,9 @@ async function ArcherProfileContent({
       </p>
       {query.enregistre === "1" ? <p className="v2-auth-success" role="status">Votre profil a été enregistré.</p> : null}
       {query.erreur === "profil" ? <p className="v2-auth-error" role="alert">Le profil n’a pas pu être enregistré. Vérifiez les champs et réessayez.</p> : null}
+      {query.equipement === "1" ? <p className="v2-auth-success" role="status">Le matériel a été enregistré.</p> : null}
+      {query.supprime === "1" ? <p className="v2-auth-success" role="status">Le matériel a été supprimé.</p> : null}
+      {query.erreur === "equipement" ? <p className="v2-auth-error" role="alert">L’opération sur le matériel a échoué. Vérifiez les informations et réessayez.</p> : null}
 
       <dl className="v2-account-details">
         <div><dt>Adresse de connexion</dt><dd>{account.email ?? "Non renseignée"}</dd></div>
