@@ -8,7 +8,7 @@ const base = {
   courseId: "22222222-2222-4222-8222-222222222222",
   courseName: "Parcours du matin",
   courseOrder: 1,
-  targets: [{ name: "Cible 1", kind: "simple" as const, components: [] }],
+  targets: [{ name: "Cible 1", kind: "simple" as const, positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }],
 };
 
 test("builds an immutable V1-shaped simple target snapshot with explicit FFTL format", () => {
@@ -28,11 +28,14 @@ test("builds composite targets with separately identified physical components", 
   const snapshot = buildTrainingCourseSnapshot({
     ...base,
     rulePreset: "animal-round",
-    targets: [{ name: "Cible composée", kind: "composite", components: ["Tête", "Corps"] }],
+    targets: [{ name: "Cible composée", kind: "composite", positionCodes: ["A", "B"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [{ name: "Tête", positionCode: "A", arrowsAllowed: 1 }, { name: "Corps", positionCode: "B", arrowsAllowed: 2 }] }],
   });
   const target = snapshot.targets[0];
   assert.equal(target?.target.kind, "composite");
   assert.deepEqual(target?.components.map((item) => item.component.name), ["Tête", "Corps"]);
+  assert.deepEqual(target?.positions.map((position) => position.code), ["A", "B"]);
+  assert.deepEqual(target?.componentPositions.map((position) => position.arrowsAllowed), [1, 2]);
+  assert.equal(target?.componentPositions[1]?.targetPositionId, target?.positions[1]?.id);
   assert.notEqual(target?.components[0]?.component.id, target?.components[1]?.component.id);
   assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.scoreAggregation, "first_hit");
 });
@@ -48,6 +51,7 @@ test("rejects empty targets and unnamed composite components", () => {
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targets: [] }), /Ajoutez entre 1/);
   assert.throws(() => buildTrainingCourseSnapshot({
     ...base, rulePreset: "two-shoot-fftl",
-    targets: [{ name: "Composée", kind: "composite", components: [""] }],
+    targets: [{ name: "Composée", kind: "composite", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [{ name: "", positionCode: "A", arrowsAllowed: "" }] }],
   }), /composants nommés/);
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targets: [{ ...base.targets[0], positionCodes: [] }] }), /voies de comptabilisation/);
 });

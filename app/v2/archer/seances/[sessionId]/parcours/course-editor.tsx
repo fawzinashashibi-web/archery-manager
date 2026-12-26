@@ -29,17 +29,17 @@ export default function ArcherTrainingCourseEditor({
     setTargets((current) => current.map((target, targetIndex) => targetIndex === index ? { ...target, ...patch } : target));
   }
   function addTarget() {
-    setTargets((current) => [...current, { name: "", kind: "simple", components: [] }]);
+    setTargets((current) => [...current, { name: "", kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }]);
   }
   function removeTarget(index: number) {
     setTargets((current) => current.filter((_, targetIndex) => targetIndex !== index));
   }
   function addComponent(index: number) {
     const target = targets[index];
-    updateTarget(index, { components: [...target.components, ""] });
+    updateTarget(index, { components: [...target.components, { name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }] });
   }
-  function updateComponent(targetIndex: number, componentIndex: number, value: string) {
-    const components = targets[targetIndex].components.map((name, index) => index === componentIndex ? value : name);
+  function updateComponent(targetIndex: number, componentIndex: number, patch: Partial<TrainingCourseTargetDraft["components"][number]>) {
+    const components = targets[targetIndex].components.map((component, index) => index === componentIndex ? { ...component, ...patch } : component);
     updateTarget(targetIndex, { components });
   }
 
@@ -104,18 +104,48 @@ export default function ArcherTrainingCourseEditor({
               <input required value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
             <label className="block space-y-1 text-sm">Structure
-              <select value={target.kind} onChange={(event) => updateTarget(index, { kind: event.target.value as "simple" | "composite", components: event.target.value === "composite" ? (target.components.length ? target.components : [""]) : [] })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <select value={target.kind} onChange={(event) => updateTarget(index, { kind: event.target.value as "simple" | "composite", components: event.target.value === "composite" ? (target.components.length ? target.components : [{ name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }]) : [] })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <option value="simple">Cible simple</option>
                 <option value="composite">Cible composée</option>
               </select>
             </label>
+            <div className="space-y-3 rounded-lg bg-slate-50 p-3">
+              <h5 className="text-sm font-medium">Voies de comptabilisation et comptage</h5>
+              <label className="block space-y-1 text-sm">Codes des voies (séparés par des virgules)
+                <input value={target.positionCodes.join(", ")} onChange={(event) => updateTarget(index, { positionCodes: event.target.value.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean) })} placeholder="A, B, C" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <span className="text-xs text-slate-500">Une voie est une unité de comptabilisation, pas un pas de tir.</span>
+              </label>
+              <label className="block space-y-1 text-sm">Nombre de flèches autorisées sur cette cible (facultatif)
+                <input type="number" min={1} max={12} value={target.arrowsAllowed} onChange={(event) => updateTarget(index, { arrowsAllowed: event.target.value === "" ? "" : Number(event.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </label>
+              <label className="block space-y-1 text-sm">Arrêt après une flèche marquante
+                <select value={target.stopAfterScoringHit === "" ? "" : target.stopAfterScoringHit ? "yes" : "no"} onChange={(event) => updateTarget(index, { stopAfterScoringHit: event.target.value === "" ? "" : event.target.value === "yes" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                  <option value="">Règle du format de tir</option><option value="yes">Oui</option><option value="no">Non</option>
+                </select>
+              </label>
+              <label className="block space-y-1 text-sm">Comptabilisation du score de la cible
+                <select value={target.scoreAggregation} onChange={(event) => updateTarget(index, { scoreAggregation: event.target.value as "" | "sum" | "first_hit" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                  <option value="">Règle du format de tir</option><option value="sum">Additionner les scores</option><option value="first_hit">Première flèche marquante</option>
+                </select>
+              </label>
+            </div>
             {target.kind === "composite" && (
-              <div className="space-y-2 rounded-lg bg-slate-50 p-3">
-                <h5 className="text-sm font-medium">Composants physiques</h5>
+              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+                <h5 className="text-sm font-medium">Composants physiques et voies associées</h5>
                 {target.components.map((component, componentIndex) => (
-                  <label key={componentIndex} className="block space-y-1 text-sm">Composant {componentIndex + 1}
-                    <input required value={component} onChange={(event) => updateComponent(index, componentIndex, event.target.value)} placeholder="Ex. Tête, corps…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                  </label>
+                  <div key={componentIndex} className="grid gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-2">
+                    <label className="block space-y-1 text-sm">Composant {componentIndex + 1}
+                      <input required value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Ex. Tête, corps…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                    </label>
+                    <label className="block space-y-1 text-sm">Voie de comptabilisation
+                      <select value={component.positionCode} onChange={(event) => updateComponent(index, componentIndex, { positionCode: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                        {target.positionCodes.map((code) => <option key={code} value={code}>{code}</option>)}
+                      </select>
+                    </label>
+                    <label className="block space-y-1 text-sm">Flèches autorisées sur ce composant (facultatif)
+                      <input type="number" min={1} max={12} value={component.arrowsAllowed} onChange={(event) => updateComponent(index, componentIndex, { arrowsAllowed: event.target.value === "" ? "" : Number(event.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                    </label>
+                  </div>
                 ))}
                 <button type="button" disabled={target.components.length >= 20} onClick={() => addComponent(index)} className="text-sm font-medium text-blue-700 underline disabled:opacity-50">Ajouter un composant</button>
               </div>

@@ -1,10 +1,19 @@
 import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityRulesetSnapshot, ShootingFormatSnapshot } from "@/lib/models";
 
 export type TrainingCourseRulePreset = "animal-round" | "two-shoot-fftl" | "two-shoot-ffta";
+export type TrainingCourseComponentDraft = {
+  name: string;
+  positionCode: string;
+  arrowsAllowed: number | "";
+};
 export type TrainingCourseTargetDraft = {
   name: string;
   kind: "simple" | "composite";
-  components: string[];
+  positionCodes: string[];
+  arrowsAllowed: number | "";
+  stopAfterScoringHit: "" | boolean;
+  scoreAggregation: "" | "sum" | "first_hit";
+  components: TrainingCourseComponentDraft[];
 };
 export type TrainingCourseDraft = {
   sessionId: string;
@@ -131,31 +140,60 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   if (!format) throw new Error("Le format de tir du référentiel est absent.");
   const targets: ActivityTargetSnapshot[] = draft.targets.map((item, index) => {
     const targetId = crypto.randomUUID();
+    const positionCodes = [...new Set(item.positionCodes.map((code) => code.trim().toUpperCase()).filter(Boolean))];
+    if (!positionCodes.length || positionCodes.length > 12 || positionCodes.some((code) => code.length > 8)) {
+      throw new Error(`La cible ${index + 1} doit avoir entre 1 et 12 voies de comptabilisation (codes de 8 caractères maximum).`);
+    }
+    const positionIds = new Map(positionCodes.map((code) => [code, crypto.randomUUID()]));
+    if (item.arrowsAllowed !== "" && (!Number.isInteger(item.arrowsAllowed) || item.arrowsAllowed < 1 || item.arrowsAllowed > 12)) {
+      throw new Error(`Le nombre de flèches autorisées sur la cible ${index + 1} doit être compris entre 1 et 12.`);
+    }
     if (!item.name.trim()) throw new Error(`Le nom de la cible ${index + 1} est obligatoire.`);
     const isComposite = item.kind === "composite";
-    if (isComposite && (!item.components.length || item.components.length > 20 || item.components.some((name) => !name.trim()))) {
+    if (isComposite && (!item.components.length || item.components.length > 20 || item.components.some((component) => !component.name.trim()))) {
       throw new Error(`La cible composée ${index + 1} doit avoir entre 1 et 20 composants nommés.`);
+    }
+    if (isComposite && item.components.some((component) => !positionIds.has(component.positionCode.trim().toUpperCase()))) {
+      throw new Error(`Chaque composant de la cible composée ${index + 1} doit être associé à une voie existante.`);
+    }
+    if (isComposite && item.components.some((component) => component.arrowsAllowed !== "" && (!Number.isInteger(component.arrowsAllowed) || component.arrowsAllowed < 1 || component.arrowsAllowed > 12))) {
+      throw new Error(`Le nombre de flèches autorisées par composant de la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
     const target = isComposite
       ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: "other" as const, createdAt }
       : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, createdAt };
-    const components = isComposite ? item.components.map((componentName, componentIndex) => {
+    const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
       return {
-        component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, name: componentName.trim(), createdAt },
+        component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, name: componentDraft.name.trim(), createdAt },
         targetType: { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d" as const, isActive: true, createdAt: CREATED_AT },
         targetConfiguration: { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
       };
     }) : [];
+    const positions = positionCodes.map((code, positionIndex) => ({
+      id: positionIds.get(code)!, activityTargetId: targetId, order: positionIndex + 1, code,
+      name: `Voie ${code}`, createdAt,
+    }));
+    const componentPositions = isComposite ? item.components.map((componentDraft, componentIndex) => ({
+      id: crypto.randomUUID(),
+      targetComponentId: components[componentIndex].component.id,
+      targetPositionId: positionIds.get(componentDraft.positionCode.trim().toUpperCase())!,
+      order: componentIndex + 1,
+      ...(componentDraft.arrowsAllowed === "" ? {} : { arrowsAllowed: componentDraft.arrowsAllowed }),
+      createdAt,
+    })) : [];
     return {
       target,
       targetType: isComposite ? undefined : { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d", isActive: true, createdAt: CREATED_AT },
       targetConfiguration: isComposite ? undefined : { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
       components,
-      positions: [],
-      componentPositions: [],
+      positions,
+      componentPositions,
       shootingConfigurations: [{ configuration: {
         id: crypto.randomUUID(), activityTargetId: targetId, shootingFormatId: format.id,
+        ...(item.arrowsAllowed === "" ? {} : { arrowsAllowed: item.arrowsAllowed }),
+        ...(item.stopAfterScoringHit === "" ? {} : { stopAfterScoringHit: item.stopAfterScoringHit }),
+        ...(item.scoreAggregation === "" ? {} : { scoreAggregation: item.scoreAggregation }),
         createdAt,
       } }],
     };
