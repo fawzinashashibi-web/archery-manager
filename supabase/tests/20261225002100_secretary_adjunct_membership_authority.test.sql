@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(7);
+select extensions.plan(9);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('52100000-0000-4000-8000-000000000001','authenticated','authenticated','secretary-021@example.test','x',now(),'{}','{}',now(),now()),
@@ -96,6 +96,13 @@ select set_config('request.jwt.claim.sub','52100000-0000-4000-8000-000000000002'
 select extensions.is(
  (select count(*) from public.get_organization_membership_application_queue((select id from adjunct_fixture_org))),
  1::bigint,'currently activated Secretary Adjunct can access the scoped application queue');
+select extensions.is(
+ (select count(*) from public.get_organization_membership_admin_list((select id from adjunct_fixture_org))),
+ 3::bigint,'currently activated Secretary Adjunct can consult the active member list');
+select extensions.is(
+ public.can_end_organization_membership((select id from adjunct_fixture_org)),
+ false,'Secretary Adjunct cannot end a member membership');
+
 insert into adjunct_fixture_decision
 select public.record_organization_application_decision_and_admission(
  (select id from adjunct_fixture_app),'approved',current_date,'Conseil d’administration','PV-021',current_date);
