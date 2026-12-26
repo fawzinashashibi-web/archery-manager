@@ -21,6 +21,10 @@ select extensions.ok(
  app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000001'),
  'Organization founder receives an initial active space grant automatically'
 );
+select extensions.ok(
+ app_private.organization_actor_has_presidential_authority((select id from access_enforcement_org)),
+ 'Founding President retains presidential authority through the initial grant'
+);
 select extensions.is(
  (select count(*) from public.get_my_organizations()),1::bigint,
  'Founder sees the newly created Organization in the personal space picker'
@@ -60,6 +64,10 @@ select extensions.ok(
  'Authorized IT Manager with an active space grant can administer member access'
 );
 select extensions.ok(
+ app_private.organization_it_manager_has_access_administration_authorization((select id from access_enforcement_org)),
+ 'IT authorization is effective only for the current authorized IT Manager'
+);
+select extensions.ok(
  not app_private.organization_actor_has_presidential_authority((select id from access_enforcement_org)),
  'IT Manager never inherits presidential authority'
 );
@@ -93,6 +101,10 @@ select extensions.ok(
 select extensions.ok(
  (select status='active' from public.organization_memberships where id=(select id from access_enforcement_member_membership)),
  'Suspension leaves the underlying membership active'
+);
+select extensions.ok(
+ not app_private.has_organization_financial_permission((select id from access_enforcement_org),'view'),
+ 'A suspended member cannot retain financial access through an application role'
 );
 
 set local role authenticated;
