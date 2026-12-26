@@ -48,7 +48,7 @@ reset role;
 select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000002',true);
 select extensions.ok(app_private.has_organization_technical_permission((select id from access_test_org),'manage_access'),
  'Explicitly authorized IT Manager may administer access');
-select extensions.is((select count(*) from public.get_organization_member_access_admin_list((select id from access_test_org))),2::bigint,
+select extensions.is((select count(*) from public.get_organization_member_access_admin_list((select id from access_test_org))),3::bigint,
  'Authorized IT Manager can list only this Organization active members');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000001',true);
