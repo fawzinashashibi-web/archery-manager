@@ -133,7 +133,7 @@ export default function OrganizationResponsibilitiesPage({
   searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
-  searchParams: Promise<{ erreur?: string; nomme?: string; retire?: string }>;
+  searchParams: Promise<{ erreur?: string; nomme?: string; retire?: string; "autorisation-informatique"?: string }>;
 }) {
   return (
     <main className="v2-shell v2-auth-shell">
