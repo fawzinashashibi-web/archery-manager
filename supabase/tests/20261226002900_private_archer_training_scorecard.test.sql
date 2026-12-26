@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(10);
+select extensions.plan(11);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
 ('69200000-0000-4000-8000-000000000001','authenticated','authenticated','scorecard-one@example.test','x',now(),'{}','{}',now(),now()),
 ('69200000-0000-4000-8000-000000000002','authenticated','authenticated','scorecard-two@example.test','x',now(),'{}','{}',now(),now());
@@ -36,9 +36,9 @@ select extensions.throws_ok(
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69200000-0000-4000-8000-000000000002',true);
-select extensions.is(
- jsonb_array_length(public.get_my_archer_training_scorecard('69200000-0000-4000-8000-000000000099')),0,
- 'another account cannot read a different session scorecard'
+select extensions.throws_ok(
+ $select public.get_my_archer_training_scorecard('69200000-0000-4000-8000-000000000099')$,
+ '42501',null,'another account cannot read a different session scorecard'
 );
 select extensions.throws_ok(
  $$select public.save_my_archer_training_scorecard_shot('69200000-0000-4000-8000-000000000099',1,1,'hit','KILL',20,false)$$,
