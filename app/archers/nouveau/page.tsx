@@ -16,6 +16,20 @@ import type {
   ShootingMethod,
 } from "@/lib/models/equipment";
 
+/** Génère un UUID même lorsque randomUUID() est indisponible en HTTP local. */
+function createCompatibleId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Mettez-le à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 type License = {
   id: string;
   federationId: string;
@@ -182,7 +196,7 @@ export default function NewArcherPage() {
             : [];
 
           return {
-            id: crypto.randomUUID(),
+            id: createCompatibleId(),
             organizationId: organization?.id || "",
             licenses: previousLicenses.map((license) => {
               const federation = federations.find(
@@ -193,7 +207,7 @@ export default function NewArcherPage() {
               );
 
               return {
-                id: crypto.randomUUID(),
+                id: createCompatibleId(),
                 federationId: federation?.id || "",
                 number: license.number || "",
               };
@@ -317,7 +331,7 @@ export default function NewArcherPage() {
     setMemberships((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createCompatibleId(),
         organizationId: "",
         licenses: [],
       },
@@ -370,7 +384,7 @@ export default function NewArcherPage() {
               licenses: [
                 ...item.licenses,
                 {
-                  id: crypto.randomUUID(),
+                  id: createCompatibleId(),
                   federationId: availableFederation.id,
                   number: "",
                 },
@@ -455,7 +469,7 @@ export default function NewArcherPage() {
     setBows((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createCompatibleId(),
         archerProfileId: "",
         family: "recurve",
         defaultAccessories: {},
@@ -530,7 +544,7 @@ export default function NewArcherPage() {
     setArrowSets((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createCompatibleId(),
         archerProfileId: "",
         name: `Jeu de flèches ${previous.length + 1}`,
         createdAt: now,
@@ -721,7 +735,7 @@ export default function NewArcherPage() {
     setMessage("");
 
     try {
-      const archerId = crypto.randomUUID();
+      const archerId = createCompatibleId();
 
       const savedMemberships = memberships.map((membership) => {
         const organization = organizations.find(
