@@ -51,6 +51,11 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
       </div>
 
       <div className="v2-org-empty">
+        <h2>Calendrier et activités</h2>
+        <p>Consulter les entraînements collectifs, compétitions et événements organisés par votre Organisation.</p>
+        <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/activites`}>Ouvrir le calendrier →</Link>
+      </div>
+      <div className="v2-org-empty">
         <h2>Vie de l’Organisation</h2>
         <p>Accédez aux tâches courantes correspondant à vos droits. Les actions restent contrôlées côté serveur ; les liens affichés ne confèrent aucun droit supplémentaire.</p>
         <div className="v2-org-list">
