@@ -40,8 +40,19 @@ begin
       using errcode = '42501';
   end if;
 
-  if p_account_id = v_actor then
-    raise exception 'A user cannot grant an application responsibility to themselves'
+  if p_account_id = v_actor and not (
+    p_responsibility_code = 'secretary'
+    and exists (
+      select 1
+      from public.organization_office_assignments president
+      where president.organization_id = p_organization_id
+        and president.account_id = v_actor
+        and president.office_code = 'president'
+        and president.status = 'active'
+        and president.assigned_on <= current_date
+    )
+  ) then
+    raise exception 'A delegated Vice-President cannot grant themselves an application responsibility; the President may hold the Secretary responsibility in addition to the presidency'
       using errcode = '42501';
   end if;
 
