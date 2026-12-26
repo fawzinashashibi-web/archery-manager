@@ -6,8 +6,8 @@ import { saveArcherProfileAction } from "./actions";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { listMyArcherEquipment } from "@/lib/v2/archer/equipment-service";
 import { deleteArcherEquipmentAction, saveArcherEquipmentAction } from "./equipment-actions";
-import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
-import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingSessionAction } from "./training-actions";
+import { listMyArcherTrainingScorecard, listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
+import { deleteArcherTrainingScorecardShotAction, deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingScorecardShotAction, saveArcherTrainingSessionAction } from "./training-actions";
 
 type ArcherProfile = {
   first_name: string;
@@ -20,7 +20,7 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string; feuille?: string }>;
 }) {
   const account = await requireCurrentAccount();
   const query = await searchParams;
@@ -29,6 +29,11 @@ async function ArcherProfileContent({
   const organizations = await listMyOrganizations(supabase);
   const equipment = await listMyArcherEquipment(supabase);
   const trainingSessions = await listMyArcherTrainingSessions(supabase);
+  const scorecards = await Promise.all(trainingSessions.map(async (session) => ({
+    sessionId: session.id,
+    shots: await listMyArcherTrainingScorecard(supabase, session.id),
+  })));
+  const scorecardsBySession = new Map(scorecards.map((item) => [item.sessionId, item.shots]));
 
   if (error || !data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Impossible de charger le profil Archer.");
@@ -54,6 +59,8 @@ async function ArcherProfileContent({
       {query.erreur === "entrainement" ? <p className="v2-auth-error" role="alert">L’opération sur votre journal d’entraînement a échoué. Vérifiez les informations et réessayez.</p> : null}
       {query.resultat === "1" ? <p className="v2-auth-success" role="status">Le résultat de la séance a été enregistré.</p> : null}
       {query.erreur === "resultat" ? <p className="v2-auth-error" role="alert">Le résultat n’a pas pu être enregistré. Vérifiez les valeurs saisies.</p> : null}
+      {query.feuille === "1" ? <p className="v2-auth-success" role="status">La feuille de marque a été mise à jour.</p> : null}
+      {query.erreur === "feuille" ? <p className="v2-auth-error" role="alert">La flèche n’a pas pu être enregistrée. Vérifiez la cible, le numéro de flèche et le résultat.</p> : null}
 
       <dl className="v2-account-details">
         <div><dt>Adresse de connexion</dt><dd>{account.email ?? "Non renseignée"}</dd></div>
@@ -188,6 +195,45 @@ async function ArcherProfileContent({
                   {session.targets_shot!==null ? ` · ${session.targets_shot} cible(s)` : ""}
                   {session.arrows_shot!==null ? ` · ${session.arrows_shot} flèche(s)` : ""}
                 </p> : <p className="text-sm">Aucun résultat chiffré pour cette séance.</p>}
+                <details>
+                  <summary>Feuille de marque personnelle</summary>
+                  <p>Enregistrez chaque flèche séparément. Pour une flèche touchée, indiquez la zone et les points attribués par le règlement applicable. Les points sont saisis manuellement à ce stade ; aucun règlement n’est présumé.</p>
+                  <form action={saveArcherTrainingScorecardShotAction} className="v2-auth-form">
+                    <input type="hidden" name="session_id" value={session.id}/>
+                    <label htmlFor={"scorecard-target-"+session.id}>Numéro de cible</label>
+                    <input id={"scorecard-target-"+session.id} name="target_number" type="number" min={1} max={1000} defaultValue={1} required/>
+                    <label htmlFor={"scorecard-arrow-"+session.id}>Numéro de flèche</label>
+                    <input id={"scorecard-arrow-"+session.id} name="shot_number" type="number" min={1} max={20} defaultValue={1} required/>
+                    <label htmlFor={"scorecard-result-"+session.id}>Résultat</label>
+                    <select id={"scorecard-result-"+session.id} name="result" defaultValue="hit">
+                      <option value="hit">Touché</option>
+                      <option value="miss">Manqué</option>
+                      <option value="not_shot">Non tirée</option>
+                    </select>
+                    <label htmlFor={"scorecard-zone-"+session.id}>Zone touchée (ex. Kill, Wound)</label>
+                    <input id={"scorecard-zone-"+session.id} name="zone_code" maxLength={40} defaultValue="KILL"/>
+                    <label htmlFor={"scorecard-points-"+session.id}>Points attribués</label>
+                    <input id={"scorecard-points-"+session.id} name="points" type="number" min={0} max={100} defaultValue={20}/>
+                    <label><input type="checkbox" name="is_spot"/> Spot (comptage séparé)</label>
+                    <button type="submit">Enregistrer cette flèche</button>
+                  </form>
+                  {(() => {
+                    const marks = scorecardsBySession.get(session.id) ?? [];
+                    return marks.length ? (
+                      <ul className="v2-org-list">
+                        {marks.map((mark) => (
+                          <li className="v2-org-card" key={mark.id}>
+                            <p>{"Cible "+mark.target_number+" · Flèche "+mark.shot_number+" · "+(mark.result === "hit" ? String(mark.zone_code)+" · "+mark.points+" points"+(mark.is_spot ? " · Spot" : "") : mark.result === "miss" ? "Manquée" : "Non tirée")}</p>
+                            <form action={deleteArcherTrainingScorecardShotAction}>
+                              <input type="hidden" name="shot_id" value={mark.id}/>
+                              <button type="submit" className="v2-auth-secondary">Supprimer cette flèche</button>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p>Aucune flèche saisie pour cette séance.</p>;
+                  })()}
+                </details>
                 <details>
                   <summary>Modifier cette séance</summary>
                   <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
