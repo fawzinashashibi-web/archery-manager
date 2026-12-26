@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(9);
+select extensions.plan(10);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('52100000-0000-4000-8000-000000000001','authenticated','authenticated','secretary-021@example.test','x',now(),'{}','{}',now(),now()),
@@ -111,6 +111,14 @@ reset role;
 select extensions.is(
  (select status from public.organization_membership_applications where id=(select id from adjunct_fixture_app)),
  'admitted'::text,'activated adjunct can transcribe a prior approval and register the resulting membership atomically');
+
+select extensions.throws_ok(
+ pg_catalog.format(
+  'insert into public.organization_adjunct_delegations(organization_id,titular_assignment_id,adjunct_account_id,assigned_by_account_id,assigned_on) select o.id,a.id,%L,%L,current_date from adjunct_fixture_org o join public.organization_office_assignments a on a.organization_id=o.id and a.office_code=''secretary'' and a.status=''active''',
+  '52100000-0000-4000-8000-000000000003',
+  '52100000-0000-4000-8000-000000000001'
+ ),
+ '23505',null,'a second active adjunct cannot be appointed for the same Secretary assignment');
 select extensions.ok(
  not pg_catalog.has_function_privilege('authenticated','app_private.has_secretary_membership_admin_authority(uuid,uuid)','EXECUTE')
  and exists(select 1 from public.organization_memberships m
