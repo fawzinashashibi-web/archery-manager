@@ -34,7 +34,7 @@ async function ResponsibilityContent({
       <p className="v2-eyebrow">GOUVERNANCE DE L’APPLICATION</p>
       <h1>Responsables — {data.displayName}</h1>
       <p className="v2-auth-intro">
-        Le Président, ou le Vice-président pendant une délégation présidentielle active, gère ici les responsabilités qui donnent accès aux fonctions d’Archery Manager. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
+        Le Président, ou le Vice-président pendant une délégation présidentielle active, gère les responsabilités applicatives. Le Secrétaire peut consulter les attributions, sans pouvoir les modifier ni les révoquer. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
       </p>
       {nomme === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été attribuée.</p> : null}
       {retire === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été clôturée.</p> : null}
@@ -53,7 +53,7 @@ async function ResponsibilityContent({
                 </div>
                 {assignment.responsibilityCode === "president" ? <span className="v2-org-status">Non révocable ici</span> : null}
               </div>
-              {assignment.responsibilityCode !== "president" ? (
+              {assignment.responsibilityCode !== "president" && data.canManage ? (
                 <form action={endOrganizationResponsibilityAction} className="v2-auth-form">
                   <input type="hidden" name="organization_id" value={organizationId} />
                   <input type="hidden" name="assignment_id" value={assignment.assignmentId} />
@@ -61,13 +61,15 @@ async function ResponsibilityContent({
                   <input id={`reason-${assignment.assignmentId}`} name="reason" type="text" minLength={3} maxLength={500} required placeholder="Fin de mission, remplacement…" />
                   <button className="v2-auth-secondary" type="submit">Retirer cette responsabilité</button>
                 </form>
+              ) : assignment.responsibilityCode !== "president" ? (
+                <p className="v2-auth-legal">Consultation uniquement : la modification ou la révocation d’une responsabilité est réservée au Président ou au Vice-président délégué.</p>
               ) : null}
             </article>
           ))}
         </div>
       </div>
 
-      <div className="v2-org-card">
+      {data.canManage ? <div className="v2-org-card">
         <h2>Nommer un responsable</h2>
         {assignableMembers.length === 0 ? (
           <p>Aucun autre membre actif n’est disponible. Une personne doit d’abord être membre de l’Organisation avec un compte personnel actif.</p>
@@ -91,7 +93,7 @@ async function ResponsibilityContent({
             <button type="submit">Enregistrer la nomination</button>
           </form>
         )}
-      </div>
+      </div> : <p className="v2-auth-legal">Consultation uniquement : les nominations sont réservées au Président ou au Vice-président délégué.</p>}
       <p className="v2-auth-legal">
         Le Vice-président ne peut intervenir que pendant une délégation présidentielle active. Il ne peut ni modifier sa propre désignation ni s’attribuer une autre responsabilité. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est automatiquement refusée.
       </p>
