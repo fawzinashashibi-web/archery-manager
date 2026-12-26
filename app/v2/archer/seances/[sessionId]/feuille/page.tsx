@@ -37,12 +37,6 @@ export default async function ArcherTrainingScorecardPage({
  const ruleset=snapshot.rulesetSnapshot?.configuration;
  const format=ruleset?.shootingFormats?.find((item)=>item.id===snapshot.course.shootingFormatId);
  if(!format||!ruleset)notFound();
- const targetIds=new Set(snapshot.targets.map((item)=>item.target.id));
- const courseMarks:ArcherTrainingScorecardMark[]=storedMarks.filter((mark)=>Boolean(mark.target_id)&&targetIds.has(mark.target_id!)).map((mark)=>({
-  id:mark.id,targetId:mark.target_id!,targetComponentId:mark.target_component_id??undefined,
-  targetPositionId:mark.target_position_id??undefined,shotNumber:mark.shot_number,result:mark.result,
-  hitZoneId:mark.hit_zone_id??undefined,isSpot:mark.is_spot,createdAt:mark.created_at,
- }));
  const summaries=courses.map((course)=>{
   const courseSnapshot=course.configuration_snapshot;
   const ids=new Set(courseSnapshot.targets.map((item)=>item.target.id));

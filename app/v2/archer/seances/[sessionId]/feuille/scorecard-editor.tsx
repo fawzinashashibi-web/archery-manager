@@ -11,7 +11,7 @@ type Lane = {
 
 export default function ArcherTrainingScorecardEditor({sessionId,courseId,lanes}:{sessionId:string;courseId:string;lanes:Lane[]}){
  return <div className="space-y-5">
-  {lanes.map((lane,index)=><section key={`${lane.targetId}:${lane.componentId}:${lane.positionId}`} className="space-y-3 rounded-xl border border-slate-200 p-4">
+  {lanes.map((lane)=><section key={`${lane.targetId}:${lane.componentId}:${lane.positionId}`} className="space-y-3 rounded-xl border border-slate-200 p-4">
    <div className="flex flex-wrap items-baseline justify-between gap-2">
     <div><h2 className="font-semibold">{lane.targetName}</h2><p className="text-sm text-slate-600">{lane.label}</p></div>
     <span className="text-xs text-slate-500">{lane.arrowsAllowed} flèche(s) autorisée(s)</span>
