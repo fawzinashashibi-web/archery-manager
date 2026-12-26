@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildTrainingCourseSnapshot } from "../lib/v2/archer/training-course-draft";
+import { buildTrainingCourseSnapshot, type TrainingCourseTargetDraft } from "../lib/v2/archer/training-course-draft";
 
 const base = {
   sessionId: "11111111-1111-4111-8111-111111111111",
@@ -8,7 +8,7 @@ const base = {
   courseId: "22222222-2222-4222-8222-222222222222",
   courseName: "Parcours du matin",
   courseOrder: 1,
-  targets: [{ name: "Cible 1", kind: "simple" as const, positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }],
+  targets: [{ name: "Cible 1", kind: "simple" as const, positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }] satisfies TrainingCourseTargetDraft[],
 };
 
 test("builds an immutable V1-shaped simple target snapshot with explicit FFTL format", () => {
