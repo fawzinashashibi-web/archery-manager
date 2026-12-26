@@ -20,7 +20,8 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
  ('53100000-0000-4000-8000-000000000005','authenticated','authenticated','deadline-treasurer-two@example.test','x',now(),'{}','{}',now(),now()),
  ('53100000-0000-4000-8000-000000000006','authenticated','authenticated','deadline-president-three@example.test','x',now(),'{}','{}',now(),now()),
  ('53100000-0000-4000-8000-000000000007','authenticated','authenticated','deadline-secretary-three@example.test','x',now(),'{}','{}',now(),now()),
- ('53100000-0000-4000-8000-000000000008','authenticated','authenticated','deadline-treasurer-three@example.test','x',now(),'{}','{}',now(),now());
+ ('53100000-0000-4000-8000-000000000008','authenticated','authenticated','deadline-treasurer-three@example.test','x',now(),'{}','{}',now(),now()),
+ ('53100000-0000-4000-8000-000000000009','authenticated','authenticated','deadline-vice-president-one@example.test','x',now(),'{}','{}',now(),now());
 
 create temporary table deadline_org_one(id uuid);
 create temporary table deadline_org_two(id uuid);
@@ -49,6 +50,8 @@ reset role;
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'53100000-0000-4000-8000-000000000002','active',current_date,'53100000-0000-4000-8000-000000000001' from deadline_org_one;
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
+select id,'53100000-0000-4000-8000-000000000009','active',current_date,'53100000-0000-4000-8000-000000000001' from deadline_org_one;
+insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'53100000-0000-4000-8000-000000000004','active',current_date,'53100000-0000-4000-8000-000000000003' from deadline_org_two;
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'53100000-0000-4000-8000-000000000005','active',current_date,'53100000-0000-4000-8000-000000000003' from deadline_org_two;
@@ -76,17 +79,17 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000001',true);
-select public.assign_organization_application_responsibility((select id from deadline_org_one),'53100000-0000-4000-8000-000000000002','vice_president');
+select public.assign_organization_application_responsibility((select id from deadline_org_one),'53100000-0000-4000-8000-000000000009','vice_president');
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000003',true);
-select public.assign_organization_application_responsibility((select id from deadline_org_two),'53100000-0000-4000-8000-000000000005','vice_president');
+select public.assign_organization_application_responsibility((select id from deadline_org_two),'53100000-0000-4000-8000-000000000004','vice_president');
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000006',true);
-select public.assign_organization_application_responsibility((select id from deadline_org_three),'53100000-0000-4000-8000-000000000008','vice_president');
+select public.assign_organization_application_responsibility((select id from deadline_org_three),'53100000-0000-4000-8000-000000000007','vice_president');
 reset role;
 
 update public.organizations set verification_status='verified'
