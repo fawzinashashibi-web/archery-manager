@@ -42,14 +42,22 @@ function makeFormat(preset: TrainingCourseRulePreset): ShootingFormatSnapshot {
       { shotNumber: 3, targetZoneId: "seed-zone-animal-kill", points: 12 },
       { shotNumber: 3, targetZoneId: "seed-zone-animal-wound", points: 10 },
     ],
-    additionalRules: {\n      maxComponents: 3, maxShootingUnits: 3, maxTotalArrows: 3,\n      shootingUnitArrowDistribution: { singleUnit: 3, multipleUnits: 1 },\n      componentArrowDistribution: { oneComponent: "up_to_3_successive_arrows", twoComponents: "up_to_2_arrows_in_sequence", threeComponents: "one_arrow_per_component" },\n    },
+    additionalRules: {
+      maxComponents: 3, maxShootingUnits: 3, maxTotalArrows: 3,
+      shootingUnitArrowDistribution: { singleUnit: 3, multipleUnits: 1 },
+      componentArrowDistribution: { oneComponent: "up_to_3_successive_arrows", twoComponents: "up_to_2_arrows_in_sequence", threeComponents: "one_arrow_per_component" },
+    },
   };
   if (preset === "two-shoot-fftl") return {
     id: "seed-format-two-shoot", code: "TWO_SHOOT_FFTL", name: "Two-shoot FFTL",
     description: "Deux flèches au total, scores additionnés selon le barème FFTL.",
     arrowsPerShootingUnit: 2, arrowsMode: "fixed", stopAfterScoringHit: false,
     scoreAggregation: "sum", spotCounting: { enabled: true },
-    additionalRules: {\n      maxComponents: 2, maxShootingUnits: 2, maxTotalArrows: 2,\n      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },\n      componentArrowDistribution: { oneComponent: "two_arrows_on_component", twoComponents: "one_arrow_per_component" },\n    },
+    additionalRules: {
+      maxComponents: 2, maxShootingUnits: 2, maxTotalArrows: 2,
+      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
+      componentArrowDistribution: { oneComponent: "two_arrows_on_component", twoComponents: "one_arrow_per_component" },
+    },
   };
   return {
     id: "seed-format-two-shoot-ffta", code: "TWO_SHOOT_FFTA", name: "Two-shoot FFTA",
@@ -61,7 +69,11 @@ function makeFormat(preset: TrainingCourseRulePreset): ShootingFormatSnapshot {
       { shotNumber: 2, targetZoneId: "seed-zone-two-kill", points: 15 },
       { shotNumber: 2, targetZoneId: "seed-zone-two-wounded", points: 10 },
     ],
-    additionalRules: { maxComponents: 2, maxShootingUnits: 2, maxTotalArrows: 2 },
+    additionalRules: {
+      maxComponents: 2, maxShootingUnits: 2, maxTotalArrows: 2,
+      shootingUnitArrowDistribution: { singleUnit: 2, multipleUnits: 1 },
+      componentArrowDistribution: { oneComponent: "two_arrows_on_component", twoComponents: "one_arrow_per_component" },
+    },
   };
 }
 
@@ -131,12 +143,14 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
       const componentId = crypto.randomUUID();
       return {
         component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, name: componentName.trim(), createdAt },
-        targetType: { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d" as const, isActive: true, createdAt: CREATED_AT },\n        targetConfiguration: { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
+        targetType: { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d" as const, isActive: true, createdAt: CREATED_AT },
+        targetConfiguration: { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
       };
     }) : [];
     return {
       target,
-      targetType: isComposite ? undefined : { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d", isActive: true, createdAt: CREATED_AT },\n      targetConfiguration: isComposite ? undefined : { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
+      targetType: isComposite ? undefined : { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d", isActive: true, createdAt: CREATED_AT },
+      targetConfiguration: isComposite ? undefined : { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
       components,
       positions: [],
       componentPositions: [],

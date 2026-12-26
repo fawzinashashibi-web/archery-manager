@@ -18,7 +18,10 @@ test("builds an immutable V1-shaped simple target snapshot with explicit FFTL fo
   assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.scoreAggregation, "sum");
   assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 8);
   assert.equal(snapshot.targets[0]?.target.kind, "simple");
-  assert.equal(snapshot.targets[0]?.targetType?.id, "seed-target-type-3d");\n  assert.equal(snapshot.targets[0]?.target.targetConfigurationId, "seed-target-configuration-3d-generic");\n  assert.deepEqual(snapshot.targets[0]?.shootingConfigurations[0]?.configuration.additionalRules, undefined);\n  assert.deepEqual(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.additionalRules?.componentArrowDistribution, { oneComponent: "two_arrows_on_component", twoComponents: "one_arrow_per_component" });
+  assert.equal(snapshot.targets[0]?.targetType?.id, "seed-target-type-3d");
+  assert.equal(snapshot.targets[0]?.target.targetConfigurationId, "seed-target-configuration-3d-generic");
+  assert.deepEqual(snapshot.targets[0]?.shootingConfigurations[0]?.configuration.additionalRules, undefined);
+  assert.deepEqual(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.additionalRules?.componentArrowDistribution, { oneComponent: "two_arrows_on_component", twoComponents: "one_arrow_per_component" });
 });
 
 test("builds composite targets with separately identified physical components", () => {

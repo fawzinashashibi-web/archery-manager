@@ -50,7 +50,8 @@ export default function ArcherTrainingCourseEditor({
         setSaving(true);
         setError("");
         try {
-          if (!preset) throw new Error("Choisissez explicitement un règlement et un format de tir.");\n          const snapshot = buildTrainingCourseSnapshot({
+          if (!preset) throw new Error("Choisissez explicitement un règlement et un format de tir.");
+          const snapshot = buildTrainingCourseSnapshot({
             sessionId,
             sessionDate,
             courseId: crypto.randomUUID(),
