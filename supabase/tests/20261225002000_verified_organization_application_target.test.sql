@@ -57,6 +57,7 @@ select public.assign_organization_application_responsibility(
  (select id from target_org),
  '52000000-0000-4000-8000-000000000013',
  'vice_president');
+reset role;
 set constraints all immediate;
 select extensions.is(
  (select account_id from public.organization_office_assignments
@@ -71,6 +72,5 @@ select extensions.throws_ok(
   (select id from target_org)
  ),
  '23514',null,'the active Vice-President cannot be removed from a verified organization before replacement');
-reset role;
 select * from extensions.finish();
 rollback;
