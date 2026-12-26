@@ -7,7 +7,7 @@ import { listMyOrganizations } from "@/lib/v2/organizations/organization-service
 import { listMyArcherEquipment } from "@/lib/v2/archer/equipment-service";
 import { deleteArcherEquipmentAction, saveArcherEquipmentAction } from "./equipment-actions";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
-import { deleteArcherTrainingSessionAction, saveArcherTrainingSessionAction } from "./training-actions";
+import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingSessionAction } from "./training-actions";
 
 type ArcherProfile = {
   first_name: string;
@@ -20,7 +20,7 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string }>;
 }) {
   const account = await requireCurrentAccount();
   const query = await searchParams;
@@ -52,6 +52,8 @@ async function ArcherProfileContent({
       {query.entrainement === "1" ? <p className="v2-auth-success" role="status">La séance a été enregistrée.</p> : null}
       {query.entrainement_supprime === "1" ? <p className="v2-auth-success" role="status">La séance a été supprimée.</p> : null}
       {query.erreur === "entrainement" ? <p className="v2-auth-error" role="alert">L’opération sur votre journal d’entraînement a échoué. Vérifiez les informations et réessayez.</p> : null}
+      {query.resultat === "1" ? <p className="v2-auth-success" role="status">Le résultat de la séance a été enregistré.</p> : null}
+      {query.erreur === "resultat" ? <p className="v2-auth-error" role="alert">Le résultat n’a pas pu être enregistré. Vérifiez les valeurs saisies.</p> : null}
 
       <dl className="v2-account-details">
         <div><dt>Adresse de connexion</dt><dd>{account.email ?? "Non renseignée"}</dd></div>
@@ -163,6 +165,14 @@ async function ArcherProfileContent({
           <textarea id="archer-training-notes" name="notes" maxLength={4000} rows={3} />
           <button type="submit">Enregistrer la séance</button>
         </form>
+        <div className="v2-org-card" aria-label="Synthèse de mes résultats">
+          <h3>Mes résultats</h3>
+          <p>{trainingSessions.length} séance(s) enregistrée(s), dont {trainingSessions.filter((session)=>session.score_total!==null).length} avec un résultat.</p>
+          <p>{trainingSessions.filter((session)=>session.score_total!==null).length>0
+            ? `Total : ${trainingSessions.reduce((sum,session)=>sum+(session.score_total??0),0)} points · Moyenne : ${Math.round(trainingSessions.reduce((sum,session)=>sum+(session.score_total??0),0)/trainingSessions.filter((session)=>session.score_total!==null).length)} points par séance`
+            : "Aucun résultat chiffré enregistré pour le moment."}</p>
+          <p className="text-sm">Ces statistiques sont calculées uniquement à partir des résultats que vous saisissez ici. Elles ne constituent pas encore une analyse détaillée flèche par flèche.</p>
+        </div>
         <h3>Mes séances ({trainingSessions.length})</h3>
         {trainingSessions.length===0 ? <p>Aucune séance enregistrée pour le moment.</p> : (
           <ul className="v2-org-list">
@@ -173,6 +183,11 @@ async function ArcherProfileContent({
                 {session.location ? <p>Lieu : {session.location}</p> : null}
                 {session.duration_minutes ? <p>Durée : {session.duration_minutes} min</p> : null}
                 {session.notes ? <p>{session.notes}</p> : null}
+                {session.score_total!==null ? <p className="font-semibold">Résultat : {session.score_total} points
+                  {session.spot_count!==null ? ` · ${session.spot_count} spot(s)` : ""}
+                  {session.targets_shot!==null ? ` · ${session.targets_shot} cible(s)` : ""}
+                  {session.arrows_shot!==null ? ` · ${session.arrows_shot} flèche(s)` : ""}
+                </p> : <p className="text-sm">Aucun résultat chiffré pour cette séance.</p>}
                 <details>
                   <summary>Modifier cette séance</summary>
                   <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
@@ -188,6 +203,19 @@ async function ArcherProfileContent({
                     <label htmlFor={"training-notes-"+session.id}>Notes personnelles</label>
                     <textarea id={"training-notes-"+session.id} name="notes" maxLength={4000} rows={3} defaultValue={session.notes}/>
                     <button type="submit">Enregistrer les modifications</button>
+                  </form>
+                  <form action={saveArcherTrainingResultAction} className="v2-auth-form">
+                    <h4>Résultat de la séance</h4>
+                    <input type="hidden" name="session_id" value={session.id}/>
+                    <label htmlFor={"training-score-"+session.id}>Score total en points (laisser vide pour effacer)</label>
+                    <input id={"training-score-"+session.id} name="score_total" type="number" min={0} max={100000} defaultValue={session.score_total??""}/>
+                    <label htmlFor={"training-spots-"+session.id}>Spots (facultatif)</label>
+                    <input id={"training-spots-"+session.id} name="spot_count" type="number" min={0} max={10000} defaultValue={session.spot_count??""}/>
+                    <label htmlFor={"training-targets-"+session.id}>Cibles tirées (facultatif)</label>
+                    <input id={"training-targets-"+session.id} name="targets_shot" type="number" min={1} max={1000} defaultValue={session.targets_shot??""}/>
+                    <label htmlFor={"training-arrows-"+session.id}>Flèches tirées (facultatif)</label>
+                    <input id={"training-arrows-"+session.id} name="arrows_shot" type="number" min={1} max={10000} defaultValue={session.arrows_shot??""}/>
+                    <button type="submit">Enregistrer le résultat</button>
                   </form>
                   <form action={deleteArcherTrainingSessionAction}>
                     <input type="hidden" name="session_id" value={session.id}/>
