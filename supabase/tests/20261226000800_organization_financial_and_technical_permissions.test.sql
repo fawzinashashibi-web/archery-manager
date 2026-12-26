@@ -123,6 +123,25 @@ where organization_id=(select id from permission_test_org) and ends_at is null;
 select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'Vice-President loses financial authority when delegation ends');
 select extensions.ok(not app_private.has_organization_technical_permission((select id from permission_test_org),'manage_access'),'Vice-President loses access administration when delegation ends');
 
+-- Close temporary adjunct activations and appointments before ending
+-- their titular responsibilities, as required by the governance constraints.
+update public.organization_adjunct_activations
+set ends_at=pg_catalog.statement_timestamp(),
+    deactivated_by_account_id='54600000-0000-4000-8000-000000000001',
+    deactivation_reason='Fin de suppléance de test'
+where delegation_id in (
+ select id from public.organization_adjunct_delegations
+ where organization_id=(select id from permission_test_org)
+);
+
+update public.organization_adjunct_delegations
+set status='ended',
+    ended_on=current_date,
+    ended_by_account_id='54600000-0000-4000-8000-000000000001',
+    end_reason='Fin de désignation de test'
+where organization_id=(select id from permission_test_org)
+  and status='active';
+
 -- Ending an application responsibility must immediately remove its scope.
 update public.organization_office_assignments
 set status='ended', ended_on=current_date,
@@ -145,16 +164,8 @@ set status='ended', ended_on=current_date,
 where id=(select id from permission_test_assignments where code='it_manager');
 select extensions.ok(not app_private.has_organization_technical_permission((select id from permission_test_org),'operate'),'Former IT Manager loses technical operation rights');
 
--- Deactivating an adjunct removes the temporary permission even if the
--- underlying adjunct appointment remains historically active.
-update public.organization_adjunct_activations
-set ends_at=pg_catalog.statement_timestamp(),
-    deactivated_by_account_id='54600000-0000-4000-8000-000000000001',
-    deactivation_reason='Fin de suppléance de test'
-where delegation_id in (
- select id from public.organization_adjunct_delegations
- where organization_id=(select id from permission_test_org)
-);
+-- Historical adjunct appointments no longer grant permissions once
+-- their temporary activation has been closed.
 select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000006',true);
 select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Deactivated Secretary Adjunct loses financial consultation');
 select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000007',true);
