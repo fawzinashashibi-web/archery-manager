@@ -42,26 +42,71 @@ export default async function ArcherTrainingCoursesPage({
           </div>
         ) : (
           <div className="v2-org-list">
-            {courses.map((course) => (
-              <article className="v2-org-card" key={course.id}>
-                <h2>{course.course_order}. {course.course_name}</h2>
-                <p>{course.configuration_snapshot.targets.length} cible(s) dans cet instantané.</p>
-                <ol>
-                  {course.configuration_snapshot.targets.map((item) => (
-                    <li key={item.target.id}>
-                      Cible {item.target.number} — {item.target.name || (item.target.kind === "composite" ? "Cible composée" : "Cible simple")}
-                      {item.components.length > 0 ? (
-                        <ul>{item.components.map((component) => (
-                          <li key={component.component.id}>{component.component.name || `Composant ${component.component.order}`}</li>
-                        ))}</ul>
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-                <p>Format : {course.configuration_snapshot.rulesetSnapshot?.configuration.shootingFormats?.find((format) => format.id === course.configuration_snapshot.course.shootingFormatId)?.name ?? "non renseigné"}</p>
-                <p className="text-sm">Instantané créé le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(course.created_at))}.</p>
-              </article>
-            ))}
+            {courses.map((course) => {
+              const snapshot = course.configuration_snapshot;
+              const ruleset = snapshot.rulesetSnapshot?.configuration;
+              const format = ruleset?.shootingFormats?.find((item) => item.id === snapshot.course.shootingFormatId);
+              const categoryId = snapshot.course.scoringCategoryId;
+              return (
+                <article className="v2-org-card" key={course.id}>
+                  <h2>{course.course_order}. {course.course_name}</h2>
+                  <p>{snapshot.targets.length} cible(s) dans cet instantané.</p>
+                  <ol className="space-y-3">
+                    {snapshot.targets.map((item) => {
+                      const targetTypeId = item.target.kind === "simple" ? item.target.targetTypeId : undefined;
+                      const targetRules = ruleset?.scoringRules.filter((rule) =>
+                        rule.targetTypeId === targetTypeId && (!categoryId || rule.categoryId === categoryId)
+                      ) ?? [];
+                      const shooting = item.shootingConfigurations.find((entry) => entry.configuration.shootingFormatId === snapshot.course.shootingFormatId)?.configuration;
+                      return (
+                        <li key={item.target.id} className="rounded-lg border border-slate-200 p-3">
+                          <strong>Cible {item.target.number} — {item.target.name || (item.target.kind === "composite" ? "Cible composée" : "Cible simple")}</strong>
+                          {item.positions.length > 0 ? <p className="mt-1 text-sm">Voies : {item.positions.sort((a, b) => a.order - b.order).map((position) => position.code).join(" · ")}</p> : null}
+                          {item.components.length > 0 ? (
+                            <ul className="mt-2 space-y-1 text-sm">
+                              {item.components.map((component) => {
+                                const links = item.componentPositions.filter((link) => link.targetComponentId === component.component.id);
+                                return (
+                                  <li key={component.component.id}>
+                                    {component.component.name || `Composant ${component.component.order}`}
+                                    {links.length > 0 ? ` — ${links.map((link) => {
+                                      const position = item.positions.find((entry) => entry.id === link.targetPositionId);
+                                      return `${position?.code ?? "Voie inconnue"}${link.arrowsAllowed ? ` · ${link.arrowsAllowed} flèche(s)` : ""}`;
+                                    }).join(", ")}` : ""}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          ) : null}
+                          {shooting ? (
+                            <p className="mt-2 text-xs text-slate-600">
+                              {shooting.arrowsAllowed ? `${shooting.arrowsAllowed} flèche(s) par unité · ` : ""}
+                              {shooting.stopAfterScoringHit === undefined ? "Arrêt selon le format" : shooting.stopAfterScoringHit ? "Arrêt après impact marquant" : "Pas d’arrêt après impact marquant"}
+                              {" · "}{shooting.scoreAggregation ?? format?.scoreAggregation ?? "Calcul selon le format"}
+                              {shooting.spotCounting?.enabled !== undefined ? ` · Spots ${shooting.spotCounting.enabled ? "comptés" : "non comptés"}` : ""}
+                              {shooting.spotCounting?.maxPerComponent ? ` · Maximum ${shooting.spotCounting.maxPerComponent} par composant` : ""}
+                            </p>
+                          ) : null}
+                          {targetRules.length > 0 ? (
+                            <div className="mt-3 border-t border-slate-100 pt-2">
+                              <p className="text-xs font-semibold text-slate-700">Zones et points du référentiel</p>
+                              <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                                {targetRules.map((rule) => {
+                                  const zone = ruleset?.targetZones.find((entry) => entry.id === rule.targetZoneId);
+                                  return <li key={rule.id ?? rule.targetZoneId}>{zone?.name ?? rule.targetZoneId} : {rule.points} pts</li>;
+                                })}
+                              </ul>
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className="mt-3">Format : {format?.name ?? "non renseigné"}</p>
+                  <p className="text-sm">Instantané créé le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(course.created_at))}.</p>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
