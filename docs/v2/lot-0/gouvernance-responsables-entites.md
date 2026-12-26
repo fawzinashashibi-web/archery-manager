@@ -82,6 +82,16 @@ Les justificatifs, contrôles documentaires, délais et voies de réexamen liés
 
 Aucune attribution de rôle ne doit être implémentée comme une simple valeur de profil modifiable par le navigateur. Les opérations de gouvernance devront être autorisées côté serveur et journalisées.
 
+## 9. Responsable informatique et administration des accès
+
+- Le Responsable informatique assure les opérations techniques de l'Organisation : consultation, exploitation et configuration des services techniques.
+- Il ne dispose d'aucun droit financier ni d'un pouvoir autonome de nomination/révocation des responsables.
+- L'administration des accès d'une Organisation peut lui être ouverte uniquement par une autorisation explicite du Président titulaire ou du Vice-président pendant une délégation présidentielle active. Cette autorisation doit être motivée, historisée, limitée à l'Organisation concernée et révocable par cette même autorité présidentielle.
+- L'autorisation vise l'affectation précise du Responsable informatique en fonction. Elle ne se transmet pas automatiquement à son remplaçant.
+- Le Responsable informatique ne peut ni s'autoriser lui-même, ni étendre ses droits à un autre compte, ni agir dans une autre Organisation/Fédération, ni supprimer ou suspendre le compte personnel Archery Manager d'une personne.
+- Le périmètre « accès à l'espace d'une entité » doit rester distinct de l'adhésion à cette entité et du compte personnel. Bloquer un accès applicatif ne doit pas mettre fin à l'adhésion, fermer le compte personnel ni affecter les autres entités de la personne.
+- La base V2 contient désormais l'enregistrement de cette autorisation et son contrôle serveur (migrations 046–047). Les opérations effectives de création, blocage et retrait des accès restent à construire sur un objet dédié d'affectation d'accès à l'entité ; aucune mutation des adhésions ou des comptes personnels n'est accordée par la seule autorisation.
+
 ## 8. Processus différencié de création et de vérification — règle validée
 
 Le processus fonctionnel distingue la préparation d'une Organisation et l'activation d'une Fédération. Les modalités administratives de vérification sont hors du périmètre de conception actuel et seront précisées dans une version ultérieure.
