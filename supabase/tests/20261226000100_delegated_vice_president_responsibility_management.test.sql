@@ -11,12 +11,17 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
 create temporary table delegated_org(id uuid);
 create temporary table vp_assignment(id uuid);
 create temporary table nominee_assignment(id uuid);
-grant select,insert on delegated_org,vp_assignment,nominee_assignment to authenticated;
+create temporary table president_assignment(id uuid);
+grant select,insert on delegated_org,vp_assignment,nominee_assignment,president_assignment to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53900000-0000-4000-8000-000000000001',true);
 insert into delegated_org select public.create_organization('Delegated VP test');
 reset role;
+insert into president_assignment
+select a.id from public.organization_office_assignments a
+where a.organization_id=(select id from delegated_org)
+  and a.office_code='president' and a.status='active';
 
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'53900000-0000-4000-8000-000000000002','active',current_date,'53900000-0000-4000-8000-000000000001' from delegated_org;
@@ -62,7 +67,7 @@ select extensions.lives_ok(
 select extensions.throws_ok(
  pg_catalog.format('select public.end_organization_application_responsibility(%L,%L,%L)',
   (select id from delegated_org),
-  (select id from public.organization_office_assignments where organization_id=(select id from delegated_org) and office_code='president' and status='active'),
+  (select id from president_assignment),
   'Tentative interdite'),
  '42501',null,'the delegated Vice-President cannot revoke the President'
 );
