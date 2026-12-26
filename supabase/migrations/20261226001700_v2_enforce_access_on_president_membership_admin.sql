@@ -1,6 +1,6 @@
 -- Archery Manager V2
--- President membership administration requires effective space access,
--- not merely a still-active membership and historical office assignment.
+-- Effective access guard for the latest President/VP/Secretary membership
+-- administration contracts. Preserve the existing authority matrix.
 begin;
 
 create or replace function public.get_organization_membership_admin_list(
@@ -25,24 +25,12 @@ begin
     raise exception 'Authentication required' using errcode = '28000';
   end if;
 
-  if not app_private.has_organization_member_space_access(p_organization_id, v_actor) or not exists (
-    select 1
-    from public.user_accounts u
-    join public.organization_memberships m
-      on m.account_id = u.id
-     and m.organization_id = p_organization_id
-     and m.status = 'active'
-     and m.joined_on <= current_date
-    join public.organization_office_assignments a
-      on a.organization_id = m.organization_id
-     and a.account_id = m.account_id
-     and a.office_code = 'president'
-     and a.status = 'active'
-     and a.assigned_on <= current_date
-    where u.id = v_actor
-      and u.status = 'active'
+  if not app_private.has_organization_member_space_access(p_organization_id, v_actor)
+    or not (
+    app_private.organization_actor_has_presidential_authority(p_organization_id)
+    or app_private.has_secretary_membership_admin_authority(p_organization_id, v_actor)
   ) then
-    raise exception 'Only the active President may administer organization membership'
+    raise exception 'Only the active President, delegated Vice-President or active Secretary may consult organization membership administration'
       using errcode = '42501';
   end if;
 
@@ -97,24 +85,9 @@ begin
     raise exception 'Organization not found' using errcode = 'P0002';
   end if;
 
-  if not app_private.has_organization_member_space_access(p_organization_id, v_actor) or not exists (
-    select 1
-    from public.user_accounts u
-    join public.organization_memberships m
-      on m.account_id = u.id
-     and m.organization_id = p_organization_id
-     and m.status = 'active'
-     and m.joined_on <= current_date
-    join public.organization_office_assignments a
-      on a.organization_id = m.organization_id
-     and a.account_id = m.account_id
-     and a.office_code = 'president'
-     and a.status = 'active'
-     and a.assigned_on <= current_date
-    where u.id = v_actor
-      and u.status = 'active'
-  ) then
-    raise exception 'Only the active President may end another member membership'
+  if not app_private.has_organization_member_space_access(p_organization_id, v_actor)
+    or not app_private.organization_actor_has_presidential_authority(p_organization_id) then
+    raise exception 'Only the active President or currently delegated Vice-President may end another member membership'
       using errcode = '42501';
   end if;
 
@@ -129,9 +102,22 @@ begin
     raise exception 'Active membership not found' using errcode = 'P0002';
   end if;
   if v_membership.account_id = v_actor then
-    raise exception 'The President must use the personal resignation process to end their own membership'
+    raise exception 'The acting President or delegated Vice-President must use the personal resignation process to end their own membership'
       using errcode = '42501';
   end if;
+  if exists (
+    select 1
+    from public.organization_office_assignments president
+    where president.organization_id = p_organization_id
+      and president.account_id = v_membership.account_id
+      and president.office_code = 'president'
+      and president.status = 'active'
+      and president.assigned_on <= current_date
+  ) then
+    raise exception 'The President membership cannot be ended through delegated or administrative membership termination'
+      using errcode = '42501';
+  end if;
+
   if p_effective_on < v_membership.joined_on then
     raise exception 'Membership end date cannot precede the membership start'
       using errcode = '22023';
@@ -166,7 +152,7 @@ begin
   update public.organization_adjunct_activations activation
   set ends_at = greatest(v_now, activation.starts_at + interval '1 microsecond'),
       deactivated_by_account_id = v_actor,
-      deactivation_reason = 'Membership ended by the President'
+      deactivation_reason = 'Membership ended under presidential authority'
   where activation.ends_at is null
     and exists (
       select 1
@@ -185,7 +171,7 @@ begin
   update public.organization_presidential_delegations d
   set ends_at = greatest(v_now, d.starts_at + interval '1 microsecond'),
       ended_by_account_id = v_actor,
-      end_reason = 'Membership ended by the President'
+      end_reason = 'Membership ended under presidential authority'
   where d.organization_id = p_organization_id
     and d.ends_at is null
     and exists (
@@ -200,7 +186,7 @@ begin
   set status = 'ended',
       ended_on = p_effective_on,
       ended_by_account_id = v_actor,
-      end_reason = 'Membership ended by the President'
+      end_reason = 'Membership ended under presidential authority'
   where d.organization_id = p_organization_id
     and d.status = 'active'
     and (
@@ -218,7 +204,7 @@ begin
   set status = 'ended',
       ended_on = p_effective_on,
       ended_by_account_id = v_actor,
-      end_reason = 'Membership ended by the President'
+      end_reason = 'Membership ended under presidential authority'
   where a.organization_id = p_organization_id
     and a.account_id = v_membership.account_id
     and a.status = 'active';
@@ -235,12 +221,13 @@ begin
     v_membership.id, p_organization_id, v_membership.account_id,
     'membership_ended', p_effective_on, v_actor, 'administrative_record',
     p_source_reference,
-    pg_catalog.jsonb_build_object('reason', v_reason, 'ended_by_president', true)
+    pg_catalog.jsonb_build_object('reason', v_reason, 'ended_by_president', exists (select 1 from public.organization_office_assignments p where p.organization_id = p_organization_id and p.account_id = v_actor and p.office_code = 'president' and p.status = 'active' and p.assigned_on <= current_date),
+      'ended_by_delegated_vice_president', not exists (select 1 from public.organization_office_assignments p where p.organization_id = p_organization_id and p.account_id = v_actor and p.office_code = 'president' and p.status = 'active' and p.assigned_on <= current_date))
   );
 
   perform app_private.write_audit_event(
     v_actor,
-    'organization.membership_ended_by_president',
+    'organization.membership_ended_by_presidential_authority',
     'organization',
     p_organization_id,
     'success',
@@ -248,7 +235,8 @@ begin
       'membership_id', v_membership.id,
       'subject_account_id', v_membership.account_id,
       'effective_on', p_effective_on,
-      'governance_appointments_ended', true
+      'governance_appointments_ended', true,
+      'actor_authority', case when exists (select 1 from public.organization_office_assignments p where p.organization_id = p_organization_id and p.account_id = v_actor and p.office_code = 'president' and p.status = 'active' and p.assigned_on <= current_date) then 'president' else 'delegated_vice_president' end
     ),
     null
   );
@@ -256,8 +244,8 @@ end;
 $$;
 
 comment on function public.get_organization_membership_admin_list(uuid) is
-  'President-only list of active members; the President must also hold effective Organization-space access.';
+  'Active President, delegated Vice-President or active Secretary/activated Secretary Adjunct may consult active organization members only while holding effective Organization-space access. This grants no membership termination authority.';
 comment on function public.end_organization_membership_by_president(uuid,uuid,text,date,text) is
-  'President-only termination of another member membership. Requires effective Organization-space access and closes the member application responsibilities and temporary delegations in one transaction.';
+  'President or currently delegated Vice-President may end another member membership only while holding effective Organization-space access. The Secretary cannot revoke membership. The operation closes governance appointments and temporary delegations in one transaction.';
 
 commit;
