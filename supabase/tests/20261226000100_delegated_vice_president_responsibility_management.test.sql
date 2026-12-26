@@ -1,7 +1,7 @@
 -- pgTAP contract for delegated Vice-President responsibility management.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(7);
+select extensions.plan(9);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('53900000-0000-4000-8000-000000000001','authenticated','authenticated','president-039@example.test','x',now(),'{}','{}',now(),now()),
@@ -48,6 +48,16 @@ select set_config('request.jwt.claim.sub','53900000-0000-4000-8000-000000000002'
 select extensions.lives_ok(
  pg_catalog.format('select public.get_organization_responsibility_management(%L)',(select id from delegated_org)),
  'the Vice-President can consult responsibility management during an active presidential delegation'
+);
+select extensions.throws_ok(
+ pg_catalog.format('select public.assign_organization_application_responsibility(%L,%L,%L)',
+  (select id from delegated_org),'53900000-0000-4000-8000-000000000003','vice_president'),
+ '42501',null,'the delegated Vice-President cannot replace their own designation'
+);
+select extensions.throws_ok(
+ pg_catalog.format('select public.end_organization_application_responsibility(%L,%L,%L)',
+  (select id from delegated_org),(select id from vp_assignment),'Tentative interdite'),
+ '42501',null,'the delegated Vice-President cannot revoke their own designation'
 );
 insert into nominee_assignment
 select public.assign_organization_application_responsibility(
