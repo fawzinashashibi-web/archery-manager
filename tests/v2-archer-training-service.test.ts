@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+ deleteMyArcherTrainingSession,listMyArcherTrainingSessions,saveMyArcherTrainingSession,
+ ArcherTrainingSessionServiceError,type ArcherTrainingSessionRpcClient,
+} from "../lib/v2/archer/training-service";
+const id="52000000-0000-4000-8000-000000000051";
+function client(data:unknown=id,error:{message:string;code?:string}|null=null){
+ const calls:Array<{name:string;args?:Record<string,unknown>}>=[];
+ const rpcClient:ArcherTrainingSessionRpcClient={rpc:async(name,args)=>{calls.push({name,args});return{data,error};}};
+ return{rpcClient,calls};
+}
+test("lists and parses the account's private training sessions",async()=>{
+ const c=client([{id,training_date:"2026-12-20",title:"Séance parcours",location:"Terrain",duration_minutes:90,notes:"Régularité",created_at:"2026-12-20T10:00:00Z",updated_at:"2026-12-20T10:00:00Z"}]);
+ const rows=await listMyArcherTrainingSessions(c.rpcClient);
+ assert.equal(rows[0].title,"Séance parcours");assert.equal(c.calls[0].name,"get_my_archer_training_sessions");
+});
+test("rejects malformed training session payloads",async()=>{
+ await assert.rejects(listMyArcherTrainingSessions(client([{}]).rpcClient),ArcherTrainingSessionServiceError);
+});
+test("creates a normalized personal session",async()=>{
+ const c=client(id);
+ await saveMyArcherTrainingSession(c.rpcClient,{trainingDate:"2026-12-20",title:" Séance parcours ",location:" Terrain ",durationMinutes:90,notes:" Travail de régularité "});
+ assert.deepEqual(c.calls[0],{name:"save_my_archer_training_session",args:{
+  p_training_date:"2026-12-20",p_title:"Séance parcours",p_location:"Terrain",p_duration_minutes:90,p_notes:"Travail de régularité",p_session_id:null,
+ }});
+});
+test("updates only with a valid session identifier",async()=>{
+ const c=client(id);
+ await saveMyArcherTrainingSession(c.rpcClient,{sessionId:id,trainingDate:"2026-12-21",title:"Séance corrigée"});
+ assert.equal(c.calls[0].args?.p_session_id,id);
+});
+test("rejects invalid dates, duration, labels and IDs before RPC",async()=>{
+ const c=client();
+ await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{trainingDate:"2026-02-30",title:"Séance"}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{trainingDate:"2026-12-20",title:"x",durationMinutes:0}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{sessionId:"bad",trainingDate:"2026-12-20",title:"Séance"}),ArcherTrainingSessionServiceError);
+ await assert.rejects(deleteMyArcherTrainingSession(c.rpcClient,"bad"),ArcherTrainingSessionServiceError);
+ assert.equal(c.calls.length,0);
+});
+test("surfaces database authorization errors",async()=>{
+ const c=client(null,{message:"Not authorized",code:"42501"});
+ await assert.rejects(deleteMyArcherTrainingSession(c.rpcClient,id),(e:unknown)=>e instanceof ArcherTrainingSessionServiceError&&e.code==="42501");
+});
