@@ -12,7 +12,9 @@ set search_path = ''
 as $$
 declare
   v_actor uuid := auth.uid();
-  v_authorization record;
+  v_authorization_id uuid;
+  v_it_manager_account_id uuid;
+  v_authorized_at timestamptz;
 begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode='28000';
@@ -26,7 +28,7 @@ begin
   end if;
 
   select a.id,a.it_manager_account_id,a.authorized_at
-    into v_authorization
+    into v_authorization_id,v_it_manager_account_id,v_authorized_at
   from public.organization_it_access_administration_authorizations a
   join public.organization_office_assignments assignment
     on assignment.id=a.it_manager_assignment_id
@@ -44,10 +46,10 @@ begin
   limit 1;
 
   return pg_catalog.jsonb_build_object(
-    'authorized',v_authorization.id is not null,
-    'authorization_id',v_authorization.id,
-    'it_manager_account_id',v_authorization.it_manager_account_id,
-    'authorized_at',v_authorization.authorized_at
+    'authorized',v_authorization_id is not null,
+    'authorization_id',v_authorization_id,
+    'it_manager_account_id',v_it_manager_account_id,
+    'authorized_at',v_authorized_at
   );
 end;
 $$;
