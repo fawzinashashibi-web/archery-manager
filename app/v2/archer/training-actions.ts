@@ -2,7 +2,7 @@
 import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
-import {deleteMyArcherTrainingSession,saveMyArcherTrainingResult,saveMyArcherTrainingSession} from "@/lib/v2/archer/training-service";
+import {deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession} from "@/lib/v2/archer/training-service";
 function value(formData:FormData,key:string):string{return String(formData.get(key)??"").trim();}
 export async function saveArcherTrainingSessionAction(formData:FormData):Promise<void>{
  await requireCurrentAccount();
