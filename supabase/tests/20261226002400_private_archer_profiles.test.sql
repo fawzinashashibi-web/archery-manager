@@ -34,9 +34,9 @@ select extensions.is(
  '',
  'a second account receives an empty profile, not another account data'
 );
-select extensions.is(
- (select count(*)::integer from public.archer_profiles),
- 0,
+select extensions.throws_ok(
+ $select count(*) from public.archer_profiles$,
+ '42501', null,
  'authenticated users cannot directly read the private profile table'
 );
 reset role;
