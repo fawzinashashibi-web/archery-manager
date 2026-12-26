@@ -310,4 +310,11 @@ comment on function public.end_organization_application_responsibility(uuid, uui
 comment on function public.get_organization_responsibility_management(uuid) is
   'Returns active application responsibilities and eligible active members only to the active President of the requested organization.';
 
+comment on function public.assign_organization_application_responsibility(uuid, uuid, text) is
+  'President-controlled nomination of an active organization member; the designated Vice-President may act only during an active presidential delegation.';
+comment on function public.end_organization_application_responsibility(uuid, uuid, text) is
+  'President-controlled revocation of a non-President application responsibility; the delegated Vice-President may act during an active presidential delegation but cannot revoke the President.';
+comment on function public.get_organization_responsibility_management(uuid) is
+  'Returns active application responsibilities and eligible active members to the active President or the currently delegated Vice-President of the requested organization.';
+
 commit;
