@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {listMyArcherTrainingCourses,saveMyArcherTrainingCourse,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
+const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
+const snapshot={
+ id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
+ course:{id:"course-1",activityId:"activity-1",name:"Parcours matin",order:1,shootingFormatId:"format-1",scoringCategoryId:"category-1"},
+ rulesetSnapshot:{id:"rules-1",courseId:"course-1",rulesetId:"rules-1",rulesetName:"Amical",rulesetVersion:"1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",configuration:{
+  categories:[{id:"category-1"}],shootingRules:[],targetZones:[],shootingFormats:[{id:"format-1"}],
+ }},
+ targets:[{target:{id:"target-1",activityId:"activity-1",courseId:"course-1",number:"1",kind:"simple",targetTypeId:"3d",createdAt:"2026-12-27T08:00:00.000Z"},components:[],positions:[],componentPositions:[],shootingConfigurations:[]}],
+} as never;
+function client(data:unknown,error:{message:string;code?:string}|null=null){
+ const calls:Array<{name:string;args?:Record<string,unknown>}>=[];
+ const rpcClient:ArcherTrainingCourseRpcClient={rpc:async(name,args)=>{calls.push({name,args});return{data,error};}};
+ return{rpcClient,calls};
+}
+test("lists and parses activity-specific course snapshots",async()=>{
+ const c=client([{id:courseRowId,session_id:sessionId,course_order:1,course_name:"Parcours matin",configuration_snapshot:snapshot,created_at:"2026-12-27T08:00:00Z"}]);
+ const rows=await listMyArcherTrainingCourses(c.rpcClient,sessionId);
+ assert.equal(rows[0].configuration_snapshot.course.name,"Parcours matin");
+ assert.equal(c.calls[0].name,"get_my_archer_training_courses");
+});
+test("saves a V1-shaped immutable snapshot without flattening its targets",async()=>{
+ const c=client(courseRowId);
+ await saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:" Parcours matin ",configurationSnapshot:snapshot});
+ assert.deepEqual(c.calls[0],{name:"save_my_archer_training_course",args:{
+  p_session_id:sessionId,p_course_order:1,p_course_name:"Parcours matin",p_configuration_snapshot:snapshot,
+ }});
+});
+test("rejects snapshots without frozen scoring format or unique target IDs",async()=>{
+ const c=client(courseRowId);
+ await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:{...snapshot,rulesetSnapshot:{...snapshot.rulesetSnapshot,configuration:{...snapshot.rulesetSnapshot.configuration,shootingFormats:[]}}} as never}),ArcherTrainingCourseServiceError);
+ await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:{...snapshot,targets:[...snapshot.targets,...snapshot.targets]} as never}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
+});
+test("rejects malformed course rows and invalid session IDs",async()=>{
+ await assert.rejects(listMyArcherTrainingCourses(client([{}]).rpcClient,sessionId),ArcherTrainingCourseServiceError);
+ await assert.rejects(listMyArcherTrainingCourses(client([]).rpcClient,"bad"),ArcherTrainingCourseServiceError);
+});
+test("surfaces owner and immutable-order authorization conflicts",async()=>{
+ const c=client(null,{message:"Course order already exists",code:"23505"});
+ await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:snapshot}),e=>e instanceof ArcherTrainingCourseServiceError&&e.code==="23505");
+});
