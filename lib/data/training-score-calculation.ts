@@ -134,9 +134,17 @@ export function calculateTrainingScoreSummary(
         (shot.targetPositionId ?? "") === (lane.positionId ?? ""),
       ),
     }));
-    spotCount += targetShots.filter((shot) => shot.isSpot).length;
     const targetConfiguration = target.shootingConfigurations
       .find((item) => item.configuration.shootingFormatId === shootingFormatId)?.configuration;
+    const spotCounting = targetConfiguration?.spotCounting;
+    const spotsEnabled = spotCounting?.enabled ?? format.spotCounting.enabled;
+    if (spotsEnabled) {
+      const maxSpots = spotCounting?.maxPerComponent ?? format.spotCounting.maxPerComponent;
+      for (const entry of laneEntries) {
+        const laneSpots = entry.shots.filter((shot) => shot.result === "hit" && shot.isSpot).length;
+        spotCount += maxSpots === undefined ? laneSpots : Math.min(laneSpots, maxSpots);
+      }
+    }
     const aggregation = targetConfiguration?.scoreAggregation ?? format.scoreAggregation;
     scoreTotal += calculateTargetScore(aggregation, laneEntries, (lane, shot) => {
       if (shot.result !== "hit" || !shot.hitZoneId) return 0;
