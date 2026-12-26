@@ -484,7 +484,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select extensions.throws_ok(
- $$select public.get_organization_board_change_cycle('20000000-0000-4000-8000-000000000003')$,
+ $$select public.get_organization_board_change_cycle('20000000-0000-4000-8000-000000000003')$$,
  '42501',null,
  'a President with suspended Organization-space access cannot read the board-change cycle');
 reset role;
