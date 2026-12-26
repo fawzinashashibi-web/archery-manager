@@ -35,7 +35,8 @@ Dernière mise à jour : 26 décembre 2026
 - [x] Valider l'architecture des autorisations à trois niveaux : rôle, permission et périmètre.
 - [x] Valider le vocabulaire commun des six opérations : consulter, créer, modifier, valider, publier et administrer, avec séparation entre administration technique, administration des accès et droits métier.
 - [ ] Décliner ce vocabulaire en permissions atomiques par domaine, rôle, relation et état de ressource.
-  - [x] Étendre la gestion des adhésions au Vice-président uniquement pendant une délégation présidentielle active ; protection explicite de l'adhésion du Président et traçabilité distincte de l'autorité déléguée (migrations 039–040, tests pgTAP ajoutés ; validation CI en cours).
+  - [x] Étendre la gestion des adhésions au Vice-président uniquement pendant une délégation présidentielle active ; protection explicite de l'adhésion du Président et traçabilité distincte de l'autorité déléguée.
+  - [x] Autoriser le Secrétaire et son adjoint explicitement activé à consulter la liste des membres, sans droit de révocation ; le Président et le Vice-président délégué conservent seuls le pouvoir de mettre fin à une adhésion (migrations 039–041, tests pgTAP dédiés ajoutés ; validation CI en cours).
 - [ ] Construire et valider le catalogue détaillé des permissions et profils de mission par domaine fonctionnel.
 - [x] Valider l'exclusivité des opérations financières au Président et au Trésorier de chaque Organisation et Fédération ; aucune délégation financière à un autre gestionnaire ou collaborateur.
 - [x] Valider que le Trésorier dispose exclusivement de l'accès au domaine financier de son entité, tandis que le Président conserve tous les droits, y compris financiers ; périmètre financier étendu à toutes les recettes et dépenses.
