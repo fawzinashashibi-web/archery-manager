@@ -40,7 +40,13 @@ Dernière mise à jour : 26 décembre 2026
   - [x] Autoriser le Secrétaire et son adjoint explicitement activé à consulter le registre des responsabilités applicatives, sans pouvoir de nomination, modification ou révocation ; les écritures restent réservées au Président et au Vice-président délégué (migration 043 et test pgTAP dédiés ajoutés ; validation CI en cours).
   - [x] Ajouter les prédicats serveur de permissions financières et techniques : Président/Vice-président délégué complets ; Trésorier complet ; adjoint Trésorier activé en consultation/gestion sans encaissement ni paiement ; Secrétaire et adjoint activé en consultation financière seule ; Responsable informatique en consultation/exploitation/configuration sans administration autonome des accès (migration 046, test pgTAP).
   - [x] Ajouter l'autorisation explicite, limitée à une Organisation, révocable et auditée par le Président ou le Vice-président délégué pour permettre au Responsable informatique courant d'administrer les accès de cette seule entité (migration 047, test pgTAP).
-  - [ ] Construire les opérations concrètes de création, blocage et retrait d'un accès d'entité, séparées de l'adhésion et du compte personnel ; elles ne sont pas encore exposées par cette autorisation.
+  - [ ] Terminer les opérations concrètes de création, suspension, rétablissement et retrait d'un accès d'entité, séparées de l'adhésion et du compte personnel.
+  - [x] Migration 011 : registre d'accès par Organisation, historique append-only, motif obligatoire, contrôle d'autorisation du Président/Vice-président délégué ou du Responsable informatique expressément autorisé.
+  - [x] RPC de liste limitée aux personnes ayant le droit d'administrer les accès et RPC de transition d'état ; un accès révoqué reste historisé et une nouvelle attribution crée un nouvel enregistrement.
+  - [x] Prédicat serveur d'accès effectif reliant l'accès, l'adhésion active et le compte personnel actif ; il ne modifie aucun statut d'adhésion ni de compte personnel.
+  - [x] Service TypeScript, cinq tests unitaires, actions serveur et première interface « Accès à l'espace Organisation » ; navigation ajoutée aux rôles concernés.
+  - [ ] Raccorder le prédicat d'accès effectif à toutes les RPC et lectures protégées de l'espace Organisation avant d'utiliser la suspension ou le retrait comme blocage opérationnel.
+  - [ ] Compléter les tests d'isolation par Organisation, les transitions après fin d'adhésion et la validation pgTAP de la migration 011.
 
 - [ ] Construire et valider le catalogue détaillé des permissions et profils de mission par domaine fonctionnel.
 - [x] Valider l'exclusivité des opérations financières au Président et au Trésorier de chaque Organisation et Fédération ; aucune délégation financière à un autre gestionnaire ou collaborateur.
