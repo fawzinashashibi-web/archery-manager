@@ -44,14 +44,12 @@ select id from public.organization_memberships
 where organization_id=(select id from access_enforcement_org) and account_id='56000000-0000-4000-8000-000000000003';
 
 select extensions.ok(
- not app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000002'),
- 'Ordinary new membership does not silently create an Organization space grant'
+ app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000002'),
+ 'Every newly activated membership receives its initial Organization space grant'
 );
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000001',true);
-select public.manage_organization_member_access((select id from access_enforcement_org),(select id from access_enforcement_it_membership),
- 'grant','Accès initial du Responsable informatique');
 select public.assign_organization_application_responsibility((select id from access_enforcement_org),
  '56000000-0000-4000-8000-000000000002','it_manager');
 select public.set_organization_it_access_administration_authorization((select id from access_enforcement_org),
@@ -78,8 +76,6 @@ select extensions.ok(
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000002',true);
-select public.manage_organization_member_access((select id from access_enforcement_org),(select id from access_enforcement_member_membership),
- 'grant','Accès activé par le Responsable informatique autorisé');
 reset role;
 
 select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000003',true);
