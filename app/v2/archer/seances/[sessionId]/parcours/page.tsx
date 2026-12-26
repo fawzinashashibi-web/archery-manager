@@ -56,8 +56,8 @@ export default async function ArcherTrainingCoursesPage({
                       const targetTypeIds = new Set(item.target.kind === "simple"
                         ? [item.target.targetTypeId]
                         : item.components.map((component) => component.component.targetTypeId));
-                      const targetRules = ruleset?.scoringRules.filter((rule) =>
-                        targetTypeIds.has(rule.targetTypeId) && (!categoryId || rule.categoryId === categoryId)
+                      const scoringZones = ruleset?.targetZones.filter((zone) =>
+                        targetTypeIds.has(zone.targetTypeId)
                       ) ?? [];
                       const shooting = item.shootingConfigurations.find((entry) => entry.configuration.shootingFormatId === snapshot.course.shootingFormatId)?.configuration;
                       return (
@@ -89,13 +89,21 @@ export default async function ArcherTrainingCoursesPage({
                               {shooting.spotCounting?.maxPerComponent ? ` · Maximum ${shooting.spotCounting.maxPerComponent} par composant` : ""}
                             </p>
                           ) : null}
-                          {targetRules.length > 0 ? (
+                          {scoringZones.length > 0 ? (
                             <div className="mt-3 border-t border-slate-100 pt-2">
                               <p className="text-xs font-semibold text-slate-700">Zones et points du référentiel</p>
                               <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                                {targetRules.map((rule) => {
-                                  const zone = ruleset?.targetZones.find((entry) => entry.id === rule.targetZoneId);
-                                  return <li key={rule.id ?? rule.targetZoneId}>{zone?.name ?? rule.targetZoneId} : {rule.points} pts</li>;
+                                {scoringZones.map((zone) => {
+                                  const rule = ruleset?.scoringRules.find((entry) =>
+                                    entry.targetZoneId === zone.id && (!categoryId || entry.categoryId === categoryId)
+                                  );
+                                  const overrides = (format?.arrowScoringOverrides ?? []).filter((entry) => entry.targetZoneId === zone.id);
+                                  return (
+                                    <li key={zone.id ?? zone.code}>
+                                      {zone.name} : {zone.isSpot ? "spot compté séparément" : rule ? `${rule.points} pts` : "non scorée"}
+                                      {overrides.length > 0 ? ` · ${overrides.map((entry) => `flèche ${entry.shotNumber} : ${entry.points} pts`).join(", ")}` : ""}
+                                    </li>
+                                  );
                                 })}
                               </ul>
                             </div>
