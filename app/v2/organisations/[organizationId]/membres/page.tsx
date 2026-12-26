@@ -25,7 +25,7 @@ async function MembersContent({
       <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p>
       <h1>Membres de l’Organisation</h1>
       <p className="v2-auth-intro">
-        Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Le Secrétaire dispose d'un accès en consultation à cette liste, sans pouvoir de révocation. La clôture met également fin aux responsabilités applicatives et délégations temporaires ; elle ne remplace pas la démission personnelle.
+        Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Le Secrétaire dispose d’un accès en consultation à cette liste, sans pouvoir de révocation. La clôture met également fin aux responsabilités applicatives et délégations temporaires ; elle ne remplace pas la démission personnelle.
       </p>
       {retire === "1" ? <p className="v2-auth-success" role="status">L’adhésion a été clôturée et son historique conservé.</p> : null}
       {erreur ? <p className="v2-auth-error" role="alert">La clôture a été refusée. Vérifiez le motif, les droits du compte et le maintien de deux responsables distincts pour une Organisation vérifiée.</p> : null}
