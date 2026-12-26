@@ -119,11 +119,11 @@ set search_path = ''
 as $$
   select auth.uid() is not null and exists (
     select 1
-    from public.organization_it_access_administration_authorizations authorization
+    from public.organization_it_access_administration_authorizations access_grant
     join public.organization_office_assignments it
-      on it.id=authorization.it_manager_assignment_id
-     and it.organization_id=authorization.organization_id
-     and it.account_id=authorization.it_manager_account_id
+      on it.id=access_grant.it_manager_assignment_id
+     and it.organization_id=access_grant.organization_id
+     and it.account_id=access_grant.it_manager_account_id
      and it.office_code='it_manager'
      and it.status='active'
      and it.assigned_on<=current_date
@@ -134,9 +134,9 @@ as $$
      and membership.joined_on<=current_date
     join public.user_accounts account
       on account.id=it.account_id and account.status='active'
-    where authorization.organization_id=p_organization_id
-      and authorization.status='active'
-      and authorization.it_manager_account_id=auth.uid()
+    where access_grant.organization_id=p_organization_id
+      and access_grant.status='active'
+      and access_grant.it_manager_account_id=auth.uid()
   );
 $$;
 
