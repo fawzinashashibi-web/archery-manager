@@ -82,7 +82,8 @@ export default function ArcherTrainingCourseEditor({
       </label>
       <label className="block space-y-1 text-sm font-medium">
         Règlement et format de tir
-        <select value={preset} onChange={(event) => setPreset(event.target.value as TrainingCourseRulePreset)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+        <select required value={preset} onChange={(event) => setPreset(event.target.value as TrainingCourseRulePreset | "")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <option value="">Choisir un référentiel…</option>
           {PRESETS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
         <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Aucun barème ne sera appliqué tant que vous n’aurez pas fait ce choix."}</span>
