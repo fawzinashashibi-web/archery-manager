@@ -37,7 +37,7 @@ select extensions.lives_ok(
  'the current President can open the cycle while the Secretary appointment is future-dated'
 );
 select extensions.lives_ok(
- 'select public.submit_organization_board_change_report((select id from future_secretary_fallback_cycle),''president'',''66000000-0000-4000-8000-000000000011'',''{"schemaVersion":1,"offices":[{"id":"president","holderAccountId":"66000000-0000-4000-8000-000000000011"}]}'')',
+ 'select public.submit_organization_board_change_report((select id from future_secretary_fallback_cycle),''president'',''66000000-0000-4000-8000-000000000011'',''{"schemaVersion":1,"offices":[{"id":"president","label":"Président","holderAccountId":null,"source":"template"}]}'')',
  'the President can submit the first declaration'
 );
 reset role;
@@ -50,7 +50,7 @@ select extensions.ok(
  'the effective Treasurer is selected as next reporter instead of the future Secretary'
 );
 select extensions.lives_ok(
- 'select public.submit_organization_board_change_report((select id from future_secretary_fallback_cycle),''treasurer'',''66000000-0000-4000-8000-000000000011'',''{"schemaVersion":1,"offices":[{"id":"president","holderAccountId":"66000000-0000-4000-8000-000000000011"}]}'')',
+ 'select public.submit_organization_board_change_report((select id from future_secretary_fallback_cycle),''treasurer'',''66000000-0000-4000-8000-000000000011'',''{"schemaVersion":1,"offices":[{"id":"president","label":"Président","holderAccountId":null,"source":"template"}]}'')',
  'the effective Treasurer can submit the second declaration'
 );
 reset role;
