@@ -75,7 +75,7 @@ test("does not award points for misses or arrows not shot", () => {
 test("honors target-local spot counting and the per-component maximum", () => {
   const spotSnapshot = structuredClone(snapshot);
   const configuration = spotSnapshot.rulesetSnapshot!.configuration;
-  configuration.targetZones.push({ id: "spot", targetTypeId: "3d", code: "SPOT", name: "Spot", order: 3, isSpot: true });
+  configuration.targetZones.push({ id: "spot", targetTypeId: "3d", code: "SPOT", name: "Spot", order: 3, isSpot: true, createdAt: "2026-12-26T10:00:00.000Z" });
   const marks = [
     { id: "spot-1", targetId: "target-1", shotNumber: 1, result: "hit" as const, hitZoneId: "spot", isSpot: true, createdAt: "2026-12-26T10:01:00.000Z" },
     { id: "spot-2", targetId: "target-1", shotNumber: 2, result: "hit" as const, hitZoneId: "spot", isSpot: true, createdAt: "2026-12-26T10:02:00.000Z" },
