@@ -34,6 +34,12 @@ test("rejects snapshots without frozen scoring format or unique target IDs",asyn
  await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:{...snapshot,targets:[...snapshot.targets,...snapshot.targets]} as never}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
 });
+test("rejects component-to-lane associations that reference missing components or lanes",async()=>{
+ const c=client(courseRowId);
+ const invalid={...snapshot,targets:[{...snapshot.targets[0],components:[{component:{id:"component-1",activityTargetId:"target-1",order:1,targetTypeId:"3d",createdAt:"2026-12-27T08:00:00Z"}}],positions:[{id:"lane-1",activityTargetId:"target-1",order:1,code:"A"}],componentPositions:[{id:"association-1",targetComponentId:"component-1",targetPositionId:"missing-lane",order:1}],shootingConfigurations:[{configuration:{id:"shoot-1",activityTargetId:"target-1",shootingFormatId:"format-1"}}]}]};
+ await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:invalid as never}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
+});
 test("rejects malformed course rows and invalid session IDs",async()=>{
  await assert.rejects(listMyArcherTrainingCourses(client([{}]).rpcClient,sessionId),ArcherTrainingCourseServiceError);
  await assert.rejects(listMyArcherTrainingCourses(client([]).rpcClient,"bad"),ArcherTrainingCourseServiceError);

@@ -35,8 +35,35 @@ function isCourseSnapshot(value:unknown):value is ActivityCourseSnapshot{
  for(const target of value.targets){
   if(!record(target)||!record(target.target)||typeof target.target.id!=="string"||
    typeof target.target.number!=="string"||!["simple","composite"].includes(String(target.target.kind))||
-   ids.has(target.target.id))return false;
+   ids.has(target.target.id)||!Array.isArray(target.components)||!Array.isArray(target.positions)||
+   !Array.isArray(target.componentPositions)||!Array.isArray(target.shootingConfigurations))return false;
   ids.add(target.target.id);
+  const componentIds=new Set<string>();
+  for(const entry of target.components){
+   if(!record(entry)||!record(entry.component)||typeof entry.component.id!=="string"||
+    componentIds.has(entry.component.id)||entry.component.activityTargetId!==target.target.id)return false;
+   componentIds.add(entry.component.id);
+  }
+  const positionIds=new Set<string>();
+  for(const position of target.positions){
+   if(!record(position)||typeof position.id!=="string"||positionIds.has(position.id)||
+    position.activityTargetId!==target.target.id||typeof position.code!=="string"||!position.code.trim())return false;
+   positionIds.add(position.id);
+  }
+  const associationIds=new Set<string>();
+  for(const association of target.componentPositions){
+   if(!record(association)||typeof association.id!=="string"||associationIds.has(association.id)||
+    typeof association.targetComponentId!=="string"||!componentIds.has(association.targetComponentId)||
+    typeof association.targetPositionId!=="string"||!positionIds.has(association.targetPositionId)||
+    !Number.isInteger(association.order)||Number(association.order)<1||
+    (association.arrowsAllowed!==undefined&&(!Number.isInteger(association.arrowsAllowed)||Number(association.arrowsAllowed)<1||Number(association.arrowsAllowed)>12)))return false;
+   associationIds.add(association.id);
+  }
+  for(const shooting of target.shootingConfigurations){
+   if(!record(shooting)||!record(shooting.configuration)||
+    shooting.configuration.activityTargetId!==target.target.id||
+    shooting.configuration.shootingFormatId!==course.shootingFormatId)return false;
+  }
  }
  return true;
 }
