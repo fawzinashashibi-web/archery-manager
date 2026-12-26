@@ -1,7 +1,7 @@
 -- pgTAP contract for Organization financial and technical permission boundaries.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(25);
+select extensions.plan(31);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('54600000-0000-4000-8000-000000000001','authenticated','authenticated','president-046@example.test','x',now(),'{}','{}',now(),now()),
@@ -121,6 +121,44 @@ set ends_at=pg_catalog.statement_timestamp() + interval '1 second',
     end_reason='Fin de la délégation de test'
 where organization_id=(select id from permission_test_org) and ends_at is null;
 select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'pay'),'Vice-President loses financial authority when delegation ends');
+select extensions.ok(not app_private.has_organization_technical_permission((select id from permission_test_org),'manage_access'),'Vice-President loses access administration when delegation ends');
+
+-- Ending an application responsibility must immediately remove its scope.
+update public.organization_office_assignments
+set status='ended', ended_on=current_date,
+    ended_by_account_id='54600000-0000-4000-8000-000000000001',
+    end_reason='Fin de fonction de test'
+where id=(select id from permission_test_assignments where code='secretary');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Former Secretary loses financial consultation');
+
+update public.organization_office_assignments
+set status='ended', ended_on=current_date,
+    ended_by_account_id='54600000-0000-4000-8000-000000000001',
+    end_reason='Fin de fonction de test'
+where id=(select id from permission_test_assignments where code='treasurer');
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'collect'),'Former Treasurer loses collection authority');
+
+update public.organization_office_assignments
+set status='ended', ended_on=current_date,
+    ended_by_account_id='54600000-0000-4000-8000-000000000001',
+    end_reason='Fin de fonction de test'
+where id=(select id from permission_test_assignments where code='it_manager');
+select extensions.ok(not app_private.has_organization_technical_permission((select id from permission_test_org),'operate'),'Former IT Manager loses technical operation rights');
+
+-- Deactivating an adjunct removes the temporary permission even if the
+-- underlying adjunct appointment remains historically active.
+update public.organization_adjunct_activations
+set ends_at=pg_catalog.statement_timestamp(),
+    deactivated_by_account_id='54600000-0000-4000-8000-000000000001',
+    deactivation_reason='Fin de suppléance de test'
+where delegation_id in (
+ select id from public.organization_adjunct_delegations
+ where organization_id=(select id from permission_test_org)
+);
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000006',true);
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Deactivated Secretary Adjunct loses financial consultation');
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000007',true);
+select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),'Deactivated Treasurer Adjunct loses financial management');
 
 select * from extensions.finish();
 rollback;
