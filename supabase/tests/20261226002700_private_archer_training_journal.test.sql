@@ -25,7 +25,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','69000000-0000-4000-8000-000000000002',true);
 select extensions.is(jsonb_array_length(public.get_my_archer_training_sessions()),0,'a second account cannot see the first account training sessions');
 select extensions.throws_ok($$select count(*) from public.archer_training_sessions$$,'42501',null,'authenticated users cannot read the private table directly');
-select extensions.throws_ok($$select public.save_my_archer_training_session(date '2026-12-20','X','','', '',null)$$,'22023',null,'invalid session data is rejected');
+select extensions.throws_ok($$select public.save_my_archer_training_session(date '2026-12-20','X','',0,'',null)$$,'22023',null,'invalid session data is rejected');
 reset role;
 
 set local role authenticated;
