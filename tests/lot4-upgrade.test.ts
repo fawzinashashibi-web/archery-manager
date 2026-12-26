@@ -29,7 +29,7 @@ function openVersionThree(name: string): Promise<IDBDatabase> {
 
 test("version 3 to 4 adds score workflow notifications and indexes without losing old sheets or shots", async () => {
   assert.ok(APP_DATABASE_VERSION >= 4, "the current database schema must include the version 4 migration");
-  const name = `archery-lot4-upgrade-${crypto.randomUUID()}`;
+  const name = `archery-lot4-upgrade-${Math.random().toString(36).slice(2)}`;
   const v3 = await openVersionThree(name);
   const seed = v3.transaction(["scoreSheets", "shotRecords"], "readwrite");
   seed.objectStore("scoreSheets").put({ id: "old-sheet", activityId: "activity", courseId: "course", status: "completed", createdAt: "2026-01-01" });
@@ -62,7 +62,7 @@ test("version 3 to 4 adds score workflow notifications and indexes without losin
 
 test("version 5 to 6 ajoute le registre personnel sans altérer les feuilles existantes", async () => {
   assert.ok(APP_DATABASE_VERSION >= 7);
-  const name = `archery-lot4-upgrade-v5-${crypto.randomUUID()}`;
+  const name = `archery-lot4-upgrade-v5-${Math.random().toString(36).slice(2)}`;
   const v5 = await new Promise<IDBDatabase>((resolve, reject) => {
     const opening = indexedDB.open(name, 5);
     opening.onupgradeneeded = () => {
@@ -101,7 +101,7 @@ test("version 5 to 6 ajoute le registre personnel sans altérer les feuilles exi
 
 
 test("version 6 to 7 adds archer-owned competition result removals without deleting organizer records", async () => {
-  const name = `archery-lot4-upgrade-v6-${crypto.randomUUID()}`;
+  const name = `archery-lot4-upgrade-v6-${Math.random().toString(36).slice(2)}`;
   const v6 = await new Promise<IDBDatabase>((resolve, reject) => {
     const opening = indexedDB.open(name, 6);
     opening.onupgradeneeded = () => {
