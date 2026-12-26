@@ -1,3 +1,4 @@
+import { createCompatibleId as createCourseId } from "@/lib/utils/id";
 import type {
   Activity,
   ActivityCourse,
@@ -25,26 +26,6 @@ import { getAllRecords, getRecordByKey, getRecordsByIndex } from "@/lib/data/rep
 import type { AppStoreName } from "@/lib/data/database-schema";
 import { getLocalCalendarDate, isDateWithinValidityPeriod } from "@/lib/models/activity-ruleset-snapshot";
 import { ensureTrainingReferenceDataSeeded } from "@/lib/data/training-reference-seed";
-
-/**
- * Génère un identifiant compatible avec les navigateurs mobiles en HTTP local.
- * randomUUID() n'est pas disponible dans tous les contextes HTTP non sécurisés,
- * alors que getRandomValues() reste utilisable sur les navigateurs concernés.
- */
-function createCourseId(): string {
-  const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
-  if (typeof cryptoApi?.getRandomValues !== "function") {
-    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
-  }
-
-  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
-}
-
 const COURSE_MIGRATION_KEY = "lot3-course-configuration-v1";
 const COURSE_STORES: AppStoreName[] = [
   "activities", "activityCourses", "activityCourseSnapshots", "activityTargets",
