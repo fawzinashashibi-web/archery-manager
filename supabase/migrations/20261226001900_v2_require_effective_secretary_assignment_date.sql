@@ -24,6 +24,7 @@ as $$
           on d.organization_id=m.organization_id
          and d.titular_assignment_id=secretary.id
          and d.adjunct_account_id=m.account_id and d.status='active'
+         and d.assigned_on<=current_date
         join public.organization_adjunct_activations activation
           on activation.delegation_id=d.id
          and activation.starts_at<=pg_catalog.clock_timestamp()
