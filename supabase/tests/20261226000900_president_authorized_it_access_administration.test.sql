@@ -1,7 +1,7 @@
 -- pgTAP contract for explicit President-controlled IT access administration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(10);
+select extensions.plan(13);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('54900000-0000-4000-8000-000000000001','authenticated','authenticated','president-047@example.test','x',now(),'{}','{}',now(),now()),
@@ -42,6 +42,11 @@ select extensions.ok(
  'Authorization history is not directly readable by authenticated clients'
 );
 select extensions.throws_ok(
+ pg_catalog.format('select public.get_organization_it_access_administration_status(%L)',
+  (select id from it_access_orgs where code='primary')),
+ '42501',null,'IT Manager cannot inspect authorization status before approval'
+);
+select extensions.throws_ok(
  pg_catalog.format('select public.set_organization_it_access_administration_authorization(%L,false,%L)',
   (select id from it_access_orgs where code='primary'),'Tentative non autorisée'),
  '42501',null,'IT Manager cannot grant or revoke their own access-administration authority'
@@ -59,6 +64,10 @@ select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000002'
 select extensions.ok(
  app_private.has_organization_technical_permission((select id from it_access_orgs where code='primary'),'manage_access'),
  'IT Manager receives access-administration authority only after President approval'
+);
+select extensions.ok(
+ (public.get_organization_it_access_administration_status((select id from it_access_orgs where code='primary'))->>'authorized')::boolean,
+ 'Authorized IT Manager can inspect the status of their own authorization'
 );
 select extensions.ok(
  not app_private.has_organization_technical_permission((select id from it_access_orgs where code='other'),'manage_access'),
@@ -80,6 +89,11 @@ select extensions.is(
 );
 reset role;
 
+select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
+select extensions.ok(
+ not (public.get_organization_it_access_administration_status((select id from it_access_orgs where code='primary'))->>'authorized')::boolean,
+ 'President can verify that the authorization is no longer active'
+);
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000002',true);
 select extensions.ok(
  not app_private.has_organization_technical_permission((select id from it_access_orgs where code='primary'),'manage_access'),
