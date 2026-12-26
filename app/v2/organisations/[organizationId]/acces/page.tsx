@@ -41,6 +41,9 @@ async function AccessContent({
       <p className="v2-auth-intro">
         Cette gestion concerne uniquement l’accès à l’espace de cette Organisation. Elle ne modifie ni l’adhésion, ni le compte personnel Archery Manager, ni les droits dans une autre Organisation. Chaque décision exige un motif et conserve son historique.
       </p>
+      <p className="v2-auth-legal">
+        Phase de fondation : les décisions sont enregistrées et auditées. Le raccordement du contrôle effectif à toutes les fonctions protégées de l’espace Organisation reste en cours ; ne pas utiliser encore une suspension ou un retrait comme mesure de blocage opérationnel.
+      </p>
       {query.operation === "grant" ? <p className="v2-auth-success" role="status">L’accès a été créé.</p> : null}
       {query.operation === "suspend" ? <p className="v2-auth-success" role="status">L’accès a été suspendu.</p> : null}
       {query.operation === "reactivate" ? <p className="v2-auth-success" role="status">L’accès a été rétabli.</p> : null}
