@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { saveArcherTrainingCourseAction } from "./actions";
-import { buildTrainingCourseSnapshot, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
+import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 
 const PRESETS: Array<{ value: TrainingCourseRulePreset; label: string; note: string }> = [
   { value: "animal-round", label: "Animal Round — référentiel d'entraînement IFAA", note: "Jusqu'à 3 flèches ; première flèche marquante." },
@@ -29,7 +29,7 @@ export default function ArcherTrainingCourseEditor({
     setTargets((current) => current.map((target, targetIndex) => targetIndex === index ? { ...target, ...patch } : target));
   }
   function addTarget() {
-    setTargets((current) => [...current, { name: "", kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }]);
+    setTargets((current) => [...current, { name: "", kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [] }]);
   }
   function removeTarget(index: number) {
     setTargets((current) => current.filter((_, targetIndex) => targetIndex !== index));
@@ -88,6 +88,21 @@ export default function ArcherTrainingCourseEditor({
         </select>
         <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Aucun barème ne sera appliqué tant que vous n’aurez pas fait ce choix."}</span>
       </label>
+      {preset && (
+        <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Zones de score du référentiel">
+          <h3 className="font-semibold">Zones de score du référentiel sélectionné</h3>
+          <p className="text-xs text-slate-500">Barème de départ figé dans cet instantané. Les points affichés correspondent à la première flèche ; les éventuelles valeurs des flèches suivantes sont indiquées à part.</p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {getTrainingPresetScoringZones(preset).map((zone) => (
+              <div key={zone.id} className="rounded-md bg-slate-50 p-3 text-sm">
+                <div className="flex items-center justify-between gap-2"><strong>{zone.name}</strong><span className="font-semibold tabular-nums">{zone.isSpot ? "Spot" : `${zone.points} pts`}</span></div>
+                <span className="text-xs text-slate-500">{zone.code}</span>
+                {zone.arrowOverrides.length > 0 && <p className="mt-1 text-xs text-slate-600">{zone.arrowOverrides.map((item) => `Flèche ${item.shotNumber} : ${item.points} pts`).join(" · ")}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Composition · {targets.length} cible(s)</h3>
@@ -127,6 +142,14 @@ export default function ArcherTrainingCourseEditor({
                 <select value={target.scoreAggregation} onChange={(event) => updateTarget(index, { scoreAggregation: event.target.value as "" | "sum" | "first_hit" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   <option value="">Règle du format de tir</option><option value="sum">Additionner les scores</option><option value="first_hit">Première flèche marquante</option>
                 </select>
+              </label>
+              <label className="block space-y-1 text-sm">Comptage des spots
+                <select value={target.spotCountingEnabled === "" ? "" : target.spotCountingEnabled ? "yes" : "no"} onChange={(event) => updateTarget(index, { spotCountingEnabled: event.target.value === "" ? "" : event.target.value === "yes" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                  <option value="">Règle du format de tir</option><option value="yes">Compter séparément</option><option value="no">Ne pas compter</option>
+                </select>
+              </label>
+              <label className="block space-y-1 text-sm">Nombre maximal de spots par composant (facultatif)
+                <input type="number" min={1} max={12} value={target.maxSpotsPerComponent} onChange={(event) => updateTarget(index, { maxSpotsPerComponent: event.target.value === "" ? "" : Number(event.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
               </label>
             </div>
             {target.kind === "composite" && (

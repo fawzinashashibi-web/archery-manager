@@ -13,6 +13,8 @@ export type TrainingCourseTargetDraft = {
   arrowsAllowed: number | "";
   stopAfterScoringHit: "" | boolean;
   scoreAggregation: "" | "sum" | "first_hit";
+  spotCountingEnabled: "" | boolean;
+  maxSpotsPerComponent: number | "";
   components: TrainingCourseComponentDraft[];
 };
 export type TrainingCourseDraft = {
@@ -86,6 +88,20 @@ function makeFormat(preset: TrainingCourseRulePreset): ShootingFormatSnapshot {
   };
 }
 
+export function getTrainingPresetScoringZones(preset: TrainingCourseRulePreset) {
+  const snapshot = buildRulesetSnapshot(preset, "preview-course", "2026-01-01");
+  const rules = snapshot.configuration.scoringRules;
+  const format = snapshot.configuration.shootingFormats?.[0];
+  return snapshot.configuration.targetZones.map((zone) => ({
+    id: zone.id!,
+    code: zone.code,
+    name: zone.name,
+    isSpot: Boolean(zone.isSpot),
+    points: rules.find((rule) => rule.targetZoneId === zone.id)?.points ?? 0,
+    arrowOverrides: (format?.arrowScoringOverrides ?? []).filter((item) => item.targetZoneId === zone.id),
+  }));
+}
+
 function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string, activityDate: string): ActivityRulesetSnapshot {
   const ruleset = RULESET[preset];
   const categoryId = CATEGORY_IDS[preset];
@@ -145,6 +161,9 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
       throw new Error(`La cible ${index + 1} doit avoir entre 1 et 12 voies de comptabilisation (codes de 8 caractères maximum).`);
     }
     const positionIds = new Map(positionCodes.map((code) => [code, crypto.randomUUID()]));
+    if (item.maxSpotsPerComponent !== "" && (!Number.isInteger(item.maxSpotsPerComponent) || item.maxSpotsPerComponent < 1 || item.maxSpotsPerComponent > 12)) {
+      throw new Error(`La limite de spots de la cible ${index + 1} doit être comprise entre 1 et 12.`);
+    }
     if (item.arrowsAllowed !== "" && (!Number.isInteger(item.arrowsAllowed) || item.arrowsAllowed < 1 || item.arrowsAllowed > 12)) {
       throw new Error(`Le nombre de flèches autorisées sur la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
@@ -194,6 +213,12 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
         ...(item.arrowsAllowed === "" ? {} : { arrowsAllowed: item.arrowsAllowed }),
         ...(item.stopAfterScoringHit === "" ? {} : { stopAfterScoringHit: item.stopAfterScoringHit }),
         ...(item.scoreAggregation === "" ? {} : { scoreAggregation: item.scoreAggregation }),
+        ...(item.spotCountingEnabled === "" && item.maxSpotsPerComponent === "" ? {} : {
+          spotCounting: {
+            ...(item.spotCountingEnabled === "" ? {} : { enabled: item.spotCountingEnabled }),
+            ...(item.maxSpotsPerComponent === "" ? {} : { maxPerComponent: item.maxSpotsPerComponent }),
+          },
+        }),
         createdAt,
       } }],
     };
