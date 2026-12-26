@@ -49,7 +49,10 @@ export default async function ArcherTrainingCoursesPage({
               const categoryId = snapshot.course.scoringCategoryId;
               return (
                 <article className="v2-org-card" key={course.id}>
-                  <h2>{course.course_order}. {course.course_name}</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2>{course.course_order}. {course.course_name}</h2>
+                    <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
+                  </div>
                   <p>{snapshot.targets.length} cible(s) dans cet instantané.</p>
                   <ol className="space-y-3">
                     {snapshot.targets.map((item) => {
