@@ -43,3 +43,28 @@ export async function saveArcherTrainingResultAction(formData:FormData):Promise<
  catch{redirect("/v2/archer?erreur=resultat");}
  redirect("/v2/archer?resultat=1");
 }
+
+export async function saveArcherTrainingScorecardShotAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=value(formData,"session_id"),targetRaw=value(formData,"target_number"),shotRaw=value(formData,"shot_number");
+ const result=value(formData,"result"),zone=value(formData,"zone_code"),pointsRaw=value(formData,"points");
+ const targetNumber=Number(targetRaw),shotNumber=Number(shotRaw),points=pointsRaw===""?0:Number(pointsRaw);
+ const isSpot=formData.get("is_spot")==="on";
+ if(!sessionId||!Number.isInteger(targetNumber)||!Number.isInteger(shotNumber)||!Number.isInteger(points)||
+  !["hit","miss","not_shot"].includes(result)){
+  redirect("/v2/archer?erreur=feuille");
+ }
+ const supabase=await createClient();
+ try{
+  await saveMyArcherTrainingScorecardShot(supabase,{sessionId,targetNumber,shotNumber,
+   result:result as "hit"|"miss"|"not_shot",zoneCode:zone||null,points,isSpot});
+ }catch{redirect("/v2/archer?erreur=feuille");}
+ redirect("/v2/archer?feuille=1");
+}
+export async function deleteArcherTrainingScorecardShotAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const shotId=value(formData,"shot_id"),supabase=await createClient();
+ try{await deleteMyArcherTrainingScorecardShot(supabase,shotId);}
+ catch{redirect("/v2/archer?erreur=feuille");}
+ redirect("/v2/archer?feuille=1");
+}
