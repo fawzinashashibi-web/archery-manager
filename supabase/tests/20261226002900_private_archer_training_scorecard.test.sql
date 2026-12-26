@@ -37,7 +37,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69200000-0000-4000-8000-000000000002',true);
 select extensions.throws_ok(
- $select public.get_my_archer_training_scorecard('69200000-0000-4000-8000-000000000099')$,
+ $$select public.get_my_archer_training_scorecard('69200000-0000-4000-8000-000000000099')$$,
  '42501',null,'another account cannot read a different session scorecard'
 );
 select extensions.throws_ok(
