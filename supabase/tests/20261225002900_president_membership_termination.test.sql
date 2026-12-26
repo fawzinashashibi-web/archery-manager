@@ -1,7 +1,7 @@
 -- pgTAP contract for President-only membership termination.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(16);
+select extensions.plan(19);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_membership_admin_list(uuid)','EXECUTE')
@@ -178,6 +178,30 @@ select extensions.ok(
  exists(select 1 from public.organization_memberships where organization_id=(select id from member_admin_org)
   and account_id='52900000-0000-4000-8000-000000000002' and status='active'),
  'a blocked membership termination leaves the manager membership active');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
+select extensions.lives_ok(
+ pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
+  (select id from member_admin_org),
+  (select uuid from member_admin_president_membership),
+  'suspend','Test de suspension de l’accès du Président'),
+ 'the President can suspend their own Organization-space access');
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
+select extensions.throws_ok(
+ pg_catalog.format('select * from public.get_organization_membership_admin_list(%L)',
+  (select id from member_admin_org)),
+ '42501',null,'a President whose space access is suspended cannot list administrative members');
+select extensions.throws_ok(
+ pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
+  (select id from member_admin_org),
+  (select uuid from member_admin_treasurer_membership),
+  'Tentative après suspension'),
+ '42501',null,'a President whose space access is suspended cannot end another membership');
+reset role;
 
 select * from extensions.finish();
 rollback;
