@@ -6,6 +6,23 @@ import { getRulesetData, saveRuleset, deleteRuleset, saveRulesetCategory, delete
 import { createMediaObjectUrl, deleteUnreferencedMediaAssets, importImageFile } from "@/lib/data/media-service";
 import type { RulesetData } from "@/lib/data/ruleset-service";
 
+/**
+ * Génère un UUID compatible avec les navigateurs mobiles en HTTP local.
+ */
+function createCompatibleId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+
 type Tab = "rulesets" | "categories" | "targets" | "zones" | "formats";
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: "rulesets", label: "Règlements" },
@@ -16,7 +33,7 @@ const tabs: Array<{ id: Tab; label: string }> = [
 ];
 const emptyData: RulesetData = { rulesets: [], categories: [], equipmentRules: [], scoringRules: [], shootingFormats: [], targetTypes: [], targetConfigurations: [], targetZones: [] };
 const now = () => new Date().toISOString();
-const id = () => crypto.randomUUID();
+const id = () => createCompatibleId();
 const initialRuleset = (): Ruleset => ({ id: "", name: "", type: "custom", status: "draft", version: "1.0", createdAt: "" });
 const initialCategory = (): RulesetCategory => ({ id: "", rulesetId: "", code: "", name: "", isActive: true, createdAt: "" });
 const initialType = (): TargetType => ({ id: "", code: "", name: "", category: "3d", isActive: true, createdAt: "" });
