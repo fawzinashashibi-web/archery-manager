@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { calculateArcherTrainingScorecard } from "../lib/v2/archer/training-scorecard-calculation";
+import type { ActivityCourseSnapshot } from "../lib/models";
+
+const snapshot = {
+  id: "snapshot-1",
+  activityId: "activity-1",
+  courseId: "course-1",
+  capturedAt: "2026-12-26T10:00:00.000Z",
+  createdAt: "2026-12-26T10:00:00.000Z",
+  course: { id: "course-1", activityId: "activity-1", name: "Parcours test", order: 1 },
+  rulesetSnapshot: {
+    id: "rules-1",
+    courseId: "course-1",
+    rulesetId: "ruleset-1",
+    rulesetName: "Règlement test",
+    rulesetVersion: "1",
+    capturedAt: "2026-12-26T10:00:00.000Z",
+    createdAt: "2026-12-26T10:00:00.000Z",
+    configuration: {
+      categories: [{ id: "category-1", code: "OPEN", name: "Open" }],
+      scoringRules: [
+        { categoryId: "category-1", targetTypeId: "3d", targetZoneId: "kill", result: "hit" as const, points: 20 },
+        { categoryId: "category-1", targetTypeId: "3d", targetZoneId: "wound", result: "hit" as const, points: 16 },
+      ],
+      targetZones: [
+        { id: "kill", targetTypeId: "3d", code: "KILL", name: "Kill", order: 1 },
+        { id: "wound", targetTypeId: "3d", code: "WOUND", name: "Wound", order: 2 },
+      ],
+      shootingFormats: [{
+        id: "format-1", name: "Test", arrowsPerShootingUnit: 2,
+        stopAfterScoringHit: false, scoreAggregation: "sum" as const,
+        spotCounting: { enabled: true },
+      }],
+    },
+  },
+  targets: [{
+    target: { id: "target-1", activityId: "activity-1", courseId: "course-1", number: "1", kind: "simple" as const, targetTypeId: "3d", createdAt: "2026-12-26T10:00:00.000Z" },
+    components: [],
+    positions: [],
+    componentPositions: [],
+    shootingConfigurations: [],
+  }],
+} as unknown as ActivityCourseSnapshot;
+
+test("reuses V1 target scoring and sums target scores for a personal V2 session", () => {
+  const result = calculateArcherTrainingScorecard({
+    sessionId: "session-1",
+    snapshot,
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+    marks: [
+      { id: "shot-1", targetId: "target-1", shotNumber: 1, result: "hit", hitZoneId: "kill", createdAt: "2026-12-26T10:01:00.000Z" },
+      { id: "shot-2", targetId: "target-1", shotNumber: 2, result: "hit", hitZoneId: "wound", createdAt: "2026-12-26T10:02:00.000Z" },
+    ],
+  });
+  assert.deepEqual(result, { scoreTotal: 36, spotCount: 0, targetsShot: 1, arrowsShot: 2 });
+});
+
+test("does not award points for misses or arrows not shot", () => {
+  const result = calculateArcherTrainingScorecard({
+    sessionId: "session-1",
+    snapshot,
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+    marks: [
+      { id: "shot-1", targetId: "target-1", shotNumber: 1, result: "miss", createdAt: "2026-12-26T10:01:00.000Z" },
+      { id: "shot-2", targetId: "target-1", shotNumber: 2, result: "not_shot", createdAt: "2026-12-26T10:02:00.000Z" },
+    ],
+  });
+  assert.deepEqual(result, { scoreTotal: 0, spotCount: 0, targetsShot: 1, arrowsShot: 1 });
+});
