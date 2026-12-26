@@ -88,3 +88,52 @@ export async function saveMyArcherTrainingResult(client:ArcherTrainingSessionRpc
  });
  if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
 }
+
+export interface ArcherTrainingScorecardShot{
+ id:string;target_number:number;shot_number:number;result:"hit"|"miss"|"not_shot";
+ zone_code:string|null;points:number;is_spot:boolean;created_at:string;updated_at:string;
+}
+function parseScorecardShot(value:unknown):ArcherTrainingScorecardShot{
+ if(!record(value)||typeof value.id!=="string"||!UUID.test(value.id)||
+  !Number.isInteger(value.target_number)||Number(value.target_number)<1||Number(value.target_number)>1000||
+  !Number.isInteger(value.shot_number)||Number(value.shot_number)<1||Number(value.shot_number)>20||
+  !["hit","miss","not_shot"].includes(String(value.result))||
+  !(value.zone_code===null||typeof value.zone_code==="string")||
+  !Number.isInteger(value.points)||Number(value.points)<0||Number(value.points)>100||
+  typeof value.is_spot!=="boolean"||typeof value.created_at!=="string"||typeof value.updated_at!=="string"){
+  throw new ArcherTrainingSessionServiceError("The private scorecard RPC returned an invalid arrow mark");
+ }
+ return value as unknown as ArcherTrainingScorecardShot;
+}
+export async function listMyArcherTrainingScorecard(client:ArcherTrainingSessionRpcClient,sessionId:string):Promise<ArcherTrainingScorecardShot[]>{
+ if(!UUID.test(sessionId))throw new ArcherTrainingSessionServiceError("Invalid training session identifier");
+ const result=await client.rpc("get_my_archer_training_scorecard",{p_session_id:sessionId});
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+ if(!Array.isArray(result.data))throw new ArcherTrainingSessionServiceError("The private scorecard RPC returned an invalid list");
+ return result.data.map(parseScorecardShot);
+}
+export async function saveMyArcherTrainingScorecardShot(client:ArcherTrainingSessionRpcClient,input:{
+ sessionId:string;targetNumber:number;shotNumber:number;result:"hit"|"miss"|"not_shot";
+ zoneCode?:string|null;points?:number;isSpot?:boolean;
+}):Promise<string>{
+ const zoneCode=input.zoneCode?.trim()||null,points=input.points??0,isSpot=input.isSpot??false;
+ if(!UUID.test(input.sessionId)||!Number.isInteger(input.targetNumber)||input.targetNumber<1||input.targetNumber>1000||
+  !Number.isInteger(input.shotNumber)||input.shotNumber<1||input.shotNumber>20||
+  !["hit","miss","not_shot"].includes(input.result)||!Number.isInteger(points)||points<0||points>100||
+  (zoneCode!==null&&zoneCode.length>40)||(input.result==="hit"&&zoneCode===null)||
+  (input.result!=="hit"&&(zoneCode!==null||points!==0||isSpot))){
+  throw new ArcherTrainingSessionServiceError("Invalid arrow mark");
+ }
+ const result=await client.rpc("save_my_archer_training_scorecard_shot",{
+  p_session_id:input.sessionId,p_target_number:input.targetNumber,p_shot_number:input.shotNumber,
+  p_result:input.result,p_zone_code:zoneCode,p_points:points,p_is_spot:isSpot,
+ });
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+ if(typeof result.data!=="string"||!UUID.test(result.data))throw new ArcherTrainingSessionServiceError("The scorecard RPC did not return a valid UUID");
+ return result.data;
+}
+export async function deleteMyArcherTrainingScorecardShot(client:ArcherTrainingSessionRpcClient,shotId:string):Promise<void>{
+ if(!UUID.test(shotId))throw new ArcherTrainingSessionServiceError("Invalid arrow mark identifier");
+ const result=await client.rpc("delete_my_archer_training_scorecard_shot",{p_shot_id:shotId});
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+}
