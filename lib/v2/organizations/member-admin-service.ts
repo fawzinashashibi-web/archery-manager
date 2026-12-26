@@ -76,3 +76,15 @@ export async function endOrganizationMembershipByPresident(
     p_source_reference: sourceReference,
   });
 }
+
+export async function canEndOrganizationMembership(
+  client: OrganizationMemberAdminRpcClient,
+  organizationId: string,
+): Promise<boolean> {
+  if (!UUID.test(organizationId)) throw new OrganizationMemberAdminError("organizationId must be a valid UUID");
+  const result = await call(client, "can_end_organization_membership", { p_organization_id: organizationId });
+  if (typeof result !== "boolean") {
+    throw new OrganizationMemberAdminError("The membership administration capability RPC returned invalid data");
+  }
+  return result;
+}
