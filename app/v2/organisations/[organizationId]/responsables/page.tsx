@@ -33,11 +33,11 @@ async function ResponsibilityContent({
       <p className="v2-eyebrow">GOUVERNANCE DE L’APPLICATION</p>
       <h1>Responsables — {data.displayName}</h1>
       <p className="v2-auth-intro">
-        Le Président, ou le Vice-président pendant une délégation présidentielle active, gère les responsabilités applicatives. Le Secrétaire peut consulter les attributions, sans pouvoir les modifier ni les révoquer. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
+        Le Président, ou le Vice-président pendant une délégation présidentielle active, gère les responsabilités applicatives. Le Secrétaire peut consulter les attributions, sans pouvoir les modifier ni les révoquer. Une Organisation vérifiée doit conserver un Vice-président applicatif actif ; son remplacement est possible, mais sa révocation sans remplaçant est bloquée. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
       </p>
       {nomme === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été attribuée.</p> : null}
       {retire === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été clôturée.</p> : null}
-      {erreur ? <p className="v2-auth-error" role="alert">L’opération a été refusée. Vérifiez les droits, l’adhésion active et la règle imposant deux responsables distincts dans une Organisation vérifiée.</p> : null}
+      {erreur ? <p className="v2-auth-error" role="alert">L’opération a été refusée. Vérifiez les droits, l’adhésion active, la présence obligatoire d’un Vice-président dans une Organisation vérifiée et le maintien d’au moins deux responsables distincts.</p> : null}
 
       <div className="v2-org-card">
         <h2>Responsabilités actives</h2>
@@ -50,9 +50,9 @@ async function ResponsibilityContent({
                   <h3>{assignment.email ?? assignment.accountId}</h3>
                   <p>Depuis le {new Date(`${assignment.assignedOn}T00:00:00`).toLocaleDateString("fr-FR")}</p>
                 </div>
-                {assignment.responsibilityCode === "president" ? <span className="v2-org-status">Non révocable ici</span> : null}
+                {assignment.responsibilityCode === "president" ? <span className="v2-org-status">Non révocable ici</span> : assignment.responsibilityCode === "vice_president" && data.verificationStatus === "verified" ? <span className="v2-org-status">Remplacement requis</span> : null}
               </div>
-              {assignment.responsibilityCode !== "president" && data.canManage ? (
+              {assignment.responsibilityCode !== "president" && !(assignment.responsibilityCode === "vice_president" && data.verificationStatus === "verified") && data.canManage ? (
                 <form action={endOrganizationResponsibilityAction} className="v2-auth-form">
                   <input type="hidden" name="organization_id" value={organizationId} />
                   <input type="hidden" name="assignment_id" value={assignment.assignmentId} />
@@ -94,7 +94,7 @@ async function ResponsibilityContent({
         )}
       </div> : <p className="v2-auth-legal">Consultation uniquement : les nominations sont réservées au Président ou au Vice-président délégué.</p>}
       <p className="v2-auth-legal">
-        Le Vice-président ne peut intervenir que pendant une délégation présidentielle active. Il ne peut ni modifier sa propre désignation ni s’attribuer une autre responsabilité. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est automatiquement refusée.
+        Le Vice-président ne peut intervenir que pendant une délégation présidentielle active. Il ne peut ni modifier sa propre désignation ni s’attribuer une autre responsabilité. Dans une Organisation vérifiée, le Vice-président ne peut être retiré qu’au moyen d’un remplacement ; une révocation qui ferait tomber l’entité sous deux responsables distincts est également refusée.
       </p>
       <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
     </section>
