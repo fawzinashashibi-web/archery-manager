@@ -4,6 +4,22 @@ import type { AppStoreName } from "@/lib/data/database-schema";
 import { getLocalCalendarDate } from "@/lib/models/activity-ruleset-snapshot";
 import { calculateTrainingScoreSummary } from "@/lib/data/training-score-calculation";
 
+/**
+ * Génère un UUID compatible avec les navigateurs mobiles en HTTP local.
+ */
+function createCompatibleId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 export type CreateScoreSheetInput = {
   activityId: string;
   courseId: string;
@@ -118,7 +134,7 @@ async function createMany(input: CreateScoreSheetInput, roles: readonly ScoreShe
       const existing = byEntryKey ?? participantSheets.find((item) => item.activityId === activity.id && item.courseId === course.id && (item.markingRole ?? "single") === role);
       if (existing) throw new Error("Une feuille existe déjà pour ce participant, ce parcours et ce rôle de marquage.");
       result.push({
-        id: crypto.randomUUID(), kind: "entry", markingRole: role, entryKey: key,
+        id: createCompatibleId(), kind: "entry", markingRole: role, entryKey: key,
         activityId: activity.id, courseId: course.id, activityParticipantId: participant.id,
         ...(participant.archerProfileId ? { archerProfileId: participant.archerProfileId } : {}), archerIdentity: identity,
         ...(isCompetition && participant.competitionRegistrationSnapshot
@@ -172,7 +188,7 @@ export async function createDisputeRevisionPair(input: { officialScoreId: string
     assertOfficialReferences(official, sources[0], sources[1]);
     const revisionNumber = Math.max(0, ...allParticipantSheets.filter((item) => item.revisionOfScoreSheetId === marker.id || item.revisionOfScoreSheetId === countermarker.id).map((item) => item.revisionNumber ?? 0)) + 1;
     const round: [ScoreSheet, ScoreSheet] = sources.map((source) => ({
-      ...source, id: crypto.randomUUID(), entryKey: `${source.activityId}:${source.courseId}:${source.activityParticipantId}:${source.markingRole}:revision:${input.correctionRoundId}`,
+      ...source, id: createCompatibleId(), entryKey: `${source.activityId}:${source.courseId}:${source.activityParticipantId}:${source.markingRole}:revision:${input.correctionRoundId}`,
       counterpartScoreSheetId: undefined, revisionOfScoreSheetId: source.revisionOfScoreSheetId ?? source.id,
       revisionRootScoreSheetId: source.revisionRootScoreSheetId ?? source.revisionOfScoreSheetId ?? source.id,
       previousRevisionScoreSheetId: source.id, correctionRoundId: input.correctionRoundId, resolutionDisputeId: dispute.id,
@@ -185,11 +201,11 @@ export async function createDisputeRevisionPair(input: { officialScoreId: string
       const source = sources[index]; const target = round[index];
       const shots = await requestToPromise(shotStore.index("scoreSheetId").getAll(source.id)) as ShotRecord[];
       await requestToPromise(sheetStore.add(target));
-      for (const shot of shots) await requestToPromise(shotStore.add({ ...shot, id: crypto.randomUUID(), scoreSheetId: target.id, createdAt: new Date().toISOString(), updatedAt: undefined }));
+      for (const shot of shots) await requestToPromise(shotStore.add({ ...shot, id: createCompatibleId(), scoreSheetId: target.id, createdAt: new Date().toISOString(), updatedAt: undefined }));
     }
     await requestToPromise(tx.objectStore("officialScores").put({ ...official, activeCorrectionRoundId: input.correctionRoundId, updatedAt: new Date().toISOString() }));
     for (const personId of new Set([marker.recordedByPersonId, countermarker.recordedByPersonId].filter((value): value is string => Boolean(value)))) {
-      await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: official.id, disputeId: dispute.id, recipientPersonId: personId, type: "revision_requested", payload: { message: "Une nouvelle ronde de correction conjointe est disponible." }, createdAt: new Date().toISOString() } satisfies ScoreWorkflowNotification));
+      await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: createCompatibleId(), officialScoreId: official.id, disputeId: dispute.id, recipientPersonId: personId, type: "revision_requested", payload: { message: "Une nouvelle ronde de correction conjointe est disponible." }, createdAt: new Date().toISOString() } satisfies ScoreWorkflowNotification));
     }
     return round;
   });
@@ -309,7 +325,7 @@ export async function createMissingTrainingScoreSheets(activityId: string, cours
         const input = { ...inputBase, activityParticipantId: participant.id };
         const key = entryKey(input, "single");
         const sheet: ScoreSheet = {
-          id: crypto.randomUUID(), kind: "entry", markingRole: "single", entryKey: key,
+          id: createCompatibleId(), kind: "entry", markingRole: "single", entryKey: key,
           activityId, courseId, activityParticipantId: participant.id,
           ...(participant.archerProfileId ? { archerProfileId: participant.archerProfileId } : {}),
           archerIdentity: identity, courseSnapshotId, rulesetSnapshotId, shootingFormatId,
@@ -463,7 +479,7 @@ function validateSummary(summary: ScoreSummary): void {
 }
 
 /** Compare les saisies puis consigne la première réception dans une transaction unique. */
-export async function submitScoreSheet(id: string, summary: ScoreSummary, receivedByPersonId: string, requestId = crypto.randomUUID(), submittedByPersonId = receivedByPersonId): Promise<SubmissionResult> {
+export async function submitScoreSheet(id: string, summary: ScoreSummary, receivedByPersonId: string, requestId = createCompatibleId(), submittedByPersonId = receivedByPersonId): Promise<SubmissionResult> {
   validateSummary(summary);
   const stores: AppStoreName[] = ["activities", "activityCourses", "activityParticipants", "activityCourseSnapshots", "activityRulesetSnapshots", "scoreSheets", "officialScores", "scoreSheetReceipts", "competitionScoreDisputes", "competitionScoreDisputeEvents", "scoreWorkflowNotifications"];
   return withAppTransaction(stores, "readwrite", async (tx) => {
@@ -520,20 +536,20 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
         if (official) {
           assertOfficialReferences(official, sheet, counterpart);
           const now = new Date().toISOString();
-          await requestToPromise(receipts.add({ id: crypto.randomUUID(), requestId, officialScoreId: official.id, scoreSheetId: sheet.id, receivedByPersonId, submittedByPersonId, markingRole: sheet.markingRole ?? "single", sportingScore: summary.scoreTotal, spotCount: summary.spotCount, disposition: "divergent", receivedAt: now }));
+          await requestToPromise(receipts.add({ id: createCompatibleId(), requestId, officialScoreId: official.id, scoreSheetId: sheet.id, receivedByPersonId, submittedByPersonId, markingRole: sheet.markingRole ?? "single", sportingScore: summary.scoreTotal, spotCount: summary.spotCount, disposition: "divergent", receivedAt: now }));
           official = { ...official, statusBeforeDispute: official.status === "disputed" ? official.statusBeforeDispute ?? "received" : official.status, status: "disputed", pendingResolution: undefined, activeCorrectionRoundId: undefined, updatedAt: now };
           await requestToPromise(officialScores.put(official));
           const disputesStore = tx.objectStore("competitionScoreDisputes");
           const openDisputes = (await requestToPromise(disputesStore.index("officialScoreId").getAll(official.id)) as CompetitionScoreDispute[]).filter((item) => item.status !== "resolved" && item.status !== "rejected" && item.status !== "withdrawn");
           if (!sheet.correctionRoundId && !openDisputes.length) {
-            const dispute: CompetitionScoreDispute = { id: crypto.randomUUID(), officialScoreId: official.id, scoreSheetId: sheet.id, filedByPersonId: submittedByPersonId, reason: "Divergence entre les fiches du marqueur et du contre-marqueur.", status: "open", filedAt: now, createdAt: now };
-            const event: CompetitionScoreDisputeEvent = { id: crypto.randomUUID(), disputeId: dispute.id, officialScoreId: official.id, toStatus: "open", actorPersonId: submittedByPersonId, note: dispute.reason, occurredAt: now };
+            const dispute: CompetitionScoreDispute = { id: createCompatibleId(), officialScoreId: official.id, scoreSheetId: sheet.id, filedByPersonId: submittedByPersonId, reason: "Divergence entre les fiches du marqueur et du contre-marqueur.", status: "open", filedAt: now, createdAt: now };
+            const event: CompetitionScoreDisputeEvent = { id: createCompatibleId(), disputeId: dispute.id, officialScoreId: official.id, toStatus: "open", actorPersonId: submittedByPersonId, note: dispute.reason, occurredAt: now };
             await requestToPromise(disputesStore.add(dispute));
             await requestToPromise(tx.objectStore("competitionScoreDisputeEvents").add(event));
           }
           const recipients = pairMarkerIds(sheet, counterpart);
           const firstReceipt = (await requestToPromise(receipts.index("officialScoreId").getAll(official.id)) as ScoreSheetReceipt[]).find((receipt) => receipt.scoreSheetId === counterpart.id);
-          for (const recipientPersonId of recipients) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: official.id, scoreSheetId: sheet.id, recipientPersonId, type: sheet.correctionRoundId ? "revision_divergent" : "divergence_opened", payload: { score: summary.scoreTotal, spotCount: summary.spotCount, previousScore: firstReceipt?.sportingScore, previousSpotCount: firstReceipt?.spotCount, message: "Les deux fiches ne concordent pas." }, createdAt: now } satisfies ScoreWorkflowNotification));
+          for (const recipientPersonId of recipients) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: createCompatibleId(), officialScoreId: official.id, scoreSheetId: sheet.id, recipientPersonId, type: sheet.correctionRoundId ? "revision_divergent" : "divergence_opened", payload: { score: summary.scoreTotal, spotCount: summary.spotCount, previousScore: firstReceipt?.sportingScore, previousSpotCount: firstReceipt?.spotCount, message: "Les deux fiches ne concordent pas." }, createdAt: now } satisfies ScoreWorkflowNotification));
           await requestToPromise(sheets.put({ ...sheet, recordedByPersonId: sheet.recordedByPersonId ?? submittedByPersonId, status: "submitted", submittedAt: now, submittedByPersonId, receivedAt: now, updatedAt: now }));
           return { status: "divergent", officialScore: official, submitted: summary };
         }
@@ -555,7 +571,7 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
       const identity = sheet.archerIdentity;
       if (!identity) throw new Error("L'identité historique de l'archer est absente.");
       official = {
-        id: crypto.randomUUID(), participantCourseKey: key, activityId: sheet.activityId, courseId: sheet.courseId,
+        id: createCompatibleId(), participantCourseKey: key, activityId: sheet.activityId, courseId: sheet.courseId,
         activityParticipantId: sheet.activityParticipantId, archerProfileId: sheet.archerProfileId, archerIdentity: identity,
         competitionRegistrationSnapshot: sheet.competitionRegistrationSnapshot ? { ...sheet.competitionRegistrationSnapshot } : undefined,
         courseSnapshotId: sheet.courseSnapshotId, rulesetSnapshotId: sheet.rulesetSnapshotId,
@@ -574,7 +590,7 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
       if (counterpartSubmitted) {
         const openDisputes = await requestToPromise(tx.objectStore("competitionScoreDisputes").index("officialScoreId").getAll(official.id)) as CompetitionScoreDispute[];
         official = { ...official, pendingResolution: { method: "joint_marker_revision", score: summary.scoreTotal, spotCount: summary.spotCount, sourceScoreSheetIds: [sheet.id, sheet.counterpartScoreSheetId!], disputeIds: openDisputes.filter((item) => item.status !== "resolved" && item.status !== "rejected" && item.status !== "withdrawn").map((item) => item.id), proposedAt: now }, updatedAt: now };
-        for (const recipientPersonId of pairMarkerIds(sheet, await requestToPromise(sheets.get(sheet.counterpartScoreSheetId!)) as ScoreSheet)) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: official.id, disputeId: sheet.resolutionDisputeId, scoreSheetId: sheet.id, recipientPersonId, type: "revision_received", payload: { score: summary.scoreTotal, spotCount: summary.spotCount, message: "Les fiches corrigées concordent et attendent la validation de l'organisateur." }, createdAt: now } satisfies ScoreWorkflowNotification));
+        for (const recipientPersonId of pairMarkerIds(sheet, await requestToPromise(sheets.get(sheet.counterpartScoreSheetId!)) as ScoreSheet)) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: createCompatibleId(), officialScoreId: official.id, disputeId: sheet.resolutionDisputeId, scoreSheetId: sheet.id, recipientPersonId, type: "revision_received", payload: { score: summary.scoreTotal, spotCount: summary.spotCount, message: "Les fiches corrigées concordent et attendent la validation de l'organisateur." }, createdAt: now } satisfies ScoreWorkflowNotification));
       }
       await requestToPromise(officialScores.put(official));
     } else if (official.sportingScore === summary.scoreTotal && official.spotCount === summary.spotCount) {
@@ -585,7 +601,7 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
       await requestToPromise(officialScores.put(official));
     }
     if (status === "received" || status === "repeat" || status === "revision_received") await requestToPromise(sheets.put({ ...sheet, recordedByPersonId: sheet.recordedByPersonId ?? submittedByPersonId, scoreTotal: summary.scoreTotal, spotCount: summary.spotCount, status: "submitted", submittedAt: now, submittedByPersonId, receivedAt: now, updatedAt: now }));
-    await requestToPromise(receipts.add({ id: crypto.randomUUID(), requestId, officialScoreId: official.id, scoreSheetId: sheet.id, receivedByPersonId, submittedByPersonId, markingRole: sheet.markingRole ?? "single", sportingScore: summary.scoreTotal, spotCount: summary.spotCount, disposition, receivedAt: now }));
+    await requestToPromise(receipts.add({ id: createCompatibleId(), requestId, officialScoreId: official.id, scoreSheetId: sheet.id, receivedByPersonId, submittedByPersonId, markingRole: sheet.markingRole ?? "single", sportingScore: summary.scoreTotal, spotCount: summary.spotCount, disposition, receivedAt: now }));
     // Signal atomiquement à l'organisateur qu'une paire concordante est prête à vérifier.
     // L'événement reste en attente locale : il ne prétend pas avoir été distribué.
     const concordantPairReady = Boolean(sheet.counterpartScoreSheetId) && (
@@ -603,7 +619,7 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
       );
       if (!alreadyQueued) {
         await requestToPromise(notifications.add({
-          id: crypto.randomUUID(),
+          id: createCompatibleId(),
           officialScoreId: official.id,
           recipientPersonId: receivedByPersonId,
           type: "submitted_to_organizer",
@@ -624,7 +640,7 @@ export async function submitScoreSheet(id: string, summary: ScoreSummary, receiv
     }
     if (sheet.correctionRoundId && disposition === "revision_submitted" && !official.pendingResolution && sheet.counterpartScoreSheetId) {
       const counterpart = await requestToPromise(sheets.get(sheet.counterpartScoreSheetId)) as ScoreSheet;
-      for (const recipientPersonId of pairMarkerIds(sheet, counterpart)) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: official.id, disputeId: sheet.resolutionDisputeId, scoreSheetId: sheet.id, recipientPersonId, type: "revision_received", payload: { score: summary.scoreTotal, spotCount: summary.spotCount, message: "Une fiche corrigée a été reçue; la seconde fiche reste attendue." }, createdAt: now } satisfies ScoreWorkflowNotification));
+      for (const recipientPersonId of pairMarkerIds(sheet, counterpart)) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: createCompatibleId(), officialScoreId: official.id, disputeId: sheet.resolutionDisputeId, scoreSheetId: sheet.id, recipientPersonId, type: "revision_received", payload: { score: summary.scoreTotal, spotCount: summary.spotCount, message: "Une fiche corrigée a été reçue; la seconde fiche reste attendue." }, createdAt: now } satisfies ScoreWorkflowNotification));
     }
     return status === "divergent" ? { status, officialScore: official, submitted: summary } : { status: official.pendingResolution ? "pending_validation" : status, officialScore: official };
   });
@@ -661,23 +677,23 @@ export async function validateOfficialScore(id: string, validatedByPersonId: str
       if (unresolved.length) {
         const selected = receipts.find((receipt) => proposal.sourceScoreSheetIds.includes(receipt.scoreSheetId)) ?? receipts.find((receipt) => receipt.disposition !== "divergent");
         if (!selected) throw new Error("Aucun reçu ne permet de clôturer la divergence.");
-        await requestToPromise(tx.objectStore("scoreSheetReceiptResolutions").add({ id: crypto.randomUUID(), officialScoreId: id, divergentReceiptIds: unresolved.map((receipt) => receipt.id), selectedReceiptId: selected.id, selectedScoreSheetId: selected.scoreSheetId, selectedSportingScore: selected.sportingScore, selectedSpotCount: selected.spotCount, method: proposal.method, selectedOfficialScore: proposal.score, selectedOfficialSpotCount: proposal.spotCount, reason: proposal.reason ?? "Résultat validé par l'organisateur après examen.", resolvedByPersonId: validatedByPersonId, resolvedAt: now } satisfies ScoreSheetReceiptResolution));
+        await requestToPromise(tx.objectStore("scoreSheetReceiptResolutions").add({ id: createCompatibleId(), officialScoreId: id, divergentReceiptIds: unresolved.map((receipt) => receipt.id), selectedReceiptId: selected.id, selectedScoreSheetId: selected.scoreSheetId, selectedSportingScore: selected.sportingScore, selectedSpotCount: selected.spotCount, method: proposal.method, selectedOfficialScore: proposal.score, selectedOfficialSpotCount: proposal.spotCount, reason: proposal.reason ?? "Résultat validé par l'organisateur après examen.", resolvedByPersonId: validatedByPersonId, resolvedAt: now } satisfies ScoreSheetReceiptResolution));
       }
       if (proposal.method === "joint_marker_revision") {
         for (const field of ["officialScore", "spotCount"] as const) {
           const previous = field === "officialScore" ? current.officialScore : current.spotCount;
           const next = field === "officialScore" ? proposal.score : proposal.spotCount;
-          if (previous !== next) await requestToPromise(tx.objectStore("competitionScoreCorrections").add({ id: crypto.randomUUID(), officialScoreId: current.id, field, previousValue: String(previous), newValue: String(next), previousSportingScore: current.sportingScore, previousOfficialScore: current.officialScore, newOfficialScore: proposal.score, previousSpotCount: current.spotCount, newSpotCount: proposal.spotCount, reason: "Fiches du marqueur et du contre-marqueur corrigées conjointement.", correctedByPersonId: validatedByPersonId, correctedAt: now, createdAt: now } satisfies CompetitionScoreCorrection));
+          if (previous !== next) await requestToPromise(tx.objectStore("competitionScoreCorrections").add({ id: createCompatibleId(), officialScoreId: current.id, field, previousValue: String(previous), newValue: String(next), previousSportingScore: current.sportingScore, previousOfficialScore: current.officialScore, newOfficialScore: proposal.score, previousSpotCount: current.spotCount, newSpotCount: proposal.spotCount, reason: "Fiches du marqueur et du contre-marqueur corrigées conjointement.", correctedByPersonId: validatedByPersonId, correctedAt: now, createdAt: now } satisfies CompetitionScoreCorrection));
         }
       }
       updated = { ...current, officialScore: proposal.score, spotCount: proposal.spotCount, sourceScoreSheetIds: proposal.sourceScoreSheetIds, status: "validated", statusBeforeDispute: undefined, pendingResolution: undefined, activeCorrectionRoundId: undefined, validatedAt: now, validatedByPersonId, updatedAt: now };
       for (const dispute of openDisputes) {
         await requestToPromise(tx.objectStore("competitionScoreDisputes").put({ ...dispute, status: "resolved", resolutionMethod: proposal.method, correctionRoundId: proposal.method === "joint_marker_revision" ? current.activeCorrectionRoundId : undefined, decision: proposal.reason ?? "Résultat validé par l'organisateur.", resolvedByPersonId: validatedByPersonId, resolvedAt: now, updatedAt: now }));
-        await requestToPromise(tx.objectStore("competitionScoreDisputeEvents").add({ id: crypto.randomUUID(), disputeId: dispute.id, officialScoreId: id, fromStatus: dispute.status, toStatus: "resolved", actorPersonId: validatedByPersonId, note: proposal.reason ?? "Résultat validé par l'organisateur.", occurredAt: now } satisfies CompetitionScoreDisputeEvent));
+        await requestToPromise(tx.objectStore("competitionScoreDisputeEvents").add({ id: createCompatibleId(), disputeId: dispute.id, officialScoreId: id, fromStatus: dispute.status, toStatus: "resolved", actorPersonId: validatedByPersonId, note: proposal.reason ?? "Résultat validé par l'organisateur.", occurredAt: now } satisfies CompetitionScoreDisputeEvent));
       }
       for (const sheetId of proposal.sourceScoreSheetIds) {
         const source = await requestToPromise(tx.objectStore("scoreSheets").get(sheetId)) as ScoreSheet | undefined;
-        if (source?.recordedByPersonId) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: id, disputeId: proposal.disputeIds[0], scoreSheetId: source.id, recipientPersonId: source.recordedByPersonId, type: proposal.method === "organizer_correction" ? "organizer_decision" : "final_validated", payload: { score: proposal.score, spotCount: proposal.spotCount, reason: proposal.reason, message: "Le résultat a été validé par l'organisateur." }, createdAt: now } satisfies ScoreWorkflowNotification));
+        if (source?.recordedByPersonId) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: createCompatibleId(), officialScoreId: id, disputeId: proposal.disputeIds[0], scoreSheetId: source.id, recipientPersonId: source.recordedByPersonId, type: proposal.method === "organizer_correction" ? "organizer_decision" : "final_validated", payload: { score: proposal.score, spotCount: proposal.spotCount, reason: proposal.reason, message: "Le résultat a été validé par l'organisateur." }, createdAt: now } satisfies ScoreWorkflowNotification));
       }
     } else {
       if (openDisputes.length || receipts.some((receipt) => receipt.disposition === "divergent" && !resolvedIds.has(receipt.id))) throw new Error("Une contestation ou une réception divergente doit suivre une procédure avant validation.");
@@ -715,11 +731,11 @@ export async function resolveScoreSheetDivergence(input: { officialScoreId: stri
     };
     const corrections: CompetitionScoreCorrection[] = [];
     if (official.officialScore !== updated.officialScore) corrections.push({
-      ...correctionBase, id: crypto.randomUUID(), field: "officialScore",
+      ...correctionBase, id: createCompatibleId(), field: "officialScore",
       previousValue: String(official.officialScore), newValue: String(updated.officialScore),
     });
     if (official.spotCount !== updated.spotCount) corrections.push({
-      ...correctionBase, id: crypto.randomUUID(), field: "spotCount",
+      ...correctionBase, id: createCompatibleId(), field: "spotCount",
       previousValue: String(official.spotCount), newValue: String(updated.spotCount),
     });
     for (const correction of corrections) await requestToPromise(tx.objectStore("competitionScoreCorrections").add(correction));
