@@ -53,9 +53,11 @@ export default async function ArcherTrainingCoursesPage({
                   <p>{snapshot.targets.length} cible(s) dans cet instantané.</p>
                   <ol className="space-y-3">
                     {snapshot.targets.map((item) => {
-                      const targetTypeId = item.target.kind === "simple" ? item.target.targetTypeId : undefined;
+                      const targetTypeIds = new Set(item.target.kind === "simple"
+                        ? [item.target.targetTypeId]
+                        : item.components.map((component) => component.component.targetTypeId));
                       const targetRules = ruleset?.scoringRules.filter((rule) =>
-                        rule.targetTypeId === targetTypeId && (!categoryId || rule.categoryId === categoryId)
+                        targetTypeIds.has(rule.targetTypeId) && (!categoryId || rule.categoryId === categoryId)
                       ) ?? [];
                       const shooting = item.shootingConfigurations.find((entry) => entry.configuration.shootingFormatId === snapshot.course.shootingFormatId)?.configuration;
                       return (
