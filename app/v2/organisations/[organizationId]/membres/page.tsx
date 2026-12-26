@@ -24,7 +24,7 @@ async function MembersContent({
       <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p>
       <h1>Membres de l’Organisation</h1>
       <p className="v2-auth-intro">
-        Le Président peut mettre fin à l’adhésion d’un autre membre. Cette opération clôt également ses responsabilités applicatives et délégations temporaires. Elle ne remplace pas la démission personnelle, qui reste à l’initiative du membre.
+        Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Cette opération clôt également ses responsabilités applicatives et délégations temporaires. Elle ne remplace pas la démission personnelle, qui reste à l’initiative du membre.
       </p>
       {retire === "1" ? <p className="v2-auth-success" role="status">L’adhésion a été clôturée et son historique conservé.</p> : null}
       {erreur ? <p className="v2-auth-error" role="alert">La clôture a été refusée. Vérifiez le motif, les droits du compte et le maintien de deux responsables distincts pour une Organisation vérifiée.</p> : null}
@@ -60,7 +60,7 @@ async function MembersContent({
         </div>
       )}
       <p className="v2-auth-legal">
-        Le Président ne peut pas utiliser cette procédure pour mettre fin à sa propre adhésion. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est refusée ; la nomination d’un remplaçant doit alors être effectuée avant la clôture.
+        Le Président ne peut pas utiliser cette procédure pour mettre fin à sa propre adhésion, et le Vice-président délégué ne peut jamais mettre fin à l’adhésion du Président. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est refusée ; la nomination d’un remplaçant doit alors être effectuée avant la clôture.
       </p>
       <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
     </section>
