@@ -40,6 +40,9 @@ begin
  into v_total,v_spots,v_targets,v_arrows
  from public.archer_training_scorecard_shots s
  where s.session_id=p_session_id and s.account_id=p_account_id;
+ if v_total>100000 or v_spots>10000 or v_arrows>10000 then
+   raise exception 'Personal scorecard summary exceeds supported limits' using errcode='22023';
+ end if;
  if v_arrows=0 then
    update public.archer_training_sessions set score_total=null,spot_count=null,targets_shot=null,arrows_shot=null
     where id=p_session_id and account_id=p_account_id;
