@@ -23,12 +23,7 @@ values
  ('78000000-0000-4000-8000-000000000001','68000000-0000-4000-8000-000000000001','president',current_date,'68000000-0000-4000-8000-000000000001'),
  ('78000000-0000-4000-8000-000000000001','68000000-0000-4000-8000-000000000002','vice_president',current_date,'68000000-0000-4000-8000-000000000001');
 
-insert into public.organization_presidential_delegations(
- organization_id,vice_president_assignment_id,delegated_by_account_id,starts_at
-)
-select '78000000-0000-4000-8000-000000000001',a.id,'68000000-0000-4000-8000-000000000001',now()
-from public.organization_office_assignments a
-where a.organization_id='78000000-0000-4000-8000-000000000001' and a.office_code='vice_president';
+-- The Vice-President is intentionally not delegated presidential authority.
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','68000000-0000-4000-8000-000000000001',true);
