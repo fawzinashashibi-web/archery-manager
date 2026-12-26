@@ -42,8 +42,8 @@ async function ResponsibilityContent({
       {nomme === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été attribuée.</p> : null}
       {retire === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été clôturée.</p> : null}
       {erreur ? <p className="v2-auth-error" role="alert">L’opération a été refusée. Vérifiez les droits, l’adhésion active, la présence obligatoire d’un Vice-président dans une Organisation vérifiée et le maintien d’au moins deux responsables distincts.</p> : null}
-      {query["autorisation-informatique"] === "accordee" ? <p className="v2-auth-success" role="status">L’autorisation d’administration des accès informatiques a été accordée.</p> : null}
-      {query["autorisation-informatique"] === "retiree" ? <p className="v2-auth-success" role="status">L’autorisation d’administration des accès informatiques a été retirée.</p> : null}
+      {query["autorisation-informatique"] === "accordee" ? <p className="v2-auth-success" role="status">L’autorisation du Responsable informatique a été enregistrée. Les opérations d’accès seront disponibles dans une prochaine étape.</p> : null}
+      {query["autorisation-informatique"] === "retiree" ? <p className="v2-auth-success" role="status">L’autorisation du Responsable informatique a été retirée.</p> : null}
       {erreur === "autorisation-informatique" ? <p className="v2-auth-error" role="alert">L’autorisation informatique n’a pas pu être modifiée. Vérifiez que vous êtes Président ou Vice-président actuellement délégué et qu’un Responsable informatique actif est nommé.</p> : null}
 
       <div className="v2-org-card">
