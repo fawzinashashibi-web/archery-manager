@@ -102,12 +102,12 @@ export async function saveArcherTrainingArrowAction(formData:FormData):Promise<v
   const zone=result==="hit"
    ? snapshot.rulesetSnapshot?.configuration.targetZones.find((item)=>item.id===hitZoneId&&item.targetTypeId===lane.targetTypeId)
    : undefined;
-  if(result==="hit"&&!zone)throw new Error("Sélectionnez une zone de score valide pour cette voie.");
+  if(result==="hit"&&(!zone||!zone.id))throw new Error("Sélectionnez une zone de score valide pour cette voie.");
   await saveMyArcherTrainingArrow(supabase,{
    sessionId,targetNumber,targetId,targetComponentId:targetComponentId||undefined,
    targetPositionId:targetPositionId||undefined,shotNumber,
    result:result as "hit"|"miss"|"not_shot",
-   hitZoneId:zone?.id,zoneCode:zone?.code,isSpot:Boolean(zone?.isSpot),
+   hitZoneId:zone?.id??undefined,zoneCode:zone?.code,isSpot:Boolean(zone?.isSpot),
   });
   await refreshCalculatedTrainingSummary(supabase,sessionId);
  }catch{

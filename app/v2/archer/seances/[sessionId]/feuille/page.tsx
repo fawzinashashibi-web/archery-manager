@@ -40,12 +40,14 @@ export default async function ArcherTrainingScorecardPage({
  const summaries=courses.map((course)=>{
   const courseSnapshot=course.configuration_snapshot;
   const ids=new Set(courseSnapshot.targets.map((item)=>item.target.id));
+  const courseFormatId=courseSnapshot.course.shootingFormatId;
+  if(!courseFormatId)throw new Error("Format de tir absent de l’instantané du parcours.");
   const marks:ArcherTrainingScorecardMark[]=storedMarks.filter((mark)=>Boolean(mark.target_id)&&ids.has(mark.target_id!)).map((mark)=>({
    id:mark.id,targetId:mark.target_id!,targetComponentId:mark.target_component_id??undefined,
    targetPositionId:mark.target_position_id??undefined,shotNumber:mark.shot_number,result:mark.result,
    hitZoneId:mark.hit_zone_id??undefined,isSpot:mark.is_spot,createdAt:mark.created_at,
   }));
-  return calculateArcherTrainingScorecard({sessionId,snapshot:courseSnapshot,shootingFormatId:courseSnapshot.course.shootingFormatId,scoringCategoryId:courseSnapshot.course.scoringCategoryId,marks});
+  return calculateArcherTrainingScorecard({sessionId,snapshot:courseSnapshot,shootingFormatId:courseFormatId,scoringCategoryId:courseSnapshot.course.scoringCategoryId,marks});
  });
  const hasMarks=storedMarks.some((mark)=>Boolean(mark.target_id));
  const total=summaries.reduce((sum,item)=>sum+item.scoreTotal,0);
@@ -57,10 +59,10 @@ export default async function ArcherTrainingScorecardPage({
   return targetLanes.map((lane)=>{
    const component=target.components.find((item)=>item.component.id===lane.componentId);
    const position=target.positions.find((item)=>item.id===lane.positionId);
-   const zones=ruleset.targetZones.filter((zone)=>zone.targetTypeId===lane.targetTypeId).map((zone)=>{
+   const zones=ruleset.targetZones.filter((zone)=>zone.targetTypeId===lane.targetTypeId&&Boolean(zone.id)).map((zone)=>{
     const rule=ruleset.scoringRules.find((item)=>item.targetTypeId===lane.targetTypeId&&item.targetZoneId===zone.id&&(!snapshot.course.scoringCategoryId||item.categoryId===snapshot.course.scoringCategoryId));
     const override=format.arrowScoringOverrides?.find((item)=>item.targetZoneId===zone.id&&item.shotNumber===1);
-    return {id:zone.id,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot),points:override?.points??rule?.points??0};
+    return {id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot),points:override?.points??rule?.points??0};
    });
    return {
     targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,

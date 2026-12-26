@@ -87,8 +87,8 @@ test("honors target-local spot counting and the per-component maximum", () => {
         ...target,
         shootingConfigurations: [{
           configuration: {
-            activityTargetId: "target-1", shootingFormatId: "format-1",
-            spotCounting: { enabled: true, maxPerComponent: 1 },
+            id: "spot-config-1", activityTargetId: "target-1", shootingFormatId: "format-1",
+            spotCounting: { enabled: true, maxPerComponent: 1 }, createdAt: "2026-12-26T10:00:00.000Z",
           },
         }],
       })),
@@ -104,8 +104,8 @@ test("honors target-local spot counting and the per-component maximum", () => {
         ...target,
         shootingConfigurations: [{
           configuration: {
-            activityTargetId: "target-1", shootingFormatId: "format-1",
-            spotCounting: { enabled: false },
+            id: "spot-config-2", activityTargetId: "target-1", shootingFormatId: "format-1",
+            spotCounting: { enabled: false }, createdAt: "2026-12-26T10:00:00.000Z",
           },
         }],
       })),
