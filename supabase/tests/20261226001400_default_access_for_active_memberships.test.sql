@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(8);
+select extensions.plan(9);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('57000000-0000-4000-8000-000000000001','authenticated','authenticated','founder-default-access@example.test','x',now(),'{}','{}',now(),now()),
@@ -38,6 +38,11 @@ select extensions.is(
   where membership_id=(select id from default_access_membership)
    and event_type='access_granted'),1::bigint,
  'Automatic provisioning writes one auditable access-granted event'
+);
+select set_config('request.jwt.claim.sub','57000000-0000-4000-8000-000000000002',true);
+select extensions.is(
+ (select count(*) from public.get_my_organizations()),1::bigint,
+ 'An ordinary active member can select the Organization space without an application responsibility'
 );
 
 set local role authenticated;
