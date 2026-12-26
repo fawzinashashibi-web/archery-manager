@@ -2,7 +2,7 @@
 import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
-import {deleteMyArcherTrainingSession,saveMyArcherTrainingSession} from "@/lib/v2/archer/training-service";
+import {deleteMyArcherTrainingSession,saveMyArcherTrainingResult,saveMyArcherTrainingSession} from "@/lib/v2/archer/training-service";
 function value(formData:FormData,key:string):string{return String(formData.get(key)??"").trim();}
 export async function saveArcherTrainingSessionAction(formData:FormData):Promise<void>{
  await requireCurrentAccount();
@@ -23,4 +23,23 @@ export async function deleteArcherTrainingSessionAction(formData:FormData):Promi
  try{await deleteMyArcherTrainingSession(supabase,sessionId);}
  catch{redirect("/v2/archer?erreur=entrainement");}
  redirect("/v2/archer?entrainement_supprime=1");
+}
+
+export async function saveArcherTrainingResultAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=value(formData,"session_id"),scoreRaw=value(formData,"score_total");
+ const spotRaw=value(formData,"spot_count"),targetsRaw=value(formData,"targets_shot"),arrowsRaw=value(formData,"arrows_shot");
+ const score=scoreRaw===""?null:Number(scoreRaw),spots=spotRaw===""?null:Number(spotRaw);
+ const targets=targetsRaw===""?null:Number(targetsRaw),arrows=arrowsRaw===""?null:Number(arrowsRaw);
+ const valid=(n:number|null)=>n===null||Number.isInteger(n);
+ if(!sessionId||!valid(score)||!valid(spots)||!valid(targets)||!valid(arrows)||
+  (score!==null&&(score<0||score>100000))||(spots!==null&&(spots<0||spots>10000))||
+  (targets!==null&&(targets<1||targets>1000))||(arrows!==null&&(arrows<1||arrows>10000))||
+  (spots!==null&&arrows!==null&&spots>arrows)||(score===null&&(spots!==null||targets!==null||arrows!==null))){
+  redirect("/v2/archer?erreur=resultat");
+ }
+ const supabase=await createClient();
+ try{await saveMyArcherTrainingResult(supabase,{sessionId,scoreTotal:score,spotCount:spots,targetsShot:targets,arrowsShot:arrows});}
+ catch{redirect("/v2/archer?erreur=resultat");}
+ redirect("/v2/archer?resultat=1");
 }
