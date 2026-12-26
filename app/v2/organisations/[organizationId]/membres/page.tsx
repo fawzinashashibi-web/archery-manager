@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listOrganizationMembersForPresident } from "@/lib/v2/organizations/member-admin-service";
+import { canEndOrganizationMembership, listOrganizationMembersForPresident } from "@/lib/v2/organizations/member-admin-service";
 import { endOrganizationMembershipByPresidentAction } from "./actions";
 
 async function MembersContent({
@@ -17,6 +17,7 @@ async function MembersContent({
   const { erreur, retire } = await searchParams;
   const supabase = await createClient();
   const members = await listOrganizationMembersForPresident(supabase, organizationId);
+  const canEndMemberships = await canEndOrganizationMembership(supabase, organizationId);
 
   return (
     <section className="v2-organizations-content">
@@ -24,7 +25,7 @@ async function MembersContent({
       <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p>
       <h1>Membres de l’Organisation</h1>
       <p className="v2-auth-intro">
-        Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Cette opération clôt également ses responsabilités applicatives et délégations temporaires. Elle ne remplace pas la démission personnelle, qui reste à l’initiative du membre.
+        Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Le Secrétaire dispose d'un accès en consultation à cette liste, sans pouvoir de révocation. La clôture met également fin aux responsabilités applicatives et délégations temporaires ; elle ne remplace pas la démission personnelle.
       </p>
       {retire === "1" ? <p className="v2-auth-success" role="status">L’adhésion a été clôturée et son historique conservé.</p> : null}
       {erreur ? <p className="v2-auth-error" role="alert">La clôture a été refusée. Vérifiez le motif, les droits du compte et le maintien de deux responsables distincts pour une Organisation vérifiée.</p> : null}
@@ -44,7 +45,7 @@ async function MembersContent({
               </div>
               {member.isCurrentAccount ? (
                 <p className="v2-auth-legal">Votre propre départ s’effectue depuis la démarche de démission personnelle.</p>
-              ) : (
+              ) : canEndMemberships ? (
                 <form action={endOrganizationMembershipByPresidentAction} className="v2-auth-form">
                   <input type="hidden" name="organization_id" value={organizationId} />
                   <input type="hidden" name="membership_id" value={member.membershipId} />
@@ -54,13 +55,15 @@ async function MembersContent({
                   <input id={`source-${member.membershipId}`} name="source_reference" type="text" maxLength={500} />
                   <button className="v2-auth-secondary" type="submit">Mettre fin à cette adhésion</button>
                 </form>
+              ) : (
+                <p className="v2-auth-legal">Consultation uniquement : la clôture d’une adhésion est réservée au Président ou au Vice-président délégué.</p>
               )}
             </article>
           ))}
         </div>
       )}
       <p className="v2-auth-legal">
-        Le Président ne peut pas utiliser cette procédure pour mettre fin à sa propre adhésion, et le Vice-président délégué ne peut jamais mettre fin à l’adhésion du Président. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est refusée ; la nomination d’un remplaçant doit alors être effectuée avant la clôture.
+        Le Président ne peut pas utiliser cette procédure pour mettre fin à sa propre adhésion. Le Vice-président délégué ne peut jamais mettre fin à l’adhésion du Président. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est refusée ; la nomination d’un remplaçant doit alors être effectuée avant la clôture.
       </p>
       <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
     </section>
