@@ -53,8 +53,8 @@ begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
  select ua.status into v_status from public.user_accounts ua where ua.id=v_actor;
  if not found or v_status<>'active' then raise exception 'An active personal account is required' using errcode='42501'; end if;
- if p_session_id is null or p_target_number not between 1 and 1000 or p_target_id is null
-  or p_shot_number not between 1 and 20 or p_result not in ('hit','miss','not_shot')
+ if p_session_id is null or p_target_number is null or p_target_number not between 1 and 1000 or p_target_id is null
+  or p_shot_number is null or p_shot_number not between 1 and 20 or p_result is null or p_result not in ('hit','miss','not_shot') or p_is_spot is null
   or (p_result='hit' and (p_hit_zone_id is null or p_zone_code is null or pg_catalog.char_length(pg_catalog.btrim(p_zone_code)) not between 1 and 40))
   or (p_result in ('miss','not_shot') and (p_hit_zone_id is not null or p_zone_code is not null or p_is_spot)) then
   raise exception 'Invalid arrow impact' using errcode='22023';
@@ -88,7 +88,7 @@ begin
    and (
     p_result<>'hit' or exists(
      select 1 from pg_catalog.jsonb_array_elements(c.configuration_snapshot->'rulesetSnapshot'->'configuration'->'targetZones') z
-     where z->>'id'=p_hit_zone_id::text
+     where z->>'id'=p_hit_zone_id::text and z->>'code'=pg_catalog.btrim(p_zone_code)
       and (
        (t->'target'->>'kind'='simple' and z->>'targetTypeId'=t->'target'->>'targetTypeId')
        or (t->'target'->>'kind'='composite' and exists(

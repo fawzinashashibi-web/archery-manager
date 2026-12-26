@@ -56,6 +56,8 @@ async function refreshCalculatedTrainingSummary(supabase:Awaited<ReturnType<type
  let scoreTotal=0,spotCount=0,targetsShot=0,arrowsShot=0;
  for(const course of courses){
   const snapshot=course.configuration_snapshot;
+  const courseFormatId=snapshot.course.shootingFormatId;
+  if(!courseFormatId)throw new Error("Format de tir absent de l’instantané du parcours.");
   const targetIds=new Set(snapshot.targets.map((target)=>target.target.id));
   const marks:ArcherTrainingScorecardMark[]=storedMarks
    .filter((mark)=>Boolean(mark.target_id)&&targetIds.has(mark.target_id!))
@@ -65,7 +67,7 @@ async function refreshCalculatedTrainingSummary(supabase:Awaited<ReturnType<type
     result:mark.result,hitZoneId:mark.hit_zone_id??undefined,isSpot:mark.is_spot,createdAt:mark.created_at,
    }));
   const summary=calculateArcherTrainingScorecard({
-   sessionId,snapshot,shootingFormatId:snapshot.course.shootingFormatId,
+   sessionId,snapshot,shootingFormatId:courseFormatId,
    scoringCategoryId:snapshot.course.scoringCategoryId,marks,
   });
   scoreTotal+=summary.scoreTotal;spotCount+=summary.spotCount;
