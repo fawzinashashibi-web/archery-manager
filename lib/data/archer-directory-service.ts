@@ -1,24 +1,9 @@
+import { createCompatibleId } from "@/lib/utils/id";
 import type { ArcherProfile, License, Membership, Organization, Person } from "@/lib/models";
 import { ensureOrganizationDataReady } from "@/lib/data/organization-service";
 import { federations } from "@/lib/data/references";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { getAllRecords } from "@/lib/data/repository";
-
-/** Génère un UUID même lorsque randomUUID() est indisponible en HTTP local. */
-function createCompatibleId(): string {
-  const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
-  if (typeof cryptoApi?.getRandomValues !== "function") {
-    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Mettez-le à jour.");
-  }
-  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
-}
-
-
 export type AvailableArcher = {
   id: string;
   firstName: string;
