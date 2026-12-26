@@ -5,6 +5,8 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 
+const responsibilityLabels = { president: "Président", secretary: "Secrétaire", treasurer: "Trésorier", it_manager: "Responsable informatique", vice_president: "Vice-président" } as const;
+
 const verificationLabels = {
   draft: "Brouillon",
   pending_verification: "Vérification en cours",
@@ -44,7 +46,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
           <p className="v2-org-provisional">Espace provisoire : la fiche n’a pas encore été vérifiée. Les fonctions réservées aux Organisations vérifiées ne sont pas disponibles.</p>
         ) : null}
         <p className="v2-auth-intro">
-          {roles.length ? `Vos responsabilités : ${roles.join(", ")}.` : "Vous disposez d’un accès membre à cet espace."}
+          {roles.length ? `Vos responsabilités : ${roles.map((role) => responsibilityLabels[role]).join(", ")}.` : "Vous disposez d’un accès membre à cet espace."}
         </p>
       </div>
 
