@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(34);
+select extensions.plan(39);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -361,6 +361,32 @@ select extensions.throws_ok(
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000002', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
 '{"schemaVersion":1,"offices":[{"id":"president","label":"Présidence renouvelée","holderAccountId":null,"source":"template"}]}'::jsonb);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select extensions.lives_ok(
+ pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
+  '20000000-0000-4000-8000-000000000002',
+  (select id from public.organization_memberships where organization_id='20000000-0000-4000-8000-000000000002' and account_id='10000000-0000-4000-8000-000000000002'),
+  'suspend','Suspension temporaire pour test du workflow de bureau'),
+ 'the President can suspend the Treasurer access within the relevant Organization');
+reset role;
+
+select extensions.throws_ok(
+ $insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+   values ('30000000-0000-4000-8000-000000000002', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
+   '{"schemaVersion":1,"offices":[{"id":"president","label":"Présidence renouvelée","holderAccountId":null,"source":"template"}]}'::jsonb)$,
+ '23514',null,'an active Treasurer membership cannot submit a board report after Organization-space access is suspended');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select extensions.lives_ok(
+ pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
+  '20000000-0000-4000-8000-000000000002',
+  (select id from public.organization_memberships where organization_id='20000000-0000-4000-8000-000000000002' and account_id='10000000-0000-4000-8000-000000000002'),
+  'reactivate','Rétablissement après le test du workflow de bureau'),
+ 'the President can restore the Treasurer access after verification');
+reset role;
+
 
 select extensions.ok(
   (select status = 'divergent' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000002')
@@ -437,6 +463,21 @@ select extensions.ok(
        where n.nspname = 'public' and p.proname = 'submit_organization_board_change_report'),
   'RPCs execute with a restricted definer context and derive reporter identity from auth.uid'
 );
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select extensions.lives_ok(
+ pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
+  '20000000-0000-4000-8000-000000000003',
+  (select id from public.organization_memberships where organization_id='20000000-0000-4000-8000-000000000003' and account_id='10000000-0000-4000-8000-000000000001'),
+  'suspend','Suspension du fondateur pour test du cycle'),
+ 'the President can suspend their access for the final isolation test');
+reset role;
+
+select extensions.throws_ok(
+ $insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
+   values ('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001')$,
+ '23514',null,'a President with suspended Organization-space access cannot open a new board-change cycle');
 
 select * from extensions.finish();
 rollback;
