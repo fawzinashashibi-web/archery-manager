@@ -471,12 +471,20 @@ select extensions.ok(
   'RPCs execute with a restricted definer context and derive reporter identity from auth.uid'
 );
 
+-- Resolve the founder membership before switching to the authenticated role.
+create temporary table board_founder_membership_id(id uuid);
+insert into board_founder_membership_id
+select id from public.organization_memberships
+where organization_id='20000000-0000-4000-8000-000000000003'
+  and account_id='10000000-0000-4000-8000-000000000001';
+grant select on board_founder_membership_id to authenticated;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select extensions.lives_ok(
  pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
   '20000000-0000-4000-8000-000000000003',
-  (select id from public.organization_memberships where organization_id='20000000-0000-4000-8000-000000000003' and account_id='10000000-0000-4000-8000-000000000001'),
+  (select id from board_founder_membership_id),
   'suspend','Suspension du fondateur pour test du cycle'),
  'the President can suspend their access for the final isolation test');
 reset role;
@@ -490,8 +498,8 @@ select extensions.throws_ok(
 reset role;
 
 select extensions.throws_ok(
- $$ into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
-   values ('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001')$$,
+ $insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
+   values ('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001')$,
  '23514',null,'a President with suspended Organization-space access cannot open a new board-change cycle');
 
 select * from extensions.finish();
