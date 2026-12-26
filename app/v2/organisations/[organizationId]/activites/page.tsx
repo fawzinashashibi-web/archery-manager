@@ -12,9 +12,6 @@ const typeLabels = {
   event: "Événement",
 } as const;
 const statusLabels = { scheduled: "Programmé", cancelled: "Annulé" } as const;
-const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "full", timeStyle: "short", timeZone: "Europe/Paris",
-});
 function displayDate(value: string): string {
   // PostgreSQL returns a local wall-clock timestamp without an offset. Keep
   // its calendar/time fields intact instead of converting through UTC.
@@ -39,7 +36,7 @@ async function ActivitiesContent({
   const organization=organizations.find(item=>item.organizationId===organizationId);
   if(!organization) redirect("/v2/organisations");
   const activities=await listOrganizationActivities(supabase,organizationId);
-  const canPublish=organization.responsibilities.includes("president");
+  const canPublish=organization.responsibilities.includes("president") || organization.responsibilities.includes("vice_president");
   const grouped: Record<string,OrganizationActivity[]> = {
     organization_training: activities.filter(item=>item.activityType==="organization_training"),
     competition: activities.filter(item=>item.activityType==="competition"),
