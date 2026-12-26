@@ -1,3 +1,4 @@
+import { createCompatibleId as createOrganizationId } from "@/lib/utils/id";
 import type { Organization, OrganizationFederationAffiliation } from "@/lib/models";
 import { organizations as referenceOrganizations, federations } from "@/lib/data/references";
 import { captureLegacyLocalStorageOnce, readCapturedLegacyValue } from "@/lib/data/legacy-migration";
@@ -6,21 +7,6 @@ import { getAllRecords, getRecordByKey, getRecordsByIndex } from "@/lib/data/rep
 
 const ORGANIZATION_MIGRATION_KEY = "organizations-indexed-db-v1";
 let readinessPromise: Promise<void> | null = null;
-
-/** Identifiant compatible avec les navigateurs mobiles ouverts en HTTP local. */
-function createOrganizationId(): string {
-  const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
-  if (typeof cryptoApi?.getRandomValues !== "function") {
-    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
-  }
-  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
