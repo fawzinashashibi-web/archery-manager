@@ -137,9 +137,9 @@ export function calculateTrainingScoreSummary(
     const targetConfiguration = target.shootingConfigurations
       .find((item) => item.configuration.shootingFormatId === shootingFormatId)?.configuration;
     const spotCounting = targetConfiguration?.spotCounting;
-    const spotsEnabled = spotCounting?.enabled ?? format.spotCounting.enabled;
+    const spotsEnabled = spotCounting?.enabled ?? format.spotCounting?.enabled ?? true;
     if (spotsEnabled) {
-      const maxSpots = spotCounting?.maxPerComponent ?? format.spotCounting.maxPerComponent;
+      const maxSpots = spotCounting?.maxPerComponent ?? format.spotCounting?.maxPerComponent;
       for (const entry of laneEntries) {
         const laneSpots = entry.shots.filter((shot) => shot.result === "hit" && shot.isSpot).length;
         spotCount += maxSpots === undefined ? laneSpots : Math.min(laneSpots, maxSpots);
