@@ -10,34 +10,46 @@ function formValue(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
 }
 
+function courseUrl(sessionId: string, status: string): string {
+  return `/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?${status}`;
+}
+
 export async function saveArcherTrainingCourseAction(formData: FormData): Promise<void> {
   await requireCurrentAccount();
+
   const sessionId = formValue(formData, "session_id");
   const courseName = formValue(formData, "course_name");
   const courseOrder = Number(formValue(formData, "course_order"));
   const snapshotText = formValue(formData, "configuration_snapshot");
 
-  let snapshot: ActivityCourseSnapshot;
+  // Reject oversized or malformed payloads before parsing or opening a database client.
+  if (snapshotText.length === 0 || snapshotText.length > 1_000_000) {
+    redirect(courseUrl(sessionId, "erreur=configuration"));
+  }
+
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(snapshotText);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?erreur=configuration`);
-    }
-    snapshot = parsed as ActivityCourseSnapshot;
+    parsed = JSON.parse(snapshotText);
   } catch {
-    redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?erreur=configuration`);
+    redirect(courseUrl(sessionId, "erreur=configuration"));
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    redirect(courseUrl(sessionId, "erreur=configuration"));
   }
 
   const supabase = await createClient();
+  let saveError = false;
   try {
     await saveMyArcherTrainingCourse(supabase, {
       sessionId,
       courseOrder,
       courseName,
-      configurationSnapshot: snapshot,
+      configurationSnapshot: parsed as ActivityCourseSnapshot,
     });
   } catch {
-    redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?erreur=enregistrement`);
+    saveError = true;
   }
-  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?enregistre=1`);
+
+  if (saveError) redirect(courseUrl(sessionId, "erreur=enregistrement"));
+  redirect(courseUrl(sessionId, "enregistre=1"));
 }
