@@ -218,8 +218,22 @@ begin
     raise exception 'Organization not found' using errcode = 'P0002';
   end if;
 
-  if not app_private.organization_actor_has_presidential_authority(p_organization_id) then
-    raise exception 'Only the active President may nominate application responsibilities'
+  if not app_private.has_organization_member_space_access(p_organization_id, v_actor)
+    or not app_private.organization_actor_has_presidential_authority(p_organization_id) then
+    raise exception 'Only the active President may nominate application responsibilities or the currently delegated Vice-President may perform this operation'
+      using errcode = '42501';
+  end if;
+
+  if p_responsibility_code = 'vice_president' and not exists (
+    select 1
+    from public.organization_office_assignments p
+    where p.organization_id = p_organization_id
+      and p.account_id = v_actor
+      and p.office_code = 'president'
+      and p.status = 'active'
+      and p.assigned_on <= current_date
+  ) then
+    raise exception 'A delegated Vice-President cannot appoint or replace the Vice-President designation'
       using errcode = '42501';
   end if;
 
@@ -315,8 +329,9 @@ begin
     raise exception 'Organization not found' using errcode = 'P0002';
   end if;
 
-  if not app_private.organization_actor_has_presidential_authority(p_organization_id) then
-    raise exception 'Only the active President may revoke application responsibilities'
+  if not app_private.has_organization_member_space_access(p_organization_id, v_actor)
+    or not app_private.organization_actor_has_presidential_authority(p_organization_id) then
+    raise exception 'Only the active President may revoke application responsibilities or the currently delegated Vice-President may perform this operation'
       using errcode = '42501';
   end if;
 
@@ -332,6 +347,22 @@ begin
   end if;
   if v_assignment.office_code = 'president' then
     raise exception 'The President cannot revoke their own President responsibility through this operation'
+      using errcode = '42501';
+  end if;
+
+  if v_assignment.office_code = 'vice_president'
+    and v_assignment.account_id = v_actor
+    and not exists (
+      select 1
+      from public.organization_office_assignments p
+      where p.organization_id = p_organization_id
+        and p.account_id = v_actor
+        and p.office_code = 'president'
+        and p.status = 'active'
+        and p.assigned_on <= current_date
+    )
+  then
+    raise exception 'A delegated Vice-President cannot revoke their own Vice-President designation'
       using errcode = '42501';
   end if;
 
