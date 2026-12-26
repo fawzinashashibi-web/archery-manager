@@ -26,7 +26,6 @@ async function ResponsibilityContent({
   const supabase = await createClient();
   const data = await getOrganizationResponsibilityManagement(supabase, organizationId);
   const assignableMembers = data.eligibleMembers;
-  const activeAssignments = data.assignments.filter((item) => item.responsibilityCode !== "president");
 
   return (
     <section className="v2-organizations-content">
