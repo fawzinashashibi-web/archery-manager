@@ -31,6 +31,7 @@ async function AccountDetails({ searchParams }: { searchParams: Promise<{ reacti
       ) : (
         <p className="v2-auth-success">Votre authentification est active. Les espaces Archer, Organisation et Fédération seront ouverts selon les profils, nominations et permissions qui vous seront attribués.</p>
       )}
+      <Link className="v2-account-org-link" href="/v2/archer">Mon espace Archer <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/organisations">Gérer mes Organisations <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/compte/adhesions">Mes demandes d’adhésion <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/compte/fermeture">Fermeture de compte et notifications <span aria-hidden="true">→</span></Link>
