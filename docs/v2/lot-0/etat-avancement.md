@@ -79,6 +79,8 @@ Le projet Supabase distant de développement a été créé par l'utilisateur. L
 
 - Migration 046 : prédicats internes de contrôle des permissions financières et techniques. Ces fonctions n'accordent aucun accès direct aux tables.
 - Migration 047 : autorisation explicite du Président (ou du Vice-président pendant une délégation présidentielle active), avec motif et journalisation, pour permettre au Responsable informatique actuellement nommé d'administrer les accès dans sa seule Organisation.
+- Migration 048 : RPC de consultation du statut de cette autorisation, accessible uniquement à l'autorité présidentielle et au Responsable informatique autorisé ; aucun accès direct à la table d'historique.
+- Service TypeScript et interface de gouvernance : le Président ou le Vice-président délégué peut accorder/retirer l'autorisation depuis la page « Responsables », avec motif obligatoire. Le statut est affiché sans exposer l'historique interne.
 - L'autorisation est rattachée à l'affectation précise du Responsable informatique : elle ne suit pas automatiquement un remplacement. Elle est révocable et son historique est conservé.
 - Le Responsable informatique ne peut pas s'autoriser lui-même, accorder une autorisation à un autre responsable, gérer un compte personnel Archery Manager ou agir dans une autre entité.
 - Cette étape ne crée pas encore les opérations de création, blocage ou retrait d'un accès d'entité. Il faut d'abord séparer explicitement l'accès applicatif à l'Organisation de l'adhésion elle-même et du compte personnel, afin qu'un blocage d'accès ne supprime pas une adhésion ni ne touche les autres entités.
