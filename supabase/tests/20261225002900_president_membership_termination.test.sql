@@ -1,7 +1,7 @@
 -- pgTAP contract for President-only membership termination.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(13);
+select extensions.plan(16);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_membership_admin_list(uuid)','EXECUTE')
@@ -87,6 +87,20 @@ select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000003'
 select extensions.throws_ok(
  pg_catalog.format('select * from public.get_organization_membership_admin_list(%L)',(select id from member_admin_org)),
  '42501',null,'an ordinary member cannot view the administrative member list');
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000004',true);
+select extensions.is(
+ (select count(*) from public.get_organization_membership_admin_list((select id from member_admin_org))),
+ 4::bigint,'the Secretary can consult the active member list');
+select extensions.is(
+ public.can_end_organization_membership((select id from member_admin_org)),
+ false,'the Secretary cannot end member memberships');
+select extensions.throws_ok(
+ pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
+  (select id from member_admin_org),(select uuid from member_admin_person),'Tentative du Secretaire'),
+ '42501',null,'the Secretary cannot revoke an active member membership');
 reset role;
 
 set local role authenticated;
