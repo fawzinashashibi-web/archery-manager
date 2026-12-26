@@ -144,7 +144,7 @@ begin
   select a.* into v_app from public.organization_membership_applications a
     where a.id=p_application_id and a.status='submitted' for update;
   if not found then raise exception 'Application is not awaiting a decision' using errcode='P0002'; end if;
-  if not app_private.has_secretary_membership_admin_authority(p_organization_id, v_actor) then raise exception 'Only the active organization Secretary may record the competent body decision' using errcode='42501'; end if;
+  if not app_private.has_secretary_membership_admin_authority(v_app.organization_id, v_actor) then raise exception 'Only the active organization Secretary may record the competent body decision' using errcode='42501'; end if;
   insert into public.organization_membership_decisions(
     organization_id,account_id,decision_kind,decision_outcome,decided_on,competent_body,
     recorded_by_account_id,source_reference,application_id
