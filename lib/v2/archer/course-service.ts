@@ -44,11 +44,13 @@ function isCourseSnapshot(value:unknown):value is ActivityCourseSnapshot{
     componentIds.has(entry.component.id)||entry.component.activityTargetId!==target.target.id)return false;
    componentIds.add(entry.component.id);
   }
-  const positionIds=new Set<string>();
+  const positionIds=new Set<string>(),positionCodes=new Set<string>();
   for(const position of target.positions){
    if(!record(position)||typeof position.id!=="string"||positionIds.has(position.id)||
-    position.activityTargetId!==target.target.id||typeof position.code!=="string"||!position.code.trim())return false;
+    position.activityTargetId!==target.target.id||typeof position.code!=="string"||!position.code.trim()||
+    positionCodes.has(position.code.trim().toUpperCase()))return false;
    positionIds.add(position.id);
+   positionCodes.add(position.code.trim().toUpperCase());
   }
   const associationIds=new Set<string>();
   for(const association of target.componentPositions){
@@ -62,7 +64,10 @@ function isCourseSnapshot(value:unknown):value is ActivityCourseSnapshot{
   for(const shooting of target.shootingConfigurations){
    if(!record(shooting)||!record(shooting.configuration)||
     shooting.configuration.activityTargetId!==target.target.id||
-    shooting.configuration.shootingFormatId!==course.shootingFormatId)return false;
+    shooting.configuration.shootingFormatId!==course.shootingFormatId||
+    (shooting.configuration.arrowsAllowed!==undefined&&(!Number.isInteger(shooting.configuration.arrowsAllowed)||Number(shooting.configuration.arrowsAllowed)<1||Number(shooting.configuration.arrowsAllowed)>12))||
+    (shooting.configuration.stopAfterScoringHit!==undefined&&typeof shooting.configuration.stopAfterScoringHit!=="boolean")||
+    (shooting.configuration.scoreAggregation!==undefined&&!["sum","first_hit"].includes(String(shooting.configuration.scoreAggregation))))return false;
   }
  }
  return true;

@@ -40,6 +40,14 @@ test("rejects component-to-lane associations that reference missing components o
  await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:invalid as never}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
 });
+test("rejects duplicate lane codes and invalid target scoring overrides",async()=>{
+ const c=client(courseRowId);
+ const duplicateLanes={...snapshot,targets:[{...snapshot.targets[0],positions:[{id:"lane-1",activityTargetId:"target-1",order:1,code:"A"},{id:"lane-2",activityTargetId:"target-1",order:2,code:"a"}]}]};
+ const invalidOverride={...snapshot,targets:[{...snapshot.targets[0],shootingConfigurations:[{configuration:{id:"shoot-1",activityTargetId:"target-1",shootingFormatId:"format-1",scoreAggregation:"average"}}]}]};
+ await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:duplicateLanes as never}),ArcherTrainingCourseServiceError);
+ await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:invalidOverride as never}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
+});
 test("rejects malformed course rows and invalid session IDs",async()=>{
  await assert.rejects(listMyArcherTrainingCourses(client([{}]).rpcClient,sessionId),ArcherTrainingCourseServiceError);
  await assert.rejects(listMyArcherTrainingCourses(client([]).rpcClient,"bad"),ArcherTrainingCourseServiceError);
