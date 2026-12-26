@@ -10,8 +10,6 @@ export interface OrganizationActivity {
   endsAt: string;
   timeZone: string;
   status: OrganizationActivityStatus;
-  createdByAccountId: string;
-  createdAt: string;
 }
 export interface OrganizationActivityRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
@@ -47,9 +45,7 @@ function parseActivity(value: unknown): OrganizationActivity {
     typeof value.title !== "string" || typeof value.description !== "string" ||
     !(value.location === null || typeof value.location === "string") ||
     typeof value.starts_at !== "string" || typeof value.ends_at !== "string" ||
-    typeof value.time_zone !== "string" || !["scheduled", "cancelled"].includes(String(value.status)) ||
-    typeof value.created_by_account_id !== "string" || !UUID.test(value.created_by_account_id) ||
-    typeof value.created_at !== "string") {
+    typeof value.time_zone !== "string" || !["scheduled", "cancelled"].includes(String(value.status))) {
     throw new OrganizationActivityServiceError("The Organization activity RPC returned an invalid activity");
   }
   return {
@@ -62,8 +58,6 @@ function parseActivity(value: unknown): OrganizationActivity {
     endsAt: value.ends_at,
     timeZone: value.time_zone,
     status: value.status as OrganizationActivityStatus,
-    createdByAccountId: value.created_by_account_id,
-    createdAt: value.created_at,
   };
 }
 export async function listOrganizationActivities(
