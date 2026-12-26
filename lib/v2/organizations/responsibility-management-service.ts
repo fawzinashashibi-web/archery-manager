@@ -40,6 +40,7 @@ export interface ResponsibilityManagementData {
   verificationStatus: "draft" | "pending_verification" | "verified" | "rejected";
   assignments: ResponsibilityAssignment[];
   eligibleMembers: EligibleOrganizationMember[];
+  canManage: boolean;
 }
 const RESPONSIBILITIES = ["secretary", "treasurer", "it_manager", "vice_president"] as const;
 export async function getOrganizationResponsibilityManagement(
@@ -47,6 +48,10 @@ export async function getOrganizationResponsibilityManagement(
 ): Promise<ResponsibilityManagementData> {
   if (!UUID.test(organizationId)) throw new ResponsibilityManagementError("organizationId must be a valid UUID");
   const result = await call(client, "get_organization_responsibility_management", { p_organization_id: organizationId });
+  const canManage = await call(client, "can_manage_organization_responsibilities", { p_organization_id: organizationId });
+  if (typeof canManage !== "boolean") {
+    throw new ResponsibilityManagementError("The responsibility management capability RPC returned invalid data");
+  }
   if (!record(result) ||
       result.organization_id !== organizationId ||
       typeof result.display_name !== "string" ||
@@ -83,6 +88,7 @@ export async function getOrganizationResponsibilityManagement(
     verificationStatus: result.verification_status as ResponsibilityManagementData["verificationStatus"],
     assignments,
     eligibleMembers,
+    canManage,
   };
 }
 export async function assignOrganizationResponsibility(
