@@ -59,10 +59,6 @@ as $$
          and titular.office_code='secretary'
          and titular.status='active'
          and titular.assigned_on<=current_date
-        join public.organization_adjunct_activations activation
-          on activation.delegation_id=d.id
-         and activation.starts_at<=pg_catalog.statement_timestamp()
-         and (activation.ends_at is null or activation.ends_at>pg_catalog.statement_timestamp())
         where d.organization_id=p_organization_id
           and d.adjunct_account_id=p_actor
           and d.status='active'
@@ -77,10 +73,6 @@ as $$
          and titular.office_code='treasurer'
          and titular.status='active'
          and titular.assigned_on<=current_date
-        join public.organization_adjunct_activations activation
-          on activation.delegation_id=d.id
-         and activation.starts_at<=pg_catalog.statement_timestamp()
-         and (activation.ends_at is null or activation.ends_at>pg_catalog.statement_timestamp())
         where d.organization_id=p_organization_id
           and d.adjunct_account_id=p_actor
           and d.status='active'
