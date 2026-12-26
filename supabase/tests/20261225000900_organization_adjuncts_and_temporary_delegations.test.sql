@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(17);
+select extensions.plan(16);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
