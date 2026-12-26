@@ -25,7 +25,9 @@ function client(response: RpcResponse): ResponsibilityRpcClient & {
     calls,
     rpc: async (name, args) => {
       calls.push({ name, args });
-      return response;
+      return name === "can_manage_organization_responsibilities"
+        ? { data: true, error: response.error }
+        : response;
     },
   };
 }
@@ -63,11 +65,18 @@ test("reads responsibility assignments and eligible members through the Presiden
       assignedOn: "2026-01-15",
     }],
     eligibleMembers: [{ accountId, email: "president@example.test" }],
+    canManage: true,
   });
-  assert.deepEqual(rpc.calls, [{
-    name: "get_organization_responsibility_management",
-    args: { p_organization_id: organizationId },
-  }]);
+  assert.deepEqual(rpc.calls, [
+    {
+      name: "get_organization_responsibility_management",
+      args: { p_organization_id: organizationId },
+    },
+    {
+      name: "can_manage_organization_responsibilities",
+      args: { p_organization_id: organizationId },
+    },
+  ]);
 });
 
 test("rejects malformed organization identifiers before reading", async () => {
