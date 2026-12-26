@@ -52,7 +52,7 @@ end;
 $$;
 revoke all on function app_private.refresh_archer_training_score_summary(uuid,uuid) from public,anon,authenticated,service_role;
 
-create function public.get_my_archer_training_scorecard(uuid)
+create function public.get_my_archer_training_scorecard(p_session_id uuid)
 returns jsonb language plpgsql stable security definer set search_path=''
 as $$
 declare v_actor uuid:=auth.uid();v_status public.user_account_status;v_session uuid;v_result jsonb;
@@ -108,7 +108,7 @@ begin
  return v_id;
 end;
 $$;
-create function public.delete_my_archer_training_scorecard_shot(uuid)
+create function public.delete_my_archer_training_scorecard_shot(p_shot_id uuid)
 returns void language plpgsql security definer set search_path=''
 as $$
 declare v_actor uuid:=auth.uid();v_status public.user_account_status;v_session uuid;
