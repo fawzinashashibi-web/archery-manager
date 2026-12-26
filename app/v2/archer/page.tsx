@@ -92,12 +92,22 @@ async function ArcherProfileContent({
             {equipment.map((item) => (
               <li className="v2-org-card" key={item.id}>
                 <h3>{item.item_type === "bow" ? "Arc" : "Jeu de flèches"} — {item.label}</h3>
-                {typeof item.details.brand === "string" && item.details.brand ? <p>Marque : {item.details.brand}</p> : null}
-                {typeof item.details.model === "string" && item.details.model ? <p>Modèle : {item.details.model}</p> : null}
-                {typeof item.details.notes === "string" && item.details.notes ? <p>{item.details.notes}</p> : null}
+                <form action={saveArcherEquipmentAction} className="v2-auth-form">
+                  <input type="hidden" name="item_type" value={item.item_type} />
+                  <input type="hidden" name="item_id" value={item.id} />
+                  <label htmlFor={`equipment-label-${item.id}`}>Nom</label>
+                  <input id={`equipment-label-${item.id}`} name="label" maxLength={120} defaultValue={item.label} required />
+                  <label htmlFor={`equipment-brand-${item.id}`}>Marque</label>
+                  <input id={`equipment-brand-${item.id}`} name="brand" maxLength={100} defaultValue={typeof item.details.brand === "string" ? item.details.brand : ""} />
+                  <label htmlFor={`equipment-model-${item.id}`}>Modèle</label>
+                  <input id={`equipment-model-${item.id}`} name="model" maxLength={100} defaultValue={typeof item.details.model === "string" ? item.details.model : ""} />
+                  <label htmlFor={`equipment-notes-${item.id}`}>Notes</label>
+                  <textarea id={`equipment-notes-${item.id}`} name="notes" maxLength={2000} rows={2} defaultValue={typeof item.details.notes === "string" ? item.details.notes : ""} />
+                  <button type="submit">Enregistrer les modifications</button>
+                </form>
                 <form action={deleteArcherEquipmentAction}>
                   <input type="hidden" name="item_id" value={item.id} />
-                  <button type="submit" aria-label={`Supprimer ${item.label}`}>Supprimer</button>
+                  <button type="submit" aria-label={`Supprimer ${item.label}`}>Supprimer cet équipement</button>
                 </form>
               </li>
             ))}
