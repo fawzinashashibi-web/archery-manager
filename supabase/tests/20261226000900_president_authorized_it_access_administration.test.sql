@@ -37,6 +37,10 @@ select extensions.ok(
  not app_private.has_organization_technical_permission((select id from it_access_orgs where code='primary'),'manage_access'),
  'IT Manager has no access-administration authority before explicit approval'
 );
+select extensions.ok(
+ not pg_catalog.has_table_privilege('authenticated','public.organization_it_access_administration_authorizations','select'),
+ 'Authorization history is not directly readable by authenticated clients'
+);
 select extensions.throws_ok(
  pg_catalog.format('select public.set_organization_it_access_administration_authorization(%L,false,%L)',
   (select id from it_access_orgs where code='primary'),'Tentative non autorisée'),
