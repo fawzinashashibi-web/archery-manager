@@ -21,7 +21,6 @@ test("lists and parses the shared Organization calendar", async () => {
     activity_id:activityId,activity_type:"competition",title:"Concours de printemps",
     description:"Concours club",location:"Terrain extérieur",starts_at:"2027-04-10T09:00:00",
     ends_at:"2027-04-10T16:00:00",time_zone:"Europe/Paris",status:"scheduled",
-    created_by_account_id:organizationId,created_at:"2026-12-26T10:00:00Z",
   }]);
   const rows=await listOrganizationActivities(c.rpcClient,organizationId);
   assert.equal(rows[0].activityType,"competition");
