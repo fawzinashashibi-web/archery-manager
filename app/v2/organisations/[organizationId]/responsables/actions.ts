@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { setItAccessAdministrationAuthorization } from "@/lib/v2/organizations/it-access-administration-service";
 import {
   assignOrganizationResponsibility,
   endOrganizationResponsibility,
@@ -48,7 +49,6 @@ export async function setItAccessAdministrationAuthorizationAction(formData: For
   const authorized = String(formData.get("authorized") ?? "") === "true";
   const reason = String(formData.get("reason") ?? "");
   try {
-    const { setItAccessAdministrationAuthorization } = await import("@/lib/v2/organizations/it-access-administration-service");
     const supabase = await createClient();
     await setItAccessAdministrationAuthorization(supabase, { organizationId, authorized, reason });
   } catch {
