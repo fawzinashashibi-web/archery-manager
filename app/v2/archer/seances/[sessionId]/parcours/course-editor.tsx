@@ -20,7 +20,7 @@ export default function ArcherTrainingCourseEditor({
   nextOrder: number;
 }) {
   const [courseName, setCourseName] = useState("");
-  const [preset, setPreset] = useState<TrainingCourseRulePreset>("two-shoot-fftl");
+  const [preset, setPreset] = useState<TrainingCourseRulePreset | "">("");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +50,7 @@ export default function ArcherTrainingCourseEditor({
         setSaving(true);
         setError("");
         try {
-          const snapshot = buildTrainingCourseSnapshot({
+          if (!preset) throw new Error("Choisissez explicitement un règlement et un format de tir.");\n          const snapshot = buildTrainingCourseSnapshot({
             sessionId,
             sessionDate,
             courseId: crypto.randomUUID(),
@@ -84,7 +84,7 @@ export default function ArcherTrainingCourseEditor({
         <select value={preset} onChange={(event) => setPreset(event.target.value as TrainingCourseRulePreset)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
           {PRESETS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
-        <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note}</span>
+        <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Aucun barème ne sera appliqué tant que vous n’aurez pas fait ce choix."}</span>
       </label>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -124,7 +124,7 @@ export default function ArcherTrainingCourseEditor({
       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
         Ces trois référentiels sont des configurations de départ destinées à l'entraînement. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
-      <button type="submit" disabled={saving || !courseName.trim() || targets.length === 0} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={saving || !preset || !courseName.trim() || targets.length === 0} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
         {saving ? "Enregistrement…" : "Enregistrer ce parcours"}
       </button>
     </form>
