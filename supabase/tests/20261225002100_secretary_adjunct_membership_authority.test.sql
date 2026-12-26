@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(10);
+select extensions.plan(11);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('52100000-0000-4000-8000-000000000001','authenticated','authenticated','secretary-021@example.test','x',now(),'{}','{}',now(),now()),
@@ -125,6 +125,12 @@ select extensions.ok(
    where m.organization_id=(select id from adjunct_fixture_org)
      and m.account_id='52100000-0000-4000-8000-000000000003' and m.status='active'),
  'authorization helper stays private and the admitted candidate receives membership');
+
+select extensions.is(
+ (select count(*) from pg_catalog.regexp_matches(
+   pg_catalog.pg_get_functiondef('app_private.has_secretary_membership_admin_authority(uuid,uuid)'::regprocedure),
+   'secretary\\.assigned_on\\s*<=\\s*current_date','g')),
+ 2::bigint,'both titular Secretary and Secretary Adjunct authority require the appointment effective date');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52100000-0000-4000-8000-000000000001',true);
