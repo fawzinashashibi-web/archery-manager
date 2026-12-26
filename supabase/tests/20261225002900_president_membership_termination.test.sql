@@ -73,6 +73,12 @@ select public.assign_organization_application_responsibility(
  (select id from member_admin_org),'52900000-0000-4000-8000-000000000004','secretary');
 reset role;
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52900000-0000-4000-8000-000000000001',true);
+select public.assign_organization_application_responsibility(
+ (select id from member_admin_org),'52900000-0000-4000-8000-000000000002','vice_president');
+reset role;
+
 update public.organizations set verification_status='verified' where id=(select id from member_admin_org);
 
 set local role authenticated;
