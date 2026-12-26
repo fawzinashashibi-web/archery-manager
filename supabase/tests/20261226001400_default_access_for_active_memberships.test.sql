@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(9);
+select extensions.plan(8);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('57000000-0000-4000-8000-000000000001','authenticated','authenticated','founder-default-access@example.test','x',now(),'{}','{}',now(),now()),
