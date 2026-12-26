@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(17);
+select extensions.plan(14);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('55000000-0000-4000-8000-000000000001','authenticated','authenticated','president-access@example.test','x',now(),'{}','{}',now(),now()),
@@ -29,6 +29,17 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000001',true);
 select public.assign_organization_application_responsibility(
  (select id from access_test_org),'55000000-0000-4000-8000-000000000002','it_manager');
+reset role;
+
+select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000002',true);
+select extensions.ok(not app_private.has_organization_technical_permission((select id from access_test_org),'manage_access'),
+ 'IT Manager has no access-administration authority before President authorization');
+select extensions.throws_ok(
+ pg_catalog.format('select public.get_organization_member_access_admin_list(%L)',(select id from access_test_org)),
+ '42501',null,'IT Manager cannot list member access before authorization');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000001',true);
 insert into access_test_authorization
 select public.set_organization_it_access_administration_authorization(
  (select id from access_test_org),true,'Accord explicite du Président pour les accès de cette Organisation');
@@ -39,11 +50,6 @@ select extensions.ok(app_private.has_organization_technical_permission((select i
  'Explicitly authorized IT Manager may administer access');
 select extensions.is((select count(*) from public.get_organization_member_access_admin_list((select id from access_test_org))),2::bigint,
  'Authorized IT Manager can list only this Organization active members');
-select extensions.throws_ok(
- pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
- (select id from access_test_org),(select id from access_test_membership),'grant','Tentative de création non autorisée par membre'),
- '42501',null,'IT Manager cannot manage access before President authorization');
-
 set local role authenticated;
 select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000001',true);
 insert into access_test_grant select public.manage_organization_member_access(
