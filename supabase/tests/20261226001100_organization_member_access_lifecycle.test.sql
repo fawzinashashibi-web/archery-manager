@@ -50,15 +50,13 @@ select extensions.ok(app_private.has_organization_technical_permission((select i
  'Explicitly authorized IT Manager may administer access');
 select extensions.is((select count(*) from public.get_organization_member_access_admin_list((select id from access_test_org))),3::bigint,
  'Authorized IT Manager can list only this Organization active members');
-set local role authenticated;
-select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000001',true);
-insert into access_test_grant select public.manage_organization_member_access(
- (select id from access_test_org),(select id from access_test_membership),'grant','Création initiale de l’accès membre');
-reset role;
+insert into access_test_grant
+select id from public.organization_member_access_grants
+where membership_id=(select id from access_test_membership) and status='active';
 
 select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000003',true);
 select extensions.ok(app_private.has_organization_member_space_access((select id from access_test_org),'55000000-0000-4000-8000-000000000003'),
- 'Newly granted access is effective for its active member');
+ 'Active membership automatically provisions effective Organization space access');
 select extensions.throws_ok(
  pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
  (select id from access_test_org),(select id from access_test_membership),'suspend','Tentative membre'),
