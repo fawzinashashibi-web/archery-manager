@@ -62,6 +62,47 @@ begin
  if not exists(select 1 from public.archer_training_sessions s where s.id=p_session_id and s.account_id=v_actor) then
   raise exception 'Training session not found' using errcode='42501';
  end if;
+ -- The identifiers must resolve inside one of this session's immutable course snapshots.
+ if not exists(
+  select 1
+  from public.archer_training_courses c
+  cross join lateral pg_catalog.jsonb_array_elements(c.configuration_snapshot->'targets') t
+  where c.session_id=p_session_id and c.account_id=v_actor
+   and t->'target'->>'id'=p_target_id::text
+   and t->'target'->>'number'=p_target_number::text
+   and (
+    (t->'target'->>'kind'='simple' and p_target_component_id is null
+      and (p_target_position_id is null or exists(
+       select 1 from pg_catalog.jsonb_array_elements(t->'positions') pos
+       where pos->>'id'=p_target_position_id::text
+      )))
+    or
+    (t->'target'->>'kind'='composite' and p_target_component_id is not null
+      and p_target_position_id is not null
+      and exists(select 1 from pg_catalog.jsonb_array_elements(t->'components') comp
+       where comp->'component'->>'id'=p_target_component_id::text)
+      and exists(select 1 from pg_catalog.jsonb_array_elements(t->'componentPositions') lane
+       where lane->>'targetComponentId'=p_target_component_id::text
+        and lane->>'targetPositionId'=p_target_position_id::text))
+   )
+   and (
+    p_result<>'hit' or exists(
+     select 1 from pg_catalog.jsonb_array_elements(c.configuration_snapshot->'rulesetSnapshot'->'configuration'->'targetZones') z
+     where z->>'id'=p_hit_zone_id::text
+      and (
+       (t->'target'->>'kind'='simple' and z->>'targetTypeId'=t->'target'->>'targetTypeId')
+       or (t->'target'->>'kind'='composite' and exists(
+        select 1 from pg_catalog.jsonb_array_elements(t->'components') comp
+        where comp->'component'->>'id'=p_target_component_id::text
+         and comp->'component'->>'targetTypeId'=z->>'targetTypeId'
+       ))
+      )
+      and p_is_spot=((z->>'isSpot')='true' or pg_catalog.upper(z->>'code')='SPOT')
+    )
+   )
+ ) then
+  raise exception 'Arrow impact does not match the saved course snapshot' using errcode='22023';
+ end if;
  insert into public.archer_training_scorecard_shots(
   account_id,session_id,target_number,target_id,target_component_id,target_position_id,
   shot_number,result,zone_code,hit_zone_id,points,is_spot
