@@ -28,10 +28,16 @@ select extensions.is(
 
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'56000000-0000-4000-8000-000000000002','active',current_date,'56000000-0000-4000-8000-000000000001'
-from access_enforcement_org returning id into temporary access_enforcement_it_membership;
+from access_enforcement_org;
+insert into access_enforcement_it_membership
+select id from public.organization_memberships
+where organization_id=(select id from access_enforcement_org) and account_id='56000000-0000-4000-8000-000000000002';
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'56000000-0000-4000-8000-000000000003','active',current_date,'56000000-0000-4000-8000-000000000001'
-from access_enforcement_org returning id into temporary access_enforcement_member_membership;
+from access_enforcement_org;
+insert into access_enforcement_member_membership
+select id from public.organization_memberships
+where organization_id=(select id from access_enforcement_org) and account_id='56000000-0000-4000-8000-000000000003';
 
 select extensions.ok(
  not app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000002'),
