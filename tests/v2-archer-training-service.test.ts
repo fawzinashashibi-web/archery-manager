@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
- deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,listMyArcherTrainingSessions,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,
+ deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,listMyArcherTrainingSessions,saveMyArcherTrainingArrow,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,
  ArcherTrainingSessionServiceError,type ArcherTrainingSessionRpcClient,
 } from "../lib/v2/archer/training-service";
 const id="52000000-0000-4000-8000-000000000051";
@@ -63,6 +63,29 @@ test("lists the owner's private arrow-by-arrow scorecard",async()=>{
  const rows=await listMyArcherTrainingScorecard(c.rpcClient,id);
  assert.equal(rows[0].points,20);
  assert.deepEqual(c.calls[0],{name:"get_my_archer_training_scorecard",args:{p_session_id:id}});
+});
+test("saves a private arrow impact using frozen target, component, lane and zone IDs",async()=>{
+ const c=client(id);
+ await saveMyArcherTrainingArrow(c.rpcClient,{
+  sessionId:id,targetNumber:4,targetId:"52000000-0000-4000-8000-000000000052",
+  targetComponentId:"52000000-0000-4000-8000-000000000053",
+  targetPositionId:"52000000-0000-4000-8000-000000000054",
+  shotNumber:2,result:"hit",hitZoneId:"52000000-0000-4000-8000-000000000055",zoneCode:"WOUND",isSpot:false,
+ });
+ assert.deepEqual(c.calls[0],{name:"save_my_archer_training_arrow",args:{
+  p_session_id:id,p_target_number:4,p_target_id:"52000000-0000-4000-8000-000000000052",
+  p_target_component_id:"52000000-0000-4000-8000-000000000053",
+  p_target_position_id:"52000000-0000-4000-8000-000000000054",
+  p_shot_number:2,p_result:"hit",p_hit_zone_id:"52000000-0000-4000-8000-000000000055",
+  p_zone_code:"WOUND",p_is_spot:false,
+ }});
+});
+test("rejects arrow impacts with invalid IDs or inconsistent hit metadata",async()=>{
+ const c=client(id);
+ await assert.rejects(saveMyArcherTrainingArrow(c.rpcClient,{sessionId:id,targetNumber:1,targetId:"bad",shotNumber:1,result:"miss"}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingArrow(c.rpcClient,{sessionId:id,targetNumber:1,targetId:"52000000-0000-4000-8000-000000000052",shotNumber:1,result:"hit",zoneCode:"KILL"}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingArrow(c.rpcClient,{sessionId:id,targetNumber:1,targetId:"52000000-0000-4000-8000-000000000052",shotNumber:1,result:"miss",zoneCode:"KILL"}),ArcherTrainingSessionServiceError);
+ assert.equal(c.calls.length,0);
 });
 test("saves a validated arrow mark",async()=>{
  const c=client(id);
