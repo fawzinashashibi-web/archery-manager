@@ -34,7 +34,7 @@ async function ResponsibilityContent({
       <p className="v2-eyebrow">GOUVERNANCE DE L’APPLICATION</p>
       <h1>Responsables — {data.displayName}</h1>
       <p className="v2-auth-intro">
-        Le Président gère ici les responsabilités qui donnent accès aux fonctions d’Archery Manager. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
+        Le Président, ou le Vice-président pendant une délégation présidentielle active, gère ici les responsabilités qui donnent accès aux fonctions d’Archery Manager. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
       </p>
       {nomme === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été attribuée.</p> : null}
       {retire === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été clôturée.</p> : null}
@@ -93,7 +93,7 @@ async function ResponsibilityContent({
         )}
       </div>
       <p className="v2-auth-legal">
-        La nomination d’un Vice-président ne lui confère pas automatiquement les pouvoirs présidentiels : une délégation temporaire explicite reste nécessaire. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est automatiquement refusée.
+        Le Vice-président ne peut intervenir que pendant une délégation présidentielle active. Il ne peut ni modifier sa propre désignation ni s’attribuer une autre responsabilité. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est automatiquement refusée.
       </p>
       <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
     </section>
