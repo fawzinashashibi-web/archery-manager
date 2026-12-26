@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(39);
+select extensions.plan(40);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -481,8 +481,16 @@ select extensions.lives_ok(
  'the President can suspend their access for the final isolation test');
 reset role;
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select extensions.throws_ok(
- $$insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
+ $select public.get_organization_board_change_cycle('20000000-0000-4000-8000-000000000003')$,
+ '42501',null,
+ 'a President with suspended Organization-space access cannot read the board-change cycle');
+reset role;
+
+select extensions.throws_ok(
+ $insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
    values ('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001')$$,
  '23514',null,'a President with suspended Organization-space access cannot open a new board-change cycle');
 
