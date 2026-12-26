@@ -1,6 +1,6 @@
 # Suivi de développement — Archery Manager V2
 
-Dernière mise à jour : 25 décembre 2026
+Dernière mise à jour : 26 décembre 2026
 
 ## V2-Lot 0 — Préparation et audit
 
@@ -35,6 +35,7 @@ Dernière mise à jour : 25 décembre 2026
 - [x] Valider l'architecture des autorisations à trois niveaux : rôle, permission et périmètre.
 - [x] Valider le vocabulaire commun des six opérations : consulter, créer, modifier, valider, publier et administrer, avec séparation entre administration technique, administration des accès et droits métier.
 - [ ] Décliner ce vocabulaire en permissions atomiques par domaine, rôle, relation et état de ressource.
+  - [x] Étendre la gestion des adhésions au Vice-président uniquement pendant une délégation présidentielle active ; protection explicite de l'adhésion du Président et traçabilité distincte de l'autorité déléguée (migrations 039–040, tests pgTAP ajoutés ; validation CI en cours).
 - [ ] Construire et valider le catalogue détaillé des permissions et profils de mission par domaine fonctionnel.
 - [x] Valider l'exclusivité des opérations financières au Président et au Trésorier de chaque Organisation et Fédération ; aucune délégation financière à un autre gestionnaire ou collaborateur.
 - [x] Valider que le Trésorier dispose exclusivement de l'accès au domaine financier de son entité, tandis que le Président conserve tous les droits, y compris financiers ; périmètre financier étendu à toutes les recettes et dépenses.
@@ -66,7 +67,7 @@ Dernière mise à jour : 25 décembre 2026
 - Voir [Gouvernance des responsables](./gouvernance-responsables-entites.md) — continuité, récupération, accès par adhérents désignés, perte de qualité d'adhérent et droits par défaut du Président validés. Les modalités administratives de vérification sont reportées à une version ultérieure.
 - Voir [Audit du modèle V1 vers V2](./audit-modele-v1-vers-v2.md) — constats et écarts structurants.
 
-Aucun projet Supabase distant n'est encore créé. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
+Le projet Supabase distant de développement a été créé par l'utilisateur. Le raccordement effectif de la branche V2, la configuration des variables d'environnement et les tests d'isolation sur ce projet restent à vérifier avant toute donnée réelle. Aucune clé ou aucun secret n'est stocké dans Git. L'offre gratuite est réservée au développement avec données fictives ; elle n'est pas approuvée pour la production.
 
 ### Première tranche de programmation V2
 
@@ -77,7 +78,7 @@ Branche : `feature/v2-lot0-foundation`.
 - Migrations `20261225000300` à `20261225001300` : registres privés des entités, adhésions, responsabilités applicatives, adjoints, cycles de changement de bureau, création provisoire et modification des Organisations en brouillon.
 - Tests pgTAP : 158 assertions réussies sur 12 fichiers de test, dont les contrôles RLS, privilèges, isolation des comptes, création fondatrice, mises à jour autorisées et refus des opérations non autorisées (CI Supabase locale, commit `8ef63c4`).
 - Fondation Supabase SSR Next.js 16 intégrée : clients navigateur/serveur, proxy de session, Auth, confirmation e-mail et récupération du mot de passe. Les écrans de création/liste/modification des Organisations en brouillon utilisent des RPC sécurisées.
-- Aucun projet Supabase distant n'est encore créé et aucune clé/aucun secret n'est stocké dans Git ; la connexion réelle et les tests e-mail attendent la création de l'environnement distant.
+- Le projet Supabase distant de développement existe ; le raccordement effectif de cette branche, la configuration des variables et les tests e-mail restent à réaliser. Aucune clé ou aucun secret n'est stocké dans Git.
 
 ## Aperçu du portail
 
