@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
- deleteMyArcherTrainingSession,listMyArcherTrainingSessions,saveMyArcherTrainingSession,
+ deleteMyArcherTrainingSession,listMyArcherTrainingSessions,saveMyArcherTrainingResult,saveMyArcherTrainingSession,
  ArcherTrainingSessionServiceError,type ArcherTrainingSessionRpcClient,
 } from "../lib/v2/archer/training-service";
 const id="52000000-0000-4000-8000-000000000051";
@@ -11,7 +11,7 @@ function client(data:unknown=id,error:{message:string;code?:string}|null=null){
  return{rpcClient,calls};
 }
 test("lists and parses the account's private training sessions",async()=>{
- const c=client([{id,training_date:"2026-12-20",title:"Séance parcours",location:"Terrain",duration_minutes:90,notes:"Régularité",created_at:"2026-12-20T10:00:00Z",updated_at:"2026-12-20T10:00:00Z"}]);
+ const c=client([{id,training_date:"2026-12-20",title:"Séance parcours",location:"Terrain",duration_minutes:90,notes:"Régularité",score_total:null,spot_count:null,targets_shot:null,arrows_shot:null,created_at:"2026-12-20T10:00:00Z",updated_at:"2026-12-20T10:00:00Z"}]);
  const rows=await listMyArcherTrainingSessions(c.rpcClient);
  assert.equal(rows[0].title,"Séance parcours");assert.equal(c.calls[0].name,"get_my_archer_training_sessions");
 });
@@ -41,4 +41,19 @@ test("rejects invalid dates, duration, labels and IDs before RPC",async()=>{
 test("surfaces database authorization errors",async()=>{
  const c=client(null,{message:"Not authorized",code:"42501"});
  await assert.rejects(deleteMyArcherTrainingSession(c.rpcClient,id),(e:unknown)=>e instanceof ArcherTrainingSessionServiceError&&e.code==="42501");
+});
+
+test("saves a private score summary",async()=>{
+ const c=client(null);
+ await saveMyArcherTrainingResult(c.rpcClient,{sessionId:id,scoreTotal:428,spotCount:12,targetsShot:20,arrowsShot:60});
+ assert.deepEqual(c.calls[0],{name:"save_my_archer_training_result",args:{
+  p_session_id:id,p_score_total:428,p_spot_count:12,p_targets_shot:20,p_arrows_shot:60,
+ }});
+});
+test("rejects incoherent score summaries before RPC",async()=>{
+ const c=client(null);
+ await assert.rejects(saveMyArcherTrainingResult(c.rpcClient,{sessionId:id,scoreTotal:50,spotCount:6,arrowsShot:5}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingResult(c.rpcClient,{sessionId:id,scoreTotal:null,spotCount:1}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingResult(c.rpcClient,{sessionId:"bad",scoreTotal:10}),ArcherTrainingSessionServiceError);
+ assert.equal(c.calls.length,0);
 });
