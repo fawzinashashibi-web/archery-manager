@@ -1,0 +1,159 @@
+import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityRulesetSnapshot, ShootingFormatSnapshot } from "@/lib/models";
+
+export type TrainingCourseRulePreset = "animal-round" | "two-shoot-fftl" | "two-shoot-ffta";
+export type TrainingCourseTargetDraft = {
+  name: string;
+  kind: "simple" | "composite";
+  components: string[];
+};
+export type TrainingCourseDraft = {
+  sessionId: string;
+  sessionDate: string;
+  courseId: string;
+  courseName: string;
+  courseOrder: number;
+  rulePreset: TrainingCourseRulePreset;
+  targets: TrainingCourseTargetDraft[];
+};
+
+const CREATED_AT = "2026-01-01T00:00:00.000Z";
+const TARGET_TYPE_ID = "seed-target-type-3d";
+const CATEGORY_IDS: Record<TrainingCourseRulePreset, string> = {
+  "animal-round": "seed-category-seed-ruleset-ifaa-animal-round",
+  "two-shoot-fftl": "seed-category-seed-ruleset-two-shoot",
+  "two-shoot-ffta": "seed-category-seed-ruleset-two-shoot-ffta",
+};
+const RULESET: Record<TrainingCourseRulePreset, { id: string; name: string; federationId: string; version: string }> = {
+  "animal-round": { id: "seed-ruleset-ifaa-animal-round", name: "IFAA Animal Round", federationId: "fed-fftl", version: "V1" },
+  "two-shoot-fftl": { id: "seed-ruleset-two-shoot", name: "Two-shoot FFTL", federationId: "fed-fftl", version: "V1" },
+  "two-shoot-ffta": { id: "seed-ruleset-two-shoot-ffta", name: "Two-shoot FFTA", federationId: "fed-ffta", version: "V1" },
+};
+
+function makeFormat(preset: TrainingCourseRulePreset): ShootingFormatSnapshot {
+  if (preset === "animal-round") return {
+    id: "seed-format-ifaa-animal-round", code: "IFAA_ANIMAL_ROUND", name: "Animal Round",
+    description: "Jusqu'à 3 flèches successives sur une unité ; première flèche marquante comptabilisée.",
+    arrowsPerShootingUnit: 3, arrowsMode: "up_to", stopAfterScoringHit: true,
+    scoreAggregation: "first_hit", spotCounting: { enabled: true },
+    arrowScoringOverrides: [
+      { shotNumber: 2, targetZoneId: "seed-zone-animal-kill", points: 16 },
+      { shotNumber: 2, targetZoneId: "seed-zone-animal-wound", points: 14 },
+      { shotNumber: 3, targetZoneId: "seed-zone-animal-kill", points: 12 },
+      { shotNumber: 3, targetZoneId: "seed-zone-animal-wound", points: 10 },
+    ],
+    additionalRules: { maxComponents: 3, maxShootingUnits: 3, maxTotalArrows: 3 },
+  };
+  if (preset === "two-shoot-fftl") return {
+    id: "seed-format-two-shoot", code: "TWO_SHOOT_FFTL", name: "Two-shoot FFTL",
+    description: "Deux flèches au total, scores additionnés selon le barème FFTL.",
+    arrowsPerShootingUnit: 2, arrowsMode: "fixed", stopAfterScoringHit: false,
+    scoreAggregation: "sum", spotCounting: { enabled: true },
+    additionalRules: { maxComponents: 2, maxShootingUnits: 2, maxTotalArrows: 2 },
+  };
+  return {
+    id: "seed-format-two-shoot-ffta", code: "TWO_SHOOT_FFTA", name: "Two-shoot FFTA",
+    description: "Deux flèches au total ; barème différencié selon le rang de la flèche.",
+    arrowsPerShootingUnit: 2, arrowsMode: "fixed", stopAfterScoringHit: false,
+    scoreAggregation: "sum", spotCounting: { enabled: true },
+    arrowScoringOverrides: [
+      { shotNumber: 2, targetZoneId: "seed-zone-two-vital-kill", points: 15 },
+      { shotNumber: 2, targetZoneId: "seed-zone-two-kill", points: 15 },
+      { shotNumber: 2, targetZoneId: "seed-zone-two-wounded", points: 10 },
+    ],
+    additionalRules: { maxComponents: 2, maxShootingUnits: 2, maxTotalArrows: 2 },
+  };
+}
+
+function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string, activityDate: string): ActivityRulesetSnapshot {
+  const ruleset = RULESET[preset];
+  const categoryId = CATEGORY_IDS[preset];
+  const animal = preset === "animal-round";
+  const zones = animal
+    ? [
+        { id: "seed-zone-animal-kill", targetTypeId: TARGET_TYPE_ID, code: "KILL", name: "Kill", order: 1 },
+        { id: "seed-zone-animal-wound", targetTypeId: TARGET_TYPE_ID, code: "WOUND", name: "Wound", order: 2 },
+        { id: "seed-zone-spot", targetTypeId: TARGET_TYPE_ID, code: "SPOT", name: "Spot", order: 3, isSpot: true },
+      ]
+    : [
+        { id: "seed-zone-two-vital-kill", targetTypeId: TARGET_TYPE_ID, code: "VITAL_KILL", name: "Vital Kill", order: 1 },
+        { id: "seed-zone-two-kill", targetTypeId: TARGET_TYPE_ID, code: "TWO_KILL", name: "Kill", order: 2 },
+        { id: "seed-zone-two-wounded", targetTypeId: TARGET_TYPE_ID, code: "WOUNDED", name: "Wounded", order: 3 },
+        { id: "seed-zone-spot", targetTypeId: TARGET_TYPE_ID, code: "SPOT", name: "Spot", order: 4, isSpot: true },
+      ];
+  const points = preset === "animal-round"
+    ? [["seed-zone-animal-kill", 20], ["seed-zone-animal-wound", 18]]
+    : preset === "two-shoot-fftl"
+      ? [["seed-zone-two-vital-kill", 10], ["seed-zone-two-kill", 8], ["seed-zone-two-wounded", 5]]
+      : [["seed-zone-two-vital-kill", 20], ["seed-zone-two-kill", 20], ["seed-zone-two-wounded", 15]];
+  const format = makeFormat(preset);
+  return {
+    id: crypto.randomUUID(), courseId, rulesetId: ruleset.id, rulesetName: ruleset.name,
+    rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: new Date().toISOString(),
+    activityDate, scoringRuleValidity: "complete", createdAt: new Date().toISOString(),
+    configuration: {
+      categories: [{ id: categoryId, code: "ALL", name: "Toutes catégories", description: "Catégorie générique du référentiel d'entraînement." }],
+      scoringRules: points.map(([targetZoneId, value], index) => ({
+        id: `seed-${preset}-rule-${index + 1}`, categoryId, targetTypeId: TARGET_TYPE_ID,
+        targetZoneId: String(targetZoneId), result: "hit" as const, points: Number(value),
+      })),
+      targetZones: zones,
+      targetTypes: [{ id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D.", category: "3d" as const }],
+      targetConfigurations: [{ id: "seed-target-configuration-3d-generic", targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Sans image ni dimensions imposées." }],
+      shootingFormats: [format],
+      additionalRules: { referenceKind: "training-preset", warning: "Référentiel de départ pour entraînement ; ne remplace pas un règlement fédéral officiel daté." },
+    },
+  };
+}
+
+/** Builds an independent, V1-shaped activity snapshot from an explicitly selected training preset. */
+export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): ActivityCourseSnapshot {
+  const name = draft.courseName.trim();
+  if (!name || name.length > 160) throw new Error("Le nom du parcours doit contenir entre 1 et 160 caractères.");
+  if (!draft.targets.length || draft.targets.length > 1000) throw new Error("Ajoutez entre 1 et 1 000 cibles au parcours.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate)) throw new Error("La date de la séance est invalide.");
+  const createdAt = new Date().toISOString();
+  const ruleset = RULESET[draft.rulePreset];
+  const rulesetSnapshot = buildRulesetSnapshot(draft.rulePreset, draft.courseId, draft.sessionDate);
+  const format = rulesetSnapshot.configuration.shootingFormats?.[0];
+  if (!format) throw new Error("Le format de tir du référentiel est absent.");
+  const targets: ActivityTargetSnapshot[] = draft.targets.map((item, index) => {
+    const targetId = crypto.randomUUID();
+    if (!item.name.trim()) throw new Error(`Le nom de la cible ${index + 1} est obligatoire.`);
+    const isComposite = item.kind === "composite";
+    if (isComposite && (!item.components.length || item.components.length > 20 || item.components.some((name) => !name.trim()))) {
+      throw new Error(`La cible composée ${index + 1} doit avoir entre 1 et 20 composants nommés.`);
+    }
+    const target = isComposite
+      ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: "other" as const, createdAt }
+      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, createdAt };
+    const components = isComposite ? item.components.map((componentName, componentIndex) => {
+      const componentId = crypto.randomUUID();
+      return {
+        component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: TARGET_TYPE_ID, name: componentName.trim(), createdAt },
+        targetType: { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", category: "3d" as const, isActive: true, createdAt: CREATED_AT },
+      };
+    }) : [];
+    return {
+      target,
+      targetType: isComposite ? undefined : { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", category: "3d", isActive: true, createdAt: CREATED_AT },
+      components,
+      positions: [],
+      componentPositions: [],
+      shootingConfigurations: [{ configuration: {
+        id: crypto.randomUUID(), activityTargetId: targetId, shootingFormatId: format.id,
+        createdAt,
+      }, shootingFormat: format }],
+    };
+  });
+  const course = {
+    id: draft.courseId, activityId: draft.sessionId, name, order: draft.courseOrder,
+    targetMode: "fixed" as const, targetCount: targets.length,
+    rulesetId: ruleset.id, rulesetVersion: ruleset.version, rulesetSnapshotId: rulesetSnapshot.id,
+    configurationSnapshotId: undefined, shootingFormatId: format.id,
+    scoringCategoryId: CATEGORY_IDS[draft.rulePreset], createdAt, updatedAt: createdAt,
+  };
+  return {
+    id: crypto.randomUUID(), activityId: draft.sessionId, courseId: draft.courseId,
+    capturedAt: createdAt, createdAt, course, rulesetSnapshot, targets,
+  };
+}
