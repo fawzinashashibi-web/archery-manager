@@ -77,7 +77,7 @@ export type TrainingActivityType = "individual_training" | "collective_training"
 
 /**
  * Génère un identifiant compatible avec les navigateurs mobiles en HTTP local.
- * createActivityId() est réservé aux contextes sécurisés ; getRandomValues()
+ * crypto.randomUUID() est réservé aux contextes sécurisés ; getRandomValues()
  * reste disponible sur les navigateurs qui ouvrent l'application via Tailscale.
  */
 function createActivityId(): string {
