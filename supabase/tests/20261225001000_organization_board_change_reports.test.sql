@@ -361,12 +361,19 @@ select extensions.throws_ok(
 insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
 values ('30000000-0000-4000-8000-000000000002', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
 '{"schemaVersion":1,"offices":[{"id":"president","label":"Présidence renouvelée","holderAccountId":null,"source":"template"}]}'::jsonb);
+-- Resolve the membership identifier as the database owner before switching roles.
+create temporary table board_treasurer_membership_id(id uuid);
+insert into board_treasurer_membership_id
+select id from public.organization_memberships
+where organization_id='20000000-0000-4000-8000-000000000002'
+  and account_id='10000000-0000-4000-8000-000000000002';
+grant select on board_treasurer_membership_id to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select extensions.lives_ok(
  pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
   '20000000-0000-4000-8000-000000000002',
-  (select id from public.organization_memberships where organization_id='20000000-0000-4000-8000-000000000002' and account_id='10000000-0000-4000-8000-000000000002'),
+  (select id from board_treasurer_membership_id),
   'suspend','Suspension temporaire pour test du workflow de bureau'),
  'the President can suspend the Treasurer access within the relevant Organization');
 reset role;
@@ -382,7 +389,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 select extensions.lives_ok(
  pg_catalog.format('select public.manage_organization_member_access(%L,%L,%L,%L)',
   '20000000-0000-4000-8000-000000000002',
-  (select id from public.organization_memberships where organization_id='20000000-0000-4000-8000-000000000002' and account_id='10000000-0000-4000-8000-000000000002'),
+  (select id from board_treasurer_membership_id),
   'reactivate','Rétablissement après le test du workflow de bureau'),
  'the President can restore the Treasurer access after verification');
 reset role;
