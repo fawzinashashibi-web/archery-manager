@@ -77,7 +77,7 @@ export type TrainingActivityType = "individual_training" | "collective_training"
 
 /**
  * Génère un identifiant compatible avec les navigateurs mobiles en HTTP local.
- * crypto.randomUUID() est réservé aux contextes sécurisés ; getRandomValues()
+ * createActivityId() est réservé aux contextes sécurisés ; getRandomValues()
  * reste disponible sur les navigateurs qui ouvrent l'application via Tailscale.
  */
 function createActivityId(): string {
@@ -509,7 +509,7 @@ export async function createTrainingActivity(
       await requestToPromise(transaction.objectStore("activities").add(activity));
       if (individualArcher) {
         const participant: ActivityParticipant = {
-          id: crypto.randomUUID(),
+          id: createActivityId(),
           activityId: activity.id,
           archerProfileId: individualArcher.id,
           identitySnapshot: identityFromArcher(individualArcher),
@@ -696,7 +696,7 @@ export async function addArcherToActivity(
 
     const now = new Date().toISOString();
     const participant: ActivityParticipant = {
-      id: crypto.randomUUID(),
+      id: createActivityId(),
       activityId,
       archerProfileId: archer.id,
       identitySnapshot: identityFromArcher(archer),
@@ -735,7 +735,7 @@ export async function addVisitorToActivity(
       lastName,
     };
     const participant: ActivityParticipant = {
-      id: crypto.randomUUID(),
+      id: createActivityId(),
       activityId,
       visitorIdentity: identity,
       identitySnapshot: { ...identity },
