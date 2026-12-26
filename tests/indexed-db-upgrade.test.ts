@@ -47,7 +47,7 @@ function deleteDatabase(name: string): Promise<void> {
 }
 
 test("version 1 to 2 keeps existing records and indexes and creates course snapshots", async () => {
-  const name = `archery-lot3-upgrade-${crypto.randomUUID()}`;
+  const name = `archery-lot3-upgrade-${Math.random().toString(36).slice(2)}`;
   const versionOne = await openVersionOne(name);
   const seed = versionOne.transaction(["activities", "activityCourses"], "readwrite");
   seed.objectStore("activities").put({ id: "activity-1", title: "Legacy" });
@@ -89,7 +89,7 @@ test("version 1 to 2 keeps existing records and indexes and creates course snaps
 });
 
 test("a failed version upgrade rolls back schema changes and preserves version 1 records", async () => {
-  const name = `archery-lot3-rollback-${crypto.randomUUID()}`;
+  const name = `archery-lot3-rollback-${Math.random().toString(36).slice(2)}`;
   const versionOne = await openVersionOne(name);
   await requestResult(versionOne.transaction("activities", "readwrite").objectStore("activities").put({ id: "kept", title: "Still here" }));
   versionOne.close();
