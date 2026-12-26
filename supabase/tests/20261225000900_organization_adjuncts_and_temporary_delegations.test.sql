@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(16);
+select extensions.plan(17);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -60,11 +60,15 @@ select extensions.ok(
 select extensions.ok(
   exists (select 1 from pg_catalog.pg_indexes
     where schemaname = 'public'
+      and indexname = 'organization_adjunct_delegations_one_active_per_titular_idx'
+      and indexdef ilike '%unique%')
+  and not exists (select 1 from pg_catalog.pg_indexes
+    where schemaname = 'public'
       and indexname = 'organization_adjunct_delegations_one_active_pair_idx')
   and exists (select 1 from pg_catalog.pg_indexes
     where schemaname = 'public'
       and indexname = 'organization_adjunct_activations_one_open_idx'),
-  'adjunct appointments and activations have active uniqueness guards'
+  'each Secretary or Treasurer assignment can have at most one active adjunct'
 );
 
 select extensions.ok(
