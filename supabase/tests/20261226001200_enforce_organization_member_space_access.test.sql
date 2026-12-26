@@ -1,0 +1,104 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select extensions.plan(13);
+
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
+ ('56000000-0000-4000-8000-000000000001','authenticated','authenticated','founder-access@example.test','x',now(),'{}','{}',now(),now()),
+ ('56000000-0000-4000-8000-000000000002','authenticated','authenticated','it-space@example.test','x',now(),'{}','{}',now(),now()),
+ ('56000000-0000-4000-8000-000000000003','authenticated','authenticated','member-space@example.test','x',now(),'{}','{}',now(),now());
+
+create temporary table access_enforcement_org(id uuid);
+create temporary table access_enforcement_it_membership(id uuid);
+create temporary table access_enforcement_member_membership(id uuid);
+grant select,insert on access_enforcement_org,access_enforcement_it_membership,access_enforcement_member_membership to authenticated;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000001',true);
+insert into access_enforcement_org values(public.create_organization('Effective access enforcement'));
+reset role;
+
+select extensions.ok(
+ app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000001'),
+ 'Organization founder receives an initial active space grant automatically'
+);
+select extensions.is(
+ (select count(*) from public.get_my_organizations()),1::bigint,
+ 'Founder sees the newly created Organization in the personal space picker'
+);
+
+insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
+select id,'56000000-0000-4000-8000-000000000002','active',current_date,'56000000-0000-4000-8000-000000000001'
+from access_enforcement_org returning id into temporary access_enforcement_it_membership;
+insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
+select id,'56000000-0000-4000-8000-000000000003','active',current_date,'56000000-0000-4000-8000-000000000001'
+from access_enforcement_org returning id into temporary access_enforcement_member_membership;
+
+select extensions.ok(
+ not app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000002'),
+ 'Ordinary new membership does not silently create an Organization space grant'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000001',true);
+select public.manage_organization_member_access((select id from access_enforcement_org),(select id from access_enforcement_it_membership),
+ 'grant','Accès initial du Responsable informatique');
+select public.assign_organization_application_responsibility((select id from access_enforcement_org),
+ '56000000-0000-4000-8000-000000000002','it_manager');
+select public.set_organization_it_access_administration_authorization((select id from access_enforcement_org),
+ true,'Autorisation explicite du Président pour gérer les accès');
+reset role;
+
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000002',true);
+select extensions.ok(
+ app_private.has_organization_technical_permission((select id from access_enforcement_org),'manage_access'),
+ 'Authorized IT Manager with an active space grant can administer member access'
+);
+select extensions.ok(
+ not app_private.organization_actor_has_presidential_authority((select id from access_enforcement_org)),
+ 'IT Manager never inherits presidential authority'
+);
+select extensions.ok(
+ not app_private.has_organization_financial_permission((select id from access_enforcement_org),'view'),
+ 'IT Manager without a financial office cannot view financial data'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000002',true);
+select public.manage_organization_member_access((select id from access_enforcement_org),(select id from access_enforcement_member_membership),
+ 'grant','Accès activé par le Responsable informatique autorisé');
+reset role;
+
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000003',true);
+select extensions.ok(
+ app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000003'),
+ 'Explicitly granted member receives effective Organization space access'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000002',true);
+select public.manage_organization_member_access((select id from access_enforcement_org),(select id from access_enforcement_member_membership),
+ 'suspend','Suspension du compte espace demandée');
+reset role;
+
+select extensions.ok(
+ not app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000003'),
+ 'Suspension immediately removes effective Organization space access'
+);
+select extensions.ok(
+ (select status='active' from public.organization_memberships where id=(select id from access_enforcement_member_membership)),
+ 'Suspension leaves the underlying membership active'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000002',true);
+select public.manage_organization_member_access((select id from access_enforcement_org),(select id from access_enforcement_member_membership),
+ 'reactivate','Rétablissement de l’accès');
+reset role;
+
+select extensions.ok(
+ app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000003'),
+ 'Reactivation restores effective Organization space access'
+);
+
+select * from extensions.finish();
+rollback;
