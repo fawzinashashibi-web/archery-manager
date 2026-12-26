@@ -84,10 +84,56 @@ async function ArcherProfileContent({
         )}
         <Link className="v2-org-edit-link" href="/v2/compte/adhesions">Consulter mes demandes d’adhésion <span aria-hidden="true">→</span></Link>
       </div>
-      <div className="v2-org-empty">
-        <h2>Mes autres espaces personnels</h2>
-        <p>L’équipement, les entraînements, les feuilles de marque et les analyses seront ajoutés progressivement à cet espace. Vos entraînements personnels resteront privés.</p>
-      </div>
+      <section className="v2-org-empty" aria-labelledby="archer-equipment-title">
+        <h2 id="archer-equipment-title">Mon équipement</h2>
+        <p>Inventaire personnel privé : seuls vous pouvez consulter et gérer ces éléments.</p>
+        {equipment.length ? (
+          <ul className="v2-org-list">
+            {equipment.map((item) => (
+              <li className="v2-org-card" key={item.id}>
+                <h3>{item.item_type === "bow" ? "Arc" : "Jeu de flèches"} — {item.label}</h3>
+                {typeof item.details.brand === "string" && item.details.brand ? <p>Marque : {item.details.brand}</p> : null}
+                {typeof item.details.model === "string" && item.details.model ? <p>Modèle : {item.details.model}</p> : null}
+                {typeof item.details.notes === "string" && item.details.notes ? <p>{item.details.notes}</p> : null}
+                <form action={deleteArcherEquipmentAction}>
+                  <input type="hidden" name="item_id" value={item.id} />
+                  <button type="submit" aria-label={`Supprimer ${item.label}`}>Supprimer</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : <p>Aucun équipement enregistré pour le moment.</p>}
+        <form action={saveArcherEquipmentAction} className="v2-auth-form">
+          <h3>Ajouter un arc</h3>
+          <input type="hidden" name="item_type" value="bow" />
+          <label htmlFor="archer-bow-label">Nom de l’arc</label>
+          <input id="archer-bow-label" name="label" maxLength={120} required placeholder="Ex. Arc à poulies principal" />
+          <label htmlFor="archer-bow-brand">Marque (facultatif)</label>
+          <input id="archer-bow-brand" name="brand" maxLength={100} />
+          <label htmlFor="archer-bow-model">Modèle (facultatif)</label>
+          <input id="archer-bow-model" name="model" maxLength={100} />
+          <label htmlFor="archer-bow-notes">Notes (facultatif)</label>
+          <textarea id="archer-bow-notes" name="notes" maxLength={2000} rows={2} />
+          <button type="submit">Ajouter cet arc</button>
+        </form>
+        <form action={saveArcherEquipmentAction} className="v2-auth-form">
+          <h3>Ajouter un jeu de flèches</h3>
+          <input type="hidden" name="item_type" value="arrow_set" />
+          <label htmlFor="archer-arrow-label">Nom du jeu</label>
+          <input id="archer-arrow-label" name="label" maxLength={120} required placeholder="Ex. Flèches parcours" />
+          <label htmlFor="archer-arrow-brand">Marque (facultatif)</label>
+          <input id="archer-arrow-brand" name="brand" maxLength={100} />
+          <label htmlFor="archer-arrow-model">Modèle (facultatif)</label>
+          <input id="archer-arrow-model" name="model" maxLength={100} />
+          <label htmlFor="archer-arrow-notes">Caractéristiques et notes</label>
+          <textarea id="archer-arrow-notes" name="notes" maxLength={2000} rows={2} />
+          <button type="submit">Ajouter ce jeu de flèches</button>
+        </form>
+      </section>
+      <section className="v2-org-empty">
+        <h2>Mes activités personnelles</h2>
+        <p>Les entraînements, feuilles de marque et analyses seront ajoutés progressivement. Vos entraînements resteront privés.</p>
+      </section>
       <Link className="v2-auth-brand" href="/v2/compte">← Retour à mon compte</Link>
     </section>
   );
@@ -96,7 +142,7 @@ async function ArcherProfileContent({
 export default function ArcherPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string }>;
 }) {
   return (
     <main className="v2-shell v2-auth-shell">
