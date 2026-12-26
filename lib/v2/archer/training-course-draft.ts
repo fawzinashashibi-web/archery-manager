@@ -142,7 +142,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
       shootingConfigurations: [{ configuration: {
         id: crypto.randomUUID(), activityTargetId: targetId, shootingFormatId: format.id,
         createdAt,
-      }, shootingFormat: format }],
+      } }],
     };
   });
   const course = {
