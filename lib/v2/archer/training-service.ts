@@ -5,6 +5,10 @@ export interface ArcherTrainingSession {
   location: string | null;
   duration_minutes: number | null;
   notes: string;
+  score_total: number | null;
+  spot_count: number | null;
+  targets_shot: number | null;
+  arrows_shot: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -29,7 +33,9 @@ function parseSession(value:unknown):ArcherTrainingSession{
   typeof value.training_date!=="string"||!validDate(value.training_date)||
   typeof value.title!=="string"||!(value.location===null||typeof value.location==="string")||
   !(value.duration_minutes===null||(typeof value.duration_minutes==="number"&&Number.isInteger(value.duration_minutes)&&value.duration_minutes>=1&&value.duration_minutes<=1440))||
-  typeof value.notes!=="string"||typeof value.created_at!=="string"||typeof value.updated_at!=="string"){
+  typeof value.notes!=="string"||
+  ![value.score_total,value.spot_count,value.targets_shot,value.arrows_shot].every((v)=>v===null||(typeof v==="number"&&Number.isInteger(v)))||
+  typeof value.created_at!=="string"||typeof value.updated_at!=="string"){
   throw new ArcherTrainingSessionServiceError("The private training journal RPC returned an invalid session");
  }
  return value as unknown as ArcherTrainingSession;
@@ -60,5 +66,25 @@ export async function saveMyArcherTrainingSession(client:ArcherTrainingSessionRp
 export async function deleteMyArcherTrainingSession(client:ArcherTrainingSessionRpcClient,sessionId:string):Promise<void>{
  if(!UUID.test(sessionId))throw new ArcherTrainingSessionServiceError("Invalid training session identifier");
  const result=await client.rpc("delete_my_archer_training_session",{p_session_id:sessionId});
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+}
+
+export async function saveMyArcherTrainingResult(client:ArcherTrainingSessionRpcClient,input:{
+ sessionId:string;scoreTotal:number|null;spotCount?:number|null;targetsShot?:number|null;arrowsShot?:number|null;
+}):Promise<void>{
+ const spotCount=input.spotCount??null,targetsShot=input.targetsShot??null,arrowsShot=input.arrowsShot??null;
+ if(!UUID.test(input.sessionId)||
+  (input.scoreTotal!==null&&(!Number.isInteger(input.scoreTotal)||input.scoreTotal<0||input.scoreTotal>100000))||
+  (spotCount!==null&&(!Number.isInteger(spotCount)||spotCount<0||spotCount>10000))||
+  (targetsShot!==null&&(!Number.isInteger(targetsShot)||targetsShot<1||targetsShot>1000))||
+  (arrowsShot!==null&&(!Number.isInteger(arrowsShot)||arrowsShot<1||arrowsShot>10000))||
+  (spotCount!==null&&arrowsShot!==null&&spotCount>arrowsShot)||
+  (input.scoreTotal===null&&(spotCount!==null||targetsShot!==null||arrowsShot!==null))){
+  throw new ArcherTrainingSessionServiceError("Invalid personal training result");
+ }
+ const result=await client.rpc("save_my_archer_training_result",{
+  p_session_id:input.sessionId,p_score_total:input.scoreTotal,p_spot_count:spotCount,
+  p_targets_shot:targetsShot,p_arrows_shot:arrowsShot,
+ });
  if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
 }
