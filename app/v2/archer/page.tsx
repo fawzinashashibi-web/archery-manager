@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { saveArcherProfileAction } from "./actions";
+import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 
 type ArcherProfile = {
   first_name: string;
@@ -21,6 +22,7 @@ async function ArcherProfileContent({
   const query = await searchParams;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_archer_profile");
+  const organizations = await listMyOrganizations(supabase);
 
   if (error || !data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Impossible de charger le profil Archer.");
@@ -59,9 +61,26 @@ async function ArcherProfileContent({
       </form>
 
       <div className="v2-org-empty">
-        <h2>Mes autres espaces personnels</h2>
-        <p>Les affiliations, l’équipement, les entraînements, les feuilles de marque et les analyses seront regroupés ici au fur et à mesure de leur raccordement à l’identité V2.</p>
+        <h2>Mes affiliations</h2>
+        {organizations.length === 0 ? (
+          <p>Votre compte ne possède actuellement aucune adhésion active avec accès à un espace Organisation.</p>
+        ) : (
+          <ul className="v2-org-list">
+            {organizations.map((organization) => (
+              <li className="v2-org-card" key={organization.organizationId}>
+                <h3>{organization.displayName}</h3>
+                {organization.legalName ? <p>{organization.legalName}</p> : null}
+                <p>{organization.verificationStatus === "verified" ? "Organisation vérifiée" : "Organisation non encore vérifiée"}</p>
+                <p>{organization.responsibilities.length > 0 ? `Responsabilités : ${organization.responsibilities.join(", ")}` : "Membre de l’Organisation"}</p>
+              </li>
+            ))}
+          </ul>
+        )}
         <Link className="v2-org-edit-link" href="/v2/compte/adhesions">Consulter mes demandes d’adhésion <span aria-hidden="true">→</span></Link>
+      </div>
+      <div className="v2-org-empty">
+        <h2>Mes autres espaces personnels</h2>
+        <p>L’équipement, les entraînements, les feuilles de marque et les analyses seront ajoutés progressivement à cet espace. Vos entraînements personnels resteront privés.</p>
       </div>
       <Link className="v2-auth-brand" href="/v2/compte">← Retour à mon compte</Link>
     </section>
