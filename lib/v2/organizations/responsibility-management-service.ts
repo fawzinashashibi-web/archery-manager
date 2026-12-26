@@ -1,4 +1,4 @@
-/** President-only management of organization application responsibilities. */
+/** President or actively delegated Vice-President management of organization application responsibilities. */
 export type OrganizationResponsibilityCode = "secretary" | "treasurer" | "it_manager" | "vice_president";
 export interface ResponsibilityRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
