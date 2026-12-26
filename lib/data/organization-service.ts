@@ -7,6 +7,20 @@ import { getAllRecords, getRecordByKey, getRecordsByIndex } from "@/lib/data/rep
 const ORGANIZATION_MIGRATION_KEY = "organizations-indexed-db-v1";
 let readinessPromise: Promise<void> | null = null;
 
+/** Identifiant compatible avec les navigateurs mobiles ouverts en HTTP local. */
+function createOrganizationId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -136,7 +150,7 @@ export async function createOrganization(input: Omit<Organization, "id" | "creat
   const countryCode = input.countryCode.trim().toUpperCase();
   if (!name || !/^[A-Z]{2}$/.test(countryCode)) throw new Error("Le nom et un code pays ISO à deux lettres sont obligatoires.");
   const now = new Date().toISOString();
-  const organization: Organization = { ...input, id: crypto.randomUUID(), name, countryCode, createdAt: now };
+  const organization: Organization = { ...input, id: createOrganizationId(), name, countryCode, createdAt: now };
   await withAppTransaction(["organizations"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("organizations").add(organization));
   });
@@ -165,7 +179,7 @@ export async function addOrganizationAffiliation(organizationId: string, federat
   if (!federations.some((item) => item.id === federationId && item.isActive)) throw new Error("Sélectionnez une fédération active.");
   if (!isCalendarDate(startDate)) throw new Error("La date de début est invalide.");
   const affiliation: OrganizationFederationAffiliation = {
-    id: crypto.randomUUID(), organizationId, federationId, startDate, status: "active", createdAt: new Date().toISOString(),
+    id: createOrganizationId(), organizationId, federationId, startDate, status: "active", createdAt: new Date().toISOString(),
   };
   await withAppTransaction(["organizations", "organizationFederationAffiliations"], "readwrite", async (tx) => {
     const organization = await requestToPromise(tx.objectStore("organizations").get(organizationId)) as Organization | undefined;
