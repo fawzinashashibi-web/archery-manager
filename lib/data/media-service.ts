@@ -3,6 +3,22 @@ import { ensureCourseDataReady } from "@/lib/data/course-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { getRecordByKey } from "@/lib/data/repository";
 
+/**
+ * Génère un UUID compatible avec les navigateurs mobiles en HTTP local.
+ */
+function createCompatibleId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Ce navigateur ne permet pas de générer un identifiant sécurisé. Ouvrez l'application dans un navigateur à jour.");
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 export const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 export const SUPPORTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 const objectUrls = new Set<string>();
@@ -22,7 +38,7 @@ export async function importImageFile(file: File): Promise<MediaAsset> {
   const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   if (!hasSignature(file.type, bytes)) throw new Error("Le contenu du fichier ne correspond pas à son type d'image.");
   const now = new Date().toISOString();
-  const asset: MediaAsset = { id: crypto.randomUUID(), fileName: file.name, mimeType: file.type, sizeBytes: file.size, blob: file.slice(0, file.size, file.type), createdAt: now };
+  const asset: MediaAsset = { id: createCompatibleId(), fileName: file.name, mimeType: file.type, sizeBytes: file.size, blob: file.slice(0, file.size, file.type), createdAt: now };
   await withAppTransaction(["mediaAssets"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("mediaAssets").add(asset));
   });
