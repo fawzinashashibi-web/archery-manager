@@ -1,7 +1,7 @@
 -- pgTAP contract for delegated Vice-President membership administration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(5);
+select extensions.plan(7);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('53910000-0000-4000-8000-000000000001','authenticated','authenticated','president-040@example.test','x',now(),'{}','{}',now(),now()),
@@ -60,6 +60,10 @@ select extensions.is(
  (select count(*) from public.get_organization_membership_admin_list((select id from delegated_membership_org))),
  4::bigint,'the delegated Vice-President can list active organization members'
 );
+select extensions.is(
+ public.can_end_organization_membership((select id from delegated_membership_org)),
+ true,'the delegated Vice-President can end member memberships during the delegation'
+);
 select extensions.lives_ok(
  pg_catalog.format('select public.end_organization_membership_by_president(%L,%L,%L)',
   (select id from delegated_membership_org),(select id from delegated_membership_target),
@@ -95,6 +99,10 @@ select extensions.throws_ok(
  pg_catalog.format('select * from public.get_organization_membership_admin_list(%L)',
   (select id from delegated_membership_org)),
  '42501',null,'the Vice-President loses membership administration when delegation ends'
+);
+select extensions.is(
+ public.can_end_organization_membership((select id from delegated_membership_org)),
+ false,'the Vice-President loses membership termination authority when delegation ends'
 );
 reset role;
 
