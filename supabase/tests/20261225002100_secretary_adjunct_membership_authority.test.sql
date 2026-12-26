@@ -126,11 +126,14 @@ select extensions.ok(
      and m.account_id='52100000-0000-4000-8000-000000000003' and m.status='active'),
  'authorization helper stays private and the admitted candidate receives membership');
 
-select extensions.is(
- (select count(*) from pg_catalog.regexp_matches(
-   pg_catalog.pg_get_functiondef('app_private.has_secretary_membership_admin_authority(uuid,uuid)'::regprocedure),
-   'secretary\\.assigned_on\\s*<=\\s*current_date','g')),
- 2::bigint,'both titular Secretary and Secretary Adjunct authority require the appointment effective date');
+select extensions.ok(
+ (select
+   (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'secretary.assigned_on<=current_date','')))
+     / pg_catalog.length('secretary.assigned_on<=current_date') = 2
+   and (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'d.assigned_on<=current_date','')))
+     / pg_catalog.length('d.assigned_on<=current_date') = 1
+  from (select pg_catalog.pg_get_functiondef('app_private.has_secretary_membership_admin_authority(uuid,uuid)'::regprocedure) as definition) source),
+ 'titular Secretary and Secretary Adjunct permissions require effective appointment and delegation dates');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52100000-0000-4000-8000-000000000001',true);
