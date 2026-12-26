@@ -1,4 +1,4 @@
-/** President-only organization member list and membership termination. */
+/** Active President or delegated Vice-President organization member administration. */
 export interface OrganizationMemberAdminRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
     data: unknown;
