@@ -77,6 +77,15 @@ export function resolveFieldAccess(
   if (policy.kind === "owner_only") {
     return { allowed: false, reason: "owner_only" };
   }
+  if (policy.kind === "owner_configurable_restricted") {
+    if (!context.purpose || !policy.purposes.includes(context.purpose)) {
+      return { allowed: false, reason: "purpose_not_authorized" };
+    }
+    const permitted = [...policy.requiredAudiences, ...policy.enabledAudiences];
+    return permitted.some((audience) => context.audiences.includes(audience))
+      ? { allowed: true, reason: "audience_match" }
+      : { allowed: false, reason: "audience_not_authorized" };
+  }
   if (policy.purposes && (!context.purpose || !policy.purposes.includes(context.purpose))) {
     return { allowed: false, reason: "purpose_not_authorized" };
   }
@@ -92,6 +101,21 @@ export function validateFieldAccessPolicy(value: unknown): value is FieldAccessP
 
   if (policy.kind === "required_public" || policy.kind === "owner_only") {
     return Object.keys(policy).length === 1;
+  }
+  if (policy.kind === "owner_configurable_restricted") {
+    const validList = (items: unknown): items is string[] =>
+      Array.isArray(items) && items.every(
+        (item) => typeof item === "string" && AUDIENCES.has(item as AccessAudience),
+      ) && new Set(items).size === items.length;
+    return validList(policy.requiredAudiences) &&
+      validList(policy.configurableAudiences) &&
+      validList(policy.enabledAudiences) &&
+      Array.isArray(policy.purposes) &&
+      policy.purposes.length > 0 &&
+      policy.purposes.every((purpose) => typeof purpose === "string" && PURPOSES.has(purpose as AccessPurpose)) &&
+      new Set(policy.purposes).size === policy.purposes.length &&
+      policy.enabledAudiences.every((audience) => policy.configurableAudiences.includes(audience)) &&
+      policy.requiredAudiences.every((audience) => !policy.configurableAudiences.includes(audience));
   }
   if (policy.kind !== "owner_configurable" && policy.kind !== "restricted") return false;
   if (!Array.isArray(policy.audiences) || policy.audiences.length === 0) return false;
@@ -151,8 +175,10 @@ export const ARCHER_FIELD_POLICIES = {
   lastName: { kind: "required_public" },
   city: { kind: "required_public" },
   birthDate: {
-    kind: "restricted",
-    audiences: ["affiliated_organization", "authorized_entity", "central_operations"],
+    kind: "owner_configurable_restricted",
+    requiredAudiences: ["affiliated_organization", "central_operations"],
+    configurableAudiences: ["public", "other_archers", "authorized_entity"],
+    enabledAudiences: [],
     purposes: ["competition_category", "account_support"],
   },
   streetAddress: { kind: "owner_only" },

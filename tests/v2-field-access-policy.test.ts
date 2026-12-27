@@ -30,7 +30,11 @@ test("an Archer can hide their birth date from other Archers and visitors", () =
     false,
   );
   assert.equal(
-    resolveFieldAccess(policy, { audiences: ["other_archers"] }).allowed,
+    resolveFieldAccess(policy, { audiences: ["other_archers"], purpose: "profile_display" }).allowed,
+    false,
+  );
+  assert.equal(
+    resolveFieldAccess(policy, { audiences: ["public"], purpose: "competition_category" }).allowed,
     false,
   );
 });
@@ -105,4 +109,43 @@ test("owner-configurable contact details can be shared selectively", () => {
     resolveFieldAccess(policy, { audiences: ["public"], purpose: "account_support" }).allowed,
     false,
   );
+});
+
+
+test("owner may opt into public birth-date visibility without removing organization access", () => {
+  const policy = {
+    ...ARCHER_FIELD_POLICIES.birthDate,
+    enabledAudiences: ["public" as const],
+  };
+  assert.equal(
+    resolveFieldAccess(policy, { audiences: ["public"], purpose: "competition_category" }).allowed,
+    true,
+  );
+  assert.equal(
+    resolveFieldAccess(policy, { audiences: ["affiliated_organization"], purpose: "competition_category" }).allowed,
+    true,
+  );
+  assert.equal(
+    resolveFieldAccess(policy, { audiences: ["public"], purpose: "profile_display" }).allowed,
+    false,
+  );
+});
+
+test("owner-configurable restricted policies cannot weaken mandatory audiences", () => {
+  const policy = {
+    kind: "owner_configurable_restricted",
+    requiredAudiences: ["affiliated_organization"],
+    configurableAudiences: ["public", "other_archers"],
+    enabledAudiences: ["public"],
+    purposes: ["competition_category"],
+  };
+  assert.equal(validateFieldAccessPolicy(policy), true);
+  assert.equal(validateFieldAccessPolicy({
+    ...policy,
+    enabledAudiences: ["central_operations"],
+  }), false);
+  assert.equal(validateFieldAccessPolicy({
+    ...policy,
+    requiredAudiences: ["public"],
+  }), false);
 });
