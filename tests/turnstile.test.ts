@@ -5,6 +5,7 @@ import { verifySignupChallenge } from "../lib/security/turnstile";
 const originalSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const originalSecretKey = process.env.TURNSTILE_SECRET_KEY;
 const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const originalNodeEnv = process.env.NODE_ENV;
 const originalFetch = globalThis.fetch;
 
 function restoreEnvironment() {
@@ -14,13 +15,19 @@ function restoreEnvironment() {
   else process.env.TURNSTILE_SECRET_KEY = originalSecretKey;
   if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
   else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
+  if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = originalNodeEnv;
   globalThis.fetch = originalFetch;
 }
 
-test("allows signup when Turnstile is not configured", async () => {
+test("allows local signup without Turnstile but blocks production signup", async () => {
   delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   delete process.env.TURNSTILE_SECRET_KEY;
+  process.env.NODE_ENV = "test";
   assert.equal(await verifySignupChallenge(""), true);
+
+  process.env.NODE_ENV = "production";
+  assert.equal(await verifySignupChallenge(""), false);
   restoreEnvironment();
 });
 

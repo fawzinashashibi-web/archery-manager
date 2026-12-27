@@ -20,7 +20,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 - Supabase Auth applies its configured request limits to signup endpoints. Keep those limits enabled in the Supabase project.
 - Email confirmation is enabled in the local Supabase configuration. Verify that **Confirm email** is also enabled in the hosted project's Authentication settings.
-- Optional Cloudflare Turnstile protection can be activated by setting both `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Configure the widget for the application's hostname and set `NEXT_PUBLIC_SITE_URL` to that same origin. Signup validates the token server-side, including the `signup` action and hostname; missing, expired, replayed or unverifiable tokens are rejected.
+- Cloudflare Turnstile must be configured before enabling account creation in production: set both `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Configure the widget for the application's hostname and set `NEXT_PUBLIC_SITE_URL` to that same origin. Signup validates the token server-side, including the `signup` action and hostname; missing, expired, replayed or unverifiable tokens are rejected. Local development remains usable without the keys; production signup fails closed until both are present.
 - Never put the Turnstile secret in a `NEXT_PUBLIC_*` variable or commit it to the repository.
 
 IP addresses are not used as identity, and shared household/network connections must not be treated as evidence that two people are the same person. Email verification and bot/rate-limit protections reduce automated abuse but cannot prove that one human has only one account.

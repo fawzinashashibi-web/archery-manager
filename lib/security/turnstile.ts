@@ -10,9 +10,9 @@ export async function verifySignupChallenge(token: string): Promise<boolean> {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
   const secretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
 
-  // Turnstile is optional until both keys are configured. Supabase Auth's
-  // built-in per-IP rate limits remain active independently.
-  if (!siteKey && !secretKey) return true;
+  // Keep local development usable, but never expose production signup without
+  // the configured challenge. Supabase Auth rate limits remain an independent layer.
+  if (!siteKey && !secretKey) return process.env.NODE_ENV !== "production";
   if (!siteKey || !secretKey || !token || token.length > 2048) return false;
 
   let expectedHostname: string | null = null;
