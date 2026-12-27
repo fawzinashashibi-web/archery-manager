@@ -16,8 +16,11 @@ export async function signUp(formData: FormData): Promise<void> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("password_confirmation") ?? "");
+  const closurePolicyAcknowledged = formData.get("closure_policy_acknowledged") === "yes";
   const turnstileToken = String(formData.get("turnstile_token") ?? "");
   const nextPath = safeNextPath(String(formData.get("next") ?? ""));
+
+  if (!closurePolicyAcknowledged) redirect("/v2/inscription?erreur=politique");
 
   if (!email || !password || password !== confirmation) {
     redirect("/v2/inscription?erreur=formulaire");
@@ -37,7 +40,10 @@ export async function signUp(formData: FormData): Promise<void> {
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo },
+    options: {
+      emailRedirectTo,
+      data: { account_closure_policy_version: "v1-2026-12-27" },
+    },
   });
 
   if (error) {
