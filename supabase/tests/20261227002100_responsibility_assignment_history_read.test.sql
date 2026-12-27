@@ -14,6 +14,13 @@ grant select,insert on history_org,old_assignment to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52100000-0000-4000-8000-000000000001',true);
 insert into history_org select public.create_organization('Responsibility history test');
+reset role;
+
+insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
+select id,'52100000-0000-4000-8000-000000000002','active',current_date,'52100000-0000-4000-8000-000000000001' from history_org;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52100000-0000-4000-8000-000000000001',true);
 insert into old_assignment
 select public.assign_organization_application_responsibility(
  (select id from history_org),'52100000-0000-4000-8000-000000000002','secretary');

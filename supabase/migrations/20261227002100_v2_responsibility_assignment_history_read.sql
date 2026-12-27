@@ -1,5 +1,5 @@
 -- Archery Manager V2
--- Expose the immutable responsibility assignment history to authorized governance actors.
+-- Preserve Secretary read-only access while exposing immutable responsibility history.
 begin;
 
 create or replace function public.get_organization_responsibility_management(
@@ -19,8 +19,11 @@ begin
     raise exception 'Authentication required' using errcode = '28000';
   end if;
 
-  if not app_private.organization_actor_has_presidential_authority(p_organization_id) then
-    raise exception 'Only the active President or the currently delegated Vice-President may consult responsibility management'
+  if not (
+    app_private.organization_actor_has_presidential_authority(p_organization_id)
+    or app_private.has_secretary_membership_admin_authority(p_organization_id, v_actor)
+  ) then
+    raise exception 'Only the active President, delegated Vice-President or active Secretary may consult application responsibilities'
       using errcode = '42501';
   end if;
 
@@ -44,6 +47,7 @@ begin
       from public.organization_office_assignments a
       join auth.users au on au.id = a.account_id
       where a.organization_id = o.id
+        and (a.status = 'active' or app_private.organization_actor_has_presidential_authority(p_organization_id))
     ), '[]'::jsonb),
     'eligible_members', coalesce((
       select pg_catalog.jsonb_agg(
@@ -78,6 +82,6 @@ grant execute on function public.get_organization_responsibility_management(uuid
   to authenticated;
 
 comment on function public.get_organization_responsibility_management(uuid) is
-  'Returns current and ended application responsibility assignments, including closure reasons, only to the active President or currently delegated Vice-President of the requested organization.';
+  'Active President, delegated Vice-President or active Secretary/activated Secretary Adjunct may consult active application responsibility assignments; presidential authority additionally sees the full immutable history and may change assignments.';
 
 commit;
