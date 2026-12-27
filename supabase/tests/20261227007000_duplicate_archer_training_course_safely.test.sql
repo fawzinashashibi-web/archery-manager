@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(15);
+select extensions.plan(22);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -61,9 +61,11 @@ select pg_catalog.jsonb_build_object(
    'id','69700000-0000-4000-8000-000000000013',
    'activityId',(select id::text from copy_session),
    'courseId','69700000-0000-4000-8000-000000000011',
-   'number','1','kind','simple','targetTypeId','type-3d'
+   'number','1','kind','composite','compositeType','herd'
   ),
-  'components','[]'::jsonb,'positions','[]'::jsonb,'componentPositions','[]'::jsonb,
+  'components',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('component',pg_catalog.jsonb_build_object('id','69700000-0000-4000-8000-000000000015','activityTargetId','69700000-0000-4000-8000-000000000013','order',1,'targetTypeId','type-3d'))),
+  'positions',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','69700000-0000-4000-8000-000000000016','activityTargetId','69700000-0000-4000-8000-000000000013','order',1,'code','A')),
+  'componentPositions',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','69700000-0000-4000-8000-000000000017','targetComponentId','69700000-0000-4000-8000-000000000015','targetPositionId','69700000-0000-4000-8000-000000000016','order',1)),
   'shootingConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
    'configuration',pg_catalog.jsonb_build_object(
     'id','69700000-0000-4000-8000-000000000014',
@@ -126,6 +128,41 @@ select extensions.ok(
  (select item->'configuration_snapshot'->'targets'->0->'target'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))
  <> '69700000-0000-4000-8000-000000000013',
  'the copied target receives a new identity'
+);
+select extensions.ok(
+ (select item->'configuration_snapshot'->'targets'->0->'components'->0->'component'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))
+ <> '69700000-0000-4000-8000-000000000015',
+ 'the copied physical component receives a new identity'
+);
+select extensions.ok(
+ (select item->'configuration_snapshot'->'targets'->0->'positions'->0->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))
+ <> '69700000-0000-4000-8000-000000000016',
+ 'the copied scoring position receives a new identity'
+);
+select extensions.ok(
+ (select item->'configuration_snapshot'->'targets'->0->'componentPositions'->0->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))
+ <> '69700000-0000-4000-8000-000000000017',
+ 'the copied component-position relation receives a new identity'
+);
+select extensions.is(
+ (select item->'configuration_snapshot'->'targets'->0->'componentPositions'->0->>'targetComponentId' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ (select item->'configuration_snapshot'->'targets'->0->'components'->0->'component'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ 'the copied component-position relation points to the copied component'
+);
+select extensions.is(
+ (select item->'configuration_snapshot'->'targets'->0->'componentPositions'->0->>'targetPositionId' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ (select item->'configuration_snapshot'->'targets'->0->'positions'->0->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ 'the copied component-position relation points to the copied scoring position'
+);
+select extensions.ok(
+ (select item->'configuration_snapshot'->'targets'->0->'shootingConfigurations'->0->'configuration'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))
+ <> '69700000-0000-4000-8000-000000000014',
+ 'the copied target shooting configuration receives a new identity'
+);
+select extensions.is(
+ (select item->'configuration_snapshot'->'targets'->0->'shootingConfigurations'->0->'configuration'->>'activityTargetId' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ (select item->'configuration_snapshot'->'targets'->0->'target'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ 'the copied shooting configuration points to the copied target'
 );
 select extensions.is(
  (select count(*)::integer from pg_catalog.jsonb_array_elements(public.get_my_archer_training_participant_scorecards((select id from copy_session))) sc where sc->>'course_id'=(select id::text from copied_course)),
