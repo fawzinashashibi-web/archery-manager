@@ -61,7 +61,7 @@ async function ArcherProfileContent({
         <ul className="v2-org-list">
           <li><a href="#archer-identity-title">Identité</a></li>
           <li><a href="#archer-visibility-title">Confidentialité de mon profil</a></li>
-          <li><a href="#archer-federation-licenses-title">Mes affiliations et licences fédérales</a></li>
+          <li><a href="#archer-affiliations-title">Mes affiliations et licences fédérales</a></li>
           <li><a href="#archer-equipment-title">Mon matériel</a></li>
           <li><Link href="/v2/archer/resultats">Mes résultats · Journal d’entraînement et concours →</Link></li>
         </ul>
@@ -112,7 +112,9 @@ async function ArcherProfileContent({
         </form> : <p>Aucune photo de profil enregistrée.</p>}
       </section>
 
-      <form id="archer-identity-title" action={saveArcherProfileAction} className="v2-auth-form">
+      <section className="v2-org-empty" aria-labelledby="archer-identity-title">
+        <h2 id="archer-identity-title">Identité</h2>
+        <form action={saveArcherProfileAction} className="v2-auth-form">
         <label htmlFor="archer-first-name">Prénom</label>
         <input id="archer-first-name" name="first_name" type="text" minLength={1} maxLength={100} defaultValue={profile.first_name} autoComplete="given-name" required />
         <label htmlFor="archer-last-name">Nom</label>
@@ -128,6 +130,7 @@ async function ArcherProfileContent({
         <input id="archer-country" name="country" type="text" minLength={2} maxLength={100} defaultValue={profile.country || "France"} autoComplete="country-name" required />
         <button type="submit">Enregistrer mon profil <span aria-hidden="true">→</span></button>
       </form>
+      </section>
 
       <section className="v2-org-empty" aria-labelledby="archer-visibility-title">
         <h2 id="archer-visibility-title">Confidentialité de mon profil</h2>
@@ -169,7 +172,7 @@ async function ArcherProfileContent({
         </form>
       </section>
       <div className="v2-org-empty">
-        <h2>Mes affiliations</h2>
+        <h2 id="archer-affiliations-title">Mes affiliations</h2>
         {organizations.length === 0 ? (
           <p>Votre compte ne possède actuellement aucune adhésion active avec accès à un espace Organisation.</p>
         ) : (
