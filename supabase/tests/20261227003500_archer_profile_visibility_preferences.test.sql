@@ -35,11 +35,11 @@ select extensions.throws_ok(
  '22023', null, 'an audience outside the field policy is rejected'
 );
 select extensions.throws_ok(
- $select public.save_my_archer_profile_visibility('{"date_of_birth":["public"]}'::jsonb)$,
+ $test$select public.save_my_archer_profile_visibility('{"date_of_birth":["public"]}'::jsonb)$test$,
  '22023', null, 'fields without configurable visibility cannot be changed'
 );
 select extensions.throws_ok(
- $select public.save_my_archer_profile_visibility('{"contact_email":["public"]}'::jsonb)$,
+ $test$select public.save_my_archer_profile_visibility('{"contact_email":["public"]}'::jsonb)$test$,
  '22023', null, 'contact email cannot be made public'
 );
 reset role;
