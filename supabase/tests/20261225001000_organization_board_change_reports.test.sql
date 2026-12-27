@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(44);
+select extensions.plan(45);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -550,6 +550,18 @@ select extensions.ok(
   ),
   'the President report notifies the independently designated Treasurer'
 );
+select extensions.ok(
+  exists (
+    select 1 from public.user_notifications n
+    where n.recipient_account_id = '10000000-0000-4000-8000-000000000003'
+      and n.notification_type = 'organization.board_change_report_requested'
+      and n.resource_type = 'organization_board_change_cycle'
+      and n.resource_id = '30000000-0000-4000-8000-000000000001'
+      and n.metadata ->> 'required_reporter_role' = 'secretary_adjunct'
+  ),
+  'the Secretary Adjunct is notified first when the President also holds the Secretary role and the Adjunct is activated'
+);
+
 
 select extensions.ok(
   (select count(distinct recipient_account_id) = 2
