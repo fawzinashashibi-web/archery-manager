@@ -10,6 +10,8 @@ async function SignUpContent({
 }) {
   const { erreur, confirmation, next } = await searchParams;
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
+  const signupChallengeConfigured = Boolean(turnstileSiteKey && process.env.TURNSTILE_SECRET_KEY?.trim());
+  const signupAvailable = process.env.NODE_ENV !== "production" || signupChallengeConfigured;
 
   return (
     <section className="v2-auth-card" aria-labelledby="v2-signup-title">
@@ -23,6 +25,7 @@ async function SignUpContent({
       {erreur === "formulaire" ? <p className="v2-auth-error" role="alert">Vérifiez l’adresse e-mail et assurez-vous que les deux mots de passe sont identiques.</p> : null}
       {erreur === "verification" ? <p className="v2-auth-error" role="alert">La vérification anti-robot a échoué ou a expiré. Recommencez la vérification avant de créer votre compte.</p> : null}
       {erreur === "inscription" ? <p className="v2-auth-error" role="alert">L’inscription n’a pas pu aboutir. Vérifiez les informations et réessayez plus tard.</p> : null}
+      {!signupAvailable ? <p className="v2-auth-error" role="status">La création de compte est momentanément indisponible : la protection anti-robot n’est pas encore configurée. Réessayez ultérieurement.</p> : null}
       <form action={signUp} className="v2-auth-form">
         <input type="hidden" name="next" value={next ?? ""} />
         <label htmlFor="signup-email">Adresse e-mail</label>
@@ -32,7 +35,7 @@ async function SignUpContent({
         <label htmlFor="signup-confirmation">Confirmer le mot de passe</label>
         <input id="signup-confirmation" name="password_confirmation" type="password" autoComplete="new-password" required />
         {turnstileSiteKey ? <SignupTurnstileField siteKey={turnstileSiteKey} /> : null}
-        <button type="submit">Créer mon compte Archer <span aria-hidden="true">→</span></button>
+        <button type="submit" disabled={!signupAvailable}>Créer mon compte Archer <span aria-hidden="true">→</span></button>
       </form>
       <p className="v2-auth-legal">La création de votre compte Archer est libre. Elle ne crée aucune adhésion et ne donne aucun accès aux espaces privés d’une Organisation ou d’une Fédération.</p>
       <p className="v2-auth-switch">Vous avez déjà un compte ? <Link href={next ? `/v2/connexion?next=${encodeURIComponent(next)}` : "/v2/connexion"}>Se connecter</Link></p>
