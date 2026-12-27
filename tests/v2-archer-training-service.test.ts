@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
- deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,listMyArcherTrainingSessions,saveMyArcherTrainingArrow,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,
+ deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,listMyArcherTrainingSessions,saveMyArcherTrainingArrow,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,setMyArcherTrainingMode,
  ArcherTrainingSessionServiceError,type ArcherTrainingSessionRpcClient,
 } from "../lib/v2/archer/training-service";
 const id="52000000-0000-4000-8000-000000000051";
@@ -106,4 +106,13 @@ test("deletes only a valid arrow mark identifier",async()=>{
  await deleteMyArcherTrainingScorecardShot(c.rpcClient,id);
  assert.deepEqual(c.calls[0],{name:"delete_my_archer_training_scorecard_shot",args:{p_shot_id:id}});
  await assert.rejects(deleteMyArcherTrainingScorecardShot(c.rpcClient,"bad"),ArcherTrainingSessionServiceError);
+});
+
+test("sets the V1 individual or collective training mode through its owner-scoped RPC",async()=>{
+ const c=client(null);
+ await setMyArcherTrainingMode(c.rpcClient,id,"collective");
+ assert.deepEqual(c.calls[0],{name:"set_my_archer_training_mode",args:{p_session_id:id,p_training_mode:"collective"}});
+ await assert.rejects(setMyArcherTrainingMode(c.rpcClient,"bad","collective"),ArcherTrainingSessionServiceError);
+ await assert.rejects(setMyArcherTrainingMode(c.rpcClient,id,"other" as never),ArcherTrainingSessionServiceError);
+ assert.equal(c.calls.length,1);
 });
