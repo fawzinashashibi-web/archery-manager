@@ -66,7 +66,7 @@ set constraints all deferred;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53200000-0000-4000-8000-000000000002',true);
-insert into recovery_test_request select public.request_account_closure();
+insert into recovery_test_request select public.request_account_closure(true);
 reset role;
 
 with anchor as (select pg_catalog.clock_timestamp()-interval '31 days' as requested_at)
