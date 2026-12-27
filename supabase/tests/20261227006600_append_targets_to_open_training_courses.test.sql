@@ -105,7 +105,7 @@ select extensions.is(
  '2','the appended target keeps the next sequential number'
 );
 select extensions.lives_ok(
- $select public.validate_my_archer_training_open_course_target_count((select id from append_course),2)$,
+ $$select public.validate_my_archer_training_open_course_target_count((select id from append_course),2)$$,
  'an individual Open training course can validate its final target count'
 );
 select extensions.is(
