@@ -41,6 +41,9 @@ async function ArcherProfileContent({
   }
 
   const profile = data as ArcherProfile;
+  const { data: ownPhoto } = profile.profile_photo_path
+    ? await supabase.storage.from("archer-profile-photos").createSignedUrl(profile.profile_photo_path, 300)
+    : { data: null };
   const visibilityPreferences = visibilityData as Record<string, unknown>;
   const isVisibilityEnabled = (field: string, audience: string) => {
     const saved = visibilityPreferences[field];
