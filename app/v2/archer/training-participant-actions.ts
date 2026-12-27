@@ -3,6 +3,7 @@ import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant} from "@/lib/v2/archer/training-participant-service";
+import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";
 function field(data:FormData,key:string):string{return String(data.get(key)??"").trim();}
 function back(sessionId:string,status:string):never{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/participants?${status}`);}
 export async function addArcherTrainingParticipantAction(data:FormData):Promise<void>{
@@ -25,4 +26,25 @@ export async function removeArcherTrainingParticipantAction(data:FormData):Promi
  try{await removeMyArcherTrainingParticipant(await createClient(),participantId);}
  catch{back(sessionId,"erreur=suppression");}
  back(sessionId,"supprime=1");
+}
+
+export async function saveArcherTrainingParticipantArrowAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=field(data,"session_id"),scorecardId=field(data,"scorecard_id"),targetId=field(data,"target_id");
+ const targetNumber=Number(field(data,"target_number")),targetComponentId=field(data,"target_component_id");
+ const targetPositionId=field(data,"target_position_id"),shotNumber=Number(field(data,"shot_number"));
+ const result=field(data,"result"),zoneRaw=field(data,"hit_zone");
+ const [hitZoneId,zoneCode,spotRaw]=zoneRaw.split("|");
+ const isSpot=spotRaw==="1";
+ if(!sessionId||!scorecardId)redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");
+ try{
+  await saveMyArcherTrainingParticipantArrow(await createClient(),{
+   scorecardId,targetNumber,targetId,targetComponentId:targetComponentId||undefined,
+   targetPositionId:targetPositionId||undefined,shotNumber,
+   result:result as "hit"|"miss"|"not_shot",
+   hitZoneId:result==="hit"?hitZoneId:undefined,
+   zoneCode:result==="hit"?zoneCode:undefined,isSpot:result==="hit"&&isSpot,
+  });
+ }catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);}
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?enregistre=1`);
 }
