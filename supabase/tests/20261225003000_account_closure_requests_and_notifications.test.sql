@@ -12,7 +12,7 @@ select extensions.ok(
  'authenticated users can call the scoped account closure and notification RPCs'
 );
 select extensions.ok(
- not pg_catalog.has_function_privilege('anon','public.request_account_closure()','EXECUTE')
+ not pg_catalog.has_function_privilege('anon','public.request_account_closure(boolean)','EXECUTE')
  and not pg_catalog.has_function_privilege('anon','public.cancel_account_closure_request()','EXECUTE'),
  'anonymous users cannot request or cancel account closure'
 );
