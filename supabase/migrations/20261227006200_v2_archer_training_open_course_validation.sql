@@ -31,7 +31,7 @@ begin
   if not found or v_status<>'active' then
     raise exception 'An active personal account is required' using errcode='42501';
   end if;
-  if p_course_id is null or p_target_count not between 1 and 1000 then
+  if p_course_id is null or p_target_count is null or p_target_count not between 1 and 1000 then
     raise exception 'The final target count must be between 1 and 1,000' using errcode='22023';
   end if;
 
@@ -43,7 +43,7 @@ begin
   if not found then
     raise exception 'Training course not found' using errcode='42501';
   end if;
-  if v_snapshot->'course'->>'targetMode'<>'open' then
+  if v_snapshot->'course'->>'targetMode' is distinct from 'open' then
     raise exception 'Only an Open course can have a final target count' using errcode='22023';
   end if;
   if v_existing is not null then
