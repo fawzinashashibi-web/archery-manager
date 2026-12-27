@@ -19,6 +19,7 @@ declare
   v_snapshot jsonb;
   v_course_count integer;
   v_existing integer;
+  v_sheet_status text;
   v_max_count integer;
   v_validated_at timestamptz;
 begin
@@ -29,14 +30,16 @@ begin
     raise exception 'The participant final target count must be between 1 and 1,000' using errcode='22023';
   end if;
 
-  select sc.session_id,c.configuration_snapshot,c.validated_target_count,sc.validated_target_count
-    into v_session_id,v_snapshot,v_course_count,v_existing
+  select sc.session_id,c.configuration_snapshot,c.validated_target_count,sc.validated_target_count,sc.status
+    into v_session_id,v_snapshot,v_course_count,v_existing,v_sheet_status
   from public.archer_training_participant_scorecards sc
   join public.archer_training_courses c on c.id=sc.course_id and c.account_id=sc.owner_account_id
   where sc.id=p_scorecard_id and sc.owner_account_id=v_actor
   for update of sc;
   if not found then raise exception 'Participant score sheet not found' using errcode='42501'; end if;
   if v_existing is not null then raise exception 'The participant final target count has already been validated' using errcode='23505'; end if;
+  if v_sheet_status<>'in_progress' then raise exception 'Only an open participant score sheet can have its final target count validated' using errcode='22023'; end if;
+  if v_course_count is not null then raise exception 'The common Open course target count has already been validated' using errcode='22023'; end if;
   if v_snapshot->'course'->>'targetMode' is distinct from 'open' then
     raise exception 'Only a participant score sheet on an Open course can have an individual final target count' using errcode='22023';
   end if;
