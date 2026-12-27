@@ -245,5 +245,5 @@ Le contrôle de ces contraintes est effectué côté serveur à chaque nominatio
 - [x] Construire la RPC de lecture participant-scoped : chaque déclarant ne voit que sa propre déclaration avant rapprochement ; le nouveau Président et les déclarants voient la composition finale après confirmation ; aucun accès direct aux tables.
 - [x] Ajouter le service TypeScript typé pour l'ouverture, le dépôt et la lecture du cycle, avec tests unitaires ; tests, TypeScript, ESLint ciblé et build de production réussis sur le commit `8591ff0`.
 - [x] Valider en CI l'application de la migration 0011 et ses 14 assertions pgTAP (14/14 ; 158 assertions pgTAP au total sur 12 fichiers, commit `8ef63c4`), y compris le recours au Trésorier lorsque le Président cumule le Secrétariat et qu'aucun Secrétaire adjoint actif n'est disponible.
-- [ ] Construire les écrans de suivi du cycle et les notifications indépendantes ; aucune lecture directe des tables de gouvernance depuis le navigateur.
-- [ ] Définir les permissions métier détaillées et les notifications avant d'ouvrir le workflow aux utilisateurs.
+- [x] Construire les écrans de suivi du cycle et les notifications indépendantes (notification personnelle au second déclarant, puis résultat aux participants) ; aucune lecture directe des tables de gouvernance depuis le navigateur.
+- [x] Définir et appliquer les permissions métier détaillées ainsi que les notifications avant l'ouverture du workflow aux utilisateurs ; les destinataires sont résolus selon les responsabilités et accès effectifs.
