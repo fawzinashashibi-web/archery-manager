@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { getCurrentAccount } from "@/lib/supabase/auth";
 import { signOut } from "./compte/actions";
 
@@ -44,7 +45,10 @@ const spaces = [
   },
 ];
 
-export default function V2PortalPage() {
+export default async function V2PortalPage() {
+  await connection();
+  const account = await getCurrentAccount();
+
   return (
     <main className="v2-shell min-h-screen">
       <header className="v2-header">
@@ -57,8 +61,17 @@ export default function V2PortalPage() {
         </a>
         <div className="v2-header-actions">
           <span className="v2-status"><i /> Nouvelle plateforme</span>
-          <a className="v2-header-link" href="/v2/connexion">Connexion</a>
-          <a className="v2-header-link" href="/v2/inscription">Créer un compte</a>
+          {account ? (
+            <>
+              <a className="v2-header-link" href="/v2/compte">Mon compte</a>
+              <form action={signOut}><button className="v2-header-link" type="submit">Se déconnecter</button></form>
+            </>
+          ) : (
+            <>
+              <a className="v2-header-link" href="/v2/connexion">Connexion</a>
+              <a className="v2-header-link" href="/v2/inscription">Créer un compte</a>
+            </>
+          )}
         </div>
       </header>
 
