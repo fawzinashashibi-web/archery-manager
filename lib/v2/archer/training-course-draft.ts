@@ -193,7 +193,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
     }
     const target = isComposite
       ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: "other" as const, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
-      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
+      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
       return {
