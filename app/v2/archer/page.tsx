@@ -88,7 +88,7 @@ async function ArcherProfileContent({
 
       <section className="v2-org-empty" aria-labelledby="archer-visibility-title">
         <h2 id="archer-visibility-title">Confidentialité de mon profil</h2>
-        <p>Chaque information reste privée tant que vous ne choisissez pas explicitement de la partager. Les réglages ci-dessous concernent uniquement l’affichage du profil ; ils ne donnent aucun accès à vos entraînements ni à votre équipement.</p>
+        <p>Chaque information reste privée tant que vous ne choisissez pas explicitement de la partager. Ces choix sont enregistrés pour les futures interfaces de consultation et de recherche ; le profil n’est pas encore publié dans un annuaire public. Ils ne donnent aucun accès à vos entraînements ni à votre équipement.</p>
         <form action={saveArcherVisibilityAction} className="v2-auth-form">
           {([
             ["first_name", "Prénom"],
