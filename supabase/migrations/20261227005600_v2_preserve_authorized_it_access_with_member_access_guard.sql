@@ -77,4 +77,7 @@ end;
 $$;
 revoke all on function app_private.has_organization_technical_permission(uuid,text)
   from public,anon,authenticated,service_role;
+
+comment on function app_private.has_organization_technical_permission(uuid,text) is
+  'Requires effective Organization-space access. President/delegated Vice-President: all technical rights; IT Manager: view/operate/configure, and manage_access only with explicit active President authorization.';
 commit;
