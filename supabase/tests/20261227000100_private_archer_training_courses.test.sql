@@ -63,7 +63,7 @@ select extensions.throws_ok(
  '42501',null,'another account cannot rename a foreign course'
 );
 select extensions.throws_ok(
- $$select public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row)])$,
+ $select public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row)])$,
  '42501',null,'another account cannot reorder a foreign session'
 );
 select extensions.throws_ok(
