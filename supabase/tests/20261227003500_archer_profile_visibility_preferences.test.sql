@@ -17,7 +17,7 @@ select extensions.is(
  'an account without an Archer profile has no visibility preferences yet'
 );
 select extensions.lives_ok(
- $$select public.save_my_archer_profile_visibility('{"first_name":["public"],"city":["other_archers"],"contact_email":["affiliated_organization"]}'::jsonb)$$,
+ $$select public.save_my_archer_profile_visibility('{"first_name":["public"],"city":["other_archers"],"birth_date":["public"],"profile_photo":["other_archers"],"license_numbers":["public"]}'::jsonb)$$,
  'an Archer can save allowed audience choices for their own fields'
 );
 select extensions.is(
@@ -26,9 +26,9 @@ select extensions.is(
  'the owner can read back the selected public audience'
 );
 select extensions.is(
- public.get_my_archer_profile_visibility()->'contact_email',
- '["affiliated_organization"]'::jsonb,
- 'contact email sharing is scoped to the affiliated organization when selected'
+ public.get_my_archer_profile_visibility()->'birth_date',
+ '["public"]'::jsonb,
+ 'the owner can explicitly enable public birth-date display'
 );
 select extensions.throws_ok(
  $$select public.save_my_archer_profile_visibility('{"first_name":["central_operations"]}'::jsonb)$$,
