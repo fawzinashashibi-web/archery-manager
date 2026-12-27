@@ -237,7 +237,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   const course = {
     id: draft.courseId, activityId: draft.sessionId, name, order: draft.courseOrder,
     targetMode: draft.targetMode, ...(draft.targetMode === "fixed" ? { targetCount: draft.targetCount } : {}),
-    rulesetId: ruleset.id, rulesetVersion: ruleset.version, rulesetSnapshotId: rulesetSnapshot.id,
+    rulesetId: draft.regulation === "amical" ? "training-amical-" + draft.rulePreset : ruleset.id, rulesetVersion: ruleset.version, rulesetSnapshotId: rulesetSnapshot.id,
     configurationSnapshotId: undefined, shootingFormatId: format.id,
     scoringCategoryId: draft.regulation === "amical" ? "training-amical-category-" + draft.rulePreset : CATEGORY_IDS[draft.rulePreset], createdAt, updatedAt: createdAt,
   };
