@@ -26,7 +26,7 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string; feuille?: string; licence?: string; licence_supprime?: string; photo?: string; photo_supprime?: string; erreur_photo?: string; erreur_suppression_photo?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; erreur_resultat?: string; feuille?: string; licence?: string; licence_supprime?: string; photo?: string; photo_supprime?: string; erreur_photo?: string; erreur_suppression_photo?: string }>;
 }) {
   await connection();
   const account = await requireCurrentAccount();
@@ -59,6 +59,16 @@ async function ArcherProfileContent({
       <Link className="v2-auth-brand" href="/v2">← Accueil Archery Manager</Link>
       <p className="v2-eyebrow">ESPACE ARCHER · PROFIL PERSONNEL</p>
       <h1 id="v2-archer-title">Mon profil Archer</h1>
+      <nav className="v2-org-card" aria-label="Rubriques de mon compte Archer">
+        <h2>Mon compte Archer</h2>
+        <ul className="v2-org-list">
+          <li><a href="#archer-identity-title">Identité</a></li>
+          <li><a href="#archer-visibility-title">Confidentialité de mon profil</a></li>
+          <li><a href="#archer-federation-licenses-title">Mes affiliations et licences fédérales</a></li>
+          <li><a href="#archer-equipment-title">Mon matériel</a></li>
+          <li><Link href="/v2/archer/resultats">Mes résultats · Journal d’entraînement et concours →</Link></li>
+        </ul>
+      </nav>
       <Link className="v2-account-org-link" href="/v2/compte/securite">Sécurité du compte · Modifier mon mot de passe <span aria-hidden="true">→</span></Link>
       <p className="v2-auth-intro">
         Vous gérez votre profil personnel. Votre prénom, votre nom et votre ville constituent une carte publique par défaut afin que les autres utilisateurs puissent vous retrouver et vous contacter par la messagerie interne. Votre adresse e-mail n’est jamais affichée publiquement.
@@ -105,7 +115,7 @@ async function ArcherProfileContent({
         </form> : <p>Aucune photo de profil enregistrée.</p>}
       </section>
 
-      <form action={saveArcherProfileAction} className="v2-auth-form">
+      <form id="archer-identity-title" action={saveArcherProfileAction} className="v2-auth-form">
         <label htmlFor="archer-first-name">Prénom</label>
         <input id="archer-first-name" name="first_name" type="text" minLength={1} maxLength={100} defaultValue={profile.first_name} autoComplete="given-name" required />
         <label htmlFor="archer-last-name">Nom</label>
@@ -278,90 +288,6 @@ async function ArcherProfileContent({
           <textarea id="archer-arrow-notes" name="notes" maxLength={2000} rows={2} />
           <button type="submit">Ajouter ce jeu de flèches</button>
         </form>
-      </section>
-      <section className="v2-org-empty" aria-labelledby="archer-training-title">
-        <h2 id="archer-training-title">Mon journal d’entraînement</h2>
-        <p>Ce journal est strictement personnel. Il ne figure pas dans le calendrier de l’Organisation et ses responsables ne peuvent pas le consulter.</p>
-        <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
-          <h3>Ajouter une séance</h3>
-          <label htmlFor="archer-training-date">Date</label>
-          <input id="archer-training-date" name="training_date" type="date" required />
-          <label htmlFor="archer-training-title-input">Intitulé</label>
-          <input id="archer-training-title-input" name="title" minLength={2} maxLength={160} required placeholder="Ex. Travail de groupement" />
-          <label htmlFor="archer-training-location">Lieu (facultatif)</label>
-          <input id="archer-training-location" name="location" maxLength={240} placeholder="Terrain, parcours…" />
-          <label htmlFor="archer-training-duration">Durée en minutes (facultatif)</label>
-          <input id="archer-training-duration" name="duration_minutes" type="number" min={1} max={1440} />
-          <label htmlFor="archer-training-notes">Notes personnelles (facultatif)</label>
-          <textarea id="archer-training-notes" name="notes" maxLength={4000} rows={3} />
-          <button type="submit">Enregistrer la séance</button>
-        </form>
-        <div className="v2-org-card" aria-label="Synthèse de mes résultats">
-          <h3>Mes résultats</h3>
-          <p>{trainingSessions.length} séance(s) enregistrée(s), dont {trainingSessions.filter((session)=>session.score_total!==null).length} avec un résultat.</p>
-          <p>{trainingSessions.filter((session)=>session.score_total!==null).length>0
-            ? `Total : ${trainingSessions.reduce((sum,session)=>sum+(session.score_total??0),0)} points · Moyenne : ${Math.round(trainingSessions.reduce((sum,session)=>sum+(session.score_total??0),0)/trainingSessions.filter((session)=>session.score_total!==null).length)} points par séance`
-            : "Aucun résultat chiffré enregistré pour le moment."}</p>
-          <p className="text-sm">Ces statistiques sont calculées uniquement à partir des résultats que vous saisissez ici. Elles ne constituent pas encore une analyse détaillée flèche par flèche.</p>
-        </div>
-        <h3>Mes séances ({trainingSessions.length})</h3>
-        {trainingSessions.length===0 ? <p>Aucune séance enregistrée pour le moment.</p> : (
-          <ul className="v2-org-list">
-            {trainingSessions.map((session)=>(
-              <li className="v2-org-card" key={session.id}>
-                <h3>{session.title}</h3>
-                <p>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}</p>
-                {session.location ? <p>Lieu : {session.location}</p> : null}
-                {session.duration_minutes ? <p>Durée : {session.duration_minutes} min</p> : null}
-                {session.notes ? <p>{session.notes}</p> : null}
-                {session.score_total!==null ? <p className="font-semibold">Résultat : {session.score_total} points
-                  {session.spot_count!==null ? ` · ${session.spot_count} spot(s)` : ""}
-                  {session.targets_shot!==null ? ` · ${session.targets_shot} cible(s)` : ""}
-                  {session.arrows_shot!==null ? ` · ${session.arrows_shot} flèche(s)` : ""}
-                </p> : <p className="text-sm">Aucun résultat chiffré pour cette séance.</p>}
-                <div className="v2-org-card">
-                  <h4>Parcours et cibles</h4>
-                  <p>La composition des parcours est propre à cette séance et sera figée dans son instantané.</p>
-                  <Link className="v2-org-edit-link" href={`/v2/archer/seances/${session.id}/parcours`}>Consulter les parcours de cette séance <span aria-hidden="true">→</span></Link>
-                </div>
-                <details>
-                  <summary>Modifier cette séance</summary>
-                  <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
-                    <input type="hidden" name="session_id" value={session.id}/>
-                    <label htmlFor={"training-date-"+session.id}>Date</label>
-                    <input id={"training-date-"+session.id} name="training_date" type="date" defaultValue={session.training_date} required/>
-                    <label htmlFor={"training-title-"+session.id}>Intitulé</label>
-                    <input id={"training-title-"+session.id} name="title" minLength={2} maxLength={160} defaultValue={session.title} required/>
-                    <label htmlFor={"training-location-"+session.id}>Lieu</label>
-                    <input id={"training-location-"+session.id} name="location" maxLength={240} defaultValue={session.location??""}/>
-                    <label htmlFor={"training-duration-"+session.id}>Durée en minutes</label>
-                    <input id={"training-duration-"+session.id} name="duration_minutes" type="number" min={1} max={1440} defaultValue={session.duration_minutes??""}/>
-                    <label htmlFor={"training-notes-"+session.id}>Notes personnelles</label>
-                    <textarea id={"training-notes-"+session.id} name="notes" maxLength={4000} rows={3} defaultValue={session.notes}/>
-                    <button type="submit">Enregistrer les modifications</button>
-                  </form>
-                  <form action={saveArcherTrainingResultAction} className="v2-auth-form">
-                    <h4>Résultat de la séance</h4>
-                    <input type="hidden" name="session_id" value={session.id}/>
-                    <label htmlFor={"training-score-"+session.id}>Score total en points (laisser vide pour effacer)</label>
-                    <input id={"training-score-"+session.id} name="score_total" type="number" min={0} max={100000} defaultValue={session.score_total??""}/>
-                    <label htmlFor={"training-spots-"+session.id}>Spots (facultatif)</label>
-                    <input id={"training-spots-"+session.id} name="spot_count" type="number" min={0} max={10000} defaultValue={session.spot_count??""}/>
-                    <label htmlFor={"training-targets-"+session.id}>Cibles tirées (facultatif)</label>
-                    <input id={"training-targets-"+session.id} name="targets_shot" type="number" min={1} max={1000} defaultValue={session.targets_shot??""}/>
-                    <label htmlFor={"training-arrows-"+session.id}>Flèches tirées (facultatif)</label>
-                    <input id={"training-arrows-"+session.id} name="arrows_shot" type="number" min={1} max={10000} defaultValue={session.arrows_shot??""}/>
-                    <button type="submit">Enregistrer le résultat</button>
-                  </form>
-                  <form action={deleteArcherTrainingSessionAction}>
-                    <input type="hidden" name="session_id" value={session.id}/>
-                    <button type="submit" className="v2-auth-secondary">Supprimer cette séance</button>
-                  </form>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
       <Link className="v2-auth-brand" href="/v2/compte">← Retour à mon compte</Link>
     </section>
