@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { appendMyArcherTrainingOpenCourseTargets, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
+import { appendMyArcherTrainingOpenCourseTargets, renameMyArcherTrainingCourse, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
 function formValue(formData: FormData, key: string): string {
@@ -104,4 +104,16 @@ export async function appendArcherTrainingOpenCourseTargetsAction(formData:FormD
  }
  await deletePendingTrainingPhotos(supabase, formData);
  redirect(courseUrl(sessionId,"cibles-ajoutees=1"));
+}
+
+export async function renameArcherTrainingCourseAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=formValue(formData,"session_id");
+ const courseId=formValue(formData,"course_id");
+ const courseName=formValue(formData,"course_name");
+ if(!sessionId||!courseId||courseName.trim().length<1||courseName.trim().length>160) redirect(courseUrl(sessionId,"erreur=renommage"));
+ const supabase=await createClient();
+ try{ await renameMyArcherTrainingCourse(supabase,{courseId,courseName}); }
+ catch{ redirect(courseUrl(sessionId,"erreur=renommage")); }
+ redirect(courseUrl(sessionId,"renomme=1"));
 }
