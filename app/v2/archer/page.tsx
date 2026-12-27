@@ -38,8 +38,12 @@ async function ArcherProfileContent({
 
   const profile = data as ArcherProfile;
   const visibilityPreferences = visibilityData as Record<string, unknown>;
-  const isVisibilityEnabled = (field: string, audience: string) =>
-    Array.isArray(visibilityPreferences[field]) && visibilityPreferences[field].includes(audience);
+  const isVisibilityEnabled = (field: string, audience: string) => {
+    const saved = visibilityPreferences[field];
+    if (Array.isArray(saved)) return saved.includes(audience);
+    return ["first_name", "last_name", "city"].includes(field) &&
+      ["public", "other_archers"].includes(audience);
+  };
 
   return (
     <section className="v2-auth-card v2-account-card" aria-labelledby="v2-archer-title">
@@ -47,7 +51,7 @@ async function ArcherProfileContent({
       <p className="v2-eyebrow">ESPACE ARCHER · PROFIL PERSONNEL</p>
       <h1 id="v2-archer-title">Mon profil Archer</h1>
       <p className="v2-auth-intro">
-        Ce profil est privé et modifiable uniquement par vous. Il est distinct de votre compte de connexion et de vos adhésions aux Organisations.
+        Vous gérez votre profil personnel. Votre prénom, votre nom et votre ville constituent une carte publique par défaut afin que les autres utilisateurs puissent vous retrouver et vous contacter par la messagerie interne. Votre adresse e-mail n’est jamais affichée publiquement.
       </p>
       {query.enregistre === "1" ? <p className="v2-auth-success" role="status">Votre profil a été enregistré.</p> : null}
       {query.visibilite === "1" ? <p className="v2-auth-success" role="status">Vos préférences de visibilité ont été enregistrées.</p> : null}
@@ -88,7 +92,7 @@ async function ArcherProfileContent({
 
       <section className="v2-org-empty" aria-labelledby="archer-visibility-title">
         <h2 id="archer-visibility-title">Confidentialité de mon profil</h2>
-        <p>Chaque information reste privée tant que vous ne choisissez pas explicitement de la partager. Ces choix sont enregistrés pour les futures interfaces de consultation et de recherche ; le profil n’est pas encore publié dans un annuaire public. Ils ne donnent aucun accès à vos entraînements ni à votre équipement.</p>
+        <p>Par défaut, votre prénom, votre nom et votre ville sont visibles publiquement pour permettre votre recherche et votre prise de contact par messagerie interne. Vous pouvez désactiver séparément ces affichages. Votre adresse e-mail reste confidentielle et n’est jamais publiée. Ces réglages ne donnent aucun accès à vos entraînements ni à votre équipement.</p>
         <form action={saveArcherVisibilityAction} className="v2-auth-form">
           {([
             ["first_name", "Prénom"],
@@ -111,14 +115,7 @@ async function ArcherProfileContent({
           ))}
           <fieldset className="v2-org-card">
             <legend>Adresse e-mail de contact</legend>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="visibility_contact_email" value="public" defaultChecked={isVisibilityEnabled("contact_email", "public")} />
-              Visible par les visiteurs
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="visibility_contact_email" value="other_archers" defaultChecked={isVisibilityEnabled("contact_email", "other_archers")} />
-              Visible par les autres archers
-            </label>
+            <p>Votre adresse e-mail n’est jamais visible publiquement ni par les autres archers. Les personnes qui souhaitent vous joindre doivent utiliser la messagerie interne.</p>
             <label className="flex items-center gap-2">
               <input type="checkbox" name="visibility_contact_email" value="affiliated_organization" defaultChecked={isVisibilityEnabled("contact_email", "affiliated_organization")} />
               Accessible à mon Organisation affiliée pour la gestion de mon adhésion
