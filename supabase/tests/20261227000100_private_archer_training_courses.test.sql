@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(12);
+select extensions.plan(15);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
 ('69300000-0000-4000-8000-000000000001','authenticated','authenticated','course-one@example.test','x',now(),'{}','{}',now(),now()),
 ('69300000-0000-4000-8000-000000000002','authenticated','authenticated','course-two@example.test','x',now(),'{}','{}',now(),now());
@@ -29,6 +29,14 @@ select extensions.is(
  public.get_my_archer_training_courses((select id from course_session))->0->'configuration_snapshot'->'course'->>'name',
  'Parcours matin','renaming leaves the frozen course snapshot unchanged'
 );
+select extensions.is(
+ public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row)]),
+ 1,'owner can reorder the complete course list'
+);
+select extensions.is(
+ public.get_my_archer_training_courses((select id from course_session))->0->>'course_order',
+ '1','reordering preserves the one-course order'
+);
 select extensions.throws_ok(
  $$select public.save_my_archer_training_course((select id from course_session),2,'Invalide','{}'::jsonb)$$,
  '22023',null,'invalid snapshot cannot be stored'
@@ -43,6 +51,10 @@ select set_config('request.jwt.claim.sub','69300000-0000-4000-8000-000000000002'
 select extensions.throws_ok(
  $$select public.rename_my_archer_training_course((select id from course_row),'Tentative étrangère')$$,
  '42501',null,'another account cannot rename a foreign course'
+);
+select extensions.throws_ok(
+ $select public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row)])$,
+ '42501',null,'another account cannot reorder a foreign session'
 );
 select extensions.throws_ok(
  $$select public.get_my_archer_training_courses('69300000-0000-4000-8000-000000000099')$$,
