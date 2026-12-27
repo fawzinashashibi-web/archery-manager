@@ -9,8 +9,9 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
 
 create temporary table it_access_orgs(code text,id uuid);
 create temporary table it_access_assignment(id uuid);
+create temporary table it_access_membership(id uuid);
 create temporary table it_access_authorization(id uuid);
-grant select,insert on it_access_orgs,it_access_assignment,it_access_authorization to authenticated;
+grant select,insert on it_access_orgs,it_access_assignment,it_access_authorization,it_access_membership to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
@@ -22,6 +23,11 @@ reset role;
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'54900000-0000-4000-8000-000000000002','active',current_date,'54900000-0000-4000-8000-000000000001'
 from it_access_orgs where code='primary';
+
+insert into it_access_membership
+select id from public.organization_memberships
+where organization_id=(select id from it_access_orgs where code='primary')
+  and account_id='54900000-0000-4000-8000-000000000002';
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
@@ -77,9 +83,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
 select public.manage_organization_member_access(
  (select id from it_access_orgs where code='primary'),
- (select id from public.organization_memberships
-  where organization_id=(select id from it_access_orgs where code='primary')
-    and account_id='54900000-0000-4000-8000-000000000002'),
+ (select id from it_access_membership),
  'suspend','Test de suspension de l’accès du responsable informatique');
 reset role;
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000002',true);
@@ -98,9 +102,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
 select public.manage_organization_member_access(
  (select id from it_access_orgs where code='primary'),
- (select id from public.organization_memberships
-  where organization_id=(select id from it_access_orgs where code='primary')
-    and account_id='54900000-0000-4000-8000-000000000002'),
+ (select id from it_access_membership),
  'reactivate','Rétablissement de l’accès après le test');
 reset role;
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000002',true);
