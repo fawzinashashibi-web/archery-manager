@@ -1,9 +1,12 @@
 -- Preserve unambiguous legacy submission and the delegated Secretary Adjunct queue.
 begin;
 
--- Keep the one-argument compatibility wrapper as the sole one-argument overload.
--- Callers selecting an offer must explicitly pass the second argument.
-create or replace function public.submit_organization_membership_application(
+-- Recreate both overloads so the two-argument function no longer has a default.
+-- Dropping the wrapper first avoids leaving a stale SQL dependency on its target.
+drop function public.submit_organization_membership_application(uuid);
+drop function public.submit_organization_membership_application(uuid,uuid);
+
+create function public.submit_organization_membership_application(
   p_organization_id uuid,
   p_selected_offer_id uuid
 ) returns uuid
@@ -57,7 +60,14 @@ begin
     pg_catalog.jsonb_build_object('application_id',v_id,'selected_offer_id',p_selected_offer_id),null);
   return v_id;
 end;
-$$;
+$;
+
+create function public.submit_organization_membership_application(p_organization_id uuid)
+returns uuid
+language sql security definer set search_path = ''
+as $
+  select public.submit_organization_membership_application(p_organization_id, null::uuid);
+$;
 
 -- Re-apply the effective authority predicate: active Secretary OR activated Secretary Adjunct,
 -- with the current Organization space access still required by the helper.
@@ -94,6 +104,8 @@ begin
 end;
 $$;
 
+revoke all on function public.submit_organization_membership_application(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.submit_organization_membership_application(uuid) to authenticated;
 revoke all on function public.submit_organization_membership_application(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.submit_organization_membership_application(uuid,uuid) to authenticated;
 revoke all on function public.get_organization_membership_application_queue(uuid) from public,anon,authenticated,service_role;
