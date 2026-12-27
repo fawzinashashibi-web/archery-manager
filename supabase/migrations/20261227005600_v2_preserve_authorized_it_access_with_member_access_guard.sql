@@ -1,5 +1,40 @@
 -- Preserve President-authorized IT access administration while enforcing effective member-space access.
 begin;
+create or replace function app_private.organization_it_manager_has_access_administration_authorization(
+  p_organization_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select auth.uid() is not null
+    and app_private.has_organization_member_space_access(p_organization_id,auth.uid())
+    and exists (
+    select 1
+    from public.organization_it_access_administration_authorizations access_grant
+    join public.organization_office_assignments it
+      on it.id=access_grant.it_manager_assignment_id
+     and it.organization_id=access_grant.organization_id
+     and it.account_id=access_grant.it_manager_account_id
+     and it.office_code='it_manager'
+     and it.status='active'
+     and it.assigned_on<=current_date
+    join public.organization_memberships membership
+      on membership.organization_id=it.organization_id
+     and membership.account_id=it.account_id
+     and membership.status='active'
+     and membership.joined_on<=current_date
+    join public.user_accounts account
+      on account.id=it.account_id and account.status='active'
+    where access_grant.organization_id=p_organization_id
+      and access_grant.status='active'
+      and access_grant.it_manager_account_id=auth.uid()
+  );
+$;
+revoke all on function app_private.organization_it_manager_has_access_administration_authorization(uuid)
+  from public,anon,authenticated,service_role;
 create or replace function app_private.has_organization_technical_permission(
   p_organization_id uuid,
   p_permission_code text
