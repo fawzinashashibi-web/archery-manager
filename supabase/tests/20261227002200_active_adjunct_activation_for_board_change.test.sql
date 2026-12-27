@@ -80,6 +80,7 @@ select extensions.ok(
  'a Treasurer Adjunct with only an assigned delegation cannot report before activation'
 );
 
+select set_config('request.jwt.claim.sub','68000000-0000-4000-8000-000000000001',true);
 insert into public.organization_adjunct_activations(
  delegation_id,activated_by_account_id,activation_reason,starts_at
 ) values
