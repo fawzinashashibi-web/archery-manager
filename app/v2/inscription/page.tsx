@@ -26,6 +26,7 @@ async function SignUpContent({
         <p className="v2-auth-success" role="status">Si cette adresse peut être inscrite, un e-mail de confirmation vient d’être envoyé. Consultez votre messagerie pour activer votre compte.</p>
       ) : null}
       {erreur === "formulaire" ? <p className="v2-auth-error" role="alert">Vérifiez l’adresse e-mail et assurez-vous que les deux mots de passe sont identiques.</p> : null}
+      {erreur === "politique" ? <p className="v2-auth-error" role="alert">Vous devez confirmer avoir compris la règle de fermeture différée du compte.</p> : null}
       {erreur === "verification" ? <p className="v2-auth-error" role="alert">La vérification anti-robot a échoué ou a expiré. Recommencez la vérification avant de créer votre compte.</p> : null}
       {erreur === "inscription" ? <p className="v2-auth-error" role="alert">L’inscription n’a pas pu aboutir. Vérifiez les informations et réessayez plus tard.</p> : null}
       {!signupAvailable ? <p className="v2-auth-error" role="status">La création de compte est momentanément indisponible : la protection anti-robot n’est pas encore configurée. Réessayez ultérieurement.</p> : null}
@@ -38,6 +39,7 @@ async function SignUpContent({
         <label htmlFor="signup-confirmation">Confirmer le mot de passe</label>
         <input id="signup-confirmation" name="password_confirmation" type="password" autoComplete="new-password" required />
         {signupChallengeConfigured && turnstileSiteKey ? <SignupTurnstileField siteKey={turnstileSiteKey} /> : null}
+        <label className="v2-auth-legal" htmlFor="signup-closure-policy"><input id="signup-closure-policy" name="closure_policy_acknowledged" type="checkbox" value="yes" required /> J’ai compris qu’en cas de responsabilité dans une Organisation, la fermeture de mon compte est précédée d’un délai de 30 jours calendaires, que les entités concernées sont averties et que je peux annuler ma demande pendant ce délai. Cette fermeture du compte ne vaut pas demande de suppression de mes données personnelles.</label>
         <button type="submit" disabled={!signupAvailable}>Créer mon compte Archer <span aria-hidden="true">→</span></button>
       </form>
       <p className="v2-auth-legal">La création de votre compte Archer est libre. Elle ne crée aucune adhésion et ne donne aucun accès aux espaces privés d’une Organisation ou d’une Fédération.</p>
