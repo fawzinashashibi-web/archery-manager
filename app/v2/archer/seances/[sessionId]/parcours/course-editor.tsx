@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { saveArcherTrainingCourseAction } from "./actions";
+import { appendArcherTrainingOpenCourseTargetsAction, saveArcherTrainingCourseAction } from "./actions";
 import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 
 const PRESETS: Array<{ value: TrainingCourseRulePreset; regulation: Exclude<TrainingCourseRegulation, "amical">; label: string; note: string }> = [
@@ -15,18 +15,20 @@ export default function ArcherTrainingCourseEditor({
   sessionId,
   sessionDate,
   nextOrder,
+  appendCourse,
 }: {
   sessionId: string;
   sessionDate: string;
   nextOrder: number;
+  appendCourse?: { id: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset };
 }) {
-  const [courseId] = useState(() => crypto.randomUUID());
+  const [courseId] = useState(() => appendCourse?.id ?? crypto.randomUUID());
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
-  const [courseName, setCourseName] = useState("");
-  const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">("");
-  const [preset, setPreset] = useState<TrainingCourseRulePreset | "">("");
-  const [rulesValidated, setRulesValidated] = useState(false);
-  const [targetMode, setTargetMode] = useState<"fixed" | "open">("fixed");
+  const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
+  const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(appendCourse?.regulation ?? "");
+  const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(appendCourse?.preset ?? "");
+  const [rulesValidated, setRulesValidated] = useState(Boolean(appendCourse));
+  const [targetMode, setTargetMode] = useState<"fixed" | "open">(appendCourse ? "open" : "fixed");
   const [targetCount, setTargetCount] = useState("20");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
   const [saving, setSaving] = useState(false);
@@ -129,8 +131,9 @@ export default function ArcherTrainingCourseEditor({
             sessionDate,
             courseId,
             courseName,
-            courseOrder: nextOrder,
+            courseOrder: appendCourse?.courseOrder ?? nextOrder,
             targetMode,
+            ...(appendCourse ? { targetStartNumber: appendCourse.targetCount } : {}),
             ...(targetMode === "fixed" ? { targetCount: Number(targetCount) } : {}),
             regulation,
             rulePreset: preset,
@@ -138,9 +141,14 @@ export default function ArcherTrainingCourseEditor({
           });
           formData.set("session_id", sessionId);
           formData.set("course_name", courseName);
-          formData.set("course_order", String(nextOrder));
+          formData.set("course_order", String(appendCourse?.courseOrder ?? nextOrder));
           formData.set("configuration_snapshot", JSON.stringify(snapshot));
-          await saveArcherTrainingCourseAction(formData);
+          if (appendCourse) {
+            formData.set("course_id", appendCourse.id);
+            await appendArcherTrainingOpenCourseTargetsAction(formData);
+          } else {
+            await saveArcherTrainingCourseAction(formData);
+          }
         } catch (reason) {
           setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer ce parcours.");
           setSaving(false);
@@ -148,15 +156,15 @@ export default function ArcherTrainingCourseEditor({
       }}
     >
       <div>
-        <h2 className="text-xl font-semibold">Créer un parcours pour cette séance</h2>
-        <p className="mt-1 text-sm text-slate-600">Chaque enregistrement crée un instantané indépendant. En individuel, vous pouvez créer plusieurs parcours ; en collectif, un parcours commun est partagé par tous les participants.</p>
+        <h2 className="text-xl font-semibold">{appendCourse ? "Ajouter des cibles au parcours Open" : "Créer un parcours pour cette séance"}</h2>
+        <p className="mt-1 text-sm text-slate-600">{appendCourse ? "Les nouvelles cibles sont ajoutées à la suite du parcours existant. Les cibles déjà configurées et les impacts enregistrés sont conservés." : "Chaque enregistrement crée un instantané indépendant. En individuel, vous pouvez créer plusieurs parcours ; en collectif, un parcours commun est partagé par tous les participants."}</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <label className="block space-y-1 text-sm font-medium">
         Nom du parcours
-        <input required maxLength={160} value={courseName} onChange={(event) => setCourseName(event.target.value)} placeholder="Ex. Parcours du matin" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        <input required maxLength={160} readOnly={Boolean(appendCourse)} value={courseName} onChange={(event) => setCourseName(event.target.value)} placeholder="Ex. Parcours du matin" className="w-full rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
       </label>
-      <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+      {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm font-medium">Mode du parcours
           <select value={targetMode} onChange={(event) => setTargetMode(event.target.value as "fixed" | "open")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="fixed">Nombre de cibles défini</option>
@@ -166,8 +174,8 @@ export default function ArcherTrainingCourseEditor({
         {targetMode === "fixed" ? <label className="block space-y-1 text-sm font-medium">Nombre de cibles prévu
           <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
         </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles effectivement tirées sera confirmé à la fin de la séance, comme dans le parcours Open de V1.</p>}
-      </section>
-      <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+      </section> : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Parcours Open · {appendCourse?.targetCount} cible(s) déjà configurée(s). Le règlement et le format validés restent inchangés.</p>}
+      {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm font-medium">
           Règlement
           <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -188,9 +196,9 @@ export default function ArcherTrainingCourseEditor({
           </select>
           <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
-      </section>
+      </section> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!regulation || !preset} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button>
+        {!appendCourse ? <button type="button" disabled={!regulation || !preset} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
         {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
       </div>
       {preset && rulesValidated && (
@@ -210,14 +218,14 @@ export default function ArcherTrainingCourseEditor({
       )}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Composition · {targets.length} cible(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· Open"}</h3>
+          <h3 className="font-semibold">Cibles à {appendCourse ? "ajouter" : "configurer"} · {targets.length} nouvelle(s) cible(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· Open"}</h3>
           <button type="button" onClick={addTarget} disabled={!rulesValidated} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
         </div>
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-medium">Cible {index + 1}</h4>
+              <h4 className="font-medium">Cible {(appendCourse?.targetCount ?? 0) + index + 1}</h4>
               <button type="button" onClick={() => removeTarget(index)} className="text-sm text-red-700 underline">Supprimer</button>
             </div>
             <label className="block space-y-1 text-sm">Nom ou repère
@@ -307,7 +315,7 @@ export default function ArcherTrainingCourseEditor({
         Ces trois référentiels sont des configurations de départ destinées à l'entraînement. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
       <button type="submit" disabled={saving || !regulation || !preset || !rulesValidated || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length > Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-        {saving ? "Enregistrement…" : "Enregistrer ce parcours"}
+        {saving ? "Enregistrement…" : appendCourse ? "Ajouter ces cibles au parcours" : "Enregistrer ce parcours"}
       </button>
     </form>
   );
