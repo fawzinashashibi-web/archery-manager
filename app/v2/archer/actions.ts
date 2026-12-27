@@ -28,3 +28,24 @@ export async function saveArcherProfileAction(formData: FormData): Promise<void>
   if (error) redirect("/v2/archer?erreur=profil");
   redirect("/v2/archer?enregistre=1");
 }
+
+
+export async function saveArcherVisibilityAction(formData: FormData): Promise<void> {
+  await requireCurrentAccount();
+  const fields = ["first_name", "last_name", "city", "department", "country", "contact_email"] as const;
+  const preferences: Record<string, string[]> = {};
+  for (const field of fields) {
+    const allowed = field === "contact_email"
+      ? ["public", "other_archers", "affiliated_organization"]
+      : ["public", "other_archers"];
+    const selected = formData.getAll("visibility_" + field)
+      .filter((value): value is string => typeof value === "string" && allowed.includes(value));
+    preferences[field] = [...new Set(selected)];
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_my_archer_profile_visibility", {
+    p_preferences: preferences,
+  });
+  if (error) redirect("/v2/archer?erreur=visibilite");
+  redirect("/v2/archer?visibilite=1");
+}
