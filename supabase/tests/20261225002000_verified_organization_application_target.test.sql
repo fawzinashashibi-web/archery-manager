@@ -2,11 +2,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select extensions.plan(7);
 select extensions.ok(
- pg_catalog.has_function_privilege('authenticated','public.get_verified_organization_membership_application_target(uuid)','EXECUTE'),
- 'authenticated accounts can resolve a shared organization application link');
+ pg_catalog.has_function_privilege('authenticated','public.get_verified_organization_membership_application_target(uuid)','EXECUTE')
+ and pg_catalog.has_function_privilege('anon','public.get_verified_organization_membership_application_target(uuid)','EXECUTE'),
+ 'public shared-link lookup is available to visitors and authenticated accounts');
 select extensions.ok(
- not pg_catalog.has_function_privilege('anon','public.get_verified_organization_membership_application_target(uuid)','EXECUTE'),
- 'anonymous visitors cannot resolve organization application links');
+ not pg_catalog.has_table_privilege('anon','public.organizations','SELECT'),
+ 'anonymous visitors cannot enumerate organization records directly');
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
  ('52000000-0000-4000-8000-000000000010','authenticated','authenticated','target-owner@example.test','x',now(),'{}','{}',now(),now()),
@@ -42,17 +43,18 @@ select id,'52000000-0000-4000-8000-000000000012','vice_president',current_date,'
 update public.organizations set verification_status='verified' where id=(select id from target_org);
 set constraints all immediate;
 set constraints all deferred;
-set local role authenticated;
-select set_config('request.jwt.claim.sub','52000000-0000-4000-8000-000000000010',true);
+set local role anon;
 select extensions.is(
  (select organization_name from public.get_verified_organization_membership_application_target((select id from target_org))),
  'Verified application target'::text,
- 'the exact shared ID resolves only the verified organization display name');
+ 'anonymous visitor resolves only the exact verified organization shared with them');
 select extensions.is(
  (select count(*) from public.get_verified_organization_membership_application_target((select id from draft_org))),
  0::bigint,
  'unverified organizations are not exposed as application targets');
-
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','52000000-0000-4000-8000-000000000010',true);
 select public.assign_organization_application_responsibility(
  (select id from target_org),
  '52000000-0000-4000-8000-000000000013',

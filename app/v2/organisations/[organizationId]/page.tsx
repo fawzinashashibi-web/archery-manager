@@ -69,6 +69,13 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
               {canManageMembershipApplications ? <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adhesions`}>Traiter les demandes d’adhésion →</Link> : null}
             </article>
           ) : null}
+          {(isPresident || isVicePresident) ? (
+            <article className="v2-org-card">
+              <h3>Inscriptions et cotisations</h3>
+              <p>Définir les formules et les tarifs affichés aux candidats avant leur demande d’adhésion.</p>
+              <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/offres-adhesion`}>Gérer les formules et cotisations →</Link>
+            </article>
+          ) : null}
           {organization.verificationStatus === "verified" ? (
             <article className="v2-org-card">
               <h3>Profil public</h3>
