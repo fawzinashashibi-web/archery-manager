@@ -126,7 +126,7 @@ Les deux compositions sont comparées exactement. Le contenu de l'instantané re
 Les registres sont privés, sous RLS forcé et sans lecture directe depuis le navigateur. Les RPC authentifiées d'ouverture et de dépôt dérivent l'identité du déclarant de `auth.uid()` ; les contrôles de fonction, d'adhésion et d'indépendance sont exécutés en base. La migration 0011 ajoute une RPC de lecture participant-scoped : le Président et le second déclarant éligible peuvent consulter l'état du cycle, mais chacun ne voit que sa propre déclaration avant rapprochement. Le second déclarant ne peut pas soumettre avant l'enregistrement du signalement du Président. La composition finale n'est visible qu'après confirmation, par les deux déclarants et le nouveau Président. Les autres comptes, même titulaires d'une autre fonction, n'ont aucun accès à ce cycle ; un compte non autorisé ne peut pas non plus sonder l'existence d'un cycle.
 
 
-Le service TypeScript `lib/v2/organizations/board-change-service.ts` fournit les appels typés d'ouverture, de dépôt et de lecture. Il n'accepte jamais d'identifiant de déclarant : l'identité est portée par la session Auth et contrôlée par les RPC et déclencheurs SQL. Les tests unitaires couvrent les appels, les erreurs, les instantanés JSON génériques et la validation du payload de lecture. La migration 0011 et ses 14 assertions pgTAP sont validées par la CI GitHub sur le commit `94622b9` ; les 158 assertions pgTAP de l'ensemble des migrations passent sur 12 fichiers de test. Le scénario complémentaire vérifie le recours au Trésorier lorsque le Président cumule également le Secrétariat et qu'aucun Secrétaire adjoint actif n'est disponible.
+Le service TypeScript `lib/v2/organizations/board-change-service.ts` fournit les appels typés d'ouverture, de dépôt et de lecture. Il n'accepte jamais d'identifiant de déclarant : l'identité est portée par la session Auth et contrôlée par les RPC et déclencheurs SQL. Les tests unitaires couvrent les appels, les erreurs, les instantanés JSON génériques et la validation du payload de lecture. La migration 0011 et ses assertions pgTAP sont intégrées à la suite complète. Le scénario complémentaire vérifie le recours au Trésorier lorsque le Président cumule également le Secrétariat et qu'aucun Secrétaire adjoint actif n'est disponible.
 
 
 ## Création et accès provisoire du créateur d'une Organisation
@@ -157,4 +157,21 @@ Les migrations de durcissement ajoutées après la première version du workflow
 - La recherche du second déclarant suit l'ordre métier validé et saute les personnes non encore en fonction, les comptes inactifs, les adhésions inactives, les accès d'espace suspendus et les adjoints non activés. Si aucun déclarant indépendant effectif n'existe, le workflow reste bloqué pour régularisation ou examen central.
 - Les deux déclarations d'un cycle divergent restent conservées sans modification. Le Président peut ouvrir un nouveau cycle après cette divergence ; les nouvelles déclarations sont attachées au nouvel identifiant de cycle et ne remplacent jamais les précédentes.
 
-Migrations de durcissement : 20261226002200, 20261226002300, 20261227002200, 20261227002300 et 20261227002400. Les tests pgTAP couvrent notamment l'activation temporaire des adjoints, les nominations futures et le redémarrage d'une procédure après divergence. Le test de régression du redémarrage a été étendu le 27 décembre (plan porté à 42 assertions). **La validation complète de ces migrations et de ces tests reste conditionnée au succès du workflow CI Supabase local du dernier commit ; elle n'est pas déclarée acquise à ce stade.**
+Migrations de durcissement : 20261226002200, 20261226002300, 20261227002200, 20261227002300 et 20261227002400. Les tests pgTAP couvrent notamment l'activation temporaire des adjoints, les nominations futures et le redémarrage d'une procédure après divergence. Le test de régression du redémarrage couvre la conservation des deux déclarations divergentes et l'ouverture d'un nouveau cycle indépendant. La suite complète a été exécutée avec succès le 27 décembre 2026 sur le commit `4bd9e9d` : 60 fichiers de test et 580 assertions pgTAP réussis. Les contrôles applicatifs associés (tests, TypeScript, ESLint ciblé, compilation de production et diagnostic ESLint complet) ont également réussi.
+
+
+## Calendrier des activités de l'Organisation
+
+L'espace Organisation comprend un calendrier collectif mensuel qui distingue les entraînements de l'Organisation, les compétitions et les événements. Il permet de créer, modifier et annuler une activité, avec motif d'annulation et historique d'état. Les dates sont saisies et affichées selon l'heure locale de Paris. La consultation du calendrier ne donne jamais accès aux entraînements individuels, feuilles de marque ou analyses privées des archers. La publication est réservée au Président ou au Vice-président pendant une délégation présidentielle active.
+
+## Notifications personnelles
+
+La page « Mes notifications » est accessible depuis le compte personnel. Elle présente les notifications destinées exclusivement au compte connecté, leur date, leur état de lecture et l'accès à la démarche concernée. Le marquage comme lu est réalisé par une RPC qui vérifie le destinataire en base. Les notifications liées à une demande de fermeture de compte sont adressées aux responsables concernés de chaque Organisation ; aucune notification ne révèle les données d'un autre espace ou d'un autre compte.
+
+## Validation CI — 27 décembre 2026
+
+Le dernier passage complet sur le commit `4bd9e9d` est réussi :
+- suite de base de données Supabase locale : 60 fichiers, 580 assertions pgTAP ;
+- suite applicative, contrôle TypeScript, ESLint ciblé, build de production et diagnostic ESLint complet : succès.
+
+La page de notifications a ensuite reçu un complément d'expérience utilisateur pour confirmer le marquage comme lu et signaler un échec. Ce complément est en attente de son propre passage CI.
