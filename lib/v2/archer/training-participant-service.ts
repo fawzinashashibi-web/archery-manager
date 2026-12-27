@@ -10,7 +10,7 @@ export class ArcherTrainingParticipantServiceError extends Error {
  readonly code?:string;
  constructor(message:string,code?:string){super(message);this.name="ArcherTrainingParticipantServiceError";this.code=code;}
 }
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{3,4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function isRecord(value:unknown):value is Record<string,unknown>{return value!==null&&typeof value==="object"&&!Array.isArray(value);}
 function parseParticipant(value:unknown):ArcherTrainingParticipant{
  if(!isRecord(value)||typeof value.id!=="string"||!UUID.test(value.id)||
