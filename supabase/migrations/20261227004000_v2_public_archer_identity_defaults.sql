@@ -99,4 +99,13 @@ grant execute on function public.save_my_archer_profile_visibility(jsonb) to aut
 
 comment on function app_private.initialize_archer_profile_visibility() is
   'Initializes the registered Archer public identity card with public name and city defaults; email remains private.';
+
+comment on table public.archer_profiles is
+  'Personal Archer profile. First name, last name and city are publicly discoverable by default; all other profile data remains restricted unless explicitly authorized.';
+comment on column public.archer_profiles.first_name is
+  'Public identity-card field by default; the owner may change its audience visibility.';
+comment on column public.archer_profiles.last_name is
+  'Public identity-card field by default; the owner may change its audience visibility.';
+comment on column public.archer_profiles.city is
+  'Public identity-card field by default; the owner may change its audience visibility.';
 commit;
