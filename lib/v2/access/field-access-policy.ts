@@ -151,7 +151,7 @@ export function validateFieldAccessPolicy(value: unknown): value is FieldAccessP
   return true;
 }
 
-/** Organization identity fields are public; Archer identity fields remain private until the owner opts in. */
+/** Organization identity fields are public; Archer name and city are public by default, while other personal fields remain restricted. */
 export const ORGANIZATION_FIELD_POLICIES = {
   displayName: { kind: "required_public" },
   acronym: { kind: "required_public" },
@@ -186,14 +186,14 @@ export const ARCHER_FIELD_POLICIES = {
     kind: "owner_configurable_restricted",
     requiredAudiences: [],
     configurableAudiences: ["public", "other_archers"],
-    enabledAudiences: [],
+    enabledAudiences: ["public", "other_archers"],
     purposes: ["profile_display"],
   },
   lastName: {
     kind: "owner_configurable_restricted",
     requiredAudiences: [],
     configurableAudiences: ["public", "other_archers"],
-    enabledAudiences: [],
+    enabledAudiences: ["public", "other_archers"],
     purposes: ["profile_display"],
   },
   city: {
@@ -228,9 +228,9 @@ export const ARCHER_FIELD_POLICIES = {
   contactEmail: {
     kind: "owner_configurable_restricted",
     requiredAudiences: [],
-    configurableAudiences: ["public", "other_archers", "affiliated_organization"],
+    configurableAudiences: ["affiliated_organization"],
     enabledAudiences: [],
-    purposes: ["profile_display", "membership_administration"],
+    purposes: ["membership_administration"],
   },
   emergencyContact: {
     kind: "restricted",
