@@ -9,15 +9,17 @@ import { calculateArcherTrainingScorecard, type ArcherTrainingScorecardMark } fr
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingScorecard, listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingScorecardEditor from "./scorecard-editor";
+import {validateIndividualOpenCourseTargetCountAction} from "@/app/v2/archer/training-actions";
 
 export default async function ArcherTrainingScorecardPage({
  params, searchParams,
 }: {
  params: Promise<{ sessionId: string }>;
- searchParams: Promise<{ courseId?: string }>;
+ searchParams: Promise<{ courseId?: string; nombre-final-valide?: string; erreur?: string }>;
 }) {
  await requireCurrentAccount();
- const [{sessionId},{courseId}] = await Promise.all([params,searchParams]);
+ const [{sessionId},query] = await Promise.all([params,searchParams]);
+ const courseId=query.courseId;
  const supabase = await createClient();
  const [sessions,courses,storedMarks] = await Promise.all([
   listMyArcherTrainingSessions(supabase),
@@ -85,6 +87,8 @@ export default async function ArcherTrainingScorecardPage({
    <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT PERSONNEL</p>
    <h1 id="scorecard-title">Feuille de marque</h1>
    <p className="v2-auth-intro">{session.title} · {selected.course_name}</p>
+   {query["nombre-final-valide"]==="1" ? <p role="status" className="my-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Le nombre final de cibles de ce parcours a été validé.</p> : null}
+   {query.erreur ? <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Impossible de valider ce nombre final. Vérifiez les impacts enregistrés et le nombre de cibles.</p> : null}
    <p className="text-sm text-slate-600">Chaque flèche est associée à une cible, un composant physique éventuel, une voie et une zone d’impact. Les points sont calculés automatiquement avec le moteur de score V1 et le barème figé dans le parcours.</p>
    <div className="my-4 flex flex-wrap gap-2">
     {courses.map((course)=><Link key={course.id} className={course.id===selected.id?"rounded-lg bg-blue-700 px-3 py-2 text-sm text-white":"rounded-lg border border-slate-300 px-3 py-2 text-sm"} href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>{course.course_name}</Link>)}
@@ -95,6 +99,8 @@ export default async function ArcherTrainingScorecardPage({
     <div><strong className="block text-2xl tabular-nums">{targetsCount}</strong><span className="text-xs text-slate-600">Cibles configurées</span></div>
     <div><strong className="block text-2xl tabular-nums">{arrows}</strong><span className="text-xs text-slate-600">Flèches enregistrées</span></div>
    </section>}
+   {snapshot.course.targetMode==="open" && selected.validated_target_count===null ? <form action={validateIndividualOpenCourseTargetCountAction} className="my-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-3"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={selected.id}/><label className="min-w-0 flex-1 space-y-1 text-sm">Nombre final de cibles effectivement tirées<input name="target_count" type="number" min={1} max={snapshot.targets.length} required className="w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Nombre final"/></label><button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider le nombre final</button></form> : null}
+   {selected.validated_target_count!==null ? <p className="my-3 text-sm font-medium">Nombre final validé : {selected.validated_target_count} cible(s).</p> : null}
    <ArcherTrainingScorecardEditor sessionId={sessionId} courseId={selected.id} lanes={lanes}/>
    <p className="mt-5 text-xs text-slate-500">Le résultat est privé et rattaché à votre séance personnelle. Les responsables de votre organisation ne peuvent pas consulter cette feuille d’entraînement.</p>
   </section>

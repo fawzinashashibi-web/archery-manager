@@ -3,7 +3,7 @@ import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,saveMyArcherTrainingArrow,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,setMyArcherTrainingMode} from "@/lib/v2/archer/training-service";
-import {listMyArcherTrainingCourses} from "@/lib/v2/archer/course-service";
+import {listMyArcherTrainingCourses,validateMyArcherTrainingOpenCourseTargetCount} from "@/lib/v2/archer/course-service";
 import {calculateArcherTrainingScorecard,type ArcherTrainingScorecardMark} from "@/lib/v2/archer/training-scorecard-calculation";
 import {buildTrainingScoringLanes} from "@/lib/data/training-score-calculation";
 function value(formData:FormData,key:string):string{return String(formData.get(key)??"").trim();}
@@ -145,4 +145,15 @@ export async function deleteArcherTrainingScorecardShotAction(formData:FormData)
  try{await deleteMyArcherTrainingScorecardShot(supabase,shotId);}
  catch{redirect("/v2/archer/activites/entrainements?erreur=feuille");}
  redirect("/v2/archer/activites/entrainements?feuille=1");
+}
+
+export async function validateIndividualOpenCourseTargetCountAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=value(formData,"session_id"),courseId=value(formData,"course_id"),targetCount=Number(value(formData,"target_count"));
+ if(!sessionId||!courseId||!Number.isInteger(targetCount)||targetCount<1||targetCount>1000)
+  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?erreur=nombre-final`);
+ const supabase=await createClient();
+ try{await validateMyArcherTrainingOpenCourseTargetCount(supabase,{courseId,targetCount});}
+ catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?erreur=validation-open`);}
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?courseId=${encodeURIComponent(courseId)}&nombre-final-valide=1`);
 }
