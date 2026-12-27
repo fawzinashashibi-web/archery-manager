@@ -43,22 +43,24 @@ select public.assign_organization_application_responsibility((select id from adj
  '68000000-0000-4000-8000-000000000004','treasurer');
 reset role;
 
+select set_config('request.jwt.claim.sub','68000000-0000-4000-8000-000000000002',true);
 insert into public.organization_adjunct_delegations(
  organization_id,titular_assignment_id,adjunct_account_id,assigned_by_account_id,assigned_on
 )
 select id,(select id from adjunct_secretary_assignment),'68000000-0000-4000-8000-000000000003',
- '68000000-0000-4000-8000-000000000001',current_date from adjunct_authority_org;
+ '68000000-0000-4000-8000-000000000002',current_date from adjunct_authority_org;
 
 insert into adjunct_secretary_delegation
 select d.id from public.organization_adjunct_delegations d
 where d.organization_id=(select id from adjunct_authority_org)
  and d.adjunct_account_id='68000000-0000-4000-8000-000000000003';
 
+select set_config('request.jwt.claim.sub','68000000-0000-4000-8000-000000000004',true);
 insert into public.organization_adjunct_delegations(
  organization_id,titular_assignment_id,adjunct_account_id,assigned_by_account_id,assigned_on
 )
 select id,(select id from adjunct_treasurer_assignment),'68000000-0000-4000-8000-000000000005',
- '68000000-0000-4000-8000-000000000001',current_date from adjunct_authority_org;
+ '68000000-0000-4000-8000-000000000004',current_date from adjunct_authority_org;
 
 insert into adjunct_treasurer_delegation
 select d.id from public.organization_adjunct_delegations d
