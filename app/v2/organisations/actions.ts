@@ -43,7 +43,7 @@ export async function saveOrganizationPublicProfileAction(formData: FormData): P
       city: String(formData.get("city") ?? ""),
       currentPresidentName: String(formData.get("current_president_name") ?? ""),
       publicContactEmail: String(formData.get("public_contact_email") ?? ""),
-      logoUrl: String(formData.get("logo_url") ?? "") || null,
+      logoUrl: (await getMyOrganizationPublicProfile(supabase, organizationId)).logoUrl,
       publicPhone: String(formData.get("public_phone") ?? "") || null,
       website: String(formData.get("website") ?? "") || null,
       description: String(formData.get("description") ?? "") || null,

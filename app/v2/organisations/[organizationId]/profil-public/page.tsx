@@ -5,14 +5,14 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { getMyOrganizationPublicProfile } from "@/lib/v2/organizations/organization-public-profile-service";
-import { saveOrganizationPublicProfileAction } from "../../actions";
+import { removeOrganizationLogoAction, saveOrganizationPublicProfileAction, uploadOrganizationLogoAction } from "../../actions";
 
 async function PublicProfileContent({
   params,
   searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
-  searchParams: Promise<{ erreur?: string; enregistre?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; logo?: string }>;
 }) {
   await requireCurrentAccount();
   const [{ organizationId }, query] = await Promise.all([params, searchParams]);
@@ -38,8 +38,28 @@ async function PublicProfileContent({
       <p className="v2-auth-intro">Les informations d’identité ci-dessous seront publiques lorsque l’Organisation sera vérifiée. Les coordonnées facultatives restent masquées tant que vous ne cochez pas leur publication.</p>
       {query.erreur === "enregistrement" ? <p className="v2-auth-error" role="alert">Enregistrement impossible. Vérifiez les champs et vos droits.</p> : null}
       {query.enregistre === "1" ? <p role="status">Profil enregistré.</p> : null}
+      {query.logo === "1" ? <p role="status">Logo mis à jour.</p> : null}
+      {query.logo === "retire" ? <p role="status">Logo supprimé.</p> : null}
+      {query.erreur === "logo" ? <p className="v2-auth-error" role="alert">Téléversement impossible. Utilisez un fichier PNG, JPEG ou WebP de 5 Mo maximum.</p> : null}
+      {query.erreur === "suppression-logo" ? <p className="v2-auth-error" role="alert">La suppression du logo n’a pas pu être finalisée.</p> : null}
       <form action={saveOrganizationPublicProfileAction} className="v2-auth-form">
         <input type="hidden" name="organization_id" value={organizationId} />
+        <h2>Logo de l’Organisation</h2>
+        {profile.logoUrl ? (
+          <img src={profile.logoUrl} alt={"Logo actuel de " + organization.displayName} className="max-h-36 max-w-56 object-contain" />
+        ) : <p>Aucun logo enregistré.</p>}
+        <form action={uploadOrganizationLogoAction} className="v2-auth-form">
+          <input type="hidden" name="organization_id" value={organizationId} />
+          <label htmlFor="organization-logo-file">Choisir un logo (PNG, JPEG ou WebP — 5 Mo maximum)</label>
+          <input id="organization-logo-file" name="logo_file" type="file" accept="image/png,image/jpeg,image/webp" required />
+          <button type="submit">Téléverser le logo</button>
+        </form>
+        {profile.logoUrl ? (
+          <form action={removeOrganizationLogoAction} className="v2-auth-form">
+            <input type="hidden" name="organization_id" value={organizationId} />
+            <button type="submit" className="v2-auth-secondary">Supprimer le logo</button>
+          </form>
+        ) : null}
         <h2>Identité publique obligatoire</h2>
         <label htmlFor="organization-acronym">Acronyme</label>
         <input id="organization-acronym" name="acronym" required minLength={1} maxLength={32} defaultValue={profile.acronym} />
@@ -51,9 +71,6 @@ async function PublicProfileContent({
         <input id="organization-president-name" name="current_president_name" required minLength={2} maxLength={160} defaultValue={profile.currentPresidentName} />
         <label htmlFor="organization-public-email">Adresse e-mail publique de contact</label>
         <input id="organization-public-email" name="public_contact_email" type="email" required defaultValue={profile.publicContactEmail} />
-        <label htmlFor="organization-logo-url">Adresse HTTPS du logo (facultatif pour le moment)</label>
-        <input id="organization-logo-url" name="logo_url" type="url" placeholder="https://" defaultValue={profile.logoUrl ?? ""} />
-
         <h2>Coordonnées facultatives</h2>
         <label htmlFor="organization-phone">Téléphone public</label>
         <input id="organization-phone" name="public_phone" type="tel" maxLength={40} defaultValue={profile.publicPhone ?? ""} />
