@@ -110,6 +110,15 @@ export async function saveMyArcherTrainingCourse(client:ArcherTrainingCourseRpcC
  return result.data;
 }
 
+export async function reorderMyArcherTrainingCourses(client:ArcherTrainingCourseRpcClient,input:{sessionId:string;courseIds:string[]}):Promise<number>{
+ if(!UUID.test(input.sessionId)||!Array.isArray(input.courseIds)||input.courseIds.length<1||input.courseIds.length>100||input.courseIds.some(id=>!UUID.test(id))||new Set(input.courseIds).size!==input.courseIds.length){
+  throw new ArcherTrainingCourseServiceError("Invalid course ordering request");
+ }
+ const result=await client.rpc("reorder_my_archer_training_courses",{p_session_id:input.sessionId,p_course_ids:input.courseIds});
+ if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(result.data!==input.courseIds.length)throw new ArcherTrainingCourseServiceError("The reorder course RPC returned an invalid course count");
+ return input.courseIds.length;
+}
 export async function renameMyArcherTrainingCourse(client:ArcherTrainingCourseRpcClient,input:{courseId:string;courseName:string}):Promise<string>{
  const name=input.courseName.trim();
  if(!UUID.test(input.courseId)||name.length<1||name.length>160) throw new ArcherTrainingCourseServiceError("Course name must contain between 1 and 160 characters");
