@@ -7,6 +7,8 @@ export interface ArcherTrainingCourse {
  course_name:string;
  configuration_snapshot:ActivityCourseSnapshot;
  created_at:string;
+ validated_target_count:number|null;
+ target_count_validated_at:string|null;
 }
 export interface ArcherTrainingCourseRpcClient {
  rpc(name:string,args?:Record<string,unknown>):PromiseLike<{data:unknown;error:{message:string;code?:string}|null}>;
@@ -77,6 +79,8 @@ function parseCourse(value:unknown):ArcherTrainingCourse{
   typeof value.session_id!=="string"||!UUID.test(value.session_id)||
   !Number.isInteger(value.course_order)||Number(value.course_order)<1||Number(value.course_order)>100||
   typeof value.course_name!=="string"||typeof value.created_at!=="string"||
+  (value.validated_target_count!==null&&value.validated_target_count!==undefined&&(!Number.isInteger(value.validated_target_count)||Number(value.validated_target_count)<1||Number(value.validated_target_count)>1000))||
+  (value.target_count_validated_at!==null&&value.target_count_validated_at!==undefined&&typeof value.target_count_validated_at!=="string")||
   !isCourseSnapshot(value.configuration_snapshot)){
   throw new ArcherTrainingCourseServiceError("The private course RPC returned an invalid course snapshot");
  }
@@ -104,4 +108,21 @@ export async function saveMyArcherTrainingCourse(client:ArcherTrainingCourseRpcC
  if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
  if(typeof result.data!=="string"||!UUID.test(result.data))throw new ArcherTrainingCourseServiceError("The save course RPC did not return a valid UUID");
  return result.data;
+}
+
+export async function validateMyArcherTrainingOpenCourseTargetCount(
+ client:ArcherTrainingCourseRpcClient,input:{courseId:string;targetCount:number}
+):Promise<{courseId:string;targetCount:number;validatedAt:string}>{
+ if(!UUID.test(input.courseId)||!Number.isInteger(input.targetCount)||input.targetCount<1||input.targetCount>1000){
+  throw new ArcherTrainingCourseServiceError("The final target count must be between 1 and 1,000");
+ }
+ const result=await client.rpc("validate_my_archer_training_open_course_target_count",{
+  p_course_id:input.courseId,p_target_count:input.targetCount,
+ });
+ if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(!record(result.data)||result.data.course_id!==input.courseId||
+  result.data.validated_target_count!==input.targetCount||typeof result.data.target_count_validated_at!=="string"){
+  throw new ArcherTrainingCourseServiceError("The Open course validation returned an invalid result");
+ }
+ return {courseId:input.courseId,targetCount:input.targetCount,validatedAt:result.data.target_count_validated_at};
 }
