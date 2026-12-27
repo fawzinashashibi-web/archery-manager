@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(15);
+select extensions.plan(20);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('55000000-0000-4000-8000-000000000001','authenticated','authenticated','president-access@example.test','x',now(),'{}','{}',now(),now()),
@@ -86,6 +86,26 @@ select extensions.ok(not app_private.has_organization_member_space_access((selec
 select extensions.is((select count(*) from public.organization_member_access_events
  where membership_id=(select id from access_test_membership)),4::bigint,
  'Grant, suspension, reactivation and revocation are all preserved in append-only history');
+select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000002',true);
+set local role authenticated;
+select extensions.is(
+ (select count(*) from public.get_organization_member_access_events((select id from access_test_org))),
+ 4::bigint,
+ 'Authorized IT Manager can consult the complete access decision history');
+select extensions.ok(
+ (select event_type='access_revoked' and actor_email='it-access@example.test'
+   and member_email='member-access@example.test' and reason='Retrait définitif de cet accès organisationnel'
+  from public.get_organization_member_access_events((select id from access_test_org),1)),
+ 'History shows the latest decision, affected member, actor and reason');
+select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000003',true);
+select extensions.throws_ok(
+ pg_catalog.format('select count(*) from public.get_organization_member_access_events(%L)',(select id from access_test_org)),
+ '42501',null,'Ordinary members cannot consult access administration history');
+reset role;
+select extensions.ok(
+ not pg_catalog.has_function_privilege('anon','public.get_organization_member_access_events(uuid,integer)','EXECUTE'),
+ 'Anonymous users cannot consult organization access history');
+
 select extensions.ok((select status='revoked' from public.organization_member_access_grants where id=(select id from access_test_grant)),
  'Revoked grant remains as immutable historical record');
 select extensions.ok(not pg_catalog.has_table_privilege('authenticated','public.organization_member_access_events','select'),

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   listOrganizationMemberAccess,
+  listOrganizationMemberAccessEvents,
   manageOrganizationMemberAccess,
   OrganizationMemberAccessError,
   type OrganizationMemberAccessRpcClient,
@@ -53,4 +54,28 @@ test("preserves Supabase authorization errors", async () => {
     () => listOrganizationMemberAccess(client(null, { message: "Not authorized", code: "42501" }).rpcClient, organizationId),
     (error: unknown) => error instanceof OrganizationMemberAccessError && error.code === "42501",
   );
+});
+
+test("lists immutable access decisions with actor, subject, reason and date", async () => {
+  const { rpcClient, calls } = client([{
+    event_id: "17",
+    membership_id: membershipId,
+    account_id: organizationId,
+    member_email: "member@example.test",
+    event_type: "access_suspended",
+    actor_account_id: grantId,
+    actor_email: "president@example.test",
+    reason: "Suspension décidée par le bureau",
+    recorded_at: "2026-12-27T10:00:00Z",
+  }]);
+  const events = await listOrganizationMemberAccessEvents(rpcClient, organizationId);
+  assert.equal(events[0].eventId, 17);
+  assert.equal(events[0].eventType, "access_suspended");
+  assert.equal(events[0].actorEmail, "president@example.test");
+  assert.equal(calls[0].name, "get_organization_member_access_events");
+  assert.equal(calls[0].args?.p_limit, 100);
+});
+test("rejects malformed access history and unsupported history limits", async () => {
+  await assert.rejects(() => listOrganizationMemberAccessEvents(client([]).rpcClient, organizationId, 0), OrganizationMemberAccessError);
+  await assert.rejects(() => listOrganizationMemberAccessEvents(client([{}]).rpcClient, organizationId), OrganizationMemberAccessError);
 });

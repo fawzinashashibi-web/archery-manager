@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listOrganizationMemberAccess, OrganizationMemberAccessError } from "@/lib/v2/organizations/member-access-admin-service";
+import { listOrganizationMemberAccess, listOrganizationMemberAccessEvents, OrganizationMemberAccessError } from "@/lib/v2/organizations/member-access-admin-service";
 import { manageOrganizationMemberAccessAction } from "./actions";
 
 const statusLabel = { active: "Accès actif", suspended: "Accès suspendu" } as const;
@@ -27,7 +27,7 @@ async function AccessContent({
   let members;
   let denied = false;
   try {
-    members = await listOrganizationMemberAccess(supabase, organizationId);
+    members = await listOrganizationMemberAccess(supabase, organizationId);\n    history = await listOrganizationMemberAccessEvents(supabase, organizationId);
   } catch (error) {
     if (error instanceof OrganizationMemberAccessError && error.code === "42501") denied = true;
     else throw error;
@@ -40,9 +40,6 @@ async function AccessContent({
       <h1>Accès à l’espace Organisation</h1>
       <p className="v2-auth-intro">
         Cette gestion concerne uniquement l’accès à l’espace de cette Organisation. Elle ne modifie ni l’adhésion, ni le compte personnel Archery Manager, ni les droits dans une autre Organisation. Chaque décision exige un motif et conserve son historique.
-      </p>
-      <p className="v2-auth-legal">
-        Phase de fondation : les décisions sont enregistrées et auditées. Le raccordement du contrôle effectif à toutes les fonctions protégées de l’espace Organisation reste en cours ; ne pas utiliser encore une suspension ou un retrait comme mesure de blocage opérationnel.
       </p>
       {query.operation === "grant" ? <p className="v2-auth-success" role="status">L’accès a été créé.</p> : null}
       {query.operation === "suspend" ? <p className="v2-auth-success" role="status">L’accès a été suspendu.</p> : null}
@@ -92,6 +89,34 @@ async function AccessContent({
           {(members ?? []).length === 0 ? <div className="v2-org-empty"><h2>Aucun membre actif</h2><p>Un accès ne peut être attribué qu’à une personne disposant d’une adhésion active.</p></div> : null}
         </div>
       )}
+      {!denied ? (
+        <section className="v2-org-card">
+          <h2>Historique des décisions d’accès</h2>
+          <p>Les créations, suspensions, rétablissements et retraits sont conservés avec leur motif, leur auteur et leur date. Cet historique concerne uniquement cette Organisation.</p>
+          {history.length === 0 ? <p>Aucune décision enregistrée.</p> : (
+            <div className="v2-org-list">
+              {history.map((event) => (
+                <article className="v2-org-empty" key={event.eventId}>
+                  <div className="v2-org-card-top">
+                    <div>
+                      <h3>{({
+                        access_granted: "Accès créé",
+                        access_suspended: "Accès suspendu",
+                        access_reactivated: "Accès rétabli",
+                        access_revoked: "Accès retiré",
+                      } as const)[event.eventType]}</h3>
+                      <p>Personne concernée : {event.memberEmail ?? event.accountId}</p>
+                      <p>Décision prise par : {event.actorEmail ?? "Compte indisponible"}</p>
+                    </div>
+                    <span className="v2-org-status">{new Date(event.recordedAt).toLocaleString("fr-FR")}</span>
+                  </div>
+                  <p><strong>Motif :</strong> {event.reason}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
       <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
     </section>
   );

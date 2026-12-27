@@ -83,3 +83,55 @@ export async function manageOrganizationMemberAccess(
   }
   return result;
 }
+
+export type OrganizationMemberAccessEventType = "access_granted" | "access_suspended" | "access_reactivated" | "access_revoked";
+export interface OrganizationMemberAccessEvent {
+  eventId: number;
+  membershipId: string;
+  accountId: string;
+  memberEmail: string | null;
+  eventType: OrganizationMemberAccessEventType;
+  actorAccountId: string | null;
+  actorEmail: string | null;
+  reason: string;
+  recordedAt: string;
+}
+export async function listOrganizationMemberAccessEvents(
+  client: OrganizationMemberAccessRpcClient,
+  organizationId: string,
+  limit = 100,
+): Promise<OrganizationMemberAccessEvent[]> {
+  if (!UUID.test(organizationId)) throw new OrganizationMemberAccessError("organizationId must be a valid UUID");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw new OrganizationMemberAccessError("History limit must be between 1 and 200");
+  const result = await call(client, "get_organization_member_access_events", {
+    p_organization_id: organizationId,
+    p_limit: limit,
+  });
+  if (!Array.isArray(result)) throw new OrganizationMemberAccessError("The organization member access history is invalid");
+  return result.map((item): OrganizationMemberAccessEvent => {
+    if (!isRecord(item) ||
+      !(typeof item.event_id === "number" || (typeof item.event_id === "string" && /^\\d+$/.test(item.event_id))) ||
+      typeof item.membership_id !== "string" || !UUID.test(item.membership_id) ||
+      typeof item.account_id !== "string" || !UUID.test(item.account_id) ||
+      !(item.member_email === null || typeof item.member_email === "string") ||
+      !["access_granted", "access_suspended", "access_reactivated", "access_revoked"].includes(String(item.event_type)) ||
+      !(item.actor_account_id === null || (typeof item.actor_account_id === "string" && UUID.test(item.actor_account_id))) ||
+      !(item.actor_email === null || typeof item.actor_email === "string") ||
+      typeof item.reason !== "string" || typeof item.recorded_at !== "string") {
+      throw new OrganizationMemberAccessError("The organization member access history contains invalid data");
+    }
+    const eventId = Number(item.event_id);
+    if (!Number.isSafeInteger(eventId) || eventId < 1) throw new OrganizationMemberAccessError("The organization member access event identifier is invalid");
+    return {
+      eventId,
+      membershipId: item.membership_id,
+      accountId: item.account_id,
+      memberEmail: item.member_email,
+      eventType: item.event_type as OrganizationMemberAccessEventType,
+      actorAccountId: item.actor_account_id,
+      actorEmail: item.actor_email,
+      reason: item.reason,
+      recordedAt: item.recorded_at,
+    };
+  });
+}
