@@ -4,7 +4,7 @@ import {
   cancelOrganizationActivity,
   createOrganizationActivity,
   listOrganizationActivities,
-  updateOrganizationActivity,
+  updateOrganizationActivity,\n  toOrganizationDateTimeLocalInput,
   OrganizationActivityServiceError,
   type OrganizationActivityRpcClient,
 } from "../lib/v2/organizations/activity-service";
@@ -76,4 +76,11 @@ test("rejects invalid activity updates before calling the RPC",async()=>{
  const c=fakeClient();
  await assert.rejects(updateOrganizationActivity(c.rpcClient,{organizationId,activityId,activityType:"event",title:"x",startsAt:"2027-04-10T09:00",endsAt:"2027-04-10T11:00"}),OrganizationActivityServiceError);
  assert.equal(c.calls.length,0);
+});
+
+test("formats database timestamps for editable local date-time controls", () => {
+  assert.equal(toOrganizationDateTimeLocalInput("2027-04-10 09:30:00"), "2027-04-10T09:30");
+  assert.equal(toOrganizationDateTimeLocalInput("2027-04-10T09:30:00"), "2027-04-10T09:30");
+  assert.equal(toOrganizationDateTimeLocalInput("2027-04-10T09:30:00+02:00"), "2027-04-10T09:30");
+  assert.equal(toOrganizationDateTimeLocalInput("invalid"), "");
 });

@@ -1,4 +1,9 @@
-export type OrganizationActivityType = "organization_training" | "competition" | "event";
+export function toOrganizationDateTimeLocalInput(value: string): string {
+  const normalized = value.trim().replace(" ", "T");
+  const match = /^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2})/.exec(normalized);
+  return match?.[1] ?? "";
+}
+\nexport type OrganizationActivityType = "organization_training" | "competition" | "event";
 export type OrganizationActivityStatus = "scheduled" | "cancelled";
 export interface OrganizationActivity {
   activityId: string;
