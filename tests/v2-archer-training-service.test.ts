@@ -11,7 +11,7 @@ function client(data:unknown=id,error:{message:string;code?:string}|null=null){
  return{rpcClient,calls};
 }
 test("lists and parses the account's private training sessions",async()=>{
- const c=client([{id,training_date:"2026-12-20",title:"Séance parcours",location:"Terrain",duration_minutes:90,notes:"Régularité",score_total:null,spot_count:null,targets_shot:null,arrows_shot:null,created_at:"2026-12-20T10:00:00Z",updated_at:"2026-12-20T10:00:00Z"}]);
+ const c=client([{id,training_date:"2026-12-20",title:"Séance parcours",location:"Terrain",duration_minutes:90,notes:"Régularité",training_mode:"individual",score_total:null,spot_count:null,targets_shot:null,arrows_shot:null,created_at:"2026-12-20T10:00:00Z",updated_at:"2026-12-20T10:00:00Z"}]);
  const rows=await listMyArcherTrainingSessions(c.rpcClient);
  assert.equal(rows[0].title,"Séance parcours");assert.equal(c.calls[0].name,"get_my_archer_training_sessions");
 });
