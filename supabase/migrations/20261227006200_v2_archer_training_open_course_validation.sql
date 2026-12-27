@@ -99,7 +99,7 @@ comment on function public.validate_my_archer_training_open_course_target_count(
 
 create or replace function public.get_my_archer_training_courses(p_session_id uuid)
 returns jsonb language plpgsql stable security definer set search_path=''
-as $
+as $$
 declare v_actor uuid:=auth.uid(); v_status public.user_account_status; v_result jsonb;
 begin
  if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
@@ -118,6 +118,6 @@ begin
  where c.session_id=p_session_id and c.account_id=v_actor;
  return v_result;
 end;
-$;
+$$;
 
 commit;
