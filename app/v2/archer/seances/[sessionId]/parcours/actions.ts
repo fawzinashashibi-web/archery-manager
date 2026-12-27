@@ -10,6 +10,17 @@ function formValue(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
 }
 
+async function deletePendingTrainingPhotos(supabase: Awaited<ReturnType<typeof createClient>>, formData: FormData): Promise<void> {
+  const raw = formValue(formData, "deleted_photo_paths");
+  if (!raw) return;
+  let paths: unknown;
+  try { paths = JSON.parse(raw); } catch { return; }
+  if (!Array.isArray(paths) || paths.length > 100 || paths.some((path) => typeof path !== "string" || path.length > 1024)) return;
+  const auth = await supabase.auth.getUser();
+  if (auth.error || !auth.data.user || paths.some((path) => !path.startsWith(auth.data.user.id + "/"))) return;
+  if (paths.length) await supabase.storage.from("archer-training-target-photos").remove(paths);
+}
+
 function courseUrl(sessionId: string, status: string): string {
   return `/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?${status}`;
 }
@@ -51,6 +62,7 @@ export async function saveArcherTrainingCourseAction(formData: FormData): Promis
   }
 
   if (saveError) redirect(courseUrl(sessionId, "erreur=enregistrement"));
+  await deletePendingTrainingPhotos(supabase, formData);
   redirect(courseUrl(sessionId, "enregistre=1"));
 }
 
@@ -90,5 +102,6 @@ export async function appendArcherTrainingOpenCourseTargetsAction(formData:FormD
  }catch{
   redirect(courseUrl(sessionId,"erreur=ajout-cibles"));
  }
+ await deletePendingTrainingPhotos(supabase, formData);
  redirect(courseUrl(sessionId,"cibles-ajoutees=1"));
 }

@@ -24,6 +24,7 @@ export default function ArcherTrainingCourseEditor({
 }) {
   const [courseId] = useState(() => appendCourse?.snapshotCourseId ?? crypto.randomUUID());
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [pendingPhotoDeletions, setPendingPhotoDeletions] = useState<string[]>([]);
   const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(appendCourse?.regulation ?? "");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(appendCourse?.preset ?? "");
@@ -58,7 +59,7 @@ export default function ArcherTrainingCourseEditor({
       if (componentIndex === undefined) updateTarget(targetIndex, { photoPath: path });
       else updateComponent(targetIndex, componentIndex, { photoPath: path });
       if (previousPath) {
-        await supabase.storage.from("archer-training-target-photos").remove([previousPath]);
+        setPendingPhotoDeletions((current) => [...new Set([...current, previousPath])]);
         setPhotoUrls((current) => { const next = { ...current }; delete next[previousPath]; return next; });
       }
       setError("");
@@ -69,11 +70,7 @@ export default function ArcherTrainingCourseEditor({
 
   async function removePhoto(path: string | undefined, targetIndex: number, componentIndex?: number) {
     if (!path) return;
-    const result = await createClient().storage.from("archer-training-target-photos").remove([path]);
-    if (result.error) {
-      setError(result.error.message);
-      return;
-    }
+    setPendingPhotoDeletions((current) => [...new Set([...current, path])]);
     setPhotoUrls((current) => {
       const next = { ...current };
       delete next[path];
@@ -94,11 +91,7 @@ export default function ArcherTrainingCourseEditor({
     if (target) {
       const paths = [target.photoPath, ...target.components.map((component) => component.photoPath)].filter((value): value is string => Boolean(value));
       if (paths.length) {
-        const result = await createClient().storage.from("archer-training-target-photos").remove(paths);
-        if (result.error) {
-          setError(result.error.message);
-          return;
-        }
+        setPendingPhotoDeletions((current) => [...new Set([...current, ...paths])]);
         setPhotoUrls((current) => {
           const next = { ...current };
           paths.forEach((photoPath) => delete next[photoPath]);
@@ -143,6 +136,7 @@ export default function ArcherTrainingCourseEditor({
           formData.set("course_name", courseName);
           formData.set("course_order", String(appendCourse?.courseOrder ?? nextOrder));
           formData.set("configuration_snapshot", JSON.stringify(snapshot));
+          formData.set("deleted_photo_paths", JSON.stringify(pendingPhotoDeletions));
           if (appendCourse) {
             formData.set("course_id", appendCourse.id);
             await appendArcherTrainingOpenCourseTargetsAction(formData);
