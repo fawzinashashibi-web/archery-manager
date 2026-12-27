@@ -4,14 +4,15 @@ select extensions.plan(10);
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.submit_organization_membership_application(uuid)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.withdraw_organization_membership_application(uuid)','EXECUTE')
- and pg_catalog.has_function_privilege('authenticated','public.record_organization_application_decision(uuid,text,date,text,text)','EXECUTE')
+ and pg_catalog.has_function_privilege('authenticated','public.record_organization_application_decision_and_admission(uuid,text,date,text,text,date)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.get_my_organization_membership_applications()','EXECUTE'),
- 'authenticated users can call scoped application workflow');
+ 'authenticated users can call the scoped application and atomic admission workflows');
 select extensions.ok(
  not pg_catalog.has_function_privilege('anon','public.submit_organization_membership_application(uuid)','EXECUTE')
- and not pg_catalog.has_table_privilege('authenticated','public.organization_membership_applications','SELECT')
- and not pg_catalog.has_table_privilege('authenticated','public.organization_membership_applications','INSERT'),
- 'anonymous and direct browser table access are denied');
+ and not pg_catalog.has_function_privilege('authenticated','public.organization_membership_applications','SELECT')
+ and not pg_catalog.has_table_privilege('authenticated','public.organization_membership_applications','INSERT')
+ and not pg_catalog.has_function_privilege('authenticated','public.record_organization_application_decision(uuid,text,date,text,text)','EXECUTE'),
+ 'anonymous, direct table access, and standalone decision recording are denied');
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('51500000-0000-4000-8000-000000000001','authenticated','authenticated','app-secretary@example.test','x',now(),'{}','{}',now(),now()),
  ('51500000-0000-4000-8000-000000000002','authenticated','authenticated','applicant@example.test','x',now(),'{}','{}',now(),now()),
@@ -48,8 +49,8 @@ insert into second_app select public.submit_organization_membership_application(
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','51500000-0000-4000-8000-000000000001',true);
-insert into refused_decision select public.record_organization_application_decision(
- (select id from second_app),'refused',current_date,'Conseil d’administration','PV-REFUS-01');
+insert into refused_decision select public.record_organization_application_decision_and_admission(
+ (select id from second_app),'refused',current_date,'Conseil d’administration','PV-REFUS-01',null);
 reset role;
 select extensions.is((select status from public.organization_membership_applications where id=(select id from second_app)),
  'refused','Secretary records prior collegial refusal without deciding it');
@@ -65,14 +66,15 @@ select extensions.is((select count(*) from public.organization_membership_applic
  3::bigint,'a refused application does not prevent a later distinct application');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','51500000-0000-4000-8000-000000000001',true);
-insert into approved_decision select public.record_organization_application_decision(
- (select id from third_app),'approved',current_date,'Conseil d’administration','PV-APPROVAL-02');
-insert into admitted_member select public.record_organization_membership(
- (select id from app_org),'51500000-0000-4000-8000-000000000002',current_date,(select id from approved_decision));
+insert into approved_decision select public.record_organization_application_decision_and_admission(
+ (select id from third_app),'approved',current_date,'Conseil d’administration','PV-APPROVAL-02',current_date);
 reset role;
+insert into admitted_member
+select id from public.organization_memberships
+where organization_id=(select id from app_org) and account_id='51500000-0000-4000-8000-000000000002' and status='active';
 select extensions.is((select status from public.organization_membership_applications where id=(select id from third_app)),
- 'admitted','recording membership closes the approved application as admitted');
+ 'approved','atomic approval closes the application as approved');
 select extensions.is((select count(*) from public.organization_membership_events where membership_id=(select id from admitted_member) and event_type='membership_recorded'),
- 1::bigint,'membership admission remains linked to its decision-backed event');
+ 1::bigint,'atomic admission creates the membership and its decision-backed event');
 select * from extensions.finish();
 rollback;
