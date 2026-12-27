@@ -34,7 +34,8 @@ begin
    and m.status = 'active' and m.joined_on <= current_date
   where a.organization_id = p_organization_id
     and a.office_code = 'secretary' and a.status = 'active'
-    and a.assigned_on <= current_date;
+    and a.assigned_on <= current_date
+    and app_private.has_organization_member_space_access(p_organization_id, a.account_id);
 
   if v_president is null or v_secretary is null then return; end if;
 
@@ -56,6 +57,7 @@ begin
   where d.organization_id = p_organization_id
     and d.titular_assignment_id = v_secretary_assignment
     and d.status = 'active' and d.assigned_on <= current_date
+    and app_private.has_organization_member_space_access(p_organization_id, d.adjunct_account_id)
   limit 1;
 
   if v_candidate is not null then
@@ -71,7 +73,8 @@ begin
    and m.status = 'active' and m.joined_on <= current_date
   where a.organization_id = p_organization_id
     and a.office_code = 'treasurer' and a.status = 'active'
-    and a.assigned_on <= current_date;
+    and a.assigned_on <= current_date
+    and app_private.has_organization_member_space_access(p_organization_id, a.account_id);
 
   if v_treasurer is not null then
     return query select v_treasurer, 'treasurer'::text;
@@ -94,6 +97,7 @@ begin
    and m.status = 'active' and m.joined_on <= current_date
   where d.organization_id = p_organization_id
     and d.status = 'active' and d.assigned_on <= current_date
+    and app_private.has_organization_member_space_access(p_organization_id, d.adjunct_account_id)
   limit 1;
 
   if v_candidate is not null then
