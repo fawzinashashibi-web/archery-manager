@@ -5,7 +5,7 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { getMyOrganizationPublicProfile } from "@/lib/v2/organizations/organization-public-profile-service";
-import { saveOrganizationPublicProfileAction } from "../actions";
+import { saveOrganizationPublicProfileAction } from "../../actions";
 
 async function PublicProfileContent({
   params,
