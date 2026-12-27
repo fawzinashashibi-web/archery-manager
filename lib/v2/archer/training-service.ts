@@ -5,6 +5,7 @@ export interface ArcherTrainingSession {
   location: string | null;
   duration_minutes: number | null;
   notes: string;
+  training_mode: "individual" | "collective";
   score_total: number | null;
   spot_count: number | null;
   targets_shot: number | null;
@@ -34,6 +35,7 @@ function parseSession(value:unknown):ArcherTrainingSession{
   typeof value.title!=="string"||!(value.location===null||typeof value.location==="string")||
   !(value.duration_minutes===null||(typeof value.duration_minutes==="number"&&Number.isInteger(value.duration_minutes)&&value.duration_minutes>=1&&value.duration_minutes<=1440))||
   typeof value.notes!=="string"||
+  !["individual","collective"].includes(String(value.training_mode))||
   ![value.score_total,value.spot_count,value.targets_shot,value.arrows_shot].every((v)=>v===null||(typeof v==="number"&&Number.isInteger(v)))||
   typeof value.created_at!=="string"||typeof value.updated_at!=="string"){
   throw new ArcherTrainingSessionServiceError("The private training journal RPC returned an invalid session");
