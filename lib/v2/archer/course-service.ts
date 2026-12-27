@@ -132,9 +132,8 @@ export async function appendMyArcherTrainingOpenCourseTargets(client:ArcherTrain
 }):Promise<{courseId:string;addedCount:number;totalCount:number}>{
  const snapshot=input.configurationSnapshot;
  if(!UUID.test(input.courseId)||!isCourseSnapshot(snapshot)||
-  snapshot.courseId!==input.courseId||snapshot.course.id!==input.courseId||
-  snapshot.course.targetMode!=="open"||
-  snapshot.targets.some((target)=>target.target.courseId!==input.courseId||target.target.activityId!==snapshot.activityId)){
+  snapshot.courseId!==snapshot.course.id||snapshot.course.targetMode!=="open"||
+  snapshot.targets.some((target)=>target.target.courseId!==snapshot.course.id||target.target.activityId!==snapshot.activityId)){
   throw new ArcherTrainingCourseServiceError("Invalid Open course target append payload");
  }
  const result=await client.rpc("append_my_archer_training_open_course_targets",{

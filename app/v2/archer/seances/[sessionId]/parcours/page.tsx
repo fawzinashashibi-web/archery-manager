@@ -67,6 +67,7 @@ export default async function ArcherTrainingCoursesPage({
               nextOrder={course.course_order}
               appendCourse={{
                 id: course.id,
+                snapshotCourseId: snapshot.course.id,
                 courseName: course.course_name,
                 courseOrder: course.course_order,
                 targetCount: snapshot.targets.length,

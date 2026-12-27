@@ -20,9 +20,9 @@ export default function ArcherTrainingCourseEditor({
   sessionId: string;
   sessionDate: string;
   nextOrder: number;
-  appendCourse?: { id: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset };
+  appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset };
 }) {
-  const [courseId] = useState(() => appendCourse?.id ?? crypto.randomUUID());
+  const [courseId] = useState(() => appendCourse?.snapshotCourseId ?? crypto.randomUUID());
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(appendCourse?.regulation ?? "");
