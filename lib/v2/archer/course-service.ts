@@ -164,3 +164,20 @@ export async function appendMyArcherTrainingOpenCourseTargets(client:ArcherTrain
  }
  return {courseId:input.courseId,addedCount:Number(result.data.added_count),totalCount:Number(result.data.total_count)};
 }
+
+export async function duplicateMyArcherTrainingCourse(
+ client:ArcherTrainingCourseRpcClient,input:{courseId:string;courseName?:string}
+):Promise<string>{
+ const name=input.courseName?.trim();
+ if(!UUID.test(input.courseId)||(name!==undefined&&(name.length<1||name.length>160))){
+  throw new ArcherTrainingCourseServiceError("Invalid course duplication request");
+ }
+ const result=await client.rpc("duplicate_my_archer_training_course",{
+  p_course_id:input.courseId,p_course_name:name??null,
+ });
+ if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(typeof result.data!=="string"||!UUID.test(result.data)){
+  throw new ArcherTrainingCourseServiceError("The duplicate course RPC did not return a valid course identifier");
+ }
+ return result.data;
+}
