@@ -13,7 +13,7 @@ export async function saveArcherTrainingSessionAction(formData:FormData):Promise
  const location=value(formData,"location"),durationRaw=value(formData,"duration_minutes"),notes=value(formData,"notes");
  const duration=durationRaw===""?null:Number(durationRaw);
  if(!trainingDate||!title||(duration!==null&&(!Number.isInteger(duration)||duration<1||duration>1440))||
-  location.length>240||notes.length>4000)redirect("/v2/archer/activites/entrainements?erreur=entrainement");
+  location.length>240||notes.length>4000)redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement":"/v2/archer/activites/entrainements/creer?erreur=entrainement");
  const supabase=await createClient();
  let savedSessionId:string;
  try{
