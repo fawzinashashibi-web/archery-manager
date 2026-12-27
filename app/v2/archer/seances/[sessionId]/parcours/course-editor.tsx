@@ -42,14 +42,18 @@ export default function ArcherTrainingCourseEditor({
       setError("Choisissez une image JPEG, PNG, WebP ou GIF de 5 Mo maximum.");
       return;
     }
+    let uploadedPath: string | null = null;
+    let supabaseClient: ReturnType<typeof createClient> | null = null;
     try {
       const supabase = createClient();
+      supabaseClient = supabase;
       const auth = await supabase.auth.getUser();
       if (auth.error || !auth.data.user) throw new Error("Votre session a expiré. Reconnectez-vous.");
       const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
       const path = auth.data.user.id + "/" + sessionId + "/" + courseId + "/" + crypto.randomUUID() + "." + extension;
       const uploaded = await supabase.storage.from("archer-training-target-photos").upload(path, file, { contentType: file.type, upsert: false });
       if (uploaded.error) throw new Error(uploaded.error.message);
+      uploadedPath = path;
       const signed = await supabase.storage.from("archer-training-target-photos").createSignedUrl(path, 3600);
       if (signed.error) throw new Error(signed.error.message);
       setPhotoUrls((current) => ({ ...current, [path]: signed.data.signedUrl }));
@@ -64,6 +68,9 @@ export default function ArcherTrainingCourseEditor({
       }
       setError("");
     } catch (reason) {
+      if (uploadedPath && supabaseClient) {
+        await supabaseClient.storage.from("archer-training-target-photos").remove([uploadedPath]).catch(() => undefined);
+      }
       setError(reason instanceof Error ? reason.message : "Impossible d'ajouter la photo.");
     }
   }
