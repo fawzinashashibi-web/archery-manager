@@ -46,6 +46,8 @@ select public.save_my_archer_training_rule_template(
   'capturedAt','2026-12-28T08:00:00Z',
   'createdAt','2026-12-28T08:00:00Z',
   'configuration',pg_catalog.jsonb_build_object(
+   'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
+   'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
    'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
    'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','code','KILL','name','Kill')),
    'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
@@ -83,6 +85,8 @@ select extensions.throws_ok(
   'Intrusion','amical',
   pg_catalog.jsonb_build_object(
    'configuration',pg_catalog.jsonb_build_object(
+    'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
+    'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
     'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
     'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','code','KILL','name','Kill')),
     'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
