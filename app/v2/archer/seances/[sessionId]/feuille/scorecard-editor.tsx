@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { saveArcherTrainingArrowAction } from "@/app/v2/archer/training-actions";
 
 type Lane = {
@@ -16,7 +18,7 @@ export default function ArcherTrainingScorecardEditor({sessionId,courseId,lanes}
     <div><h2 className="font-semibold">{lane.targetName}</h2><p className="text-sm text-slate-600">{lane.label}</p></div>
     <span className="text-xs text-slate-500">{lane.arrowsAllowed} flèche(s) autorisée(s)</span>
    </div>
-   {lane.photoUrl?<img src={lane.photoUrl} alt={lane.targetName} className="max-h-64 w-full rounded-lg object-contain"/>:null}
+   {lane.photoUrl?<Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain"/>:null}
    {lane.arrows.map((arrow)=><form key={arrow.shotNumber} action={saveArcherTrainingArrowAction} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
     <div className="text-sm font-semibold">Flèche {arrow.shotNumber}</div>
     <input type="hidden" name="session_id" value={sessionId}/>
