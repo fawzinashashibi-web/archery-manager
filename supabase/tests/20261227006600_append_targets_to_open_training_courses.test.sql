@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(6);
+select extensions.plan(8);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values('69660000-0000-4000-8000-000000000001','authenticated','authenticated','open-append@example.test','x',now(),'{}','{}',now(),now());
@@ -103,6 +103,14 @@ select extensions.is(
 select extensions.is(
  public.get_my_archer_training_courses((select id from append_session))->0->'configuration_snapshot'->'targets'->1->'target'->>'number',
  '2','the appended target keeps the next sequential number'
+);
+select extensions.lives_ok(
+ $select public.validate_my_archer_training_open_course_target_count((select id from append_course),2)$,
+ 'an individual Open training course can validate its final target count'
+);
+select extensions.is(
+ public.get_my_archer_training_courses((select id from append_session))->0->>'validated_target_count',
+ '2','the individual course final target count is persisted'
 );
 
 reset role;
