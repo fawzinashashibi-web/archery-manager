@@ -1,7 +1,7 @@
 -- pgTAP contract for explicit President-controlled IT access administration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(13);
+select extensions.plan(15);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('54900000-0000-4000-8000-000000000001','authenticated','authenticated','president-047@example.test','x',now(),'{}','{}',now(),now()),
@@ -73,6 +73,35 @@ select extensions.ok(
  not app_private.has_organization_technical_permission((select id from it_access_orgs where code='other'),'manage_access'),
  'IT Manager authorization does not extend to another Organization'
 );
+set local role authenticated;
+select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
+select public.manage_organization_member_access(
+ (select id from it_access_orgs where code='primary'),
+ (select id from public.organization_memberships
+  where organization_id=(select id from it_access_orgs where code='primary')
+    and account_id='54900000-0000-4000-8000-000000000002'),
+ 'suspend','Test de suspension de l’accès du responsable informatique');
+reset role;
+select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000002',true);
+select extensions.ok(
+ not app_private.has_organization_technical_permission((select id from it_access_orgs where code='primary'),'manage_access'),
+ 'an authorized IT Manager loses access-administration rights when their space access is suspended'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
+select public.manage_organization_member_access(
+ (select id from it_access_orgs where code='primary'),
+ (select id from public.organization_memberships
+  where organization_id=(select id from it_access_orgs where code='primary')
+    and account_id='54900000-0000-4000-8000-000000000002'),
+ 'reactivate','Rétablissement de l’accès après le test');
+reset role;
+select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000002',true);
+select extensions.ok(
+ app_private.has_organization_technical_permission((select id from it_access_orgs where code='primary'),'manage_access'),
+ 'the explicitly authorized IT Manager regains access-administration rights after access reactivation'
+);
+
 select extensions.throws_ok(
  pg_catalog.format('select public.set_organization_it_access_administration_authorization(%L,true,%L)',
   (select id from it_access_orgs where code='primary'),'Tentative de renouvellement non autorisée'),
