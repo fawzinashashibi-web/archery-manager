@@ -76,3 +76,30 @@ test("enforces the planned target count for fixed courses", () => {
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targetCount: 0 }), /nombre de cibles prévu/);
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targetCount: 0, targets: [{ ...base.targets[0], name: "Cible 1" }, { ...base.targets[0], name: "Cible 2" }] }), /nombre de cibles prévu/);
 });
+
+test("preserves optional private photo paths for targets and components", () => {
+  const snapshot = buildTrainingCourseSnapshot({
+    ...base,
+    rulePreset: "animal-round",
+    targets: [{
+      ...base.targets[0],
+      photoPath: "account/session/course/target.webp",
+    }],
+  });
+  assert.equal(snapshot.targets[0]?.target.photoPath, "account/session/course/target.webp");
+
+  const composite = buildTrainingCourseSnapshot({
+    ...base,
+    rulePreset: "animal-round",
+    targets: [{
+      name: "Cible composée",
+      kind: "composite",
+      positionCodes: ["A"],
+      arrowsAllowed: "",
+      stopAfterScoringHit: "",
+      scoreAggregation: "",
+      components: [{ name: "Corps", positionCode: "A", arrowsAllowed: "", photoPath: "account/session/course/component.webp" }],
+    }],
+  });
+  assert.equal(composite.targets[0]?.components[0]?.component.photoPath, "account/session/course/component.webp");
+});
