@@ -1,3 +1,6 @@
+import { getCurrentAccount } from "@/lib/supabase/auth";
+import { signOut } from "./compte/actions";
+
 const spaces = [
   {
     id: "federation",
@@ -111,7 +114,7 @@ export default function V2PortalPage() {
                   <a className="v2-card-primary" href="#informations-publiques">Consulter les informations <span>→</span></a>
                 ) : (
                   <>
-                    <a className="v2-card-primary" href={space.id === "organisation" ? "/v2/organisations" : space.id === "archer" ? "/v2/archer" : "/v2/connexion"}>Accéder à mon compte <span>→</span></a>
+                    <a className="v2-card-primary" href={account ? (space.id === "organisation" ? "/v2/organisations" : space.id === "archer" ? "/v2/archer" : "/v2/connexion") : `/v2/connexion?next=${encodeURIComponent(space.id === "organisation" ? "/v2/organisations" : space.id === "archer" ? "/v2/archer" : "/v2/compte")}`}>{account ? "Ouvrir mon espace" : "Se connecter"} <span>→</span></a>
                     <a className="v2-card-secondary v2-card-account-link" href="/v2/inscription">{space.id === "archer" ? "Créer un compte Archer" : "Créer un compte personnel"}</a>
                   </>
                 )}
