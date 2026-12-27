@@ -97,7 +97,7 @@ insert into copied_course
 select public.duplicate_my_archer_training_course((select id from original_course),null);
 
 select extensions.is(
- (select count(*)::integer from public.get_my_archer_training_courses((select id from copy_session))),
+ pg_catalog.jsonb_array_length(public.get_my_archer_training_courses((select id from copy_session))),
  2,'duplication creates a second independent course'
 );
 select extensions.is(
