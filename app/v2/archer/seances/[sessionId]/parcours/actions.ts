@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
+import { appendMyArcherTrainingOpenCourseTargets, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
 function formValue(formData: FormData, key: string): string {
@@ -69,4 +69,26 @@ export async function validateArcherTrainingOpenCourseTargetCountAction(formData
   redirect(courseUrl(sessionId,"erreur=validation-open"));
  }
  redirect(courseUrl(sessionId,"nombre-final-valide=1"));
+}
+
+export async function appendArcherTrainingOpenCourseTargetsAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=formValue(formData,"session_id");
+ const courseId=formValue(formData,"course_id");
+ const snapshotText=formValue(formData,"configuration_snapshot");
+ if(!sessionId||!courseId||snapshotText.length===0||snapshotText.length>1_000_000){
+  redirect(courseUrl(sessionId,"erreur=ajout-cibles"));
+ }
+ let parsed:unknown;
+ try{parsed=JSON.parse(snapshotText);}catch{redirect(courseUrl(sessionId,"erreur=ajout-cibles"));}
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)){
+  redirect(courseUrl(sessionId,"erreur=ajout-cibles"));
+ }
+ const supabase=await createClient();
+ try{
+  await appendMyArcherTrainingOpenCourseTargets(supabase,{courseId,configurationSnapshot:parsed as ActivityCourseSnapshot});
+ }catch{
+  redirect(courseUrl(sessionId,"erreur=ajout-cibles"));
+ }
+ redirect(courseUrl(sessionId,"cibles-ajoutees=1"));
 }

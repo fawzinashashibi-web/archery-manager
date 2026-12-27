@@ -126,3 +126,25 @@ export async function validateMyArcherTrainingOpenCourseTargetCount(
  }
  return {courseId:input.courseId,targetCount:input.targetCount,validatedAt:result.data.target_count_validated_at};
 }
+
+export async function appendMyArcherTrainingOpenCourseTargets(client:ArcherTrainingCourseRpcClient,input:{
+ courseId:string;configurationSnapshot:ActivityCourseSnapshot;
+}):Promise<{courseId:string;addedCount:number;totalCount:number}>{
+ const snapshot=input.configurationSnapshot;
+ if(!UUID.test(input.courseId)||!isCourseSnapshot(snapshot)||
+  snapshot.courseId!==input.courseId||snapshot.course.id!==input.courseId||
+  snapshot.course.targetMode!=="open"||
+  snapshot.targets.some((target)=>target.target.courseId!==input.courseId||target.target.activityId!==snapshot.activityId)){
+  throw new ArcherTrainingCourseServiceError("Invalid Open course target append payload");
+ }
+ const result=await client.rpc("append_my_archer_training_open_course_targets",{
+  p_course_id:input.courseId,p_configuration_snapshot:snapshot,
+ });
+ if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(!record(result.data)||result.data.course_id!==input.courseId||
+  !Number.isInteger(result.data.added_count)||Number(result.data.added_count)!==snapshot.targets.length||
+  !Number.isInteger(result.data.total_count)||Number(result.data.total_count)<Number(result.data.added_count)||Number(result.data.total_count)>1000){
+  throw new ArcherTrainingCourseServiceError("The Open course target append returned an invalid result");
+ }
+ return {courseId:input.courseId,addedCount:Number(result.data.added_count),totalCount:Number(result.data.total_count)};
+}
