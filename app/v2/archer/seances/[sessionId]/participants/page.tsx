@@ -1,0 +1,38 @@
+import Link from "next/link";
+import {notFound} from "next/navigation";
+import {Suspense} from "react";
+import {connection} from "next/server";
+import {requireCurrentAccount} from "@/lib/supabase/auth";
+import {createClient} from "@/lib/supabase/server";
+import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
+import {listMyArcherTrainingParticipants} from "@/lib/v2/archer/training-participant-service";
+import {addArcherTrainingParticipantAction,addArcherTrainingVisitorAction,removeArcherTrainingParticipantAction} from "../../../training-participant-actions";
+type Query={archer_ajoute?:string;visiteur_ajoute?:string;supprime?:string;erreur?:string};
+async function Content({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<Query>}){
+ await connection();await requireCurrentAccount();const {sessionId}=await params;const query=await searchParams;const supabase=await createClient();
+ const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
+ const participants=await listMyArcherTrainingParticipants(supabase,sessionId);
+ return <section className="v2-auth-card v2-account-card">
+  <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
+  <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT COLLECTIF</p>
+  <h1>Participants</h1><p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}</p>
+  {query.archer_ajoute==="1"?<p className="v2-auth-success" role="status">L’archer a été ajouté à la séance.</p>:null}
+  {query.visiteur_ajoute==="1"?<p className="v2-auth-success" role="status">Le visiteur a été ajouté à la séance.</p>:null}
+  {query.supprime==="1"?<p className="v2-auth-success" role="status">Le participant a été retiré de la séance.</p>:null}
+  {query.erreur?<p className="v2-auth-error" role="alert">{query.erreur==="archer"?"Aucun compte Archer actif correspondant à cette adresse n’a été trouvé, ou cet archer participe déjà à la séance.":query.erreur==="visiteur"?"Le visiteur n’a pas pu être ajouté. Vérifiez son prénom et son nom.":"La modification de la liste des participants a échoué."}</p>:null}
+  <section className="v2-org-empty"><h2>Archers disposant d’un compte</h2>
+   <p>Ajoutez un Archer à partir de l’adresse e-mail associée à son compte Archery Manager. Seuls son prénom et son nom sont conservés dans la liste de cette séance.</p>
+   <form action={addArcherTrainingParticipantAction} className="v2-auth-form"><input type="hidden" name="session_id" value={sessionId}/><label htmlFor="participant-email">Adresse e-mail du compte Archer</label><input id="participant-email" name="email" type="email" autoComplete="email" required maxLength={254}/><button type="submit">Ajouter cet Archer</button></form>
+  </section>
+  <section className="v2-org-empty"><h2>Ajouter un Visiteur</h2><p>Un Visiteur ne reçoit pas de compte Archer : son identité est enregistrée uniquement pour cette séance.</p>
+   <form action={addArcherTrainingVisitorAction} className="v2-auth-form"><input type="hidden" name="session_id" value={sessionId}/><label htmlFor="visitor-first-name">Prénom</label><input id="visitor-first-name" name="first_name" required maxLength={100}/><label htmlFor="visitor-last-name">Nom</label><input id="visitor-last-name" name="last_name" required maxLength={100}/><button type="submit">Ajouter ce Visiteur</button></form>
+  </section>
+  <section className="v2-org-empty"><h2>Liste des participants ({participants.length})</h2>
+   {participants.length===0?<p>Aucun participant n’a encore été ajouté.</p>:<ul className="v2-org-list">{participants.map(item=><li className="v2-org-card" key={item.id}><div className="v2-org-card-top"><div><h3>{item.first_name} {item.last_name}</h3><p>{item.is_visitor?"Visiteur":"Compte Archer"}</p></div><span className="v2-org-status is-verified">{item.status==="present"?"Présent":item.status==="withdrawn"?"Retiré":"Participation terminée"}</span></div><form action={removeArcherTrainingParticipantAction}><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="participant_id" value={item.id}/><button type="submit" className="v2-org-edit-link">Retirer de la séance</button></form></li>)}</ul>}
+  </section>
+  <p className="text-sm text-slate-600">Cette liste reste gérée par le créateur de la séance. Elle ne donne aucun accès au journal personnel, aux notes ou aux autres entraînements des participants.</p>
+ </section>;
+}
+export default function Page({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<Query>}){
+ return <main className="v2-shell v2-auth-shell"><Suspense fallback={<section className="v2-auth-card">Chargement…</section>}><Content params={params} searchParams={searchParams}/></Suspense></main>;
+}
