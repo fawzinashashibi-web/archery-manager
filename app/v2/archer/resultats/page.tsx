@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
-import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction } from "../training-actions";
+import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingSessionAction } from "../training-actions";
 
 async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur?: string; feuille?: string }> }) {
   await connection();
