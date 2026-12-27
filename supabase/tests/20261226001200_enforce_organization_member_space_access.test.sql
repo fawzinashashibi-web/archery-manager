@@ -141,6 +141,7 @@ select public.end_organization_membership_by_president(
  (select id from access_enforcement_org),
  (select id from access_enforcement_member_membership),
  'Fin de l’adhésion de test',
+ current_date,
  'Référence de test de clôture'
 );
 reset role;
