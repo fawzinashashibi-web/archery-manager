@@ -47,7 +47,7 @@ insert into public.organization_adjunct_delegations(
  organization_id,titular_assignment_id,adjunct_account_id,assigned_by_account_id,assigned_on
 )
 select id,(select id from adjunct_secretary_assignment),'68000000-0000-4000-8000-000000000003',
- '68000000-0000-4000-8000-000000000001',current_date from adjunct_authority_org
+ '68000000-0000-4000-8000-000000000001',current_date from adjunct_authority_org;
 
 insert into adjunct_secretary_delegation
 select d.id from public.organization_adjunct_delegations d

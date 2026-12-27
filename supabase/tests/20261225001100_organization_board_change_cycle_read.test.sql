@@ -66,6 +66,16 @@ from public.organization_office_assignments a
 where a.organization_id = '21000000-0000-4000-8000-000000000001'
   and a.office_code = 'secretary' and a.status = 'active';
 
+insert into public.organization_adjunct_activations (
+  delegation_id, activated_by_account_id, activation_reason, starts_at
+)
+select d.id, '11000000-0000-4000-8000-000000000001',
+       'Temporary Secretary replacement for board-change cycle read test',
+       pg_catalog.statement_timestamp() - interval '1 minute'
+from public.organization_adjunct_delegations d
+where d.organization_id = '21000000-0000-4000-8000-000000000001'
+  and d.adjunct_account_id = '11000000-0000-4000-8000-000000000003';
+
 insert into public.organization_board_change_cycles (
   id, organization_id, opened_by_account_id
 ) values (

@@ -12,7 +12,7 @@ create temporary table access_enforcement_org(id uuid);
 create temporary table access_enforcement_other_org(id uuid);
 create temporary table access_enforcement_it_membership(id uuid);
 create temporary table access_enforcement_member_membership(id uuid);
-grant select,insert on access_enforcement_org,access_enforcement_it_membership,access_enforcement_member_membership to authenticated;
+grant select,insert on access_enforcement_org,access_enforcement_other_org,access_enforcement_it_membership,access_enforcement_member_membership to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000001',true);
