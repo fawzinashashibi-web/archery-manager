@@ -35,6 +35,7 @@ export async function saveArcherTrainingParticipantArrowAction(data:FormData):Pr
  const targetNumber=Number(field(data,"target_number")),targetComponentId=field(data,"target_component_id");
  const targetPositionId=field(data,"target_position_id"),shotNumber=Number(field(data,"shot_number"));
  const result=field(data,"result"),zoneRaw=field(data,"hit_zone");
+ if(!["hit","miss"].includes(result))redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);
  const [hitZoneId,zoneCode,spotRaw]=zoneRaw.split("|");
  const isSpot=spotRaw==="1";
  if(!sessionId||!scorecardId)redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");

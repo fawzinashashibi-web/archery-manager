@@ -116,3 +116,39 @@ end;
 $$;
 
 commit;
+
+
+-- Enforce both the common course ceiling and the participant's own final count.
+begin;
+create or replace function app_private.enforce_participant_scorecard_target_count()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare
+  v_sheet_count integer;
+  v_course_count integer;
+  v_count integer;
+  v_snapshot jsonb;
+  v_order bigint;
+begin
+  select sc.validated_target_count,c.validated_target_count,c.configuration_snapshot
+    into v_sheet_count,v_course_count,v_snapshot
+  from public.archer_training_participant_scorecards sc
+  join public.archer_training_courses c on c.id=sc.course_id
+  where sc.id=new.scorecard_id;
+  v_count:=case
+    when v_sheet_count is null then v_course_count
+    when v_course_count is null then v_sheet_count
+    else least(v_sheet_count,v_course_count)
+  end;
+  if v_count is not null then
+    select target_row.target_order into v_order
+    from pg_catalog.jsonb_array_elements(v_snapshot->'targets') with ordinality target_row(target_json,target_order)
+    where target_row.target_json->'target'->>'id'=new.target_id::text;
+    if v_order is null or v_order>v_count then
+      raise exception 'This participant score sheet cannot record targets beyond its effective final count of %',v_count using errcode='22023';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+commit;
