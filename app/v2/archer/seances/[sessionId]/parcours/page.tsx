@@ -38,7 +38,7 @@ export default async function ArcherTrainingCoursesPage({
             nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
           />
         ) : (
-          <p className="v2-org-empty">Cette séance collective utilise un parcours commun. Modifiez le parcours existant plutôt que d’en créer un second.</p>
+          <p className="v2-org-empty">Cette séance collective utilise un parcours commun unique. Aucun second parcours ne peut être ajouté à cette séance.</p>
         )}
         {courses.length === 0 ? (
           <div className="v2-org-empty">
