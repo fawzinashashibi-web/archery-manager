@@ -7,8 +7,6 @@ import { deleteArcherProfilePhotoAction, saveArcherProfileAction, saveArcherProf
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { listMyArcherEquipment } from "@/lib/v2/archer/equipment-service";
 import { deleteArcherEquipmentAction, saveArcherEquipmentAction } from "./equipment-actions";
-import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
-import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingSessionAction } from "./training-actions";
 import { listMyArcherFederationLicenses } from "@/lib/v2/archer/federation-license-service";
 import { deleteArcherFederationLicenseAction, saveArcherFederationLicenseAction } from "./federation-license-actions";
 
@@ -26,7 +24,7 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; erreur_resultat?: string; feuille?: string; licence?: string; licence_supprime?: string; photo?: string; photo_supprime?: string; erreur_photo?: string; erreur_suppression_photo?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; licence?: string; licence_supprime?: string; photo?: string; photo_supprime?: string; erreur_photo?: string; erreur_suppression_photo?: string }>;
 }) {
   await connection();
   const account = await requireCurrentAccount();
@@ -36,7 +34,6 @@ async function ArcherProfileContent({
   const { data: visibilityData, error: visibilityError } = await supabase.rpc("get_my_archer_profile_visibility");
   const organizations = await listMyOrganizations(supabase);
   const equipment = await listMyArcherEquipment(supabase);
-  const trainingSessions = await listMyArcherTrainingSessions(supabase);
   const federationLicenses = await listMyArcherFederationLicenses(supabase);
   if (error || !data || typeof data !== "object" || Array.isArray(data) || visibilityError || !visibilityData || typeof visibilityData !== "object" || Array.isArray(visibilityData)) {
     throw new Error("Impossible de charger le profil Archer.");
@@ -263,30 +260,22 @@ async function ArcherProfileContent({
           </ul>
         ) : <p>Aucun équipement enregistré pour le moment.</p>}
         <form action={saveArcherEquipmentAction} className="v2-auth-form">
-          <h3>Ajouter un arc</h3>
-          <input type="hidden" name="item_type" value="bow" />
-          <label htmlFor="archer-bow-label">Nom de l’arc</label>
-          <input id="archer-bow-label" name="label" maxLength={120} required placeholder="Ex. Arc à poulies principal" />
-          <label htmlFor="archer-bow-brand">Marque (facultatif)</label>
-          <input id="archer-bow-brand" name="brand" maxLength={100} />
-          <label htmlFor="archer-bow-model">Modèle (facultatif)</label>
-          <input id="archer-bow-model" name="model" maxLength={100} />
-          <label htmlFor="archer-bow-notes">Notes (facultatif)</label>
-          <textarea id="archer-bow-notes" name="notes" maxLength={2000} rows={2} />
-          <button type="submit">Ajouter cet arc</button>
-        </form>
-        <form action={saveArcherEquipmentAction} className="v2-auth-form">
-          <h3>Ajouter un jeu de flèches</h3>
-          <input type="hidden" name="item_type" value="arrow_set" />
-          <label htmlFor="archer-arrow-label">Nom du jeu</label>
-          <input id="archer-arrow-label" name="label" maxLength={120} required placeholder="Ex. Flèches parcours" />
-          <label htmlFor="archer-arrow-brand">Marque (facultatif)</label>
-          <input id="archer-arrow-brand" name="brand" maxLength={100} />
-          <label htmlFor="archer-arrow-model">Modèle (facultatif)</label>
-          <input id="archer-arrow-model" name="model" maxLength={100} />
-          <label htmlFor="archer-arrow-notes">Caractéristiques et notes</label>
-          <textarea id="archer-arrow-notes" name="notes" maxLength={2000} rows={2} />
-          <button type="submit">Ajouter ce jeu de flèches</button>
+          <h3>Ajouter un équipement</h3>
+          <p>Un seul élément est ajouté à chaque validation. Choisissez son type avant de renseigner ses caractéristiques.</p>
+          <label htmlFor="archer-equipment-type">Type d’équipement</label>
+          <select id="archer-equipment-type" name="item_type" defaultValue="bow">
+            <option value="bow">Arc</option>
+            <option value="arrow_set">Jeu de flèches</option>
+          </select>
+          <label htmlFor="archer-equipment-label">Nom</label>
+          <input id="archer-equipment-label" name="label" maxLength={120} required placeholder="Ex. Arc à poulies principal" />
+          <label htmlFor="archer-equipment-brand">Marque (facultatif)</label>
+          <input id="archer-equipment-brand" name="brand" maxLength={100} />
+          <label htmlFor="archer-equipment-model">Modèle (facultatif)</label>
+          <input id="archer-equipment-model" name="model" maxLength={100} />
+          <label htmlFor="archer-equipment-notes">Caractéristiques et notes (facultatif)</label>
+          <textarea id="archer-equipment-notes" name="notes" maxLength={2000} rows={2} />
+          <button type="submit">Ajouter cet équipement</button>
         </form>
       </section>
       <Link className="v2-auth-brand" href="/v2/compte">← Retour à mon compte</Link>
