@@ -18,7 +18,9 @@ async function Content({ searchParams }: { searchParams: Promise<{ erreur?: stri
       <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
         <label htmlFor="training-date">Date de la séance</label>
         <input id="training-date" name="training_date" type="date" required />
-        <label htmlFor="training-mode">Type d’entraînement</label>\n        <select id="training-mode" name="training_mode" defaultValue="individual" required><option value="individual">Entraînement individuel</option><option value="collective">Entraînement collectif</option></select>\n        <label htmlFor="training-title">Intitulé</label>
+        <label htmlFor="training-mode">Type d’entraînement</label>
+        <select id="training-mode" name="training_mode" defaultValue="individual" required><option value="individual">Entraînement individuel</option><option value="collective">Entraînement collectif</option></select>
+        <label htmlFor="training-title">Intitulé</label>
         <input id="training-title" name="title" minLength={2} maxLength={160} required placeholder="Ex. Entraînement du samedi matin" />
         <label htmlFor="training-location">Lieu (facultatif)</label>
         <input id="training-location" name="location" maxLength={240} placeholder="Terrain, parcours…" />
