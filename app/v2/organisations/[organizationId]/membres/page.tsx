@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { canEndOrganizationMembership, listOrganizationMembersForPresident } from "@/lib/v2/organizations/member-admin-service";
+import { listOrganizationMembershipHistory } from "@/lib/v2/organizations/membership-history-service";
 import { endOrganizationMembershipByPresidentAction, resignFromOrganizationAction } from "./actions";
 async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string }> }) {
   await requireCurrentAccount();
@@ -10,6 +11,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
   const { erreur, retire } = await searchParams;
   const supabase = await createClient();
   const members = await listOrganizationMembersForPresident(supabase, organizationId);
+  const history = await listOrganizationMembershipHistory(supabase, organizationId);
   const canEndMemberships = await canEndOrganizationMembership(supabase, organizationId);
   const currentMembership = members.find((member) => member.isCurrentAccount);
   return <section className="v2-organizations-content">
@@ -44,6 +46,36 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
         </form> : <p className="v2-auth-legal">Consultation uniquement : la clôture d’une adhésion est réservée au Président ou au Vice-président délégué.</p>}
       </article>)}
     </div>}
+    <section className="v2-org-card">
+      <h2>Historique des adhésions</h2>
+      <p>Les admissions, renouvellements, démissions et clôtures administratives sont conservés dans une chronologie propre à cette Organisation. La consultation est réservée aux responsables habilités ; les références de documents et les données d’entraînement ne sont pas affichées.</p>
+      {history.length === 0 ? <p>Aucun événement d’adhésion enregistré.</p> : <div className="v2-org-list">
+        {history.map((event) => <article className="v2-org-empty" key={event.eventId}>
+          <div className="v2-org-card-top">
+            <div>
+              <p className="v2-eyebrow">{({
+                membership_recorded: "ADMISSION",
+                membership_renewed: "RENOUVELLEMENT",
+                resignation_recorded: "DÉMISSION PERSONNELLE",
+                membership_ended: "FIN D’ADHÉSION",
+                membership_corrected: "RECTIFICATION",
+              } as const)[event.eventType]}</p>
+              <h3>{event.memberEmail ?? event.accountId}</h3>
+              <p>Date d’effet : {new Date(`${event.effectiveOn}T00:00:00`).toLocaleDateString("fr-FR")}</p>
+            </div>
+            <span className="v2-org-status">{new Date(event.recordedAt).toLocaleString("fr-FR")}</span>
+          </div>
+          <p>Enregistré par : {event.actorEmail ?? "Compte indisponible"}</p>
+          <p>Origine : {({
+            collegial_decision: "Décision de l’instance compétente",
+            member_declaration: "Déclaration du membre",
+            administrative_record: "Enregistrement administratif",
+            system: "Système",
+          } as const)[event.sourceKind]}</p>
+          {event.reason ? <p><strong>Motif :</strong> {event.reason}</p> : null}
+        </article>)}
+      </div>}
+    </section>
     <p className="v2-auth-legal">Le Président ne peut pas utiliser la procédure administrative pour mettre fin à sa propre adhésion. Le Vice-président délégué ne peut jamais mettre fin à l’adhésion du Président. Une révocation qui ferait tomber une Organisation vérifiée sous deux responsables distincts est refusée ; la nomination d’un remplaçant doit alors être effectuée avant la clôture.</p>
     <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
   </section>;
