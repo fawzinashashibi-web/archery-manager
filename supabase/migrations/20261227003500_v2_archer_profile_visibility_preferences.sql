@@ -12,10 +12,6 @@ create table public.archer_profile_visibility (
   ),
   constraint archer_profile_visibility_audiences check (
     enabled_audiences <@ array['public','other_archers','affiliated_organization']::text[]
-    and pg_catalog.cardinality(enabled_audiences) = (
-      select pg_catalog.count(distinct audience)::integer
-      from pg_catalog.unnest(enabled_audiences) audience
-    )
   )
 );
 
@@ -88,8 +84,8 @@ begin
     end if;
 
     insert into public.archer_profile_visibility(account_id,field_key,enabled_audiences)
-    select v_actor,v_key,coalesce(array_agg(audience), '{}'::text[])
-    from pg_catalog.jsonb_array_elements_text(v_audiences) audience
+    select v_actor,v_key,coalesce(array_agg(item.value), '{}'::text[])
+    from pg_catalog.jsonb_array_elements_text(v_audiences) as item(value)
     on conflict(account_id,field_key) do update
       set enabled_audiences=excluded.enabled_audiences, updated_at=pg_catalog.now();
   end loop;
