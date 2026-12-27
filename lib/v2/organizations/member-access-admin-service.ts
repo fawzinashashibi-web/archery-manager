@@ -110,7 +110,7 @@ export async function listOrganizationMemberAccessEvents(
   if (!Array.isArray(result)) throw new OrganizationMemberAccessError("The organization member access history is invalid");
   return result.map((item): OrganizationMemberAccessEvent => {
     if (!isRecord(item) ||
-      !(typeof item.event_id === "number" || (typeof item.event_id === "string" && /^\\d+$/.test(item.event_id))) ||
+      !(typeof item.event_id === "number" || (typeof item.event_id === "string" && /^\d+$/.test(item.event_id))) ||
       typeof item.membership_id !== "string" || !UUID.test(item.membership_id) ||
       typeof item.account_id !== "string" || !UUID.test(item.account_id) ||
       !(item.member_email === null || typeof item.member_email === "string") ||
