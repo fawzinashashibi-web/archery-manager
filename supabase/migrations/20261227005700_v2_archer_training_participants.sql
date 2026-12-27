@@ -96,7 +96,7 @@ begin
  if pg_catalog.char_length(v_first) not between 1 and 100 or pg_catalog.char_length(v_last) not between 1 and 100 then
   raise exception 'Visitor first and last names are required' using errcode='22023';
  end if;
- if not exists(select 1 from public.archer_training_sessions s where s.id=p_session_id and s.account_id=v_actor for update) then
+ if not exists(select 1 from public.archer_training_sessions s where s.id=p_session_id and s.account_id=v_actor) then
   raise exception 'Training session not found' using errcode='42501';
  end if;
  insert into public.archer_training_participants(owner_account_id,session_id,first_name,last_name,is_visitor)
