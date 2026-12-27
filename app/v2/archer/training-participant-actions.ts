@@ -3,7 +3,8 @@ import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus} from "@/lib/v2/archer/training-participant-service";
-import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";\nimport {validateMyArcherTrainingParticipantScorecardTargetCount} from "@/lib/v2/archer/training-participant-scorecard-service";
+import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";
+import {validateMyArcherTrainingParticipantScorecardTargetCount} from "@/lib/v2/archer/training-participant-scorecard-service";
 function field(data:FormData,key:string):string{return String(data.get(key)??"").trim();}
 function back(sessionId:string,status:string):never{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/participants?${status}`);}
 export async function addArcherTrainingParticipantAction(data:FormData):Promise<void>{
