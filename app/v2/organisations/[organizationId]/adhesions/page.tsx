@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listPendingOrganizationApplications } from "@/lib/v2/organizations/membership-application-admin-service";
 import { listOrganizationMembershipApplicationHistory } from "@/lib/v2/organizations/membership-application-history-service";
 import { recordOrganizationApplicationDecisionAction } from "./actions";
+import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
 
 async function ApplicationQueueContent({
   params,
@@ -19,7 +20,7 @@ async function ApplicationQueueContent({
   const supabase = await createClient();
   const applications = await listPendingOrganizationApplications(supabase, organizationId);
   const history = (await listOrganizationMembershipApplicationHistory(supabase, organizationId)).filter((item) => item.status !== "submitted");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getParisDateInputValue();
 
   return (
     <section className="v2-organizations-content">

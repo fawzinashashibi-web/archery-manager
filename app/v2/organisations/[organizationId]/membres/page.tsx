@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { canEndOrganizationMembership, listOrganizationMembersForPresident } from "@/lib/v2/organizations/member-admin-service";
 import { listOrganizationMembershipHistory } from "@/lib/v2/organizations/membership-history-service";
 import { endOrganizationMembershipByPresidentAction, resignFromOrganizationAction } from "./actions";
+import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
 async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string }> }) {
   await requireCurrentAccount();
   const { organizationId } = await params;
@@ -14,6 +15,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
   const history = await listOrganizationMembershipHistory(supabase, organizationId);
   const canEndMemberships = await canEndOrganizationMembership(supabase, organizationId);
   const currentMembership = members.find((member) => member.isCurrentAccount);
+  const today = getParisDateInputValue();
   return <section className="v2-organizations-content">
     <Link className="v2-auth-brand" href="/v2/organisations">← Mes Organisations</Link>
     <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p><h1>Membres de l’Organisation</h1>
@@ -26,7 +28,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
       <form action={resignFromOrganizationAction} className="v2-auth-form">
         <input type="hidden" name="organization_id" value={organizationId}/>
         <label htmlFor="resignation-date">Date d’effet de la démission</label>
-        <input id="resignation-date" name="effective_on" type="date" min={currentMembership.joinedOn} max={new Date().toISOString().slice(0,10)} defaultValue={new Date().toISOString().slice(0,10)} required/>
+        <input id="resignation-date" name="effective_on" type="date" min={currentMembership.joinedOn} max={today} defaultValue={today} required/>
         <label className="v2-auth-legal" htmlFor="confirm-resignation">
           <input id="confirm-resignation" name="confirm_resignation" type="checkbox" value="yes" required/>
           Je confirme ma décision de quitter cette Organisation. Je comprends que mon adhésion et les responsabilités que j’y exerce prendront fin à la date indiquée.
