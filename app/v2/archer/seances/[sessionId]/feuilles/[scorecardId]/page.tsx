@@ -1,0 +1,48 @@
+import Link from "next/link";
+import {notFound} from "next/navigation";
+import {requireCurrentAccount} from "@/lib/supabase/auth";
+import {createClient} from "@/lib/supabase/server";
+import {buildTrainingScoringLanes} from "@/lib/data/training-score-calculation";
+import {calculateArcherTrainingScorecard,type ArcherTrainingScorecardMark} from "@/lib/v2/archer/training-scorecard-calculation";
+import {listMyArcherTrainingCourses} from "@/lib/v2/archer/course-service";
+import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
+import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/training-participant-scorecard-service";
+import {listMyArcherTrainingParticipantArrows} from "@/lib/v2/archer/training-participant-arrow-service";
+import ArcherTrainingParticipantScorecardEditor from "./scorecard-editor";
+export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string}>}){
+ await requireCurrentAccount();const [{sessionId,scorecardId},query]=await Promise.all([params,searchParams]);const supabase=await createClient();
+ const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
+ const [courses,sheets]=await Promise.all([listMyArcherTrainingCourses(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId)]);
+ const sheet=sheets.find(item=>item.id===scorecardId);if(!sheet)notFound();
+ const course=courses.find(item=>item.id===sheet.course_id);if(!course)notFound();
+ const arrows=await listMyArcherTrainingParticipantArrows(supabase,scorecardId);
+ const snapshot=course.configuration_snapshot,ruleset=snapshot.rulesetSnapshot?.configuration;
+ const format=ruleset?.shootingFormats?.find(item=>item.id===snapshot.course.shootingFormatId);if(!format||!ruleset)notFound();
+ const lanes=snapshot.targets.flatMap(target=>buildTrainingScoringLanes(target,format).map(lane=>{
+  const component=target.components.find(item=>item.component.id===lane.componentId);
+  const position=target.positions.find(item=>item.id===lane.positionId);
+  const zones=ruleset.targetZones.filter(zone=>zone.targetTypeId===lane.targetTypeId&&Boolean(zone.id)).map(zone=>{
+   const rule=ruleset.scoringRules.find(item=>item.targetTypeId===lane.targetTypeId&&item.targetZoneId===zone.id&&(!snapshot.course.scoringCategoryId||item.categoryId===snapshot.course.scoringCategoryId));
+   const override=format.arrowScoringOverrides?.find(item=>item.targetZoneId===zone.id&&item.shotNumber===1);
+   return{id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot),points:override?.points??rule?.points??0};
+  });
+  return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,
+   componentId:lane.componentId??"",positionId:lane.positionId??"",
+   label:[component?.component.name,position?.code?`Voie ${position.code}`:null].filter(Boolean).join(" · ")||"Cible simple",
+   arrowsAllowed:lane.arrowsAllowed,zones,
+   arrows:Array.from({length:lane.arrowsAllowed},(_,index)=>{const shotNumber=index+1;const mark=arrows.find(item=>item.target_id===lane.targetId&&(item.target_component_id??"")===(lane.componentId??"")&&(item.target_position_id??"")===(lane.positionId??"")&&item.shot_number===shotNumber);return{shotNumber,result:mark?.result??"",hitZoneId:mark?.hit_zone_id??""};})
+  };
+ }));
+ const marks:ArcherTrainingScorecardMark[]=arrows.map(item=>({id:item.id,targetId:item.target_id,targetComponentId:item.target_component_id??undefined,targetPositionId:item.target_position_id??undefined,shotNumber:item.shot_number,result:item.result,hitZoneId:item.hit_zone_id??undefined,isSpot:item.is_spot,createdAt:item.created_at}));
+ const summary=calculateArcherTrainingScorecard({sessionId,snapshot,shootingFormatId:snapshot.course.shootingFormatId,scoringCategoryId:snapshot.course.scoringCategoryId,marks});
+ return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
+  <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/participants`}>← Retour aux participants</Link>
+  <p className="v2-eyebrow">ESPACE ARCHER · FICHE DE MARQUE INDIVIDUELLE</p>
+  <h1>{sheet.participant_first_name} {sheet.participant_last_name}</h1>
+  <p className="v2-auth-intro">{session.title} · {course.course_name}</p>
+  {query.enregistre==="1"?<p className="v2-auth-success" role="status">L’impact a été enregistré.</p>:null}
+  {query.erreur?<p className="v2-auth-error" role="alert">L’impact n’a pas pu être enregistré. Vérifiez la flèche et sa zone.</p>:null}
+  <section className="v2-org-card"><h2>Résultat de la fiche</h2><p>{summary.scoreTotal} point(s) · {summary.spotCount} spot(s) · {summary.targetsShot} cible(s) · {summary.arrowsShot} flèche(s) tirée(s)</p></section>
+  <ArcherTrainingParticipantScorecardEditor sessionId={sessionId} scorecardId={scorecardId} lanes={lanes}/>
+ </section></main>;
+}
