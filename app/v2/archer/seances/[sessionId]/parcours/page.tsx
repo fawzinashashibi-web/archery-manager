@@ -59,7 +59,7 @@ export default async function ArcherTrainingCoursesPage({
                     <h2>{course.course_order}. {course.course_name}</h2>
                     <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
                   </div>
-                  <p>{snapshot.targets.length} cible(s) dans cet instantané.</p>
+                  <p>{snapshot.targets.length} cible(s) configurée(s) · {snapshot.course.targetMode === "open" ? "parcours libre (Open)" : `${snapshot.course.targetCount ?? snapshot.targets.length} cible(s) prévues`}</p>
                   <ol className="space-y-3">
                     {snapshot.targets.map((item) => {
                       const targetTypeIds = new Set(item.target.kind === "simple"

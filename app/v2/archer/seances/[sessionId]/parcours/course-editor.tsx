@@ -21,6 +21,8 @@ export default function ArcherTrainingCourseEditor({
 }) {
   const [courseName, setCourseName] = useState("");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">("");
+  const [targetMode, setTargetMode] = useState<"fixed" | "open">("fixed");
+  const [targetCount, setTargetCount] = useState("20");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -57,6 +59,8 @@ export default function ArcherTrainingCourseEditor({
             courseId: crypto.randomUUID(),
             courseName,
             courseOrder: nextOrder,
+            targetMode,
+            ...(targetMode === "fixed" ? { targetCount: Number(targetCount) } : {}),
             rulePreset: preset,
             targets,
           });
@@ -73,13 +77,24 @@ export default function ArcherTrainingCourseEditor({
     >
       <div>
         <h2 className="text-xl font-semibold">Créer un parcours pour cette séance</h2>
-        <p className="mt-1 text-sm text-slate-600">Chaque enregistrement crée un instantané indépendant. Vous pouvez ajouter plusieurs parcours à la même séance.</p>
+        <p className="mt-1 text-sm text-slate-600">Chaque enregistrement crée un instantané indépendant. En individuel, vous pouvez créer plusieurs parcours ; en collectif, un parcours commun est partagé par tous les participants.</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <label className="block space-y-1 text-sm font-medium">
         Nom du parcours
         <input required maxLength={160} value={courseName} onChange={(event) => setCourseName(event.target.value)} placeholder="Ex. Parcours du matin" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
       </label>
+      <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+        <label className="block space-y-1 text-sm font-medium">Mode du parcours
+          <select value={targetMode} onChange={(event) => setTargetMode(event.target.value as "fixed" | "open")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+            <option value="fixed">Nombre de cibles défini</option>
+            <option value="open">Entraînement libre (Open)</option>
+          </select>
+        </label>
+        {targetMode === "fixed" ? <label className="block space-y-1 text-sm font-medium">Nombre de cibles prévu
+          <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
+        </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles effectivement tirées sera confirmé à la fin de la séance, comme dans le parcours Open de V1.</p>}
+      </section>
       <label className="block space-y-1 text-sm font-medium">
         Règlement et format de tir
         <select required value={preset} onChange={(event) => setPreset(event.target.value as TrainingCourseRulePreset | "")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -105,7 +120,7 @@ export default function ArcherTrainingCourseEditor({
       )}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Composition · {targets.length} cible(s)</h3>
+          <h3 className="font-semibold">Composition · {targets.length} cible(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· Open"}</h3>
           <button type="button" onClick={addTarget} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">Ajouter une cible</button>
         </div>
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
@@ -179,7 +194,7 @@ export default function ArcherTrainingCourseEditor({
       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
         Ces trois référentiels sont des configurations de départ destinées à l'entraînement. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
-      <button type="submit" disabled={saving || !preset || !courseName.trim() || targets.length === 0} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={saving || !preset || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length > Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
         {saving ? "Enregistrement…" : "Enregistrer ce parcours"}
       </button>
     </form>

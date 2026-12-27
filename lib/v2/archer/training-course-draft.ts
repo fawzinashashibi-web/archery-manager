@@ -23,6 +23,8 @@ export type TrainingCourseDraft = {
   courseId: string;
   courseName: string;
   courseOrder: number;
+  targetMode: "fixed" | "open";
+  targetCount?: number;
   rulePreset: TrainingCourseRulePreset;
   targets: TrainingCourseTargetDraft[];
 };
@@ -148,6 +150,9 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   const name = draft.courseName.trim();
   if (!name || name.length > 160) throw new Error("Le nom du parcours doit contenir entre 1 et 160 caractères.");
   if (!draft.targets.length || draft.targets.length > 1000) throw new Error("Ajoutez entre 1 et 1 000 cibles au parcours.");
+  if (draft.targetMode === "fixed" && (!Number.isInteger(draft.targetCount) || !draft.targetCount || draft.targetCount < 1 || draft.targetCount > 1000)) throw new Error("Indiquez un nombre de cibles prévu entre 1 et 1 000.");
+  if (draft.targetMode === "fixed" && draft.targets.length > (draft.targetCount ?? 0)) throw new Error("Le nombre de cibles configurées dépasse le nombre prévu.");
+
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate)) throw new Error("La date de la séance est invalide.");
   const createdAt = new Date().toISOString();
   const ruleset = RULESET[draft.rulePreset];
@@ -225,7 +230,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   });
   const course = {
     id: draft.courseId, activityId: draft.sessionId, name, order: draft.courseOrder,
-    targetMode: "fixed" as const, targetCount: targets.length,
+    targetMode: draft.targetMode, ...(draft.targetMode === "fixed" ? { targetCount: draft.targetCount } : {}),
     rulesetId: ruleset.id, rulesetVersion: ruleset.version, rulesetSnapshotId: rulesetSnapshot.id,
     configurationSnapshotId: undefined, shootingFormatId: format.id,
     scoringCategoryId: CATEGORY_IDS[draft.rulePreset], createdAt, updatedAt: createdAt,

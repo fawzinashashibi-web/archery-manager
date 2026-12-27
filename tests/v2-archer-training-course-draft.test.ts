@@ -8,6 +8,8 @@ const base = {
   courseId: "22222222-2222-4222-8222-222222222222",
   courseName: "Parcours du matin",
   courseOrder: 1,
+  targetMode: "fixed" as const,
+  targetCount: 1,
   targets: [{ name: "Cible 1", kind: "simple" as const, positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }] satisfies TrainingCourseTargetDraft[],
 };
 
@@ -63,4 +65,14 @@ test("rejects empty targets and unnamed composite components", () => {
     targets: [{ name: "Composée", kind: "composite", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [{ name: "", positionCode: "A", arrowsAllowed: "" }] }],
   }), /composants nommés/);
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targets: [{ ...base.targets[0], positionCodes: [] }] }), /voies de comptabilisation/);
+});
+
+test("preserves the V1 open-course mode without imposing a planned target count", () => {
+  const snapshot = buildTrainingCourseSnapshot({ ...base, rulePreset: "animal-round", targetMode: "open" });
+  assert.equal(snapshot.course.targetMode, "open");
+  assert.equal(snapshot.course.targetCount, undefined);
+});
+test("enforces the planned target count for fixed courses", () => {
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targetCount: 0 }), /nombre de cibles prévu/);
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targetCount: 0, targets: [{ ...base.targets[0], name: "Cible 1" }, { ...base.targets[0], name: "Cible 2" }] }), /nombre de cibles prévu/);
 });
