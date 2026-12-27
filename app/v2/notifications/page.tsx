@@ -24,8 +24,9 @@ function dateLabel(value: string): string {
   }).format(new Date(value));
 }
 
-async function NotificationsContent() {
+async function NotificationsContent({ searchParams }: { searchParams: Promise<{ erreur?: string; lu?: string }> }) {
   await requireCurrentAccount();
+  const query = await searchParams;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_notifications", { p_limit: 100 });
   if (error) throw new Error("Impossible de charger les notifications.");
@@ -37,6 +38,8 @@ async function NotificationsContent() {
       <Link className="v2-auth-brand" href="/v2/compte">← Mon compte</Link>
       <p className="v2-eyebrow">ESPACE PERSONNEL</p>
       <h1>Mes notifications</h1>
+      {query.lu === "1" ? <p className="v2-auth-success" role="status">La notification a été marquée comme lue.</p> : null}
+      {query.erreur === "lecture" ? <p className="v2-auth-error" role="alert">La notification n’a pas pu être marquée comme lue. Actualisez la page et réessayez.</p> : null}
       <p className="v2-auth-intro">
         Les notifications sont personnelles. Seul votre compte peut les consulter et marquer leur lecture.
         {unreadCount ? ` ${unreadCount} notification(s) non lue(s).` : " Aucune notification non lue."}
@@ -78,11 +81,11 @@ async function NotificationsContent() {
   );
 }
 
-export default function NotificationsPage() {
+export default function NotificationsPage({ searchParams }: { searchParams: Promise<{ erreur?: string; lu?: string }> }) {
   return (
     <main className="v2-shell v2-auth-shell">
       <Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement des notifications…</section>}>
-        <NotificationsContent />
+        <NotificationsContent searchParams={searchParams} />
       </Suspense>
     </main>
   );
