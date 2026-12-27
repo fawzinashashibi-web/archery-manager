@@ -34,6 +34,13 @@ export type FieldAccessPolicy =
       audiences: AccessAudience[];
       purposes: AccessPurpose[];
     }
+  | {
+      kind: "owner_configurable_restricted";
+      requiredAudiences: AccessAudience[];
+      configurableAudiences: AccessAudience[];
+      enabledAudiences: AccessAudience[];
+      purposes: AccessPurpose[];
+    }
   | { kind: "owner_only" };
 
 export interface FieldAccessContext {
