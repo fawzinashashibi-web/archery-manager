@@ -4,7 +4,8 @@ import {
   cancelOrganizationActivity,
   createOrganizationActivity,
   listOrganizationActivities,
-  updateOrganizationActivity,\n  toOrganizationDateTimeLocalInput,
+  updateOrganizationActivity,
+  toOrganizationDateTimeLocalInput,
   OrganizationActivityServiceError,
   type OrganizationActivityRpcClient,
 } from "../lib/v2/organizations/activity-service";
