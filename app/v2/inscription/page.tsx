@@ -10,8 +10,11 @@ async function SignUpContent({
 }) {
   const { erreur, confirmation, next } = await searchParams;
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
-  const signupChallengeConfigured = Boolean(turnstileSiteKey && process.env.TURNSTILE_SECRET_KEY?.trim());
-  const signupAvailable = process.env.NODE_ENV !== "production" || signupChallengeConfigured;
+  const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const signupChallengeConfigured = Boolean(turnstileSiteKey && turnstileSecretKey);
+  const signupChallengeUnconfigured = !turnstileSiteKey && !turnstileSecretKey;
+  const signupAvailable = signupChallengeConfigured ||
+    (process.env.NODE_ENV !== "production" && signupChallengeUnconfigured);
 
   return (
     <section className="v2-auth-card" aria-labelledby="v2-signup-title">
@@ -34,7 +37,7 @@ async function SignUpContent({
         <input id="signup-password" name="password" type="password" autoComplete="new-password" required />
         <label htmlFor="signup-confirmation">Confirmer le mot de passe</label>
         <input id="signup-confirmation" name="password_confirmation" type="password" autoComplete="new-password" required />
-        {turnstileSiteKey ? <SignupTurnstileField siteKey={turnstileSiteKey} /> : null}
+        {signupChallengeConfigured && turnstileSiteKey ? <SignupTurnstileField siteKey={turnstileSiteKey} /> : null}
         <button type="submit" disabled={!signupAvailable}>Créer mon compte Archer <span aria-hidden="true">→</span></button>
       </form>
       <p className="v2-auth-legal">La création de votre compte Archer est libre. Elle ne crée aucune adhésion et ne donne aucun accès aux espaces privés d’une Organisation ou d’une Fédération.</p>
