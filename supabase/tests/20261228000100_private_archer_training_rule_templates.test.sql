@@ -79,7 +79,18 @@ select extensions.throws_ok(
  'another Archer cannot delete a template they do not own'
 );
 select extensions.throws_ok(
- $$select public.save_my_archer_training_rule_template('Intrusion','amical','{"configuration":{"categories":[],"targetZones":[],"scoringRules":[],"shootingFormats":[]}}'::jsonb,(select id from saved_template))$$,
+ $select public.save_my_archer_training_rule_template(
+  'Intrusion','amical',
+  pg_catalog.jsonb_build_object(
+   'configuration',pg_catalog.jsonb_build_object(
+    'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
+    'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','code','KILL','name','Kill')),
+    'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
+    'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+   )
+  ),
+  (select id from saved_template)
+)$,
  '42501', null,
  'another Archer cannot overwrite a template they do not own'
 );
