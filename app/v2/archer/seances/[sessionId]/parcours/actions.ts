@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { saveMyArcherTrainingCourse } from "@/lib/v2/archer/course-service";
+import { saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
 function formValue(formData: FormData, key: string): string {
@@ -52,4 +52,21 @@ export async function saveArcherTrainingCourseAction(formData: FormData): Promis
 
   if (saveError) redirect(courseUrl(sessionId, "erreur=enregistrement"));
   redirect(courseUrl(sessionId, "enregistre=1"));
+}
+
+export async function validateArcherTrainingOpenCourseTargetCountAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=formValue(formData,"session_id");
+ const courseId=formValue(formData,"course_id");
+ const targetCount=Number(formValue(formData,"target_count"));
+ if(!sessionId||!courseId||!Number.isInteger(targetCount)||targetCount<1||targetCount>1000){
+  redirect(courseUrl(sessionId,"erreur=nombre-final"));
+ }
+ const supabase=await createClient();
+ try{
+  await validateMyArcherTrainingOpenCourseTargetCount(supabase,{courseId,targetCount});
+ }catch{
+  redirect(courseUrl(sessionId,"erreur=validation-open"));
+ }
+ redirect(courseUrl(sessionId,"nombre-final-valide=1"));
 }
