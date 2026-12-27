@@ -102,10 +102,7 @@ async function ApplicationQueueContent({
           <div className="v2-org-card-top">
             <div><p className="v2-eyebrow">CANDIDATURE CLÔTURÉE</p><h3>{item.applicantEmail}</h3>
               <p>Déposée le {new Date(item.submittedAt).toLocaleDateString("fr-FR")}</p></div>
-            <span className="v2-org-status">{({
-              admitted: "Adhésion accordée", approved: "Adhésion accordée",
-              refused: "Refusée", withdrawn: "Retirée par le candidat",
-            } as const)[item.status]}</span>
+            <span className="v2-org-status">{item.status === "admitted" || item.status === "approved" ? "Adhésion accordée" : item.status === "refused" ? "Refusée" : "Retirée par le candidat"}</span>
           </div>
           {item.selectedOfferLabel ? <p>Formule : {item.selectedOfferLabel}{item.selectedOfferAmountCents !== null ? ` · ${(item.selectedOfferAmountCents / 100).toLocaleString("fr-FR", { style: "currency", currency: item.selectedOfferCurrency ?? "EUR" })}` : ""}{item.selectedOfferPeriodLabel ? ` · ${item.selectedOfferPeriodLabel}` : ""}</p> : null}
           {item.decisionOutcome ? <p>Décision du {item.decidedOn ? new Date(`${item.decidedOn}T00:00:00`).toLocaleDateString("fr-FR") : "—"} par {item.competentBody ?? "l’instance compétente"} ; enregistrée par {item.recordedByEmail ?? "un responsable habilité"}.</p> : item.withdrawnAt ? <p>Retirée le {new Date(item.withdrawnAt).toLocaleDateString("fr-FR")}.</p> : null}
