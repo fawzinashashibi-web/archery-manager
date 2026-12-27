@@ -7,13 +7,13 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
-import { validateArcherTrainingOpenCourseTargetCountAction } from "./actions";
+import { validateArcherTrainingOpenCourseTargetCountAction, renameArcherTrainingCourseAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; enregistre?: string; "cibles-ajoutees"?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; renomme?: string; enregistre?: string; "cibles-ajoutees"?: string; erreur?: string }>;
 }) {
   await requireCurrentAccount();
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
@@ -45,7 +45,8 @@ export default async function ArcherTrainingCoursesPage({
         {query.enregistre === "1" ? <p className="v2-auth-success" role="status">Le parcours et sa configuration ont été enregistrés.</p> : null}
         {query["cibles-ajoutees"] === "1" ? <p className="v2-auth-success" role="status">Les nouvelles cibles ont été ajoutées au parcours existant.</p> : null}
         {query.nombre_final_valide === "1" ? <p className="v2-auth-success" role="status">Le nombre final de cibles du parcours a été validé.</p> : null}
-        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
+        {query.renomme === "1" ? <p className="v2-auth-success" role="status">Le nom du parcours a été mis à jour.</p> : null}
+        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
         {session.training_mode === "individual" || courses.length === 0 ? (
           <ArcherTrainingCourseEditor
             sessionId={sessionId}
@@ -102,6 +103,15 @@ export default async function ArcherTrainingCoursesPage({
                     <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
                   </div>
                   <p>{snapshot.targets.length} cible(s) configurée(s) · {snapshot.course.targetMode === "open" ? "parcours libre (Open)" : `${snapshot.course.targetCount ?? snapshot.targets.length} cible(s) prévues`}</p>
+                  <form action={renameArcherTrainingCourseAction} className="mt-2 flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="session_id" value={sessionId}/>
+                    <input type="hidden" name="course_id" value={course.id}/>
+                    <label className="min-w-0 flex-1 space-y-1 text-xs font-medium text-slate-600">
+                      Renommer ce parcours
+                      <input name="course_name" type="text" required minLength={1} maxLength={160} defaultValue={course.course_name} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"/>
+                    </label>
+                    <button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Enregistrer le nom</button>
+                  </form>
                   {snapshot.course.targetMode === "open" ? (
                     course.validated_target_count ? (
                       <p className="mt-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
