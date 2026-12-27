@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";\nimport { canManageOrganizationMembershipApplications } from "@/lib/v2/organizations/membership-application-admin-service";
+import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
+import { canManageOrganizationMembershipApplications } from "@/lib/v2/organizations/membership-application-admin-service";
 
 const responsibilityLabels = { president: "Président", secretary: "Secrétaire", treasurer: "Trésorier", it_manager: "Responsable informatique", vice_president: "Vice-président" } as const;
 
@@ -26,7 +27,8 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
   const isPresident = roles.includes("president");
   const isVicePresident = roles.includes("vice_president");
   const isSecretary = roles.includes("secretary");
-  const isItManager = roles.includes("it_manager");\n  const canManageMembershipApplications = await canManageOrganizationMembershipApplications(supabase, organizationId);
+  const isItManager = roles.includes("it_manager");
+  const canManageMembershipApplications = await canManageOrganizationMembershipApplications(supabase, organizationId);
 
   return (
     <section className="v2-organizations-content">
