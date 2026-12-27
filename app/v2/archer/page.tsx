@@ -15,6 +15,8 @@ type ArcherProfile = {
   city: string | null;
   department: string | null;
   country: string;
+  date_of_birth: string | null;
+  public_identifier: string | null;
 };
 
 async function ArcherProfileContent({
@@ -58,7 +60,7 @@ async function ArcherProfileContent({
 
       <dl className="v2-account-details">
         <div><dt>Adresse de connexion</dt><dd>{account.email ?? "Non renseignée"}</dd></div>
-        <div><dt>Identifiant personnel</dt><dd>{account.id}</dd></div>
+        <div><dt>Identifiant Archer</dt><dd>{profile.public_identifier ?? "Attribué à l’enregistrement du profil"}</dd></div>
       </dl>
 
       <form action={saveArcherProfileAction} className="v2-auth-form">
@@ -66,6 +68,9 @@ async function ArcherProfileContent({
         <input id="archer-first-name" name="first_name" type="text" minLength={1} maxLength={100} defaultValue={profile.first_name} autoComplete="given-name" required />
         <label htmlFor="archer-last-name">Nom</label>
         <input id="archer-last-name" name="last_name" type="text" minLength={1} maxLength={100} defaultValue={profile.last_name} autoComplete="family-name" required />
+        <label htmlFor="archer-date-of-birth">Date de naissance (facultative, privée)</label>
+        <input id="archer-date-of-birth" name="date_of_birth" type="date" max={new Date().toISOString().slice(0, 10)} defaultValue={profile.date_of_birth ?? ""} autoComplete="bday" />
+        <p className="text-sm">Cette information reste privée. Elle peut aider à distinguer des homonymes lorsque cela est nécessaire, mais elle n’est jamais affichée au public ou aux autres archers par défaut.</p>
         <label htmlFor="archer-city">Ville (facultatif)</label>
         <input id="archer-city" name="city" type="text" maxLength={120} defaultValue={profile.city ?? ""} autoComplete="address-level2" />
         <label htmlFor="archer-department">Département (facultatif)</label>
