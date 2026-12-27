@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(41);
+select extensions.plan(44);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -537,6 +537,39 @@ select extensions.throws_ok(
  $$insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
    values ('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001')$$,
  '23514',null,'a President with suspended Organization-space access cannot open a new board-change cycle');
+
+
+select extensions.ok(
+  exists (
+    select 1 from public.user_notifications n
+    where n.recipient_account_id = '10000000-0000-4000-8000-000000000002'
+      and n.notification_type = 'organization.board_change_report_requested'
+      and n.resource_type = 'organization_board_change_cycle'
+      and n.resource_id = '30000000-0000-4000-8000-000000000002'
+      and n.metadata ->> 'required_reporter_role' = 'treasurer'
+  ),
+  'the President report notifies the independently designated Treasurer'
+);
+
+select extensions.ok(
+  (select count(distinct recipient_account_id) = 2
+   from public.user_notifications
+   where notification_type = 'organization.board_change_divergent'
+     and resource_id = '30000000-0000-4000-8000-000000000002'),
+  'both independent reporters receive the divergent outcome notification'
+);
+
+select extensions.ok(
+  (select count(distinct recipient_account_id) = 2
+   from public.user_notifications
+   where notification_type = 'organization.board_change_confirmed'
+     and resource_id = '30000000-0000-4000-8000-000000000003'
+     and recipient_account_id in (
+       '10000000-0000-4000-8000-000000000001',
+       '10000000-0000-4000-8000-000000000004'
+     )),
+  'both reporters and the confirmed new President receive the successful outcome notification'
+);
 
 select * from extensions.finish();
 rollback;
