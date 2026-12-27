@@ -15,7 +15,7 @@ export async function saveArcherFederationLicenseAction(formData: FormData): Pro
     licenseNumber.length < 1 || licenseNumber.length > 100 ||
     (season !== null && season.length > 40) ||
     !["active", "inactive", "expired"].includes(status)) {
-    redirect("/v2/archer?erreur=licence");
+    redirect("/v2/archer/affiliations?erreur=licence");
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_my_archer_federation_license", {
@@ -25,8 +25,8 @@ export async function saveArcherFederationLicenseAction(formData: FormData): Pro
     p_season: season,
     p_status: status,
   });
-  if (error) redirect("/v2/archer?erreur=licence");
-  redirect("/v2/archer?licence=1");
+  if (error) redirect("/v2/archer/affiliations?erreur=licence");
+  redirect("/v2/archer/affiliations?licence=1");
 }
 
 export async function deleteArcherFederationLicenseAction(formData: FormData): Promise<void> {
@@ -36,6 +36,6 @@ export async function deleteArcherFederationLicenseAction(formData: FormData): P
   const { error } = await supabase.rpc("delete_my_archer_federation_license", {
     p_license_id: licenseId,
   });
-  if (error) redirect("/v2/archer?erreur=licence");
-  redirect("/v2/archer?licence_supprime=1");
+  if (error) redirect("/v2/archer/affiliations?erreur=licence");
+  redirect("/v2/archer/affiliations?licence_supprime=1");
 }
