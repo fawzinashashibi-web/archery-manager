@@ -17,6 +17,7 @@ export type ActivityTargetComponent = {
 
   // Image issue de la bibliothèque locale des médias.
   imageAssetId?: string;
+  photoPath?: string;
 
   createdAt: string;
   updatedAt?: string;

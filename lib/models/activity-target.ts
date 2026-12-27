@@ -13,6 +13,7 @@ type ActivityTargetBase = {
 
   // Configuration générale facultative de la cible numérotée.
   targetConfigurationId?: string;
+  photoPath?: string;
 
   createdAt: string;
   updatedAt?: string;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { saveArcherTrainingCourseAction } from "./actions";
 import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 
@@ -19,6 +20,8 @@ export default function ArcherTrainingCourseEditor({
   sessionDate: string;
   nextOrder: number;
 }) {
+  const [courseId] = useState(() => crypto.randomUUID());
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [courseName, setCourseName] = useState("");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">("");
   const [targetMode, setTargetMode] = useState<"fixed" | "open">("fixed");
@@ -26,6 +29,48 @@ export default function ArcherTrainingCourseEditor({
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+
+  async function uploadPhoto(file: File | undefined, targetIndex: number, componentIndex?: number) {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) || file.size < 1 || file.size > 5 * 1024 * 1024) {
+      setError("Choisissez une image JPEG, PNG, WebP ou GIF de 5 Mo maximum.");
+      return;
+    }
+    try {
+      const supabase = createClient();
+      const auth = await supabase.auth.getUser();
+      if (auth.error || !auth.data.user) throw new Error("Votre session a expiré. Reconnectez-vous.");
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+      const path = auth.data.user.id + "/" + sessionId + "/" + courseId + "/" + crypto.randomUUID() + "." + extension;
+      const uploaded = await supabase.storage.from("archer-training-target-photos").upload(path, file, { contentType: file.type, upsert: false });
+      if (uploaded.error) throw new Error(uploaded.error.message);
+      const signed = await supabase.storage.from("archer-training-target-photos").createSignedUrl(path, 3600);
+      if (signed.error) throw new Error(signed.error.message);
+      setPhotoUrls((current) => ({ ...current, [path]: signed.data.signedUrl }));
+      if (componentIndex === undefined) updateTarget(targetIndex, { photoPath: path });
+      else updateComponent(targetIndex, componentIndex, { photoPath: path });
+      setError("");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible d'ajouter la photo.");
+    }
+  }
+
+  async function removePhoto(path: string | undefined, targetIndex: number, componentIndex?: number) {
+    if (!path) return;
+    const result = await createClient().storage.from("archer-training-target-photos").remove([path]);
+    if (result.error) {
+      setError(result.error.message);
+      return;
+    }
+    setPhotoUrls((current) => {
+      const next = { ...current };
+      delete next[path];
+      return next;
+    });
+    if (componentIndex === undefined) updateTarget(targetIndex, { photoPath: undefined });
+    else updateComponent(targetIndex, componentIndex, { photoPath: undefined });
+  }
 
   function updateTarget(index: number, patch: Partial<TrainingCourseTargetDraft>) {
     setTargets((current) => current.map((target, targetIndex) => targetIndex === index ? { ...target, ...patch } : target));
@@ -56,7 +101,7 @@ export default function ArcherTrainingCourseEditor({
           const snapshot = buildTrainingCourseSnapshot({
             sessionId,
             sessionDate,
-            courseId: crypto.randomUUID(),
+            courseId,
             courseName,
             courseOrder: nextOrder,
             targetMode,
@@ -133,6 +178,17 @@ export default function ArcherTrainingCourseEditor({
             <label className="block space-y-1 text-sm">Nom ou repère
               <input required value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
+
+            <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+              <span className="block text-sm font-medium">Photo de la cible (facultative)</span>
+              {target.photoPath && photoUrls[target.photoPath] ? <img src={photoUrls[target.photoPath]} alt={"Photo de la cible " + (index + 1)} className="h-32 w-full rounded-lg bg-slate-50 object-contain" /> : null}
+              <div className="flex flex-wrap gap-3">
+                <label className="cursor-pointer text-sm font-medium text-blue-700 underline">{target.photoPath ? "Remplacer la photo" : "Ajouter une photo"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { void uploadPhoto(event.target.files?.[0], index); event.currentTarget.value = ""; }} />
+                </label>
+                {target.photoPath ? <button type="button" onClick={() => void removePhoto(target.photoPath, index)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
+              </div>
+            </div>
             <label className="block space-y-1 text-sm">Structure
               <select value={target.kind} onChange={(event) => updateTarget(index, { kind: event.target.value as "simple" | "composite", components: event.target.value === "composite" ? (target.components.length ? target.components : [{ name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }]) : [] })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <option value="simple">Cible simple</option>
@@ -180,6 +236,17 @@ export default function ArcherTrainingCourseEditor({
                         {target.positionCodes.map((code) => <option key={code} value={code}>{code}</option>)}
                       </select>
                     </label>
+
+                    <div className="space-y-2 sm:col-span-2">
+                      <span className="block text-sm font-medium">Photo du composant (facultative)</span>
+                      {component.photoPath && photoUrls[component.photoPath] ? <img src={photoUrls[component.photoPath]} alt={"Photo du composant " + (componentIndex + 1)} className="h-24 w-full rounded-lg bg-white object-contain" /> : null}
+                      <div className="flex flex-wrap gap-3">
+                        <label className="cursor-pointer text-sm text-blue-700 underline">{component.photoPath ? "Remplacer la photo" : "Ajouter une photo"}
+                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { void uploadPhoto(event.target.files?.[0], index, componentIndex); event.currentTarget.value = ""; }} />
+                        </label>
+                        {component.photoPath ? <button type="button" onClick={() => void removePhoto(component.photoPath, index, componentIndex)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
+                      </div>
+                    </div>
                     <label className="block space-y-1 text-sm">Flèches autorisées sur ce composant (facultatif)
                       <input type="number" min={1} max={12} value={component.arrowsAllowed} onChange={(event) => updateComponent(index, componentIndex, { arrowsAllowed: event.target.value === "" ? "" : Number(event.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
                     </label>

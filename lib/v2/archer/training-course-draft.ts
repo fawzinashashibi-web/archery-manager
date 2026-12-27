@@ -5,6 +5,7 @@ export type TrainingCourseComponentDraft = {
   name: string;
   positionCode: string;
   arrowsAllowed: number | "";
+  photoPath?: string;
 };
 export type TrainingCourseTargetDraft = {
   name: string;
@@ -16,6 +17,7 @@ export type TrainingCourseTargetDraft = {
   spotCountingEnabled?: "" | boolean;
   maxSpotsPerComponent?: number | "";
   components: TrainingCourseComponentDraft[];
+  photoPath?: string;
 };
 export type TrainingCourseDraft = {
   sessionId: string;
@@ -184,12 +186,12 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
       throw new Error(`Le nombre de flèches autorisées par composant de la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
     const target = isComposite
-      ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: "other" as const, createdAt }
-      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, createdAt };
+      ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: "other" as const, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
+      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String(index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
       return {
-        component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, name: componentDraft.name.trim(), createdAt },
+        component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, name: componentDraft.name.trim(), ...(componentDraft.photoPath ? { photoPath: componentDraft.photoPath } : {}), createdAt },
         targetType: { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d" as const, isActive: true, createdAt: CREATED_AT },
         targetConfiguration: { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
       };
