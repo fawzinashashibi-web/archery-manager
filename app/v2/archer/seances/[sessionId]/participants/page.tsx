@@ -6,12 +6,13 @@ import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
 import {listMyArcherTrainingParticipants} from "@/lib/v2/archer/training-participant-service";
+import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/training-participant-scorecard-service";
 import {addArcherTrainingParticipantAction,addArcherTrainingVisitorAction,removeArcherTrainingParticipantAction} from "../../../training-participant-actions";
 type Query={archer_ajoute?:string;visiteur_ajoute?:string;supprime?:string;erreur?:string};
 async function Content({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<Query>}){
  await connection();await requireCurrentAccount();const {sessionId}=await params;const query=await searchParams;const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
- const participants=await listMyArcherTrainingParticipants(supabase,sessionId);
+ const [participants,scorecards]=await Promise.all([listMyArcherTrainingParticipants(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId)]);
  return <section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
   <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT COLLECTIF</p>
@@ -30,6 +31,7 @@ async function Content({params,searchParams}:{params:Promise<{sessionId:string}>
   <section className="v2-org-empty"><h2>Liste des participants ({participants.length})</h2>
    {participants.length===0?<p>Aucun participant n’a encore été ajouté.</p>:<ul className="v2-org-list">{participants.map(item=><li className="v2-org-card" key={item.id}><div className="v2-org-card-top"><div><h3>{item.first_name} {item.last_name}</h3><p>{item.is_visitor?"Visiteur":"Compte Archer"}</p></div><span className="v2-org-status is-verified">{item.status==="present"?"Présent":item.status==="withdrawn"?"Retiré":"Participation terminée"}</span></div><form action={removeArcherTrainingParticipantAction}><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="participant_id" value={item.id}/><button type="submit" className="v2-org-edit-link">Retirer de la séance</button></form></li>)}</ul>}
   </section>
+  <section className="v2-org-empty"><h2>Fiches de marque générées automatiquement ({scorecards.length})</h2>{scorecards.length===0?<p>Les fiches seront créées automatiquement dès qu’un parcours et un participant seront enregistrés.</p>:<ul className="v2-org-list">{scorecards.map(sheet=><li className="v2-org-card" key={sheet.id}><h3>{sheet.participant_first_name} {sheet.participant_last_name} — {sheet.course_name}</h3><p>{sheet.participant_is_visitor?"Visiteur":"Archer"} · {sheet.status==="in_progress"?"En cours":"Terminée"}</p></li>)}</ul>}<p>Chaque participant reçoit une fiche distincte pour chaque parcours de la séance. L’ajout d’un participant ou d’un nouveau parcours déclenche automatiquement la création des fiches correspondantes.</p></section>
   <p className="text-sm text-slate-600">Cette liste reste gérée par le créateur de la séance. Elle ne donne aucun accès au journal personnel, aux notes ou aux autres entraînements des participants.</p>
  </section>;
 }
