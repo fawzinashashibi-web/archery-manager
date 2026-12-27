@@ -188,7 +188,7 @@ revoke all on function app_private.has_organization_technical_permission(uuid, t
   from public, anon, authenticated, service_role;
 
 comment on function app_private.has_organization_financial_permission(uuid, text) is
-  'Internal financial authorization predicate. President/delegated Vice-President: all; Treasurer: all; activated Treasurer Adjunct: view/manage but never collect/pay; Secretary and activated Secretary Adjunct: view only.';
+  'Requires effective Organization-space access. President/delegated Vice-President and Treasurer: all financial rights; activated Treasurer Adjunct: view/manage but never collect/pay; Secretary and activated Secretary Adjunct: view only.';
 comment on function app_private.has_organization_technical_permission(uuid, text) is
   'Internal technical authorization predicate. President/delegated Vice-President: all including access administration; IT Manager: view/operate/configure only, never independent access administration.';
 
