@@ -3,8 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select extensions.plan(38);
 select extensions.is(
- (select (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'d.assigned_on<=current_date','')))
-   / pg_catalog.length('d.assigned_on<=current_date')
+ (select (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'titular.assigned_on<=current_date','')))
+   / pg_catalog.length('titular.assigned_on<=current_date')
   from (select pg_catalog.pg_get_functiondef('app_private.has_organization_financial_permission(uuid,text)'::regprocedure) as definition) source),
  2::integer,'both Treasurer and Secretary Adjunct financial permissions require an effective delegation date');
 
@@ -180,6 +180,30 @@ select extensions.ok(
   not app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),
   'a suspended Treasurer Adjunct immediately loses financial management'
 );
+-- Restore the members' space access so the following assertions isolate
+-- ended office assignments rather than the independent access suspension.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000001',true);
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000002'),
+  'reactivate','Rétablissement avant vérification de fin de fonction');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000003'),
+  'reactivate','Rétablissement avant vérification de fin de fonction');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000004'),
+  'reactivate','Rétablissement avant vérification de fin de fonction');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000006'),
+  'reactivate','Rétablissement avant vérification de fin de fonction');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000007'),
+  'reactivate','Rétablissement avant vérification de fin de fonction');
+
 select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000001',true);
 select extensions.ok(
   app_private.has_organization_financial_permission((select id from permission_test_org),'pay')
@@ -213,6 +237,7 @@ set status='ended', ended_on=current_date,
     ended_by_account_id='54600000-0000-4000-8000-000000000001',
     end_reason='Fin de fonction de test'
 where id=(select id from permission_test_assignments where code='secretary');
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000002',true);
 select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Former Secretary loses financial consultation');
 
 update public.organization_office_assignments
@@ -220,6 +245,7 @@ set status='ended', ended_on=current_date,
     ended_by_account_id='54600000-0000-4000-8000-000000000001',
     end_reason='Fin de fonction de test'
 where id=(select id from permission_test_assignments where code='treasurer');
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000003',true);
 select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'collect'),'Former Treasurer loses collection authority');
 
 update public.organization_office_assignments
@@ -227,6 +253,7 @@ set status='ended', ended_on=current_date,
     ended_by_account_id='54600000-0000-4000-8000-000000000001',
     end_reason='Fin de fonction de test'
 where id=(select id from permission_test_assignments where code='it_manager');
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000004',true);
 select extensions.ok(not app_private.has_organization_technical_permission((select id from permission_test_org),'operate'),'Former IT Manager loses technical operation rights');
 
 -- Historical adjunct appointments no longer grant permissions once
