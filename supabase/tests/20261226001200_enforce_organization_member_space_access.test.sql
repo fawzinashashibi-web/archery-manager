@@ -1,13 +1,15 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(13);
+select extensions.plan(15);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('56000000-0000-4000-8000-000000000001','authenticated','authenticated','founder-access@example.test','x',now(),'{}','{}',now(),now()),
  ('56000000-0000-4000-8000-000000000002','authenticated','authenticated','it-space@example.test','x',now(),'{}','{}',now(),now()),
- ('56000000-0000-4000-8000-000000000003','authenticated','authenticated','member-space@example.test','x',now(),'{}','{}',now(),now());
+ ('56000000-0000-4000-8000-000000000003','authenticated','authenticated','member-space@example.test','x',now(),'{}','{}',now(),now()),
+ ('56000000-0000-4000-8000-000000000004','authenticated','authenticated','other-org-founder@example.test','x',now(),'{}','{}',now(),now());
 
 create temporary table access_enforcement_org(id uuid);
+create temporary table access_enforcement_other_org(id uuid);
 create temporary table access_enforcement_it_membership(id uuid);
 create temporary table access_enforcement_member_membership(id uuid);
 grant select,insert on access_enforcement_org,access_enforcement_it_membership,access_enforcement_member_membership to authenticated;
@@ -28,6 +30,26 @@ select extensions.ok(
 select extensions.is(
  (select count(*) from public.get_my_organizations()),1::bigint,
  'Founder sees the newly created Organization in the personal space picker'
+);
+
+-- A second founder creates an unrelated Organization. Possessing an active
+-- grant in the first Organization must never imply access to this second one.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000004',true);
+insert into access_enforcement_other_org
+select public.create_organization('Unrelated isolated Organization');
+reset role;
+
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000001',true);
+select extensions.ok(
+ not app_private.has_organization_member_space_access(
+   (select id from access_enforcement_other_org),'56000000-0000-4000-8000-000000000001'
+ ),
+ 'An active grant in one Organization never grants access to another Organization'
+);
+select extensions.is(
+ (select count(*) from public.get_my_organizations()),1::bigint,
+ 'The personal space picker never exposes an unrelated Organization'
 );
 
 insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
