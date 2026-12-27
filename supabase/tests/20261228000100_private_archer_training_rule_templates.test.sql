@@ -35,27 +35,23 @@ select extensions.is(
  'a new Archer starts with an empty private rule template library'
 );
 insert into saved_template
-select public.save_my_archer_training_rule_template(
- 'Mon règlement personnalisé','amical',
- pg_catalog.jsonb_build_object(
-  'id','69800000-0000-4000-8000-000000000010',
-  'courseId','template-course',
-  'rulesetId','custom-ruleset',
-  'rulesetName','Mon règlement personnalisé',
-  'rulesetVersion','1',
-  'capturedAt','2026-12-28T08:00:00Z',
-  'createdAt','2026-12-28T08:00:00Z',
-  'configuration',pg_catalog.jsonb_build_object(
-   'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
-   'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
-   'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
-   'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','code','KILL','name','Kill')),
-   'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
-   'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
-  )
- ),
- null
-);
+select public.save_my_archer_training_rule_template('Mon règlement personnalisé','amical',pg_catalog.jsonb_build_object(
+ 'id','69800000-0000-4000-8000-000000000010',
+ 'courseId','template-course',
+ 'rulesetId','custom-ruleset',
+ 'rulesetName','Mon règlement personnalisé',
+ 'rulesetVersion','1',
+ 'capturedAt','2026-12-28T08:00:00Z',
+ 'createdAt','2026-12-28T08:00:00Z',
+ 'configuration',pg_catalog.jsonb_build_object(
+  'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
+  'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
+  'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
+  'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill')),
+  'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
+  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+ )
+),null);
 select extensions.is(
  pg_catalog.jsonb_array_length(public.list_my_archer_training_rule_templates()),
  1,
@@ -76,27 +72,28 @@ select extensions.is(
  'another Archer cannot discover the first Archer private templates'
 );
 select extensions.throws_ok(
- $$select public.delete_my_archer_training_rule_template((select id from saved_template))$$,
- '42501', null,
- 'another Archer cannot delete a template they do not own'
+ $test$select public.delete_my_archer_training_rule_template((select id from saved_template))$test$,
+ '42501', null, 'another Archer cannot delete a template they do not own'
 );
 select extensions.throws_ok(
- $select public.save_my_archer_training_rule_template(
-  'Intrusion','amical',
-  pg_catalog.jsonb_build_object(
-   'configuration',pg_catalog.jsonb_build_object(
-    'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
-    'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
-    'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
-    'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','code','KILL','name','Kill')),
-    'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
-    'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
-   )
-  ),
-  (select id from saved_template)
-)$,
- '42501', null,
- 'another Archer cannot overwrite a template they do not own'
+ $test$select public.save_my_archer_training_rule_template('Intrusion','amical',pg_catalog.jsonb_build_object(
+ 'id','69800000-0000-4000-8000-000000000010',
+ 'courseId','template-course',
+ 'rulesetId','custom-ruleset',
+ 'rulesetName','Mon règlement personnalisé',
+ 'rulesetVersion','1',
+ 'capturedAt','2026-12-28T08:00:00Z',
+ 'createdAt','2026-12-28T08:00:00Z',
+ 'configuration',pg_catalog.jsonb_build_object(
+  'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
+  'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
+  'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
+  'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill')),
+  'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
+  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+ )
+),(select id from saved_template))$test$,
+ '42501', null, 'another Archer cannot overwrite a template they do not own'
 );
 reset role;
 
@@ -106,22 +103,22 @@ select extensions.is(
  public.save_my_archer_training_rule_template(
   'Mon règlement personnalisé v2','fed-fftl',
   pg_catalog.jsonb_build_object(
-   'id','69800000-0000-4000-8000-000000000011',
-   'courseId','template-course',
-   'rulesetId','custom-ruleset',
-   'rulesetName','Mon règlement personnalisé v2',
-   'rulesetVersion','2',
-   'capturedAt','2026-12-28T09:00:00Z',
-   'createdAt','2026-12-28T09:00:00Z',
-   'configuration',pg_catalog.jsonb_build_object(
-    'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
-    'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
-    'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
-    'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','code','KILL','name','Kill')),
-    'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
-    'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
-   )
-  ),
+ 'id','69800000-0000-4000-8000-000000000011',
+ 'courseId','template-course',
+ 'rulesetId','custom-ruleset',
+ 'rulesetName','Mon règlement personnalisé v2',
+ 'rulesetVersion','2',
+ 'capturedAt','2026-12-28T09:00:00Z',
+ 'createdAt','2026-12-28T09:00:00Z',
+ 'configuration',pg_catalog.jsonb_build_object(
+  'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
+  'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
+  'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
+  'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill')),
+  'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
+  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+ )
+),
   (select id from saved_template)
  ),
  (select id from saved_template),
