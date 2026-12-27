@@ -13,10 +13,16 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
   const { erreur, retire } = await searchParams;
   const supabase = await createClient();
   const members = await listOrganizationMembersForPresident(supabase, organizationId);
-  const memberProfiles = await Promise.all(members.map(async (member) => ({
-    membershipId: member.membershipId,
-    profile: await getOrganizationMemberPrivateProfile(supabase, organizationId, member.accountId),
-  })));
+  const memberProfiles = await Promise.all(members.map(async (member) => {
+    const profile = await getOrganizationMemberPrivateProfile(supabase, organizationId, member.accountId);
+    const { data: signedPhoto } = profile.profilePhotoPath
+      ? await supabase.storage.from("archer-profile-photos").createSignedUrl(profile.profilePhotoPath, 300)
+      : { data: null };
+    return {
+      membershipId: member.membershipId,
+      profile: { ...profile, profilePhotoUrl: signedPhoto?.signedUrl ?? null },
+    };
+  }));
   const profileByMembership = new Map(memberProfiles.map((item) => [item.membershipId, item.profile]));
   const history = await listOrganizationMembershipHistory(supabase, organizationId);
   const canEndMemberships = await canEndOrganizationMembership(supabase, organizationId);
@@ -58,6 +64,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
               <p><strong>E-mail :</strong> {profile.email ?? "Non renseigné"}</p>
               <p><strong>Date de naissance :</strong> {birthDate ? birthDate.toLocaleDateString("fr-FR") + (age !== null ? " · " + age + " ans" : "") : "Non renseignée"}</p>
               <p><strong>Photo de profil :</strong> {profile.profilePhotoPath ? "Photo enregistrée" : "Non renseignée"}</p>
+              {profile.profilePhotoUrl ? <img src={profile.profilePhotoUrl} alt="Photo de profil du membre" width={144} height={144} className="rounded-lg object-cover" /> : null}
               <h4>Licences fédérales</h4>
               {profile.federationLicenses.length === 0 ? <p>Aucune licence fédérale renseignée.</p> : <ul>
                 {profile.federationLicenses.map((license, index) => <li key={index}>
