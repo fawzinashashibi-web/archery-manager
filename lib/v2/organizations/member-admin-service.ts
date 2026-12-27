@@ -1,4 +1,4 @@
-/** Active President or delegated Vice-President organization member administration. */
+/** President/delegated Vice-President termination and Secretary/activated Secretary Adjunct read-only member administration. */
 export interface OrganizationMemberAdminRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
     data: unknown;
