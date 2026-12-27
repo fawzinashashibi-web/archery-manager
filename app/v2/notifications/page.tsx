@@ -63,6 +63,9 @@ async function NotificationsContent({ searchParams }: { searchParams: Promise<{ 
                 </span>
               </div>
               <p>{item.body}</p>
+              {typeof item.metadata?.organization_name === "string" ? (
+                <p className="v2-auth-legal">Organisation concernée : {item.metadata.organization_name}</p>
+              ) : null}
               {item.resource_type === "account_closure_request" ? (
                 <Link className="v2-org-edit-link" href="/v2/compte/fermeture">Consulter la procédure de fermeture →</Link>
               ) : null}
