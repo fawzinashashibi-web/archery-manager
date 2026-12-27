@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseTargetDraft } from "../lib/v2/archer/training-course-draft";
+
+const base = {
+  sessionId: "11111111-1111-4111-8111-111111111111",
+  sessionDate: "2026-12-27",
+  courseId: "22222222-2222-4222-8222-222222222222",
+  courseName: "Parcours du matin",
+  courseOrder: 1,
+  targets: [{ name: "Cible 1", kind: "simple" as const, positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }] satisfies TrainingCourseTargetDraft[],
+};
+
+test("builds an immutable V1-shaped simple target snapshot with explicit FFTL format", () => {
+  const snapshot = buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl" });
+  assert.equal(snapshot.course.targetCount, 1);
+  assert.equal(snapshot.course.shootingFormatId, "seed-format-two-shoot");
+  assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.scoreAggregation, "sum");
+  assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 8);
+  assert.equal(snapshot.targets[0]?.target.kind, "simple");
+  assert.equal(snapshot.targets[0]?.targetType?.id, "seed-target-type-3d");
+  assert.equal(snapshot.targets[0]?.target.targetConfigurationId, "seed-target-configuration-3d-generic");
+  assert.deepEqual(snapshot.targets[0]?.shootingConfigurations[0]?.configuration.additionalRules, undefined);
+  assert.deepEqual(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.additionalRules?.componentArrowDistribution, { oneComponent: "two_arrows_on_component", twoComponents: "one_arrow_per_component" });
+});
+
+test("builds composite targets with separately identified physical components", () => {
+  const snapshot = buildTrainingCourseSnapshot({
+    ...base,
+    rulePreset: "animal-round",
+    targets: [{ name: "Cible composée", kind: "composite", positionCodes: ["A", "B"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: true, maxSpotsPerComponent: 2, components: [{ name: "Tête", positionCode: "A", arrowsAllowed: 1 }, { name: "Corps", positionCode: "B", arrowsAllowed: 2 }] }],
+  });
+  const target = snapshot.targets[0];
+  assert.equal(target?.target.kind, "composite");
+  assert.deepEqual(target?.components.map((item) => item.component.name), ["Tête", "Corps"]);
+  assert.deepEqual(target?.positions.map((position) => position.code), ["A", "B"]);
+  assert.deepEqual(target?.componentPositions.map((position) => position.arrowsAllowed), [1, 2]);
+  assert.equal(target?.componentPositions[1]?.targetPositionId, target?.positions[1]?.id);
+  assert.deepEqual(target?.shootingConfigurations[0]?.configuration.spotCounting, { enabled: true, maxPerComponent: 2 });
+  assert.notEqual(target?.components[0]?.component.id, target?.components[1]?.component.id);
+  assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.scoreAggregation, "first_hit");
+});
+
+test("exposes the frozen scoring zones and arrow-rank values for the editor", () => {
+  const animal = getTrainingPresetScoringZones("animal-round");
+  assert.deepEqual(animal.map((zone) => [zone.code, zone.points, zone.isSpot]), [["KILL", 20, false], ["WOUND", 18, false], ["SPOT", 0, true]]);
+  assert.equal(animal.find((zone) => zone.code === "KILL")?.arrowOverrides.find((override) => override.shotNumber === 3)?.points, 12);
+  const ffta = getTrainingPresetScoringZones("two-shoot-ffta");
+  assert.equal(ffta.find((zone) => zone.code === "WOUNDED")?.arrowOverrides[0]?.points, 10);
+});
+
+test("captures the FFTA arrow-rank scoring overrides in the frozen ruleset", () => {
+  const snapshot = buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-ffta" });
+  const format = snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0];
+  assert.equal(format?.arrowScoringOverrides?.find((item) => item.shotNumber === 2 && item.targetZoneId === "seed-zone-two-kill")?.points, 15);
+  assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 20);
+});
+
+test("rejects empty targets and unnamed composite components", () => {
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targets: [] }), /Ajoutez entre 1/);
+  assert.throws(() => buildTrainingCourseSnapshot({
+    ...base, rulePreset: "two-shoot-fftl",
+    targets: [{ name: "Composée", kind: "composite", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [{ name: "", positionCode: "A", arrowsAllowed: "" }] }],
+  }), /composants nommés/);
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targets: [{ ...base.targets[0], positionCodes: [] }] }), /voies de comptabilisation/);
+});

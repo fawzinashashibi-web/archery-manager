@@ -1,0 +1,55 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requireCurrentAccount } from "@/lib/supabase/auth";
+import { createClient } from "@/lib/supabase/server";
+import { saveMyArcherTrainingCourse } from "@/lib/v2/archer/course-service";
+import type { ActivityCourseSnapshot } from "@/lib/models";
+
+function formValue(formData: FormData, key: string): string {
+  return String(formData.get(key) ?? "").trim();
+}
+
+function courseUrl(sessionId: string, status: string): string {
+  return `/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?${status}`;
+}
+
+export async function saveArcherTrainingCourseAction(formData: FormData): Promise<void> {
+  await requireCurrentAccount();
+
+  const sessionId = formValue(formData, "session_id");
+  const courseName = formValue(formData, "course_name");
+  const courseOrder = Number(formValue(formData, "course_order"));
+  const snapshotText = formValue(formData, "configuration_snapshot");
+
+  // Reject oversized or malformed payloads before parsing or opening a database client.
+  if (snapshotText.length === 0 || snapshotText.length > 1_000_000) {
+    redirect(courseUrl(sessionId, "erreur=configuration"));
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(snapshotText);
+  } catch {
+    redirect(courseUrl(sessionId, "erreur=configuration"));
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    redirect(courseUrl(sessionId, "erreur=configuration"));
+  }
+
+  const supabase = await createClient();
+  let saveError = false;
+  try {
+    await saveMyArcherTrainingCourse(supabase, {
+      sessionId,
+      courseOrder,
+      courseName,
+      configurationSnapshot: parsed as ActivityCourseSnapshot,
+    });
+  } catch {
+    saveError = true;
+  }
+
+  if (saveError) redirect(courseUrl(sessionId, "erreur=enregistrement"));
+  redirect(courseUrl(sessionId, "enregistre=1"));
+}
