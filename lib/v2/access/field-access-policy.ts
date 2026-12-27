@@ -110,19 +110,23 @@ export function validateFieldAccessPolicy(value: unknown): value is FieldAccessP
     return Object.keys(policy).length === 1;
   }
   if (policy.kind === "owner_configurable_restricted") {
+    const requiredAudiences = policy.requiredAudiences;
+    const configurableAudiences = policy.configurableAudiences;
+    const enabledAudiences = policy.enabledAudiences;
+    const purposes = policy.purposes;
     const validList = (items: unknown): items is string[] =>
       Array.isArray(items) && items.every(
         (item) => typeof item === "string" && AUDIENCES.has(item as AccessAudience),
       ) && new Set(items).size === items.length;
-    return validList(policy.requiredAudiences) &&
-      validList(policy.configurableAudiences) &&
-      validList(policy.enabledAudiences) &&
-      Array.isArray(policy.purposes) &&
-      policy.purposes.length > 0 &&
-      policy.purposes.every((purpose) => typeof purpose === "string" && PURPOSES.has(purpose as AccessPurpose)) &&
-      new Set(policy.purposes).size === policy.purposes.length &&
-      policy.enabledAudiences.every((audience) => policy.configurableAudiences.includes(audience)) &&
-      policy.requiredAudiences.every((audience) => !policy.configurableAudiences.includes(audience));
+    return validList(requiredAudiences) &&
+      validList(configurableAudiences) &&
+      validList(enabledAudiences) &&
+      Array.isArray(purposes) &&
+      purposes.length > 0 &&
+      purposes.every((purpose) => typeof purpose === "string" && PURPOSES.has(purpose as AccessPurpose)) &&
+      new Set(purposes).size === purposes.length &&
+      enabledAudiences.every((audience) => configurableAudiences.includes(audience)) &&
+      requiredAudiences.every((audience) => !configurableAudiences.includes(audience));
   }
   if (policy.kind !== "owner_configurable" && policy.kind !== "restricted") return false;
   if (!Array.isArray(policy.audiences) || policy.audiences.length === 0) return false;
