@@ -236,7 +236,7 @@ export const ARCHER_FIELD_POLICIES = {
     requiredAudiences: ["affiliated_organization"],
     configurableAudiences: ["public", "other_archers", "authorized_entity"],
     enabledAudiences: [],
-    purposes: ["membership_administration", "competition_category"],
+    purposes: ["membership_administration", "competition_category", "profile_display"],
   },
   streetAddress: { kind: "owner_only" },
   contactEmail: {
