@@ -78,9 +78,9 @@ async function ArcherProfileContent({
         <input id="archer-first-name" name="first_name" type="text" minLength={1} maxLength={100} defaultValue={profile.first_name} autoComplete="given-name" required />
         <label htmlFor="archer-last-name">Nom</label>
         <input id="archer-last-name" name="last_name" type="text" minLength={1} maxLength={100} defaultValue={profile.last_name} autoComplete="family-name" required />
-        <label htmlFor="archer-date-of-birth">Date de naissance (facultative, privée)</label>
+        <label htmlFor="archer-date-of-birth">Date de naissance (nécessaire pour les catégories de compétition)</label>
         <input id="archer-date-of-birth" name="date_of_birth" type="date" max={new Date().toISOString().slice(0, 10)} defaultValue={profile.date_of_birth ?? ""} autoComplete="bday" />
-        <p className="text-sm">Cette information reste privée. Elle peut aider à distinguer des homonymes lorsque cela est nécessaire, mais elle n’est jamais affichée au public ou aux autres archers par défaut.</p>
+        <p className="text-sm">Cette information reste privée vis-à-vis du public et des autres archers. Vos Organisations d’affiliation peuvent la consulter pour la gestion de votre adhésion et elle sera demandée ou confirmée lors de votre inscription à une compétition officielle ou amicale afin de déterminer votre catégorie de tir.</p>
         <label htmlFor="archer-city">Ville (facultatif)</label>
         <input id="archer-city" name="city" type="text" maxLength={120} defaultValue={profile.city ?? ""} autoComplete="address-level2" />
         <label htmlFor="archer-department">Département (facultatif)</label>
@@ -100,6 +100,9 @@ async function ArcherProfileContent({
             ["city", "Ville"],
             ["department", "Département"],
             ["country", "Pays"],
+            ["birth_date", "Date de naissance / âge"],
+            ["profile_photo", "Photo de profil"],
+            ["license_numbers", "Numéros de licences fédérales"],
           ] as const).map(([field, label]) => (
             <fieldset key={field} className="v2-org-card">
               <legend>{label}</legend>
@@ -113,15 +116,16 @@ async function ArcherProfileContent({
               </label>
             </fieldset>
           ))}
-          <fieldset className="v2-org-card">
-            <legend>Adresse e-mail de contact</legend>
-            <p>Votre adresse e-mail n’est jamais visible publiquement ni par les autres archers. Les personnes qui souhaitent vous joindre doivent utiliser la messagerie interne.</p>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="visibility_contact_email" value="affiliated_organization" defaultChecked={isVisibilityEnabled("contact_email", "affiliated_organization")} />
-              Accessible à mon Organisation affiliée pour la gestion de mon adhésion
-            </label>
-          </fieldset>
-          <p className="text-sm">La date de naissance, l’adresse postale, les contacts d’urgence, le matériel et les données d’entraînement ne sont pas publiés par ces réglages.</p>
+          <div className="v2-org-card">
+            <h3>Adresse e-mail de contact</h3>
+            <p>Votre e-mail reste invisible au public et aux autres archers. Il est accessible à chacune de vos Organisations d’affiliation pour la gestion de votre adhésion ; ce partage ne nécessite pas d’option d’affichage publique.</p>
+          </div>
+          <div className="v2-org-card">
+            <h3>Photo, date de naissance et licences fédérales</h3>
+            <p>Ces informations restent privées par défaut vis-à-vis du public et des autres archers. Vos Organisations d’affiliation y ont accès pour la gestion de l’adhésion. Vous pouvez autoriser séparément leur affichage public ou aux autres archers avec les cases ci-dessus.</p>
+            <p>Les numéros de licences sont associés à la fédération concernée. Lors d’une inscription à une compétition officielle ou amicale, les informations utiles sont demandées ou confirmées pour déterminer votre catégorie de tir.</p>
+          </div>
+          <p className="text-sm">L’adresse postale, les contacts d’urgence, le matériel et les données d’entraînement ne sont pas publiés par ces réglages.</p>
           <button type="submit">Enregistrer mes préférences de confidentialité</button>
         </form>
       </section>
