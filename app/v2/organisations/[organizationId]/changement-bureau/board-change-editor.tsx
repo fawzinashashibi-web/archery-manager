@@ -98,7 +98,11 @@ export default function BoardChangeEditor({
       {cycle.status === "divergent" ? (
         <section className="v2-auth-error" role="status">
           <h3>Les deux déclarations ne concordent pas</h3>
-          <p>La procédure est conservée dans l’historique et aucune composition n’a été confirmée. Une nouvelle procédure devra être ouverte selon la règle de régularisation retenue.</p>
+          <p>Cette procédure reste conservée dans l’historique. Le Président peut ouvrir un nouveau cycle ; les deux nouvelles déclarations seront indépendantes et ne modifieront pas celles déjà enregistrées.</p>
+          <form action={openBoardChangeCycleAction} className="v2-auth-form">
+            <input type="hidden" name="organization_id" value={organizationId} />
+            <button type="submit">Ouvrir une nouvelle procédure →</button>
+          </form>
         </section>
       ) : null}
       {cycle.status === "awaiting_confirmation" && cycle.own_report ? (
@@ -113,7 +117,7 @@ export default function BoardChangeEditor({
           <h3>Président désigné pour Archery Manager</h3>
           <p className="v2-auth-legal">Ce choix concerne les responsabilités dans l’application. Il ne remplace pas la composition statutaire ci-dessous.</p>
           <label htmlFor="new-president">Compte du nouveau Président de l’application</label>
-          <select id="new-president" required value={newPresident} onChange={(event) => setNewPresident(event.target.value)}>
+          <select id="new-president" name="new_president_account_id" required value={newPresident} onChange={(event) => setNewPresident(event.target.value)}>
             <option value="">Choisir un membre actif</option>
             {members.map((id, index) => <option key={id} value={id}>Membre actif {index + 1}</option>)}
           </select>
