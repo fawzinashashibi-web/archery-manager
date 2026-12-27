@@ -55,8 +55,26 @@ begin
   ) then
     raise exception 'Only the owner of a collective training session can validate its common Open course' using errcode='42501';
   end if;
-  if p_target_count < pg_catalog.jsonb_array_length(coalesce(v_snapshot->'targets','[]'::jsonb)) then
-    raise exception 'The final count cannot be lower than the number of configured targets' using errcode='22023';
+  if p_target_count > pg_catalog.jsonb_array_length(coalesce(v_snapshot->'targets','[]'::jsonb)) then
+    raise exception 'The final count cannot exceed the number of targets configured on the shared course' using errcode='22023';
+  end if;
+  if exists(
+    select 1
+    from public.archer_training_scorecard_shots shot
+    cross join lateral pg_catalog.jsonb_array_elements(v_snapshot->'targets') with ordinality target_row(target_json,target_order)
+    where shot.session_id=v_session_id and shot.account_id=v_actor
+      and shot.target_id=(target_row.target_json->'target'->>'id')::uuid
+      and target_row.target_order>p_target_count
+  ) or exists(
+    select 1
+    from public.archer_training_participant_scorecards sc
+    join public.archer_training_participant_scorecard_shots shot on shot.scorecard_id=sc.id
+    cross join lateral pg_catalog.jsonb_array_elements(v_snapshot->'targets') with ordinality target_row(target_json,target_order)
+    where sc.session_id=v_session_id and sc.owner_account_id=v_actor
+      and shot.target_id=(target_row.target_json->'target'->>'id')::uuid
+      and target_row.target_order>p_target_count
+  ) then
+    raise exception 'An arrow is already recorded beyond the final target count; correct the score sheet before validating' using errcode='22023';
   end if;
 
   v_validated_at:=pg_catalog.clock_timestamp();
