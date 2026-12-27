@@ -14,7 +14,7 @@ select set_config('request.jwt.claim.sub','66000000-0000-4000-8000-000000000031'
 select extensions.is(
  public.get_my_archer_profile_visibility(),
  '{}'::jsonb,
- 'new Archer visibility preferences are private by default'
+ 'an account without an Archer profile has no visibility preferences yet'
 );
 select extensions.lives_ok(
  $$select public.save_my_archer_profile_visibility('{"first_name":["public"],"city":["other_archers"],"contact_email":["affiliated_organization"]}'::jsonb)$$,
