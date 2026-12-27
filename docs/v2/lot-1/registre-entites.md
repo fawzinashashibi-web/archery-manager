@@ -146,3 +146,15 @@ La RPC public.get_my_organizations() ne retourne que les Organisations pour lesq
 La migration 0013 ajoute public.update_my_organization_draft(...). Seul le Président applicatif provisoire actif peut modifier le nom d'affichage et la dénomination légale d'une fiche en brouillon. Le RPC refuse les comptes tiers, les responsables non autorisés et toute modification après vérification. Chaque modification produit un événement dans le journal d'audit append-only. Aucune mise à jour directe des tables n'est accordée au navigateur.
 
 Les migrations 0012 et 0013 sont validées par la CI Supabase locale. La migration 0012 ajoute 15 assertions pgTAP ; la migration 0013 ajoute 8 assertions. Le total est de 158 assertions réussies sur 12 fichiers de test, validation sur le commit 8ef63c4.
+
+
+## Durcissement du cycle de changement de bureau — 27 décembre 2026
+
+Les migrations de durcissement ajoutées après la première version du workflow précisent les conditions d'habilitation :
+
+- Une nomination d'adjoint ne suffit jamais à lui donner le rôle de déclarant de remplacement. Le Secrétaire adjoint ou le Trésorier adjoint ne devient éligible qu'au cours d'une activation temporaire explicitement enregistrée, dont la période couvre l'instant de l'opération.
+- Les nominations et activations doivent être en vigueur à la date/heure de l'opération. Une nomination future ou une activation terminée ne peut ni autoriser la lecture du cycle, ni être retenue comme déclarant, ni permettre le dépôt d'une déclaration.
+- La recherche du second déclarant suit l'ordre métier validé et saute les personnes non encore en fonction, les comptes inactifs, les adhésions inactives, les accès d'espace suspendus et les adjoints non activés. Si aucun déclarant indépendant effectif n'existe, le workflow reste bloqué pour régularisation ou examen central.
+- Les deux déclarations d'un cycle divergent restent conservées sans modification. Le Président peut ouvrir un nouveau cycle après cette divergence ; les nouvelles déclarations sont attachées au nouvel identifiant de cycle et ne remplacent jamais les précédentes.
+
+Migrations de durcissement : 20261226002200, 20261226002300, 20261227002200, 20261227002300 et 20261227002400. Les tests pgTAP couvrent notamment l'activation temporaire des adjoints, les nominations futures et le redémarrage d'une procédure après divergence. Le test de régression du redémarrage a été étendu le 27 décembre (plan porté à 42 assertions). **La validation complète de ces migrations et de ces tests reste conditionnée au succès du workflow CI Supabase local du dernier commit ; elle n'est pas déclarée acquise à ce stade.**
