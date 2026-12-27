@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { signOut } from "./actions";
 
@@ -11,6 +12,7 @@ const statusLabels = {
 } as const;
 
 async function AccountDetails({ searchParams }: { searchParams: Promise<{ reactivated?: string }> }) {
+  await connection();
   const account = await requireCurrentAccount();
   const params = await searchParams;
   const unavailable = account.status === "suspended" || account.status === "closed";
