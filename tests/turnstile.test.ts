@@ -2,54 +2,56 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { verifySignupChallenge } from "../lib/security/turnstile";
 
-const originalSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-const originalSecretKey = process.env.TURNSTILE_SECRET_KEY;
-const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-const originalNodeEnv = process.env.NODE_ENV;
+const env = process.env as Record<string, string | undefined>;
+
+const originalSiteKey = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const originalSecretKey = env.TURNSTILE_SECRET_KEY;
+const originalSiteUrl = env.NEXT_PUBLIC_SITE_URL;
+const originalNodeEnv = env.NODE_ENV;
 const originalFetch = globalThis.fetch;
 
 function restoreEnvironment() {
-  if (originalSiteKey === undefined) delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  else process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = originalSiteKey;
-  if (originalSecretKey === undefined) delete process.env.TURNSTILE_SECRET_KEY;
-  else process.env.TURNSTILE_SECRET_KEY = originalSecretKey;
-  if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
-  else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
-  if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
-  else process.env.NODE_ENV = originalNodeEnv;
+  if (originalSiteKey === undefined) delete env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  else env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = originalSiteKey;
+  if (originalSecretKey === undefined) delete env.TURNSTILE_SECRET_KEY;
+  else env.TURNSTILE_SECRET_KEY = originalSecretKey;
+  if (originalSiteUrl === undefined) delete env.NEXT_PUBLIC_SITE_URL;
+  else env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
+  if (originalNodeEnv === undefined) delete env.NODE_ENV;
+  else env.NODE_ENV = originalNodeEnv;
   globalThis.fetch = originalFetch;
 }
 
 test("allows local signup without Turnstile but blocks production signup", async () => {
-  delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  delete process.env.TURNSTILE_SECRET_KEY;
-  process.env.NODE_ENV = "test";
+  delete env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  delete env.TURNSTILE_SECRET_KEY;
+  env.NODE_ENV = "test";
   assert.equal(await verifySignupChallenge(""), true);
 
-  process.env.NODE_ENV = "production";
+  env.NODE_ENV = "production";
   assert.equal(await verifySignupChallenge(""), false);
   restoreEnvironment();
 });
 
 test("fails closed when only one Turnstile key is configured", async () => {
-  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
-  delete process.env.TURNSTILE_SECRET_KEY;
+  env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
+  delete env.TURNSTILE_SECRET_KEY;
   assert.equal(await verifySignupChallenge("token"), false);
   restoreEnvironment();
 });
 
 test("rejects missing and oversized tokens", async () => {
-  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
-  process.env.TURNSTILE_SECRET_KEY = "secret";
+  env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
+  env.TURNSTILE_SECRET_KEY = "secret";
   assert.equal(await verifySignupChallenge(""), false);
   assert.equal(await verifySignupChallenge("x".repeat(2049)), false);
   restoreEnvironment();
 });
 
 test("accepts only a successful signup action from the configured hostname", async () => {
-  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
-  process.env.TURNSTILE_SECRET_KEY = "secret";
-  process.env.NEXT_PUBLIC_SITE_URL = "https://archery.example";
+  env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
+  env.TURNSTILE_SECRET_KEY = "secret";
+  env.NEXT_PUBLIC_SITE_URL = "https://archery.example";
   let requestBody = "";
   globalThis.fetch = async (_input, init) => {
     requestBody = String(init?.body ?? "");
@@ -66,9 +68,9 @@ test("accepts only a successful signup action from the configured hostname", asy
 });
 
 test("rejects invalid action, hostname, HTTP errors and verification outages", async () => {
-  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
-  process.env.TURNSTILE_SECRET_KEY = "secret";
-  process.env.NEXT_PUBLIC_SITE_URL = "https://archery.example";
+  env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "public";
+  env.TURNSTILE_SECRET_KEY = "secret";
+  env.NEXT_PUBLIC_SITE_URL = "https://archery.example";
   globalThis.fetch = async () => new Response(JSON.stringify({
     success: true,
     action: "login",
