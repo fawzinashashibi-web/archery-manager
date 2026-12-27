@@ -151,7 +151,7 @@ export function validateFieldAccessPolicy(value: unknown): value is FieldAccessP
   return true;
 }
 
-/** Mandatory public identity fields cannot be overridden by owner preferences. */
+/** Organization identity fields are public; Archer identity fields remain private until the owner opts in. */
 export const ORGANIZATION_FIELD_POLICIES = {
   displayName: { kind: "required_public" },
   acronym: { kind: "required_public" },
@@ -182,9 +182,41 @@ export const ORGANIZATION_FIELD_POLICIES = {
 } satisfies Record<string, FieldAccessPolicy>;
 
 export const ARCHER_FIELD_POLICIES = {
-  firstName: { kind: "required_public" },
-  lastName: { kind: "required_public" },
-  city: { kind: "required_public" },
+  firstName: {
+    kind: "owner_configurable_restricted",
+    requiredAudiences: [],
+    configurableAudiences: ["public", "other_archers"],
+    enabledAudiences: [],
+    purposes: ["profile_display"],
+  },
+  lastName: {
+    kind: "owner_configurable_restricted",
+    requiredAudiences: [],
+    configurableAudiences: ["public", "other_archers"],
+    enabledAudiences: [],
+    purposes: ["profile_display"],
+  },
+  city: {
+    kind: "owner_configurable_restricted",
+    requiredAudiences: [],
+    configurableAudiences: ["public", "other_archers"],
+    enabledAudiences: [],
+    purposes: ["profile_display"],
+  },
+  department: {
+    kind: "owner_configurable_restricted",
+    requiredAudiences: [],
+    configurableAudiences: ["public", "other_archers"],
+    enabledAudiences: [],
+    purposes: ["profile_display"],
+  },
+  country: {
+    kind: "owner_configurable_restricted",
+    requiredAudiences: [],
+    configurableAudiences: ["public", "other_archers"],
+    enabledAudiences: [],
+    purposes: ["profile_display"],
+  },
   birthDate: {
     kind: "owner_configurable_restricted",
     requiredAudiences: ["affiliated_organization", "central_operations"],
@@ -194,8 +226,10 @@ export const ARCHER_FIELD_POLICIES = {
   },
   streetAddress: { kind: "owner_only" },
   contactEmail: {
-    kind: "owner_configurable",
-    audiences: ["public", "other_archers", "affiliated_organization"],
+    kind: "owner_configurable_restricted",
+    requiredAudiences: [],
+    configurableAudiences: ["public", "other_archers", "affiliated_organization"],
+    enabledAudiences: [],
     purposes: ["profile_display", "membership_administration"],
   },
   emergencyContact: {
