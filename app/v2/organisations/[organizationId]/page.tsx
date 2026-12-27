@@ -5,6 +5,7 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { canManageOrganizationMembershipApplications } from "@/lib/v2/organizations/membership-application-admin-service";
+import { getOrganizationAdjunctManagement } from "@/lib/v2/organizations/adjunct-management-service";
 
 const responsibilityLabels = { president: "Président", secretary: "Secrétaire", treasurer: "Trésorier", it_manager: "Responsable informatique", vice_president: "Vice-président" } as const;
 
@@ -29,6 +30,13 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
   const isSecretary = roles.includes("secretary");
   const isItManager = roles.includes("it_manager");
   const canManageMembershipApplications = await canManageOrganizationMembershipApplications(supabase, organizationId);
+  let canViewAdjunctManagement = false;
+  try {
+    await getOrganizationAdjunctManagement(supabase, organizationId);
+    canViewAdjunctManagement = true;
+  } catch {
+    // The scoped RPC is the authority; a visible link never grants access.
+  }
 
   return (
     <section className="v2-organizations-content">
@@ -90,6 +98,13 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
               <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/responsables`}>Gérer les responsables →</Link>
               <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/composition-statutaire`}>Composition statutaire →</Link>
               <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/changement-bureau`}>Changement de bureau →</Link>
+            </article>
+          ) : null}
+          {canViewAdjunctManagement ? (
+            <article className="v2-org-card">
+              <h3>Adjoints du Secrétaire et du Trésorier</h3>
+              <p>Nommer l’adjoint de votre responsabilité, définir sa mission et gérer son activation temporaire.</p>
+              <Link className="v2-org-edit-link" href={"/v2/organisations/" + organizationId + "/adjoints"}>Gérer les adjoints →</Link>
             </article>
           ) : null}
           {(isPresident || isVicePresident || isItManager) ? (
