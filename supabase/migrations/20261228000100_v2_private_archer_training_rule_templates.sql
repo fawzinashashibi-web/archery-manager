@@ -152,7 +152,7 @@ begin
       or not exists(select 1 from pg_catalog.jsonb_array_elements(v_categories) c where c->>'id'=r->>'categoryId')
       or not exists(select 1 from pg_catalog.jsonb_array_elements(v_target_types) tt where tt->>'id'=r->>'targetTypeId')
       or not exists(select 1 from pg_catalog.jsonb_array_elements(v_zones) z where z->>'id'=r->>'targetZoneId')
-      or (r->>'points') !~ '^-?[0-9]+
+      or pg_catalog.jsonb_typeof(r->'points')<>'number'
   ) then
     raise exception 'A category, zone or scoring rule in the rule template is invalid' using errcode='22023';
   end if;
