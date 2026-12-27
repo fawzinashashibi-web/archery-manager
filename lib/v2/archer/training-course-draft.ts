@@ -162,7 +162,10 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   if (draft.targetMode === "fixed" && draft.targets.length > (draft.targetCount ?? 0)) throw new Error("Le nombre de cibles configurées dépasse le nombre prévu.");
   if (draft.targetStartNumber !== undefined && (!Number.isInteger(draft.targetStartNumber) || draft.targetStartNumber < 0 || draft.targetStartNumber + draft.targets.length > 1000)) throw new Error("Le numéro de départ des nouvelles cibles est invalide.");
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate)) throw new Error("La date de la séance est invalide.");
+  const sessionDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate) ? new Date(`${draft.sessionDate}T00:00:00.000Z`) : undefined;
+  if (!sessionDate || Number.isNaN(sessionDate.getTime()) || sessionDate.toISOString().slice(0, 10) !== draft.sessionDate) {
+    throw new Error("La date de la séance est invalide.");
+  }
   const createdAt = new Date().toISOString();
   const ruleset = RULESET[draft.rulePreset];
   const rulesetSnapshot = buildRulesetSnapshot(draft.rulePreset, draft.courseId, draft.sessionDate, draft.regulation);
