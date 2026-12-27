@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { deleteArcherProfilePhotoAction, saveArcherProfileAction, saveArcherProfilePhotoAction, saveArcherVisibilityAction } from "./actions";
@@ -27,6 +28,7 @@ async function ArcherProfileContent({
 }: {
   searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string; feuille?: string; licence?: string; licence_supprime?: string; photo?: string; photo_supprime?: string; erreur_photo?: string; erreur_suppression_photo?: string }>;
 }) {
+  await connection();
   const account = await requireCurrentAccount();
   const query = await searchParams;
   const supabase = await createClient();
