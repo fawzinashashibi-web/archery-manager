@@ -151,7 +151,7 @@ export default async function ArcherTrainingCoursesPage({
                       );
                     })}
                   </ol>
-                  <p className="mt-3">Format : {format?.name ?? "non renseigné"}</p>
+                  <p className="mt-3">Règlement : {ruleset?.rulesetName ?? "non renseigné"} · Format : {format?.name ?? "non renseigné"}</p>
                   <p className="text-sm">Instantané créé le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(course.created_at))}.</p>
                 </article>
               );
