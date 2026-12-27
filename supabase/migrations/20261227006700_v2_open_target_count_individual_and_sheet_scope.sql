@@ -1,4 +1,5 @@
 -- Final target counts apply to individual courses as well as shared collective courses.
+-- Each participant score sheet can also close independently within the common course ceiling.
 -- Participant score sheets retain an independent final count, bounded by the common course count when present.
 begin;
 
