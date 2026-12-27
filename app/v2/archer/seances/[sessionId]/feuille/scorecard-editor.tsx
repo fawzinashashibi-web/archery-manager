@@ -27,7 +27,7 @@ export default function ArcherTrainingScorecardEditor({sessionId,courseId,lanes}
     <input type="hidden" name="shot_number" value={arrow.shotNumber}/>
     <label className="block space-y-1 text-xs">Résultat
      <select name="result" defaultValue={arrow.result} required className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">
-      <option value="">À renseigner</option><option value="hit">Touché</option><option value="miss">Manqué</option><option value="not_shot">Non tirée</option>
+      <option value="">À renseigner</option><option value="hit">Touché</option><option value="miss">Manqué</option>
      </select>
     </label>
     <label className="block space-y-1 text-xs">Zone d’impact (si touché)

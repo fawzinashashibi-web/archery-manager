@@ -92,7 +92,7 @@ export async function saveArcherTrainingArrowAction(formData:FormData):Promise<v
  const shotNumber=Number(value(formData,"shot_number")),result=value(formData,"result");
  const hitZoneId=value(formData,"hit_zone_id");
  if(!sessionId||!courseId||!targetId||!Number.isInteger(targetNumber)||!Number.isInteger(shotNumber)||
-  !["hit","miss","not_shot"].includes(result))redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");
+  !["hit","miss"].includes(result))redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");
  const supabase=await createClient();
  try{
   const courses=await listMyArcherTrainingCourses(supabase,sessionId);
@@ -128,7 +128,7 @@ export async function saveArcherTrainingScorecardShotAction(formData:FormData):P
  const targetNumber=Number(targetRaw),shotNumber=Number(shotRaw),points=pointsRaw===""?0:Number(pointsRaw);
  const isSpot=formData.get("is_spot")==="on";
  if(!sessionId||!Number.isInteger(targetNumber)||!Number.isInteger(shotNumber)||!Number.isInteger(points)||
-  !["hit","miss","not_shot"].includes(result)){
+  !["hit","miss"].includes(result)){
   redirect("/v2/archer/activites/entrainements?erreur=feuille");
  }
  const supabase=await createClient();
