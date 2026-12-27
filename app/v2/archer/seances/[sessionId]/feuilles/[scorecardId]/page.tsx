@@ -12,7 +12,7 @@ import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
 import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/training-participant-scorecard-service";
 import {listMyArcherTrainingParticipantArrows} from "@/lib/v2/archer/training-participant-arrow-service";
 import ArcherTrainingParticipantScorecardEditor from "./scorecard-editor";\nimport {validateArcherTrainingParticipantTargetCountAction} from "@/app/v2/archer/training-participant-actions";
-export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string;nombre_valide?:string}>}){
  await connection();await requireCurrentAccount();const [{sessionId,scorecardId},query]=await Promise.all([params,searchParams]);const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
  const [courses,sheets]=await Promise.all([listMyArcherTrainingCourses(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId)]);
