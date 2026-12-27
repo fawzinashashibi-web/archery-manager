@@ -167,3 +167,10 @@ export async function deleteMyArcherTrainingScorecardShot(client:ArcherTrainingS
  const result=await client.rpc("delete_my_archer_training_scorecard_shot",{p_shot_id:shotId});
  if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
 }
+
+export async function setMyArcherTrainingMode(client:ArcherTrainingSessionRpcClient,sessionId:string,trainingMode:"individual"|"collective"):Promise<void>{
+ if(!UUID.test(sessionId)||!["individual","collective"].includes(trainingMode))
+  throw new ArcherTrainingSessionServiceError("Invalid training mode");
+ const result=await client.rpc("set_my_archer_training_mode",{p_session_id:sessionId,p_training_mode:trainingMode});
+ if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
+}
