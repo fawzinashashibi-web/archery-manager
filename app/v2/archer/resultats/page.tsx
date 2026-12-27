@@ -60,7 +60,7 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
                   <summary>Modifier cette séance</summary>
                   <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
                     <input type="hidden" name="session_id" value={session.id}/>
-                    <label htmlFor={"training-date-"+session.id}>Date</label>
+                    <label htmlFor={"training-mode-"+session.id}>Type d’entraînement</label>\n                    <select id={"training-mode-"+session.id} name="training_mode" defaultValue={session.training_mode}><option value="individual">Entraînement individuel</option><option value="collective">Entraînement collectif</option></select>\n                    <label htmlFor={"training-date-"+session.id}>Date</label>
                     <input id={"training-date-"+session.id} name="training_date" type="date" defaultValue={session.training_date} required/>
                     <label htmlFor={"training-title-"+session.id}>Intitulé</label>
                     <input id={"training-title-"+session.id} name="title" minLength={2} maxLength={160} defaultValue={session.title} required/>
