@@ -17,6 +17,7 @@ values
 create temporary table target_org(id uuid);
 create temporary table draft_org(id uuid);
 grant select,insert on target_org,draft_org to authenticated;
+grant select on target_org,draft_org to anon;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','52000000-0000-4000-8000-000000000010',true);
 insert into target_org select public.create_organization('Verified application target');

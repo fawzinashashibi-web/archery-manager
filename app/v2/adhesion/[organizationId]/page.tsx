@@ -19,7 +19,7 @@ async function ApplicationTargetContent({
   const nextPath = `/v2/adhesion/${organizationId}`;
   const supabase = await createClient();
   let target = null;
-  let offers = [];
+  let offers: Awaited<ReturnType<typeof listPublicMembershipOffers>> = [];
 
   try {
     target = await getVerifiedMembershipApplicationTarget(supabase, organizationId);
