@@ -32,12 +32,10 @@ export async function saveArcherProfileAction(formData: FormData): Promise<void>
 
 export async function saveArcherVisibilityAction(formData: FormData): Promise<void> {
   await requireCurrentAccount();
-  const fields = ["first_name", "last_name", "city", "department", "country", "contact_email"] as const;
+  const fields = ["first_name", "last_name", "city", "department", "country", "birth_date", "profile_photo", "license_numbers"] as const;
   const preferences: Record<string, string[]> = {};
   for (const field of fields) {
-    const allowed = field === "contact_email"
-      ? ["affiliated_organization"]
-      : ["public", "other_archers"];
+    const allowed = ["public", "other_archers"];
     const selected = formData.getAll("visibility_" + field)
       .filter((value): value is string => typeof value === "string" && allowed.includes(value));
     preferences[field] = [...new Set(selected)];
