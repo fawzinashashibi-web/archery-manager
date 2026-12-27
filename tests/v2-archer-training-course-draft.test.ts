@@ -68,6 +68,12 @@ test("rejects empty targets and unnamed composite components", () => {
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targets: [{ ...base.targets[0], positionCodes: [] }] }), /voies de comptabilisation/);
 });
 
+test("rejects impossible calendar dates instead of accepting date-shaped strings", () => {
+  for (const sessionDate of ["2026-02-29", "2026-13-01", "2026-04-31", "2026-1-01"]) {
+    assert.throws(() => buildTrainingCourseSnapshot({ ...base, sessionDate, regulation: "fed-fftl", rulePreset: "two-shoot-fftl" }), /date de la séance est invalide/);
+  }
+});
+
 test("preserves the V1 open-course mode without imposing a planned target count", () => {
   const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "animal-round", targetMode: "open" });
   assert.equal(snapshot.course.targetMode, "open");
