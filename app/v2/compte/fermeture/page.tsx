@@ -52,15 +52,21 @@ async function ClosureContent({ searchParams }: {
       <h1 id="v2-closure-title">Fermeture de mon compte</h1>
       <p className="v2-auth-intro">
         Lorsqu’un compte exerce des responsabilités dans une Organisation, la fermeture est précédée
-        d’un délai de 30 jours calendaires. Cette période permet aux entités concernées d’organiser
-        la continuité de leurs activités.
+        d’un délai de 30 jours calendaires. Les entités concernées sont averties afin d’organiser
+        la continuité. Vous pouvez annuler votre demande à tout moment avant l’échéance ; vos accès
+        et responsabilités restent actifs pendant le préavis.
+      </p>
+      <p className="v2-auth-legal">
+        La fermeture du compte met fin à l’accès à Archery Manager ; elle ne constitue pas une demande
+        de suppression de toutes vos données personnelles. Une demande distincte de suppression
+        des données relève d’une procédure séparée et de vérifications adaptées.
       </p>
 
       {params.requested === "1" ? <p className="v2-auth-success" role="status">Votre demande est enregistrée. Vos accès et responsabilités restent inchangés pendant les 30 jours de préavis.</p> : null}
       {params.cancelled === "1" ? <p className="v2-auth-success" role="status">Votre demande a été annulée. Votre compte et vos responsabilités restent inchangés.</p> : null}
       {params.error === "not-eligible" ? <p className="v2-auth-error" role="alert">Cette procédure différée concerne les comptes qui exercent actuellement une responsabilité applicative dans une Organisation.</p> : null}
       {params.error === "acknowledgement" ? <p className="v2-auth-error" role="alert">Confirmez avoir compris les conditions de fermeture avant de poursuivre.</p> : null}
-      {params.error && params.error !== "not-eligible" ? <p className="v2-auth-error" role="alert">L’opération n’a pas pu être effectuée. Réessayez ou contactez l’assistance.</p> : null}
+      {params.error && !["not-eligible", "acknowledgement"].includes(params.error) ? <p className="v2-auth-error" role="alert">L’opération n’a pas pu être effectuée. Réessayez ou contactez l’assistance.</p> : null}
 
       {pending ? (
         <div className="v2-closure-pending">
@@ -80,7 +86,11 @@ async function ClosureContent({ searchParams }: {
           {request?.status === "completed" ? <p className="v2-auth-success">La fermeture du compte a été finalisée.</p> : null}
           {request?.status === "suspended" ? <p className="v2-auth-error">Le compte est en veille dans l’attente du rétablissement de la gouvernance des entités concernées.</p> : null}
           <p>La demande informe les responsables des Organisations où vous exercez une responsabilité active. Elle ne désactive pas immédiatement votre compte.</p>
-          <form action={requestAccountClosure}>
+          <form action={requestAccountClosure} className="v2-auth-form">
+            <label className="v2-auth-legal" htmlFor="closure-policy-acknowledged">
+              <input id="closure-policy-acknowledged" name="closure_policy_acknowledged" type="checkbox" value="yes" required />
+              Je confirme avoir compris le délai de 30 jours calendaires, l’information des entités où j’exerce des responsabilités, la possibilité d’annuler pendant ce délai et la distinction entre fermeture du compte et suppression des données personnelles.
+            </label>
             <button className="v2-closure-primary" type="submit">Demander la fermeture de mon compte <span aria-hidden="true">→</span></button>
           </form>
         </div>
