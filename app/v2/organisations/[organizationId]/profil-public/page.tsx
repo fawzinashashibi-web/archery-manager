@@ -42,9 +42,7 @@ async function PublicProfileContent({
       {query.logo === "retire" ? <p role="status">Logo supprimé.</p> : null}
       {query.erreur === "logo" ? <p className="v2-auth-error" role="alert">Téléversement impossible. Utilisez un fichier PNG, JPEG ou WebP de 5 Mo maximum.</p> : null}
       {query.erreur === "suppression-logo" ? <p className="v2-auth-error" role="alert">La suppression du logo n’a pas pu être finalisée.</p> : null}
-      <form action={saveOrganizationPublicProfileAction} className="v2-auth-form">
-        <input type="hidden" name="organization_id" value={organizationId} />
-        <h2>Logo de l’Organisation</h2>
+      <h2>Logo de l’Organisation</h2>
         {profile.logoUrl ? (
           <img src={profile.logoUrl} alt={"Logo actuel de " + organization.displayName} className="max-h-36 max-w-56 object-contain" />
         ) : <p>Aucun logo enregistré.</p>}
@@ -60,7 +58,9 @@ async function PublicProfileContent({
             <button type="submit" className="v2-auth-secondary">Supprimer le logo</button>
           </form>
         ) : null}
-        <h2>Identité publique obligatoire</h2>
+        <form action={saveOrganizationPublicProfileAction} className="v2-auth-form">
+          <input type="hidden" name="organization_id" value={organizationId} />
+          <h2>Identité publique obligatoire</h2>
         <label htmlFor="organization-acronym">Acronyme</label>
         <input id="organization-acronym" name="acronym" required minLength={1} maxLength={32} defaultValue={profile.acronym} />
         <label htmlFor="organization-initials">Sigle / initiales</label>
