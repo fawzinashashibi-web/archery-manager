@@ -78,7 +78,11 @@ async function ArcherProfileContent({
       {query.feuille === "1" ? <p className="v2-auth-success" role="status">La feuille de marque a été mise à jour.</p> : null}
       {query.licence === "1" ? <p className="v2-auth-success" role="status">La licence fédérale a été enregistrée.</p> : null}
       {query.licence_supprime === "1" ? <p className="v2-auth-success" role="status">La licence fédérale a été supprimée.</p> : null}
-      {query.erreur === "licence" ? <p className="v2-auth-error" role="alert">La licence n’a pas pu être enregistrée ou supprimée. Vérifiez les informations saisies.</p> : null}\n      {query.photo === "1" ? <p className="v2-auth-success" role="status">Votre photo de profil a été enregistrée.</p> : null}\n      {query.photo_supprime === "1" ? <p className="v2-auth-success" role="status">Votre photo de profil a été supprimée.</p> : null}\n      {query.erreur === "photo" ? <p className="v2-auth-error" role="alert">La photo n’a pas pu être enregistrée. Choisissez une image JPEG, PNG ou WebP de 5 Mo maximum.</p> : null}\n      {query.erreur === "suppression_photo" ? <p className="v2-auth-error" role="alert">La photo n’a plus été associée à votre profil, mais son fichier n’a pas pu être supprimé. Réessayez ultérieurement.</p> : null}
+      {query.erreur === "licence" ? <p className="v2-auth-error" role="alert">La licence n’a pas pu être enregistrée ou supprimée. Vérifiez les informations saisies.</p> : null}
+      {query.photo === "1" ? <p className="v2-auth-success" role="status">Votre photo de profil a été enregistrée.</p> : null}
+      {query.photo_supprime === "1" ? <p className="v2-auth-success" role="status">Votre photo de profil a été supprimée.</p> : null}
+      {query.erreur === "photo" ? <p className="v2-auth-error" role="alert">La photo n’a pas pu être enregistrée. Choisissez une image JPEG, PNG ou WebP de 5 Mo maximum.</p> : null}
+      {query.erreur === "suppression_photo" ? <p className="v2-auth-error" role="alert">La photo n’a plus été associée à votre profil, mais son fichier n’a pas pu être supprimé. Réessayez ultérieurement.</p> : null}
       {query.erreur === "feuille" ? <p className="v2-auth-error" role="alert">La flèche n’a pas pu être enregistrée. Vérifiez la cible, le numéro de flèche et le résultat.</p> : null}
 
       <dl className="v2-account-details">
@@ -89,7 +93,7 @@ async function ArcherProfileContent({
       <section className="v2-org-empty" aria-labelledby="archer-photo-title">
         <h2 id="archer-photo-title">Ma photo de profil</h2>
         <p>Votre photo est privée par défaut. Elle est accessible aux responsables habilités de vos Organisations d’affiliation pour la gestion de l’adhésion. Vous pouvez autoriser son affichage public ou aux autres archers dans les préférences de confidentialité ci-dessous.</p>
-        <form action={saveArcherProfilePhotoAction} encType="multipart/form-data" className="v2-auth-form">
+        <form action={saveArcherProfilePhotoAction} className="v2-auth-form">
           <label htmlFor="archer-profile-photo">Choisir une photo (JPEG, PNG ou WebP, 5 Mo maximum)</label>
           <input id="archer-profile-photo" name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp" required />
           <button type="submit">Enregistrer ma photo</button>
