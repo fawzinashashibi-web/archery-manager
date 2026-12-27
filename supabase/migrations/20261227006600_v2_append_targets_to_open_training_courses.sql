@@ -20,6 +20,7 @@ declare
  v_added_count integer;
  v_total_count integer;
  v_target jsonb;
+ v_ordinal bigint;
  v_target_id text;
  v_expected_number text;
  v_type_id text;
@@ -68,14 +69,11 @@ begin
  end if;
  v_format_id:=v_existing->'course'->>'shootingFormatId';
 
- for v_target in
-  select item from pg_catalog.jsonb_array_elements(v_new_targets) with ordinality as rows(item,ordinality)
+ for v_target,v_ordinal in
+  select item,ordinality from pg_catalog.jsonb_array_elements(v_new_targets) with ordinality as rows(item,ordinality)
   order by ordinality
  loop
-  v_expected_number:=(v_old_count + (
-   select count(*)::integer from pg_catalog.jsonb_array_elements(v_new_targets) prior(item)
-   where (prior.item->'target'->>'number')::integer <= (v_target->'target'->>'number')::integer
-  ))::text;
+  v_expected_number:=(v_old_count + v_ordinal)::text;
   if pg_catalog.jsonb_typeof(v_target)<>'object'
    or pg_catalog.jsonb_typeof(v_target->'target')<>'object'
    or coalesce(v_target->'target'->>'id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
