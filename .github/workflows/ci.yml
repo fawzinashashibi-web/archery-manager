@@ -73,6 +73,8 @@ jobs:
           tests/lot4-upgrade.test.ts
           lib/v2/organizations/board-change-service.ts
           lib/v2/organizations/organization-service.ts
+          lib/v2/access/field-access-policy.ts
+          tests/v2-field-access-policy.test.ts
           lib/v2/organizations/membership-application-service.ts
           lib/v2/organizations/membership-application-admin-service.ts
           lib/v2/organizations/membership-application-target-service.ts
