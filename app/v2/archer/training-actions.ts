@@ -13,19 +13,19 @@ export async function saveArcherTrainingSessionAction(formData:FormData):Promise
  const location=value(formData,"location"),durationRaw=value(formData,"duration_minutes"),notes=value(formData,"notes");
  const duration=durationRaw===""?null:Number(durationRaw);
  if(!trainingDate||!title||(duration!==null&&(!Number.isInteger(duration)||duration<1||duration>1440))||
-  location.length>240||notes.length>4000)redirect("/v2/archer/resultats?erreur=entrainement");
+  location.length>240||notes.length>4000)redirect("/v2/archer/activites/entrainements?erreur=entrainement");
  const supabase=await createClient();
  try{
   await saveMyArcherTrainingSession(supabase,{...(sessionId?{sessionId}:{}),trainingDate,title,location,durationMinutes:duration,notes});
- }catch{redirect("/v2/archer/resultats?erreur=entrainement");}
- redirect("/v2/archer/resultats?entrainement=1");
+ }catch{redirect("/v2/archer/activites/entrainements?erreur=entrainement");}
+ redirect("/v2/archer/activites/entrainements?entrainement=1");
 }
 export async function deleteArcherTrainingSessionAction(formData:FormData):Promise<void>{
  await requireCurrentAccount();
  const sessionId=value(formData,"session_id"),supabase=await createClient();
  try{await deleteMyArcherTrainingSession(supabase,sessionId);}
- catch{redirect("/v2/archer/resultats?erreur=entrainement");}
- redirect("/v2/archer/resultats?entrainement_supprime=1");
+ catch{redirect("/v2/archer/activites/entrainements?erreur=entrainement");}
+ redirect("/v2/archer/activites/entrainements?entrainement_supprime=1");
 }
 
 export async function saveArcherTrainingResultAction(formData:FormData):Promise<void>{
@@ -39,12 +39,12 @@ export async function saveArcherTrainingResultAction(formData:FormData):Promise<
   (score!==null&&(score<0||score>100000))||(spots!==null&&(spots<0||spots>10000))||
   (targets!==null&&(targets<1||targets>1000))||(arrows!==null&&(arrows<1||arrows>10000))||
   (spots!==null&&arrows!==null&&spots>arrows)||(score===null&&(spots!==null||targets!==null||arrows!==null))){
-  redirect("/v2/archer/resultats?erreur=resultat");
+  redirect("/v2/archer/activites/entrainements?erreur=resultat");
  }
  const supabase=await createClient();
  try{await saveMyArcherTrainingResult(supabase,{sessionId,scoreTotal:score,spotCount:spots,targetsShot:targets,arrowsShot:arrows});}
- catch{redirect("/v2/archer/resultats?erreur=resultat");}
- redirect("/v2/archer/resultats?resultat=1");
+ catch{redirect("/v2/archer/activites/entrainements?erreur=resultat");}
+ redirect("/v2/archer/activites/entrainements?resultat=1");
 }
 
 
@@ -88,7 +88,7 @@ export async function saveArcherTrainingArrowAction(formData:FormData):Promise<v
  const shotNumber=Number(value(formData,"shot_number")),result=value(formData,"result");
  const hitZoneId=value(formData,"hit_zone_id");
  if(!sessionId||!courseId||!targetId||!Number.isInteger(targetNumber)||!Number.isInteger(shotNumber)||
-  !["hit","miss","not_shot"].includes(result))redirect("/v2/archer/resultats?erreur=feuille");
+  !["hit","miss","not_shot"].includes(result))redirect("/v2/archer/activites/entrainements?erreur=feuille");
  const supabase=await createClient();
  try{
   const courses=await listMyArcherTrainingCourses(supabase,sessionId);
@@ -125,20 +125,20 @@ export async function saveArcherTrainingScorecardShotAction(formData:FormData):P
  const isSpot=formData.get("is_spot")==="on";
  if(!sessionId||!Number.isInteger(targetNumber)||!Number.isInteger(shotNumber)||!Number.isInteger(points)||
   !["hit","miss","not_shot"].includes(result)){
-  redirect("/v2/archer/resultats?erreur=feuille");
+  redirect("/v2/archer/activites/entrainements?erreur=feuille");
  }
  const supabase=await createClient();
  try{
   await saveMyArcherTrainingScorecardShot(supabase,{sessionId,targetNumber,shotNumber,
    result:result as "hit"|"miss"|"not_shot",zoneCode:result==="hit"?(zone||null):null,
    points:result==="hit"?points:0,isSpot:result==="hit"&&isSpot});
- }catch{redirect("/v2/archer/resultats?erreur=feuille");}
- redirect("/v2/archer/resultats?feuille=1");
+ }catch{redirect("/v2/archer/activites/entrainements?erreur=feuille");}
+ redirect("/v2/archer/activites/entrainements?feuille=1");
 }
 export async function deleteArcherTrainingScorecardShotAction(formData:FormData):Promise<void>{
  await requireCurrentAccount();
  const shotId=value(formData,"shot_id"),supabase=await createClient();
  try{await deleteMyArcherTrainingScorecardShot(supabase,shotId);}
- catch{redirect("/v2/archer/resultats?erreur=feuille");}
- redirect("/v2/archer/resultats?feuille=1");
+ catch{redirect("/v2/archer/activites/entrainements?erreur=feuille");}
+ redirect("/v2/archer/activites/entrainements?feuille=1");
 }
