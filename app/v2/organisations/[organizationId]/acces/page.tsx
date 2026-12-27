@@ -25,10 +25,11 @@ async function AccessContent({
   const query = await searchParams;
   const supabase = await createClient();
   let members;
+  let accessHistory: Awaited<ReturnType<typeof listOrganizationMemberAccessEvents>> = [];
   let denied = false;
   try {
     members = await listOrganizationMemberAccess(supabase, organizationId);
-    history = await listOrganizationMemberAccessEvents(supabase, organizationId);
+    accessHistory = await listOrganizationMemberAccessEvents(supabase, organizationId);
   } catch (error) {
     if (error instanceof OrganizationMemberAccessError && error.code === "42501") denied = true;
     else throw error;
@@ -94,9 +95,9 @@ async function AccessContent({
         <section className="v2-org-card">
           <h2>Historique des décisions d’accès</h2>
           <p>Les créations, suspensions, rétablissements et retraits sont conservés avec leur motif, leur auteur et leur date. Cet historique concerne uniquement cette Organisation.</p>
-          {history.length === 0 ? <p>Aucune décision enregistrée.</p> : (
+          {accessHistory.length === 0 ? <p>Aucune décision enregistrée.</p> : (
             <div className="v2-org-list">
-              {history.map((event) => (
+              {accessHistory.map((event) => (
                 <article className="v2-org-empty" key={event.eventId}>
                   <div className="v2-org-card-top">
                     <div>
