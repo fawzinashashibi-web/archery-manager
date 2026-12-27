@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listPendingOrganizationApplications } from "@/lib/v2/organizations/membership-application-admin-service";
+import { listOrganizationMembershipApplicationHistory } from "@/lib/v2/organizations/membership-application-history-service";
 import { recordOrganizationApplicationDecisionAction } from "./actions";
 
 async function ApplicationQueueContent({
@@ -17,6 +18,7 @@ async function ApplicationQueueContent({
   const { erreur, enregistre } = await searchParams;
   const supabase = await createClient();
   const applications = await listPendingOrganizationApplications(supabase, organizationId);
+  const history = (await listOrganizationMembershipApplicationHistory(supabase, organizationId)).filter((item) => item.status !== "submitted");
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -91,6 +93,25 @@ async function ApplicationQueueContent({
           ))}
         </div>
       )}
+
+    <section className="v2-org-card">
+      <h2>Historique des candidatures</h2>
+      <p>Les admissions, refus et retraits restent consultables par les responsables habilités. Les références des procès-verbaux ne sont pas exposées ici.</p>
+      {history.length === 0 ? <p>Aucune candidature clôturée pour le moment.</p> : <div className="v2-org-list">
+        {history.map((item) => <article className="v2-org-empty" key={item.applicationId}>
+          <div className="v2-org-card-top">
+            <div><p className="v2-eyebrow">CANDIDATURE CLÔTURÉE</p><h3>{item.applicantEmail}</h3>
+              <p>Déposée le {new Date(item.submittedAt).toLocaleDateString("fr-FR")}</p></div>
+            <span className="v2-org-status">{({
+              admitted: "Adhésion accordée", approved: "Adhésion accordée",
+              refused: "Refusée", withdrawn: "Retirée par le candidat",
+            } as const)[item.status]}</span>
+          </div>
+          {item.selectedOfferLabel ? <p>Formule : {item.selectedOfferLabel}{item.selectedOfferAmountCents !== null ? ` · ${(item.selectedOfferAmountCents / 100).toLocaleString("fr-FR", { style: "currency", currency: item.selectedOfferCurrency ?? "EUR" })}` : ""}{item.selectedOfferPeriodLabel ? ` · ${item.selectedOfferPeriodLabel}` : ""}</p> : null}
+          {item.decisionOutcome ? <p>Décision du {item.decidedOn ? new Date(`${item.decidedOn}T00:00:00`).toLocaleDateString("fr-FR") : "—"} par {item.competentBody ?? "l’instance compétente"} ; enregistrée par {item.recordedByEmail ?? "un responsable habilité"}.</p> : item.withdrawnAt ? <p>Retirée le {new Date(item.withdrawnAt).toLocaleDateString("fr-FR")}.</p> : null}
+        </article>)}
+      </div>}
+    </section>
     </section>
   );
 }
