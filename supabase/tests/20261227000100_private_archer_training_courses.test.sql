@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(8);
+select extensions.plan(12);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
 ('69300000-0000-4000-8000-000000000001','authenticated','authenticated','course-one@example.test','x',now(),'{}','{}',now(),now()),
 ('69300000-0000-4000-8000-000000000002','authenticated','authenticated','course-two@example.test','x',now(),'{}','{}',now(),now());
@@ -17,6 +17,18 @@ select extensions.lives_ok(
 );
 select extensions.is(jsonb_array_length(public.get_my_archer_training_courses((select id from course_session))),1,'owner reads their own course');
 select extensions.is(public.get_my_archer_training_courses((select id from course_session))->0->>'course_name','Parcours matin','course name is returned');
+select extensions.lives_ok(
+ $select public.rename_my_archer_training_course((select id from course_row),'Parcours du soir')$,
+ 'owner can rename course metadata'
+);
+select extensions.is(
+ public.get_my_archer_training_courses((select id from course_session))->0->>'course_name',
+ 'Parcours du soir','renamed course label is returned'
+);
+select extensions.is(
+ public.get_my_archer_training_courses((select id from course_session))->0->'configuration_snapshot'->'course'->>'name',
+ 'Parcours matin','renaming leaves the frozen course snapshot unchanged'
+);
 select extensions.throws_ok(
  $$select public.save_my_archer_training_course((select id from course_session),2,'Invalide','{}'::jsonb)$$,
  '22023',null,'invalid snapshot cannot be stored'
@@ -28,6 +40,10 @@ select extensions.throws_ok(
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69300000-0000-4000-8000-000000000002',true);
+select extensions.throws_ok(
+ $$select public.rename_my_archer_training_course((select id from course_row),'Tentative étrangère')$$,
+ '42501',null,'another account cannot rename a foreign course'
+);
 select extensions.throws_ok(
  $$select public.get_my_archer_training_courses('69300000-0000-4000-8000-000000000099')$$,
  '42501',null,'another account cannot read a foreign session course'
