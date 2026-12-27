@@ -3,8 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select extensions.plan(38);
 select extensions.is(
- (select (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'titular.assigned_on<=current_date','')))
-   / pg_catalog.length('titular.assigned_on<=current_date')
+ (select (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'titular.assigned_on <= current_date','')))
+   / pg_catalog.length('titular.assigned_on <= current_date')
   from (select pg_catalog.pg_get_functiondef('app_private.has_organization_financial_permission(uuid,text)'::regprocedure) as definition) source),
  2::integer,'both Treasurer and Secretary Adjunct financial permissions require an effective delegation date');
 
