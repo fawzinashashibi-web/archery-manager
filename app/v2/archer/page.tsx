@@ -122,7 +122,7 @@ async function ArcherProfileContent({
           </div>
           <div className="v2-org-card">
             <h3>Photo, date de naissance et licences fédérales</h3>
-            <p>Ces informations restent privées par défaut vis-à-vis du public et des autres archers. Vos Organisations d’affiliation y ont accès pour la gestion de l’adhésion. Vous pouvez autoriser séparément leur affichage public ou aux autres archers avec les cases ci-dessus.</p>
+            <p>Ces informations restent privées par défaut vis-à-vis du public et des autres archers. Vos Organisations d’affiliation doivent pouvoir les consulter pour la gestion de l’adhésion. Vous pouvez autoriser séparément leur affichage public ou aux autres archers avec les cases ci-dessus.</p>
             <p>Les numéros de licences sont associés à la fédération concernée. Lors d’une inscription à une compétition officielle ou amicale, les informations utiles sont demandées ou confirmées pour déterminer votre catégorie de tir.</p>
           </div>
           <p className="text-sm">L’adresse postale, les contacts d’urgence, le matériel et les données d’entraînement ne sont pas publiés par ces réglages.</p>
