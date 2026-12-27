@@ -59,6 +59,7 @@ async function ClosureContent({ searchParams }: {
       {params.requested === "1" ? <p className="v2-auth-success" role="status">Votre demande est enregistrée. Vos accès et responsabilités restent inchangés pendant les 30 jours de préavis.</p> : null}
       {params.cancelled === "1" ? <p className="v2-auth-success" role="status">Votre demande a été annulée. Votre compte et vos responsabilités restent inchangés.</p> : null}
       {params.error === "not-eligible" ? <p className="v2-auth-error" role="alert">Cette procédure différée concerne les comptes qui exercent actuellement une responsabilité applicative dans une Organisation.</p> : null}
+      {params.error === "acknowledgement" ? <p className="v2-auth-error" role="alert">Confirmez avoir compris les conditions de fermeture avant de poursuivre.</p> : null}
       {params.error && params.error !== "not-eligible" ? <p className="v2-auth-error" role="alert">L’opération n’a pas pu être effectuée. Réessayez ou contactez l’assistance.</p> : null}
 
       {pending ? (
