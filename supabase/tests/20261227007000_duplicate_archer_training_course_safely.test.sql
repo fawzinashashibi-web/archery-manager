@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(14);
+select extensions.plan(15);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -101,46 +101,46 @@ select extensions.is(
  2,'duplication creates a second independent course'
 );
 select extensions.is(
- (select configuration_snapshot from public.archer_training_courses where id=(select id from original_course)),
+ (select item->'configuration_snapshot' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from original_course)),
  (select payload from original_snapshot),'the original frozen course snapshot remains byte-for-byte unchanged'
 );
-select extensions.is(
- (select configuration_snapshot->>'id' from public.archer_training_courses where id=(select id from copied_course)),
- '69700000-0000-4000-8000-000000000010','placeholder'
+select extensions.ok(
+ (select item->'configuration_snapshot'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))
+ <> '69700000-0000-4000-8000-000000000010',
+ 'the copied snapshot receives a new identity'
 );
 select extensions.is(
- (select configuration_snapshot->'course'->>'name' from public.archer_training_courses where id=(select id from copied_course)),
+ (select item->'configuration_snapshot'->'course'->>'name' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
  'Parcours original (copie)','the copy receives its own course name'
 );
 select extensions.is(
- (select configuration_snapshot->'course'->>'order' from public.archer_training_courses where id=(select id from copied_course)),
+ (select item->'configuration_snapshot'->'course'->>'order' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
  '2','the copy is placed after existing courses'
 );
 select extensions.is(
- (select configuration_snapshot->'targets'->0->'target'->>'courseId' from public.archer_training_courses where id=(select id from copied_course)),
- (select configuration_snapshot->'course'->>'id' from public.archer_training_courses where id=(select id from copied_course)),
+ (select item->'configuration_snapshot'->'targets'->0->'target'->>'courseId' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ (select item->'configuration_snapshot'->'course'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
  'copied targets reference the copied course'
 );
-select extensions.is(
- (select configuration_snapshot->'targets'->0->'target'->>'id' from public.archer_training_courses where id=(select id from copied_course)),
- '69700000-0000-4000-8000-000000000013','placeholder'
+select extensions.ok(
+ (select item->'configuration_snapshot'->'targets'->0->'target'->>'id' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))
+ <> '69700000-0000-4000-8000-000000000013',
+ 'the copied target receives a new identity'
 );
 select extensions.is(
- (select count(*)::integer from public.archer_training_participant_scorecards where course_id=(select id from copied_course)),
+ (select count(*)::integer from pg_catalog.jsonb_array_elements(public.get_my_archer_training_participant_scorecards((select id from copy_session))) sc where sc->>'course_id'=(select id::text from copied_course)),
  1,'a separate new participant score sheet is created for the copied course'
 );
 select extensions.is(
- (select count(*)::integer from public.archer_training_participant_scorecard_shots where scorecard_id=(select id from original_scorecard)),
+ pg_catalog.jsonb_array_length(public.get_my_archer_training_participant_scorecard_shots((select id from original_scorecard))),
  1,'the original score sheet keeps its previously recorded arrow mark'
 );
 select extensions.is(
- (select count(*)::integer from public.archer_training_participant_scorecard_shots m
-  join public.archer_training_participant_scorecards sc on sc.id=m.scorecard_id
-  where sc.course_id=(select id from copied_course)),
+ (select pg_catalog.jsonb_array_length(public.get_my_archer_training_participant_scorecard_shots((sc->>'id')::uuid)) from pg_catalog.jsonb_array_elements(public.get_my_archer_training_participant_scorecards((select id from copy_session))) sc where sc->>'course_id'=(select id::text from copied_course)),
  0,'the new score sheet starts without copied arrow marks'
 );
 select extensions.throws_ok(
- $$select public.duplicate_my_archer_training_course((select id from original_course),'')$$,
+ $$select public.duplicate_my_archer_training_course((select id from original_course),'   ')$$,
  '22023',null,'an explicitly empty copy name is rejected'
 );
 
