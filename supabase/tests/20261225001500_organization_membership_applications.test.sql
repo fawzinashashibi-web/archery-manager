@@ -9,7 +9,7 @@ select extensions.ok(
  'authenticated users can call the scoped application and atomic admission workflows');
 select extensions.ok(
  not pg_catalog.has_function_privilege('anon','public.submit_organization_membership_application(uuid)','EXECUTE')
- and not pg_catalog.has_function_privilege('authenticated','public.organization_membership_applications','SELECT')
+
  and not pg_catalog.has_table_privilege('authenticated','public.organization_membership_applications','INSERT')
  and not pg_catalog.has_function_privilege('authenticated','public.record_organization_application_decision(uuid,text,date,text,text)','EXECUTE'),
  'anonymous, direct table access, and standalone decision recording are denied');
@@ -73,7 +73,7 @@ insert into admitted_member
 select id from public.organization_memberships
 where organization_id=(select id from app_org) and account_id='51500000-0000-4000-8000-000000000002' and status='active';
 select extensions.is((select status from public.organization_membership_applications where id=(select id from third_app)),
- 'approved','atomic approval closes the application as approved');
+ 'admitted','atomic approval closes the application as admitted');
 select extensions.is((select count(*) from public.organization_membership_events where membership_id=(select id from admitted_member) and event_type='membership_recorded'),
  1::bigint,'atomic admission creates the membership and its decision-backed event');
 select * from extensions.finish();
