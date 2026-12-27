@@ -112,7 +112,7 @@ export default function V2PortalPage() {
                 ) : (
                   <>
                     <a className="v2-card-primary" href={space.id === "organisation" ? "/v2/organisations" : space.id === "archer" ? "/v2/archer" : "/v2/connexion"}>Accéder à mon compte <span>→</span></a>
-                    <a className="v2-card-secondary v2-card-account-link" href="/v2/inscription">Créer un compte personnel</a>
+                    <a className="v2-card-secondary v2-card-account-link" href="/v2/inscription">{space.id === "archer" ? "Créer un compte Archer" : "Créer un compte personnel"}</a>
                   </>
                 )}
               </div>

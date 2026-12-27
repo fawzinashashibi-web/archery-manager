@@ -83,6 +83,12 @@ jobs:
           'app/v2/organisations/[organizationId]/membres/page.tsx'
           lib/v2/organizations/member-admin-service.ts
           lib/v2/organizations/membership-application-target-service.ts
+          'app/v2/inscription/page.tsx'
+          'app/v2/inscription/actions.ts'
+          'app/v2/connexion/page.tsx'
+          'app/v2/connexion/actions.ts'
+          'app/v2/adhesion/[organizationId]/page.tsx'
+          'app/v2/page.tsx'
           lib/v2/organizations/responsibility-management-service.ts
           lib/v2/organizations/statutory-board.ts
           lib/v2/organizations/statutory-board-service.ts

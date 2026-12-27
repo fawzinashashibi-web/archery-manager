@@ -15,9 +15,9 @@ const messages: Record<string, string> = {
 async function SignInContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; confirmation?: string }>;
+  searchParams: Promise<{ erreur?: string; confirmation?: string; next?: string }>;
 }) {
-  const { erreur, confirmation } = await searchParams;
+  const { erreur, confirmation, next } = await searchParams;
 
   return (
     <section className="v2-auth-card" aria-labelledby="v2-signin-title">
@@ -28,6 +28,7 @@ async function SignInContent({
       {confirmation && confirmations[confirmation] ? <p className="v2-auth-success" role="status">{confirmations[confirmation]}</p> : null}
       {erreur && messages[erreur] ? <p className="v2-auth-error" role="alert">{messages[erreur]}</p> : null}
       <form action={signIn} className="v2-auth-form">
+        <input type="hidden" name="next" value={next ?? ""} />
         <label htmlFor="signin-email">Adresse e-mail</label>
         <input id="signin-email" name="email" type="email" autoComplete="email" required />
         <label htmlFor="signin-password">Mot de passe</label>
@@ -35,7 +36,7 @@ async function SignInContent({
         <button type="submit">Se connecter <span aria-hidden="true">→</span></button>
       </form>
       <p className="v2-auth-switch"><Link href="/v2/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
-      <p className="v2-auth-switch">Vous n’avez pas encore de compte ? <Link href="/v2/inscription">Créer un compte personnel</Link></p>
+      <p className="v2-auth-switch">Vous n’avez pas encore de compte ? <Link href={next ? `/v2/inscription?next=${encodeURIComponent(next)}` : "/v2/inscription"}>Créer un compte Archer</Link></p>
     </section>
   );
 }
@@ -43,7 +44,7 @@ async function SignInContent({
 export default function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; confirmation?: string; next?: string }>;
 }) {
   return (
     <main className="v2-shell v2-auth-shell">
