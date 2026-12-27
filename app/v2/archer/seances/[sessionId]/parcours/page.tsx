@@ -50,6 +50,32 @@ export default async function ArcherTrainingCoursesPage({
         ) : (
           <p className="v2-org-empty">Cette séance collective utilise un parcours commun unique. Aucun second parcours ne peut être ajouté à cette séance.</p>
         )}
+        {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
+          const snapshot = course.configuration_snapshot;
+          const formatId = snapshot.course.shootingFormatId;
+          const preset = formatId === "seed-format-ifaa-animal-round" ? "animal-round"
+            : formatId === "seed-format-two-shoot-ffta" ? "two-shoot-ffta"
+            : formatId === "seed-format-two-shoot" ? "two-shoot-fftl" : null;
+          const federationId = snapshot.rulesetSnapshot?.federationId;
+          const regulation = federationId === "fed-ffta" ? "fed-ffta" : federationId === "fed-fftl" ? "fed-fftl" : "amical";
+          if (!preset) return null;
+          return (
+            <ArcherTrainingCourseEditor
+              key={"append-" + course.id}
+              sessionId={sessionId}
+              sessionDate={session.training_date}
+              nextOrder={course.course_order}
+              appendCourse={{
+                id: course.id,
+                courseName: course.course_name,
+                courseOrder: course.course_order,
+                targetCount: snapshot.targets.length,
+                regulation,
+                preset,
+              }}
+            />
+          );
+        })}
         {courses.length === 0 ? (
           <div className="v2-org-empty">
             <h2>Aucun parcours configuré</h2>
