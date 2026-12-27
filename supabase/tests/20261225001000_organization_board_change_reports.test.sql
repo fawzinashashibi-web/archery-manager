@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(40);
+select extensions.plan(42);
 
 select extensions.ok(
   (select c.relrowsecurity and c.relforcerowsecurity from pg_catalog.pg_class c
@@ -257,6 +257,15 @@ from public.organization_office_assignments a
 where a.organization_id = '20000000-0000-4000-8000-000000000001'
   and a.office_code = 'secretary' and a.status = 'active';
 
+insert into public.organization_adjunct_activations(
+ delegation_id,activated_by_account_id,activation_reason,starts_at
+)
+select d.id,'10000000-0000-4000-8000-000000000001',
+ 'Temporary Secretary replacement for independent board declaration',pg_catalog.now()-interval '1 hour'
+from public.organization_adjunct_delegations d
+where d.organization_id='20000000-0000-4000-8000-000000000001'
+  and d.adjunct_account_id='10000000-0000-4000-8000-000000000003';
+
 insert into public.organization_adjunct_delegations (
   organization_id, titular_assignment_id, adjunct_account_id, assigned_by_account_id, assigned_on
 )
@@ -266,6 +275,15 @@ select '20000000-0000-4000-8000-000000000003', a.id,
 from public.organization_office_assignments a
 where a.organization_id = '20000000-0000-4000-8000-000000000003'
   and a.office_code = 'treasurer' and a.status = 'active';
+
+insert into public.organization_adjunct_activations(
+ delegation_id,activated_by_account_id,activation_reason,starts_at
+)
+select d.id,'10000000-0000-4000-8000-000000000002',
+ 'Temporary Treasurer replacement for independent board declaration',pg_catalog.now()-interval '1 hour'
+from public.organization_adjunct_delegations d
+where d.organization_id='20000000-0000-4000-8000-000000000003'
+  and d.adjunct_account_id='10000000-0000-4000-8000-000000000004';
 
 select extensions.ok(
   (select count(*) = 4 from public.user_accounts
@@ -397,8 +415,26 @@ reset role;
 
 select extensions.ok(
   (select status = 'divergent' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000002')
-  and (select count(*) = 1 from public.organization_board_change_events where cycle_id = '30000000-0000-4000-8000-000000000002' and event_type = 'reports_diverged'),
-  'without a Secretary Adjunct, the Treasurer is next and conflicting reports remain unconfirmed'
+  and (select count(*) = 2 from public.organization_board_change_reports where cycle_id = '30000000-0000-4000-8000-000000000002'),
+  'the original divergent cycle permanently retains both independent declarations'
+);
+
+insert into public.organization_board_change_cycles (id, organization_id, opened_by_account_id)
+values ('30000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001');
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000005', 'president', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
+ '{"schemaVersion":1,"offices":[{"id":"president","label":"Nouvelle déclaration indépendante","holderAccountId":null,"source":"template"}]}'::jsonb);
+
+insert into public.organization_board_change_reports (cycle_id, reporter_role, reporter_account_id, new_president_account_id, board_composition)
+values ('30000000-0000-4000-8000-000000000005', 'treasurer', '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
+ '{"schemaVersion":1,"offices":[{"id":"president","label":"Seconde nouvelle déclaration indépendante","holderAccountId":null,"source":"template"}]}'::jsonb);
+
+select extensions.ok(
+  (select status = 'divergent' from public.organization_board_change_cycles where id = '30000000-0000-4000-8000-000000000005')
+  and (select count(*) = 2 from public.organization_board_change_reports where cycle_id = '30000000-0000-4000-8000-000000000005')
+  and (select count(*) = 2 from public.organization_board_change_reports where cycle_id = '30000000-0000-4000-8000-000000000002'),
+  'the President can open a fresh cycle after divergence; both new declarations are independent and the previous pair remains unchanged'
 );
 
 update public.user_accounts set status = 'suspended' where id = '10000000-0000-4000-8000-000000000002';
