@@ -159,6 +159,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   if (!draft.targets.length || draft.targets.length > 1000) throw new Error("Ajoutez entre 1 et 1 000 cibles au parcours.");
   if (draft.targetMode === "fixed" && (!Number.isInteger(draft.targetCount) || !draft.targetCount || draft.targetCount < 1 || draft.targetCount > 1000)) throw new Error("Indiquez un nombre de cibles prévu entre 1 et 1 000.");
   if (draft.targetMode === "fixed" && draft.targets.length > (draft.targetCount ?? 0)) throw new Error("Le nombre de cibles configurées dépasse le nombre prévu.");
+  if (draft.targetStartNumber !== undefined && (!Number.isInteger(draft.targetStartNumber) || draft.targetStartNumber < 0 || draft.targetStartNumber + draft.targets.length > 1000)) throw new Error("Le numéro de départ des nouvelles cibles est invalide.");
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate)) throw new Error("La date de la séance est invalide.");
   const createdAt = new Date().toISOString();

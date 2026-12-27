@@ -112,3 +112,14 @@ test("supports Amical regulation independently from the shooting format", () => 
   assert.equal(snapshot.course.shootingFormatId, "seed-format-two-shoot");
   assert.equal(snapshot.course.scoringCategoryId, "training-amical-category-two-shoot-fftl");
 });
+
+test("continues target numbering when appending to an existing Open course", () => {
+  const snapshot = buildTrainingCourseSnapshot({
+    ...base,
+    targetMode: "open",
+    targetStartNumber: 8,
+    regulation: "fed-fftl",
+    rulePreset: "animal-round",
+  });
+  assert.equal(snapshot.targets[0]?.target.number, "9");
+});

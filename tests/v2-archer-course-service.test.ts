@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {listMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
+import {appendMyArcherTrainingOpenCourseTargets,listMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot: any={
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
@@ -66,5 +66,19 @@ test("validates and returns the final target count of a collective Open course",
 test("rejects invalid final target counts before calling the database",async()=>{
  const c=client(null);
  await assert.rejects(validateMyArcherTrainingOpenCourseTargetCount(c.rpcClient,{courseId:courseRowId,targetCount:0}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
+});
+
+test("appends only newly numbered targets to an existing Open course through its owner RPC",async()=>{
+ const appendSnapshot={...snapshot,course:{...snapshot.course,targetMode:"open"},targets:[{...snapshot.targets[0],target:{...snapshot.targets[0].target,number:"2"}}]};
+ const c=client({course_id:"course-1",added_count:1,total_count:2});
+ const result=await appendMyArcherTrainingOpenCourseTargets(c.rpcClient,{courseId:"52000000-0000-4000-8000-000000000052",configurationSnapshot:appendSnapshot});
+ assert.deepEqual(result,{courseId:"52000000-0000-4000-8000-000000000052",addedCount:1,totalCount:2});
+ assert.equal(c.calls[0]?.name,"append_my_archer_training_open_course_targets");
+ assert.equal(c.calls[0]?.args?.p_configuration_snapshot,appendSnapshot);
+});
+test("rejects append payloads that are not Open course snapshots",async()=>{
+ const c=client(null);
+ await assert.rejects(appendMyArcherTrainingOpenCourseTargets(c.rpcClient,{courseId:courseRowId,configurationSnapshot:snapshot}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
 });
