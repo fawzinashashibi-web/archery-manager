@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { saveArcherTrainingCourseAction } from "./actions";
-import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
+import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 
-const PRESETS: Array<{ value: TrainingCourseRulePreset; label: string; note: string }> = [
-  { value: "animal-round", label: "Animal Round — référentiel d'entraînement IFAA", note: "Jusqu'à 3 flèches ; première flèche marquante." },
-  { value: "two-shoot-fftl", label: "Two-shoot FFTL — référentiel d'entraînement", note: "2 flèches, scores additionnés." },
-  { value: "two-shoot-ffta", label: "Two-shoot FFTA — référentiel d'entraînement", note: "2 flèches, barème différencié selon leur rang." },
+const PRESETS: Array<{ value: TrainingCourseRulePreset; regulation: Exclude<TrainingCourseRegulation, "amical">; label: string; note: string }> = [
+  { value: "animal-round", regulation: "fed-fftl", label: "Animal Round", note: "Jusqu'à 3 flèches ; première flèche marquante." },
+  { value: "two-shoot-fftl", regulation: "fed-fftl", label: "Two-shoot FFTL", note: "2 flèches, scores additionnés." },
+  { value: "two-shoot-ffta", regulation: "fed-ffta", label: "Two-shoot FFTA", note: "2 flèches, barème différencié selon leur rang." },
 ];
 
 export default function ArcherTrainingCourseEditor({
@@ -23,6 +23,7 @@ export default function ArcherTrainingCourseEditor({
   const [courseId] = useState(() => crypto.randomUUID());
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [courseName, setCourseName] = useState("");
+  const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">("");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">("");
   const [targetMode, setTargetMode] = useState<"fixed" | "open">("fixed");
   const [targetCount, setTargetCount] = useState("20");
@@ -120,7 +121,8 @@ export default function ArcherTrainingCourseEditor({
         setSaving(true);
         setError("");
         try {
-          if (!preset) throw new Error("Choisissez explicitement un règlement et un format de tir.");
+          if (!regulation || !preset) throw new Error("Choisissez un règlement puis un format de tir.");
+          if (regulation !== "amical" && !PRESETS.some((item) => item.value === preset && item.regulation === regulation)) throw new Error("Le format choisi ne correspond pas au règlement.");
           const snapshot = buildTrainingCourseSnapshot({
             sessionId,
             sessionDate,
@@ -129,6 +131,7 @@ export default function ArcherTrainingCourseEditor({
             courseOrder: nextOrder,
             targetMode,
             ...(targetMode === "fixed" ? { targetCount: Number(targetCount) } : {}),
+            regulation,
             rulePreset: preset,
             targets,
           });
@@ -163,14 +166,28 @@ export default function ArcherTrainingCourseEditor({
           <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
         </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles effectivement tirées sera confirmé à la fin de la séance, comme dans le parcours Open de V1.</p>}
       </section>
-      <label className="block space-y-1 text-sm font-medium">
-        Règlement et format de tir
-        <select required value={preset} onChange={(event) => setPreset(event.target.value as TrainingCourseRulePreset | "")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-          <option value="">Choisir un référentiel…</option>
-          {PRESETS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
-        <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Aucun barème ne sera appliqué tant que vous n’aurez pas fait ce choix."}</span>
-      </label>
+      <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+        <label className="block space-y-1 text-sm font-medium">
+          Règlement
+          <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+            <option value="">Choisir un règlement…</option>
+            <option value="amical">Amical</option>
+            <option value="fed-fftl">Fédération Française de Tir Libre (FFTL)</option>
+            <option value="fed-ffta">Fédération Française de Tir à l'Arc (FFTA)</option>
+          </select>
+        </label>
+        <label className="block space-y-1 text-sm font-medium">
+          Format de tir
+          <select required disabled={!regulation} value={preset} onChange={(event) => setPreset(event.target.value as TrainingCourseRulePreset | "")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+            <option value="">Choisir un format…</option>
+            {regulation === "fed-ffta" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
+            {regulation === "fed-fftl" || regulation === "amical" ? <option value="animal-round">Animal Round</option> : null}
+            {regulation === "fed-fftl" || regulation === "amical" ? <option value="two-shoot-fftl">Two-shoot FFTL</option> : null}
+            {regulation === "amical" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
+          </select>
+          <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
+        </label>
+      </section>
       {preset && (
         <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Zones de score du référentiel">
           <h3 className="font-semibold">Zones de score du référentiel sélectionné</h3>
@@ -284,7 +301,7 @@ export default function ArcherTrainingCourseEditor({
       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
         Ces trois référentiels sont des configurations de départ destinées à l'entraînement. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
-      <button type="submit" disabled={saving || !preset || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length > Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={saving || !regulation || !preset || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length > Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
         {saving ? "Enregistrement…" : "Enregistrer ce parcours"}
       </button>
     </form>
