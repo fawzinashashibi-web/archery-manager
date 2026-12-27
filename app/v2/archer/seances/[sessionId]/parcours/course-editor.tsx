@@ -87,7 +87,7 @@ export default function ArcherTrainingCourseEditor({
     setTargets((current) => current.map((target, targetIndex) => targetIndex === index ? { ...target, ...patch } : target));
   }
   function addTarget() {
-    setTargets((current) => [...current, { name: "", kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [] }]);
+    setTargets((current) => [...current, { name: "", kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
   }
   async function removeTarget(index: number) {
     const target = targets[index];
@@ -248,6 +248,7 @@ export default function ArcherTrainingCourseEditor({
                 <option value="composite">Cible composée</option>
               </select>
             </label>
+            {target.kind === "composite" ? <label className="block space-y-1 text-sm">Type de cible composée<select value={target.compositeType ?? "herd"} onChange={(event) => updateTarget(index, { compositeType: event.target.value as "herd" | "field" | "hunter" | "other" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="herd">Troupeau 3D</option><option value="field">Field</option><option value="hunter">Hunter</option><option value="other">Autre</option></select></label> : null}
             <div className="space-y-3 rounded-lg bg-slate-50 p-3">
               <h5 className="text-sm font-medium">Voies de comptabilisation et comptage</h5>
               <label className="block space-y-1 text-sm">Codes des voies (séparés par des virgules)

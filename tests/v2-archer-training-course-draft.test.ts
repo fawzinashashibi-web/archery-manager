@@ -34,6 +34,7 @@ test("builds composite targets with separately identified physical components", 
   });
   const target = snapshot.targets[0];
   assert.equal(target?.target.kind, "composite");
+  assert.equal(target?.target.kind === "composite" ? target.target.compositeType : undefined, "herd");
   assert.deepEqual(target?.components.map((item) => item.component.name), ["Tête", "Corps"]);
   assert.deepEqual(target?.positions.map((position) => position.code), ["A", "B"]);
   assert.deepEqual(target?.componentPositions.map((position) => position.arrowsAllowed), [1, 2]);

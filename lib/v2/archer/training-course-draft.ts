@@ -1,4 +1,4 @@
-import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityRulesetSnapshot, ShootingFormatSnapshot } from "@/lib/models";
+import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityRulesetSnapshot, ShootingFormatSnapshot, ActivityTargetCompositeType } from "@/lib/models";
 
 export type TrainingCourseRulePreset = "animal-round" | "two-shoot-fftl" | "two-shoot-ffta";
 export type TrainingCourseRegulation = "amical" | "fed-fftl" | "fed-ffta";
@@ -11,6 +11,7 @@ export type TrainingCourseComponentDraft = {
 export type TrainingCourseTargetDraft = {
   name: string;
   kind: "simple" | "composite";
+  compositeType?: ActivityTargetCompositeType;
   positionCodes: string[];
   arrowsAllowed: number | "";
   stopAfterScoringHit: "" | boolean;
@@ -192,7 +193,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
       throw new Error(`Le nombre de flèches autorisées par composant de la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
     const target = isComposite
-      ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: "other" as const, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
+      ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: item.compositeType ?? "other", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
       : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
