@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { appendMyArcherTrainingOpenCourseTargets, renameMyArcherTrainingCourse, reorderMyArcherTrainingCourses, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
+import { appendMyArcherTrainingOpenCourseTargets, duplicateMyArcherTrainingCourse, renameMyArcherTrainingCourse, reorderMyArcherTrainingCourses, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
 function formValue(formData: FormData, key: string): string {
@@ -131,4 +131,19 @@ export async function reorderArcherTrainingCoursesAction(formData:FormData):Prom
  try{await reorderMyArcherTrainingCourses(supabase,{sessionId,courseIds:courseIds as string[]});}
  catch{redirect(courseUrl(sessionId,"erreur=ordre"));}
  redirect(courseUrl(sessionId,"ordre-modifie=1"));
+}
+
+export async function duplicateArcherTrainingCourseAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=formValue(formData,"session_id");
+ const courseId=formValue(formData,"course_id");
+ const courseName=formValue(formData,"course_name");
+ if(!sessionId||!courseId||(courseName&&courseName.length>160)) redirect(courseUrl(sessionId,"erreur=duplication"));
+ const supabase=await createClient();
+ try{
+  await duplicateMyArcherTrainingCourse(supabase,{courseId,courseName:courseName||undefined});
+ }catch{
+  redirect(courseUrl(sessionId,"erreur=duplication"));
+ }
+ redirect(courseUrl(sessionId,"duplique=1"));
 }
