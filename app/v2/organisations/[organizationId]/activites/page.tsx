@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { listOrganizationActivities, type OrganizationActivity } from "@/lib/v2/organizations/activity-service";
 import { createOrganizationActivityAction, cancelOrganizationActivityAction } from "./actions";
+import { OrganizationCalendar } from "./organization-calendar";
 const typeLabels = {
   organization_training: "Entraînement de l’Organisation",
   competition: "Compétition",
@@ -36,6 +37,8 @@ async function ActivitiesContent({
   const organization=organizations.find(item=>item.organizationId===organizationId);
   if(!organization) redirect("/v2/organisations");
   const activities=await listOrganizationActivities(supabase,organizationId);
+  const parisMonthParts = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" }).formatToParts(new Date());
+  const initialMonth = parisMonthParts.find((part) => part.type === "year")!.value + "-" + parisMonthParts.find((part) => part.type === "month")!.value;
   const canPublish=organization.responsibilities.includes("president") || organization.responsibilities.includes("vice_president");
   const grouped: Record<string,OrganizationActivity[]> = {
     organization_training: activities.filter(item=>item.activityType==="organization_training"),
@@ -51,6 +54,7 @@ async function ActivitiesContent({
     {query.annule==="1"?<p className="v2-auth-success" role="status">L’activité a été annulée.</p>:null}
     {query.erreur==="creation"?<p className="v2-auth-error" role="alert">La création a échoué. Vérifiez les informations, les dates et vos droits de publication.</p>:null}
     {query.erreur==="annulation"?<p className="v2-auth-error" role="alert">L’annulation a échoué. Vérifiez vos droits et le motif saisi.</p>:null}
+    <OrganizationCalendar activities={activities} initialMonth={initialMonth} />
     {canPublish?<section className="v2-org-card">
       <h2>Ajouter une activité</h2>
       <p>La publication est réservée au Président ou au Vice-président pendant sa délégation présidentielle active. Les dates sont saisies en heure locale de Paris.</p>
