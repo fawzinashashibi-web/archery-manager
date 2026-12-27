@@ -1,6 +1,7 @@
 import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityRulesetSnapshot, ShootingFormatSnapshot } from "@/lib/models";
 
 export type TrainingCourseRulePreset = "animal-round" | "two-shoot-fftl" | "two-shoot-ffta";
+export type TrainingCourseRegulation = "amical" | "fed-fftl" | "fed-ffta";
 export type TrainingCourseComponentDraft = {
   name: string;
   positionCode: string;
@@ -27,6 +28,7 @@ export type TrainingCourseDraft = {
   courseOrder: number;
   targetMode: "fixed" | "open";
   targetCount?: number;
+  regulation: TrainingCourseRegulation;
   rulePreset: TrainingCourseRulePreset;
   targets: TrainingCourseTargetDraft[];
 };
@@ -93,7 +95,8 @@ function makeFormat(preset: TrainingCourseRulePreset): ShootingFormatSnapshot {
 }
 
 export function getTrainingPresetScoringZones(preset: TrainingCourseRulePreset) {
-  const snapshot = buildRulesetSnapshot(preset, "preview-course", "2026-01-01");
+  const regulation: TrainingCourseRegulation = preset === "two-shoot-ffta" ? "fed-ffta" : "fed-fftl";
+  const snapshot = buildRulesetSnapshot(preset, "preview-course", "2026-01-01", regulation);
   const rules = snapshot.configuration.scoringRules;
   const format = snapshot.configuration.shootingFormats?.[0];
   return snapshot.configuration.targetZones.map((zone) => ({
@@ -106,9 +109,10 @@ export function getTrainingPresetScoringZones(preset: TrainingCourseRulePreset) 
   }));
 }
 
-function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string, activityDate: string): ActivityRulesetSnapshot {
-  const ruleset = RULESET[preset];
-  const categoryId = CATEGORY_IDS[preset];
+function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string, activityDate: string, regulation: TrainingCourseRegulation): ActivityRulesetSnapshot {
+  const baseRuleset = RULESET[preset];
+  const ruleset = regulation === "amical" ? { id: "training-amical-" + preset, name: "Amical", version: baseRuleset.version, federationId: undefined } : { ...baseRuleset, federationId: regulation };
+  const categoryId = regulation === "amical" ? "training-amical-category-" + preset : CATEGORY_IDS[preset];
   const animal = preset === "animal-round";
   const zones = animal
     ? [
@@ -158,7 +162,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate)) throw new Error("La date de la séance est invalide.");
   const createdAt = new Date().toISOString();
   const ruleset = RULESET[draft.rulePreset];
-  const rulesetSnapshot = buildRulesetSnapshot(draft.rulePreset, draft.courseId, draft.sessionDate);
+  const rulesetSnapshot = buildRulesetSnapshot(draft.rulePreset, draft.courseId, draft.sessionDate, draft.regulation);
   const format = rulesetSnapshot.configuration.shootingFormats?.[0];
   if (!format) throw new Error("Le format de tir du référentiel est absent.");
   const targets: ActivityTargetSnapshot[] = draft.targets.map((item, index) => {
@@ -235,7 +239,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
     targetMode: draft.targetMode, ...(draft.targetMode === "fixed" ? { targetCount: draft.targetCount } : {}),
     rulesetId: ruleset.id, rulesetVersion: ruleset.version, rulesetSnapshotId: rulesetSnapshot.id,
     configurationSnapshotId: undefined, shootingFormatId: format.id,
-    scoringCategoryId: CATEGORY_IDS[draft.rulePreset], createdAt, updatedAt: createdAt,
+    scoringCategoryId: draft.regulation === "amical" ? "training-amical-category-" + draft.rulePreset : CATEGORY_IDS[draft.rulePreset], createdAt, updatedAt: createdAt,
   };
   return {
     id: crypto.randomUUID(), activityId: draft.sessionId, courseId: draft.courseId,
