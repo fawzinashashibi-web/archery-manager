@@ -51,9 +51,11 @@ async function ActivitiesContent({
     <h1>Activités — {organization.displayName}</h1>
     <p className="v2-auth-intro">Ce calendrier rassemble uniquement les activités organisées par l’Organisation. Les entraînements individuels, feuilles de marque et analyses personnelles des archers n’y figurent jamais.</p>
     {query.cree==="1"?<p className="v2-auth-success" role="status">L’activité a été ajoutée au calendrier.</p>:null}
-    {query.annule==="1"?<p className="v2-auth-success" role="status">L’activité a été annulée.</p>:null}\n    {query.modifie==="1"?<p className="v2-auth-success" role="status">L’activité a été modifiée.</p>:null}
+    {query.annule==="1"?<p className="v2-auth-success" role="status">L’activité a été annulée.</p>:null}
+    {query.modifie==="1"?<p className="v2-auth-success" role="status">L’activité a été modifiée.</p>:null}
     {query.erreur==="creation"?<p className="v2-auth-error" role="alert">La création a échoué. Vérifiez les informations, les dates et vos droits de publication.</p>:null}
-    {query.erreur==="annulation"?<p className="v2-auth-error" role="alert">L’annulation a échoué. Vérifiez vos droits et le motif saisi.</p>:null}\n    {query.erreur==="modification"?<p className="v2-auth-error" role="alert">La modification a échoué. Vérifiez les informations, les dates et vos droits.</p>:null}
+    {query.erreur==="annulation"?<p className="v2-auth-error" role="alert">L’annulation a échoué. Vérifiez vos droits et le motif saisi.</p>:null}
+    {query.erreur==="modification"?<p className="v2-auth-error" role="alert">La modification a échoué. Vérifiez les informations, les dates et vos droits.</p>:null}
     <OrganizationCalendar activities={activities} initialMonth={initialMonth} />
     {canPublish?<section className="v2-org-card">
       <h2>Ajouter une activité</h2>
