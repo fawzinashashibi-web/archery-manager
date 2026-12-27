@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {appendMyArcherTrainingOpenCourseTargets,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,reorderMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
+import {appendMyArcherTrainingOpenCourseTargets,duplicateMyArcherTrainingCourse,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,reorderMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot: any={
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
@@ -109,5 +109,18 @@ test("rejects incomplete or duplicate course ordering before calling the databas
  await assert.rejects(reorderMyArcherTrainingCourses(c.rpcClient,{sessionId,courseIds:[]}),ArcherTrainingCourseServiceError);
  await assert.rejects(reorderMyArcherTrainingCourses(c.rpcClient,{sessionId,courseIds:[courseRowId,courseRowId]}),ArcherTrainingCourseServiceError);
  await assert.rejects(reorderMyArcherTrainingCourses(c.rpcClient,{sessionId:"bad",courseIds:[courseRowId]}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
+});
+
+test("duplicates a course only through the owner-scoped RPC",async()=>{
+ const c=client(courseRowId);
+ const result=await duplicateMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId});
+ assert.equal(result,courseRowId);
+ assert.deepEqual(c.calls[0],{name:"duplicate_my_archer_training_course",args:{p_course_id:courseRowId,p_course_name:null}});
+});
+test("rejects invalid course duplication requests before calling the database",async()=>{
+ const c=client(null);
+ await assert.rejects(duplicateMyArcherTrainingCourse(c.rpcClient,{courseId:"bad"}),ArcherTrainingCourseServiceError);
+ await assert.rejects(duplicateMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId,courseName:"x".repeat(161)}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
 });
