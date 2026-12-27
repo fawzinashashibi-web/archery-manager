@@ -29,7 +29,7 @@ La recherche doit rester utilisable au clavier et au tactile, être accessible e
 
 ### Visiteur
 
-Recherche uniquement dans les informations explicitement publiques : organisations et fédérations ayant une fiche publique, événements publiés, actualités et documents publiés. Aucun profil individuel d'Archer, aucune coordonnée privée, aucune information interne ou ressource non publiée ne doit apparaître.
+Recherche dans les informations explicitement publiques : organisations et fédérations ayant une fiche publique, événements publiés, actualités et documents publiés, ainsi que les cartes publiques des Archers inscrits (prénom, nom et ville par défaut, sous réserve de leurs réglages de visibilité). Un visiteur peut retrouver un Archer et, après authentification, lui adresser un message interne. L'adresse e-mail de l'Archer n'est jamais affichée publiquement. Aucune autre coordonnée privée, information interne ou ressource non publiée ne doit apparaître.
 
 ### Archer
 
