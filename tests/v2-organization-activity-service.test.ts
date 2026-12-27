@@ -4,6 +4,7 @@ import {
   cancelOrganizationActivity,
   createOrganizationActivity,
   listOrganizationActivities,
+  updateOrganizationActivity,
   OrganizationActivityServiceError,
   type OrganizationActivityRpcClient,
 } from "../lib/v2/organizations/activity-service";
@@ -64,4 +65,15 @@ test("surfaces database authorization errors",async()=>{
   await assert.rejects(createOrganizationActivity(c.rpcClient,{
     organizationId,activityType:"event",title:"Meeting",startsAt:"2027-04-10T09:00",endsAt:"2027-04-10T10:00",
   }),(error:unknown)=>error instanceof OrganizationActivityServiceError&&error.code==="42501");
+});
+
+test("updates a scheduled activity through the presidentially scoped RPC",async()=>{
+ const c=fakeClient(null);
+ await updateOrganizationActivity(c.rpcClient,{organizationId,activityId,activityType:"event",title:"  Rencontre  ",description:"  Échange  ",location:" Salle ",startsAt:"2027-04-10T09:00",endsAt:"2027-04-10T11:00"});
+ assert.deepEqual(c.calls[0],{name:"update_organization_activity",args:{p_organization_id:organizationId,p_activity_id:activityId,p_activity_type:"event",p_title:"Rencontre",p_description:"Échange",p_location:"Salle",p_starts_at:"2027-04-10T09:00",p_ends_at:"2027-04-10T11:00"}});
+});
+test("rejects invalid activity updates before calling the RPC",async()=>{
+ const c=fakeClient();
+ await assert.rejects(updateOrganizationActivity(c.rpcClient,{organizationId,activityId,activityType:"event",title:"x",startsAt:"2027-04-10T09:00",endsAt:"2027-04-10T11:00"}),OrganizationActivityServiceError);
+ assert.equal(c.calls.length,0);
 });

@@ -5,7 +5,7 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { listOrganizationActivities, type OrganizationActivity } from "@/lib/v2/organizations/activity-service";
-import { createOrganizationActivityAction, cancelOrganizationActivityAction } from "./actions";
+import { createOrganizationActivityAction, cancelOrganizationActivityAction, updateOrganizationActivityAction } from "./actions";
 import { OrganizationCalendar } from "./organization-calendar";
 const typeLabels = {
   organization_training: "Entraînement de l’Organisation",
@@ -27,7 +27,7 @@ async function ActivitiesContent({
   params,searchParams,
 }:{
   params:Promise<{organizationId:string}>;
-  searchParams:Promise<{cree?:string;annule?:string;erreur?:string}>;
+  searchParams:Promise<{cree?:string;annule?:string;modifie?:string;erreur?:string}>;
 }) {
   await requireCurrentAccount();
   const {organizationId}=await params;
@@ -51,9 +51,9 @@ async function ActivitiesContent({
     <h1>Activités — {organization.displayName}</h1>
     <p className="v2-auth-intro">Ce calendrier rassemble uniquement les activités organisées par l’Organisation. Les entraînements individuels, feuilles de marque et analyses personnelles des archers n’y figurent jamais.</p>
     {query.cree==="1"?<p className="v2-auth-success" role="status">L’activité a été ajoutée au calendrier.</p>:null}
-    {query.annule==="1"?<p className="v2-auth-success" role="status">L’activité a été annulée.</p>:null}
+    {query.annule==="1"?<p className="v2-auth-success" role="status">L’activité a été annulée.</p>:null}\n    {query.modifie==="1"?<p className="v2-auth-success" role="status">L’activité a été modifiée.</p>:null}
     {query.erreur==="creation"?<p className="v2-auth-error" role="alert">La création a échoué. Vérifiez les informations, les dates et vos droits de publication.</p>:null}
-    {query.erreur==="annulation"?<p className="v2-auth-error" role="alert">L’annulation a échoué. Vérifiez vos droits et le motif saisi.</p>:null}
+    {query.erreur==="annulation"?<p className="v2-auth-error" role="alert">L’annulation a échoué. Vérifiez vos droits et le motif saisi.</p>:null}\n    {query.erreur==="modification"?<p className="v2-auth-error" role="alert">La modification a échoué. Vérifiez les informations, les dates et vos droits.</p>:null}
     <OrganizationCalendar activities={activities} initialMonth={initialMonth} />
     {canPublish?<section className="v2-org-card">
       <h2>Ajouter une activité</h2>
@@ -86,6 +86,28 @@ async function ActivitiesContent({
           <div className="v2-org-card-top"><div><h3>{activity.title}</h3><p>{displayDate(activity.startsAt)} – {displayDate(activity.endsAt)}</p></div><span className={activity.status==="cancelled"?"v2-org-status":"v2-org-status is-verified"}>{statusLabels[activity.status]}</span></div>
           {activity.location?<p><strong>Lieu :</strong> {activity.location}</p>:null}
           {activity.description?<p>{activity.description}</p>:null}
+          {canPublish&&activity.status==="scheduled"?<details className="v2-org-empty">
+            <summary>Modifier cette activité</summary>
+            <form action={updateOrganizationActivityAction} className="v2-auth-form">
+              <input type="hidden" name="organization_id" value={organizationId}/>
+              <input type="hidden" name="activity_id" value={activity.activityId}/>
+              <label htmlFor={`edit-type-${activity.activityId}`}>Type d’activité</label>
+              <select id={`edit-type-${activity.activityId}`} name="activity_type" defaultValue={activity.activityType} required>
+                <option value="organization_training">Entraînement de l’Organisation</option><option value="competition">Compétition</option><option value="event">Événement</option>
+              </select>
+              <label htmlFor={`edit-title-${activity.activityId}`}>Intitulé</label>
+              <input id={`edit-title-${activity.activityId}`} name="title" defaultValue={activity.title} minLength={2} maxLength={160} required/>
+              <label htmlFor={`edit-description-${activity.activityId}`}>Description</label>
+              <textarea id={`edit-description-${activity.activityId}`} name="description" defaultValue={activity.description} maxLength={4000} rows={3}/>
+              <label htmlFor={`edit-location-${activity.activityId}`}>Lieu</label>
+              <input id={`edit-location-${activity.activityId}`} name="location" defaultValue={activity.location??""} maxLength={240}/>
+              <label htmlFor={`edit-start-${activity.activityId}`}>Début — heure de Paris</label>
+              <input id={`edit-start-${activity.activityId}`} name="starts_at" type="datetime-local" defaultValue={activity.startsAt.slice(0,16)} required/>
+              <label htmlFor={`edit-end-${activity.activityId}`}>Fin — heure de Paris</label>
+              <input id={`edit-end-${activity.activityId}`} name="ends_at" type="datetime-local" defaultValue={activity.endsAt.slice(0,16)} required/>
+              <button type="submit">Enregistrer les modifications</button>
+            </form>
+          </details>:null}
           {canPublish&&activity.status==="scheduled"?<form action={cancelOrganizationActivityAction} className="v2-auth-form">
             <input type="hidden" name="organization_id" value={organizationId}/>
             <input type="hidden" name="activity_id" value={activity.activityId}/>
@@ -101,7 +123,7 @@ async function ActivitiesContent({
 }
 export default function OrganizationActivitiesPage(props:{
  params:Promise<{organizationId:string}>;
- searchParams:Promise<{cree?:string;annule?:string;erreur?:string}>;
+ searchParams:Promise<{cree?:string;annule?:string;modifie?:string;erreur?:string}>;
 }) {
  return <main className="v2-shell v2-auth-shell"><Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement du calendrier…</section>}><ActivitiesContent {...props}/></Suspense></main>;
 }

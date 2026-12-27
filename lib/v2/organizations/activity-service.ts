@@ -122,3 +122,25 @@ export async function cancelOrganizationActivity(
   });
   if (result.error) throw new OrganizationActivityServiceError(result.error.message, result.error.code);
 }
+
+export async function updateOrganizationActivity(
+  client: OrganizationActivityRpcClient,
+  input: {
+    organizationId: string; activityId: string; activityType: OrganizationActivityType;
+    title: string; description?: string; location?: string | null; startsAt: string; endsAt: string;
+  },
+): Promise<void> {
+  const title=input.title.trim(), description=input.description?.trim()??"", location=input.location?.trim()||null;
+  if (!UUID.test(input.organizationId)||!UUID.test(input.activityId)||
+    !["organization_training","competition","event"].includes(input.activityType)||
+    title.length<2||title.length>160||description.length>4000||
+    (location!==null&&location.length>240)||!localDateTimeIsValid(input.startsAt)||
+    !localDateTimeIsValid(input.endsAt)||input.endsAt<=input.startsAt) {
+    throw new OrganizationActivityServiceError("Invalid Organization activity update details");
+  }
+  const result=await client.rpc("update_organization_activity",{
+    p_organization_id:input.organizationId,p_activity_id:input.activityId,p_activity_type:input.activityType,
+    p_title:title,p_description:description,p_location:location,p_starts_at:input.startsAt,p_ends_at:input.endsAt,
+  });
+  if(result.error)throw new OrganizationActivityServiceError(result.error.message,result.error.code);
+}

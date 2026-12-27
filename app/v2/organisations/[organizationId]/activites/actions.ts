@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   cancelOrganizationActivity,
   createOrganizationActivity,
+  updateOrganizationActivity,
   type OrganizationActivityType,
 } from "@/lib/v2/organizations/activity-service";
 function field(data: FormData, key: string): string { return String(data.get(key) ?? "").trim(); }
@@ -44,4 +45,22 @@ export async function cancelOrganizationActivityAction(formData: FormData): Prom
   } catch { back(organizationId,"erreur=annulation"); }
   revalidatePath(`/v2/organisations/${organizationId}/activites`);
   back(organizationId,"annule=1");
+}
+
+export async function updateOrganizationActivityAction(formData: FormData): Promise<void> {
+  await requireCurrentAccount();
+  const organizationId=field(formData,"organization_id");
+  const activityId=field(formData,"activity_id");
+  try {
+    const supabase=await createClient();
+    await updateOrganizationActivity(supabase,{
+      organizationId,activityId,
+      activityType:field(formData,"activity_type") as OrganizationActivityType,
+      title:field(formData,"title"),description:field(formData,"description"),
+      location:field(formData,"location"),startsAt:field(formData,"starts_at"),endsAt:field(formData,"ends_at"),
+    });
+  } catch { back(organizationId,"erreur=modification"); }
+  revalidatePath(`/v2/organisations/${organizationId}/activites`);
+  revalidatePath(`/v2/organisations/${organizationId}`);
+  back(organizationId,"modifie=1");
 }
