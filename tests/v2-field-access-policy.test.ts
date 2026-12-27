@@ -157,7 +157,7 @@ test("privacy settings update only optional audiences and preserve required acce
   assert.deepEqual(updated.kind === "owner_configurable_restricted" ? updated.enabledAudiences : [], ["public"]);
   assert.deepEqual(
     updated.kind === "owner_configurable_restricted" ? updated.requiredAudiences : [],
-    ["affiliated_organization", "central_operations"],
+    ["affiliated_organization"],
   );
   assert.throws(
     () => updateConfigurableAudiences(ARCHER_FIELD_POLICIES.birthDate, ["affiliated_organization"]),
@@ -185,11 +185,22 @@ test("Archer name and city are public by default; department and country remain 
   }
 });
 
-test("Archer contact email is never public and is available only to the affiliated organization for membership administration", () => {
+test("Archer contact email is always available to the affiliated organization but never public or shared with other Archers", () => {
   const policy = ARCHER_FIELD_POLICIES.contactEmail;
-  assert.equal(resolveFieldAccess(policy, { audiences: ["public"], purpose: "profile_display" }).allowed, false);
-  assert.equal(resolveFieldAccess(policy, { audiences: ["other_archers"], purpose: "profile_display" }).allowed, false);
-  const shared = updateConfigurableAudiences(policy, ["affiliated_organization"]);
-  assert.equal(resolveFieldAccess(shared, { audiences: ["affiliated_organization"], purpose: "membership_administration" }).allowed, true);
-  assert.throws(() => updateConfigurableAudiences(policy, ["public"]), /Invalid configurable audience selection/);
+  assert.equal(resolveFieldAccess(policy, { audiences: ["public"], purpose: "membership_administration" }).allowed, false);
+  assert.equal(resolveFieldAccess(policy, { audiences: ["other_archers"], purpose: "membership_administration" }).allowed, false);
+  assert.equal(resolveFieldAccess(policy, { audiences: ["affiliated_organization"], purpose: "membership_administration" }).allowed, true);
+  assert.equal(resolveFieldAccess(policy, { audiences: ["affiliated_organization"], purpose: "profile_display" }).allowed, false);
+  assert.equal(policy.kind === "owner_configurable_restricted" ? policy.configurableAudiences.length : -1, 0);
+});
+
+test("photo and federation license numbers follow the same affiliation-only default and explicit display consent", () => {
+  for (const field of ["profilePhoto", "licenseNumbers"] as const) {
+    const policy = ARCHER_FIELD_POLICIES[field];
+    assert.equal(resolveFieldAccess(policy, { audiences: ["public"], purpose: "profile_display" }).allowed, false);
+    assert.equal(resolveFieldAccess(policy, { audiences: ["affiliated_organization"], purpose: "membership_administration" }).allowed, true);
+    const shared = updateConfigurableAudiences(policy, ["public"]);
+    assert.equal(resolveFieldAccess(shared, { audiences: ["public"], purpose: "profile_display" }).allowed, true);
+    assert.equal(resolveFieldAccess(shared, { audiences: ["affiliated_organization"], purpose: "membership_administration" }).allowed, true);
+  }
 });
