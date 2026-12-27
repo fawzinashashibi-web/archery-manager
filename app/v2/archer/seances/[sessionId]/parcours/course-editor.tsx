@@ -48,8 +48,15 @@ export default function ArcherTrainingCourseEditor({
       const signed = await supabase.storage.from("archer-training-target-photos").createSignedUrl(path, 3600);
       if (signed.error) throw new Error(signed.error.message);
       setPhotoUrls((current) => ({ ...current, [path]: signed.data.signedUrl }));
+      const previousPath = componentIndex === undefined
+        ? targets[targetIndex]?.photoPath
+        : targets[targetIndex]?.components[componentIndex]?.photoPath;
       if (componentIndex === undefined) updateTarget(targetIndex, { photoPath: path });
       else updateComponent(targetIndex, componentIndex, { photoPath: path });
+      if (previousPath) {
+        await supabase.storage.from("archer-training-target-photos").remove([previousPath]);
+        setPhotoUrls((current) => { const next = { ...current }; delete next[previousPath]; return next; });
+      }
       setError("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Impossible d'ajouter la photo.");
@@ -78,7 +85,23 @@ export default function ArcherTrainingCourseEditor({
   function addTarget() {
     setTargets((current) => [...current, { name: "", kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [] }]);
   }
-  function removeTarget(index: number) {
+  async function removeTarget(index: number) {
+    const target = targets[index];
+    if (target) {
+      const paths = [target.photoPath, ...target.components.map((component) => component.photoPath)].filter((value): value is string => Boolean(value));
+      if (paths.length) {
+        const result = await createClient().storage.from("archer-training-target-photos").remove(paths);
+        if (result.error) {
+          setError(result.error.message);
+          return;
+        }
+        setPhotoUrls((current) => {
+          const next = { ...current };
+          paths.forEach((photoPath) => delete next[photoPath]);
+          return next;
+        });
+      }
+    }
     setTargets((current) => current.filter((_, targetIndex) => targetIndex !== index));
   }
   function addComponent(index: number) {
