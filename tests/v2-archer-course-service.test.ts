@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {listMyArcherTrainingCourses,saveMyArcherTrainingCourse,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
+import {listMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot: any={
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
@@ -55,4 +55,16 @@ test("rejects malformed course rows and invalid session IDs",async()=>{
 test("surfaces owner and immutable-order authorization conflicts",async()=>{
  const c=client(null,{message:"Course order already exists",code:"23505"});
  await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:snapshot}),e=>e instanceof ArcherTrainingCourseServiceError&&e.code==="23505");
+});
+
+test("validates and returns the final target count of a collective Open course",async()=>{
+ const c=client({course_id:courseRowId,validated_target_count:12,target_count_validated_at:"2026-12-27T18:00:00Z"});
+ const result=await validateMyArcherTrainingOpenCourseTargetCount(c.rpcClient,{courseId:courseRowId,targetCount:12});
+ assert.deepEqual(result,{courseId:courseRowId,targetCount:12,validatedAt:"2026-12-27T18:00:00Z"});
+ assert.deepEqual(c.calls[0],{name:"validate_my_archer_training_open_course_target_count",args:{p_course_id:courseRowId,p_target_count:12}});
+});
+test("rejects invalid final target counts before calling the database",async()=>{
+ const c=client(null);
+ await assert.rejects(validateMyArcherTrainingOpenCourseTargetCount(c.rpcClient,{courseId:courseRowId,targetCount:0}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
 });
