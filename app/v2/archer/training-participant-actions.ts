@@ -3,7 +3,7 @@ import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus} from "@/lib/v2/archer/training-participant-service";
-import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";
+import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";\nimport {validateMyArcherTrainingParticipantScorecardTargetCount} from "@/lib/v2/archer/training-participant-scorecard-service";
 function field(data:FormData,key:string):string{return String(data.get(key)??"").trim();}
 function back(sessionId:string,status:string):never{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/participants?${status}`);}
 export async function addArcherTrainingParticipantAction(data:FormData):Promise<void>{
@@ -56,4 +56,12 @@ export async function updateArcherTrainingParticipantStatusAction(data:FormData)
  try{await updateMyArcherTrainingParticipantStatus(await createClient(),{participantId,status:status as "present"|"withdrawn"|"completed"});}
  catch{back(sessionId,"erreur=statut");}
  back(sessionId,"statut_enregistre=1");
+}
+
+export async function validateArcherTrainingParticipantTargetCountAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();const sessionId=field(data,"session_id"),scorecardId=field(data,"scorecard_id"),targetCount=Number(field(data,"target_count"));
+ if(!sessionId||!scorecardId)redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");
+ try{await validateMyArcherTrainingParticipantScorecardTargetCount(await createClient(),{scorecardId,targetCount});}
+ catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=validation`);}
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?nombre_valide=1`);
 }
