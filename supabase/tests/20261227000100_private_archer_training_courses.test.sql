@@ -18,13 +18,13 @@ select extensions.lives_ok(
  'owner stores a V1-shaped immutable course snapshot'
 );
 select extensions.lives_ok(
- $$$insert into course_row_two select public.save_my_archer_training_course((select id from course_session),2,'Parcours après-midi','{"id":"snap-2","activityId":"activity-1","courseId":"course-2","capturedAt":"2026-12-27T09:00:00Z","createdAt":"2026-12-27T09:00:00Z","course":{"id":"course-2","activityId":"activity-1","name":"Parcours après-midi","order":2,"shootingFormatId":"format-2","scoringCategoryId":"cat-2"},"rulesetSnapshot":{"id":"rules-2","courseId":"course-2","rulesetId":"ruleset-1","rulesetName":"Amical","rulesetVersion":"1","capturedAt":"2026-12-27T09:00:00Z","createdAt":"2026-12-27T09:00:00Z","configuration":{"categories":[{"id":"cat-2"}],"shootingFormats":[{"id":"format-2"}]}},"targets":[{"target":{"id":"target-2","number":"1","kind":"simple"}}]}'::jsonb)$,$
+ $$insert into course_row_two select public.save_my_archer_training_course((select id from course_session),2,'Parcours après-midi','{"id":"snap-2","activityId":"activity-1","courseId":"course-2","capturedAt":"2026-12-27T09:00:00Z","createdAt":"2026-12-27T09:00:00Z","course":{"id":"course-2","activityId":"activity-1","name":"Parcours après-midi","order":2,"shootingFormatId":"format-2","scoringCategoryId":"cat-2"},"rulesetSnapshot":{"id":"rules-2","courseId":"course-2","rulesetId":"ruleset-1","rulesetName":"Amical","rulesetVersion":"1","capturedAt":"2026-12-27T09:00:00Z","createdAt":"2026-12-27T09:00:00Z","configuration":{"categories":[{"id":"cat-2"}],"shootingFormats":[{"id":"format-2"}]}},"targets":[{"target":{"id":"target-2","number":"1","kind":"simple"}}]}'::jsonb)$,$$$,
  'owner stores a second independent course snapshot'
 );
 select extensions.is(jsonb_array_length(public.get_my_archer_training_courses((select id from course_session))),1,'owner reads their own course');
 select extensions.is(public.get_my_archer_training_courses((select id from course_session))->0->>'course_name','Parcours matin','course name is returned');
 select extensions.lives_ok(
- $$select public.rename_my_archer_training_course((select id from course_row),'Parcours du soir')$,$
+ $$select public.rename_my_archer_training_course((select id from course_row),'Parcours du soir')$,$$$,
  'owner can rename course metadata'
 );
 select extensions.is(
@@ -36,7 +36,7 @@ select extensions.is(
  'Parcours matin','renaming leaves the frozen course snapshot unchanged'
 );
 select extensions.is(
- $public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row_two),(select id from course_row)]),$
+ $$public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row_two),(select id from course_row)]),$$$,
  2,'owner can swap the complete two-course order'
 );
 select extensions.is(
@@ -63,7 +63,7 @@ select extensions.throws_ok(
  '42501',null,'another account cannot rename a foreign course'
 );
 select extensions.throws_ok(
- $$select public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row)])$,$
+ $$select public.reorder_my_archer_training_courses((select id from course_session),array[(select id from course_row)])$,$$$,
  '42501',null,'another account cannot reorder a foreign session'
 );
 select extensions.throws_ok(
