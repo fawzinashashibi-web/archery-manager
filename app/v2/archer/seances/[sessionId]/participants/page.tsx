@@ -11,7 +11,7 @@ import {addArcherTrainingParticipantAction,addArcherTrainingVisitorAction,remove
 type Query={archer_ajoute?:string;visiteur_ajoute?:string;supprime?:string;erreur?:string};
 async function Content({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<Query>}){
  await connection();await requireCurrentAccount();const {sessionId}=await params;const query=await searchParams;const supabase=await createClient();
- const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
+ const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session||session.training_mode!=="collective")notFound();
  const [participants,scorecards]=await Promise.all([listMyArcherTrainingParticipants(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId)]);
  return <section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
