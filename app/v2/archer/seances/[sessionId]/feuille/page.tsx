@@ -54,7 +54,8 @@ export default async function ArcherTrainingScorecardPage({
  const spots=summaries.reduce((sum,item)=>sum+item.spotCount,0);
  const arrows=summaries.reduce((sum,item)=>sum+item.arrowsShot,0);
  const targetsCount=summaries.reduce((sum,item)=>sum+item.targetsShot,0);
- const lanes=snapshot.targets.flatMap((target)=>{
+ const effectiveTargets=snapshot.targets.filter((target)=>!selected.validated_target_count||Number(target.target.number)<=selected.validated_target_count);
+ const lanes=effectiveTargets.flatMap((target)=>{
   const targetLanes=buildTrainingScoringLanes(target,format);
   return targetLanes.map((lane)=>{
    const component=target.components.find((item)=>item.component.id===lane.componentId);

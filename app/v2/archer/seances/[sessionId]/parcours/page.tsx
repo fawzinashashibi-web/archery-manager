@@ -10,12 +10,13 @@ import ArcherTrainingCourseEditor from "./course-editor";
 import { validateArcherTrainingOpenCourseTargetCountAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; erreur?: string }>;
 }) {
   await requireCurrentAccount();
-  const { sessionId } = await params;
+  const [{ sessionId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const sessions = await listMyArcherTrainingSessions(supabase);
   const session = sessions.find((item) => item.id === sessionId);
@@ -41,6 +42,8 @@ export default async function ArcherTrainingCoursesPage({
         <p>Mode : {session.training_mode === "collective" ? "collectif — un parcours commun" : "individuel — plusieurs parcours possibles"}</p>
         {session.training_mode === "collective" ? <p><Link className="v2-org-edit-link" href={`/v2/archer/seances/${sessionId}/participants`}>Gérer les participants de cette séance →</Link></p> : null}
         <p>Chaque parcours est enregistré comme une configuration propre à cette séance. Une modification ultérieure d’un autre entraînement ne doit pas modifier cet instantané.</p>
+        {query.nombre_final_valide === "1" ? <p className="v2-auth-success" role="status">Le nombre final de cibles du parcours a été validé.</p> : null}
+        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : "L’opération sur le parcours a échoué."}</p> : null}
         {session.training_mode === "individual" || courses.length === 0 ? (
           <ArcherTrainingCourseEditor
             sessionId={sessionId}
@@ -97,7 +100,7 @@ export default async function ArcherTrainingCoursesPage({
                     <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
                   </div>
                   <p>{snapshot.targets.length} cible(s) configurée(s) · {snapshot.course.targetMode === "open" ? "parcours libre (Open)" : `${snapshot.course.targetCount ?? snapshot.targets.length} cible(s) prévues`}</p>
-                  {session.training_mode === "collective" && snapshot.course.targetMode === "open" ? (
+                  {snapshot.course.targetMode === "open" ? (
                     course.validated_target_count ? (
                       <p className="mt-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
                         Nombre final validé : <strong>{course.validated_target_count} cible(s)</strong>
@@ -108,7 +111,7 @@ export default async function ArcherTrainingCoursesPage({
                         <input type="hidden" name="session_id" value={sessionId}/>
                         <input type="hidden" name="course_id" value={course.id}/>
                         <label className="min-w-0 flex-1 space-y-1 text-sm font-medium">
-                          Nombre réel de cibles tirées en fin de séance
+                          Nombre final de cibles effectivement tirées
                           <input name="target_count" type="number" min={1} max={snapshot.targets.length} required className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2" placeholder="Nombre final"/>
                         </label>
                         <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider le nombre final</button>
