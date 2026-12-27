@@ -25,7 +25,11 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
         <input type="hidden" name="organization_id" value={organizationId}/>
         <label htmlFor="resignation-date">Date d’effet de la démission</label>
         <input id="resignation-date" name="effective_on" type="date" min={currentMembership.joinedOn} max={new Date().toISOString().slice(0,10)} defaultValue={new Date().toISOString().slice(0,10)} required/>
-        <button type="submit" className="v2-auth-secondary">Déclarer ma démission</button>
+        <label className="v2-auth-legal" htmlFor="confirm-resignation">
+          <input id="confirm-resignation" name="confirm_resignation" type="checkbox" value="yes" required/>
+          Je confirme ma décision de quitter cette Organisation. Je comprends que mon adhésion et les responsabilités que j’y exerce prendront fin à la date indiquée.
+        </label>
+        <button type="submit" className="v2-auth-secondary">Confirmer ma démission</button>
       </form>
     </article> : null}
     {members.length === 0 ? <div className="v2-org-empty"><h2>Aucun membre actif</h2></div> : <div className="v2-org-list">

@@ -22,6 +22,9 @@ export async function endOrganizationMembershipByPresidentAction(formData: FormD
 export async function resignFromOrganizationAction(formData: FormData): Promise<void> {
   const organizationId = String(formData.get("organization_id") ?? "");
   const effectiveOn = String(formData.get("effective_on") ?? "");
+  if (formData.get("confirm_resignation") !== "yes") {
+    redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/membres?erreur=confirmation`);
+  }
   try {
     const supabase = await createClient();
     await resignFromOrganization(supabase, organizationId, effectiveOn);
