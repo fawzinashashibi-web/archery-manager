@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
-import { listOrganizationActivities, toOrganizationDateTimeLocalInput, type OrganizationActivity } from "@/lib/v2/organizations/activity-service";
+import { listOrganizationActivities, type OrganizationActivity } from "@/lib/v2/organizations/activity-service";
 import { createOrganizationActivityAction, cancelOrganizationActivityAction, updateOrganizationActivityAction } from "./actions";
 import { OrganizationCalendar } from "./organization-calendar";
 const typeLabels = {
@@ -102,9 +102,9 @@ async function ActivitiesContent({
               <label htmlFor={`edit-location-${activity.activityId}`}>Lieu</label>
               <input id={`edit-location-${activity.activityId}`} name="location" defaultValue={activity.location??""} maxLength={240}/>
               <label htmlFor={`edit-start-${activity.activityId}`}>Début — heure de Paris</label>
-              <input id={`edit-start-${activity.activityId}`} name="starts_at" type="datetime-local" defaultValue={toOrganizationDateTimeLocalInput(activity.startsAt)} required/>
+              <input id={`edit-start-${activity.activityId}`} name="starts_at" type="datetime-local" defaultValue={activity.startsAt.replace(" ", "T").slice(0,16)} required/>
               <label htmlFor={`edit-end-${activity.activityId}`}>Fin — heure de Paris</label>
-              <input id={`edit-end-${activity.activityId}`} name="ends_at" type="datetime-local" defaultValue={toOrganizationDateTimeLocalInput(activity.endsAt)} required/>
+              <input id={`edit-end-${activity.activityId}`} name="ends_at" type="datetime-local" defaultValue={activity.endsAt.replace(" ", "T").slice(0,16)} required/>
               <button type="submit">Enregistrer les modifications</button>
             </form>
           </details>:null}
