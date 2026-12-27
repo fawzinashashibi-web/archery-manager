@@ -22,7 +22,8 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
  const arrows=await listMyArcherTrainingParticipantArrows(supabase,scorecardId);
  const snapshot=course.configuration_snapshot,ruleset=snapshot.rulesetSnapshot?.configuration;
  const shootingFormatId=snapshot.course.shootingFormatId;const format=ruleset?.shootingFormats?.find(item=>item.id===shootingFormatId);if(!shootingFormatId||!format||!ruleset)notFound();
- const visibleTargets=snapshot.targets.filter(target=>!sheet.validated_target_count||Number(target.target.number)<=sheet.validated_target_count);\n const lanes=visibleTargets.flatMap(target=>buildTrainingScoringLanes(target,format).map(lane=>{
+ const visibleTargets=snapshot.targets.filter(target=>!sheet.validated_target_count||Number(target.target.number)<=sheet.validated_target_count);
+ const lanes=visibleTargets.flatMap(target=>buildTrainingScoringLanes(target,format).map(lane=>{
   const component=target.components.find(item=>item.component.id===lane.componentId);
   const position=target.positions.find(item=>item.id===lane.positionId);
   const zones=ruleset.targetZones.filter(zone=>zone.targetTypeId===lane.targetTypeId&&Boolean(zone.id)).map(zone=>{
