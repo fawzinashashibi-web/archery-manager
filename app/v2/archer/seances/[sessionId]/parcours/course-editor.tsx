@@ -69,7 +69,11 @@ export default function ArcherTrainingCourseEditor({
       setError("");
     } catch (reason) {
       if (uploadedPath && supabaseClient) {
-        await supabaseClient.storage.from("archer-training-target-photos").remove([uploadedPath]).catch(() => undefined);
+        try {
+          await supabaseClient.storage.from("archer-training-target-photos").remove([uploadedPath]);
+        } catch {
+          // A failed cleanup may leave an orphaned private object, but must not hide the upload error.
+        }
       }
       setError(reason instanceof Error ? reason.message : "Impossible d'ajouter la photo.");
     }
