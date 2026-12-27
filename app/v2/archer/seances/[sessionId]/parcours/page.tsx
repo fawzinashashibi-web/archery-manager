@@ -22,6 +22,15 @@ export default async function ArcherTrainingCoursesPage({
   if (!session) notFound();
 
   const courses = await listMyArcherTrainingCourses(supabase, sessionId);
+  const photoPaths = [...new Set(courses.flatMap((course) => course.configuration_snapshot.targets.flatMap((target) => [
+    target.target.photoPath,
+    ...target.components.map((component) => component.component.photoPath),
+  ]).filter((value): value is string => Boolean(value))))];
+  const photoRows = await Promise.all(photoPaths.map(async (photoPath) => {
+    const { data } = await supabase.storage.from("archer-training-target-photos").createSignedUrl(photoPath, 3600);
+    return [photoPath, data?.signedUrl ?? ""] as const;
+  }));
+  const photoUrls = Object.fromEntries(photoRows.filter(([, url]) => Boolean(url)));
   return (
     <main className="v2-shell v2-auth-shell">
       <section className="v2-auth-card v2-account-card" aria-labelledby="training-courses-title">
@@ -91,6 +100,7 @@ export default async function ArcherTrainingCoursesPage({
                       return (
                         <li key={item.target.id} className="rounded-lg border border-slate-200 p-3">
                           <strong>Cible {item.target.number} — {item.target.name || (item.target.kind === "composite" ? "Cible composée" : "Cible simple")}</strong>
+                          {item.target.photoPath && photoUrls[item.target.photoPath] ? <img src={photoUrls[item.target.photoPath]} alt={"Photo de la cible " + item.target.number} className="mt-2 h-36 w-full rounded-lg bg-slate-50 object-contain" /> : null}
                           {item.positions.length > 0 ? <p className="mt-1 text-sm">Voies : {item.positions.sort((a, b) => a.order - b.order).map((position) => position.code).join(" · ")}</p> : null}
                           {item.components.length > 0 ? (
                             <ul className="mt-2 space-y-1 text-sm">
@@ -99,6 +109,7 @@ export default async function ArcherTrainingCoursesPage({
                                 return (
                                   <li key={component.component.id}>
                                     {component.component.name || `Composant ${component.component.order}`}
+                                    {component.component.photoPath && photoUrls[component.component.photoPath] ? <img src={photoUrls[component.component.photoPath]} alt={"Photo du composant " + component.component.order} className="mt-1 h-24 w-full rounded bg-slate-50 object-contain" /> : null}
                                     {links.length > 0 ? ` — ${links.map((link) => {
                                       const position = item.positions.find((entry) => entry.id === link.targetPositionId);
                                       return `${position?.code ?? "Voie inconnue"}${link.arrowsAllowed ? ` · ${link.arrowsAllowed} flèche(s)` : ""}`;
