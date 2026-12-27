@@ -1,7 +1,7 @@
 -- pgTAP contract for explicit President-controlled IT access administration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(15);
+select extensions.plan(16);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('54900000-0000-4000-8000-000000000001','authenticated','authenticated','president-047@example.test','x',now(),'{}','{}',now(),now()),
@@ -87,6 +87,13 @@ select extensions.ok(
  not app_private.has_organization_technical_permission((select id from it_access_orgs where code='primary'),'manage_access'),
  'an authorized IT Manager loses access-administration rights when their space access is suspended'
 );
+select extensions.throws_ok(
+ pg_catalog.format('select public.get_organization_it_access_administration_status(%L)',
+  (select id from it_access_orgs where code='primary')),
+ '42501',null,
+ 'a suspended IT Manager cannot inspect their access-administration authorization status'
+);
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','54900000-0000-4000-8000-000000000001',true);
 select public.manage_organization_member_access(
