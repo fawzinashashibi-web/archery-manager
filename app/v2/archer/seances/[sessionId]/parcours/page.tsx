@@ -13,7 +13,7 @@ export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; enregistre?: string; cibles_ajoutees?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; enregistre?: string; "cibles-ajoutees"?: string; erreur?: string }>;
 }) {
   await requireCurrentAccount();
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
@@ -43,7 +43,7 @@ export default async function ArcherTrainingCoursesPage({
         {session.training_mode === "collective" ? <p><Link className="v2-org-edit-link" href={`/v2/archer/seances/${sessionId}/participants`}>Gérer les participants de cette séance →</Link></p> : null}
         <p>Chaque parcours est enregistré comme une configuration propre à cette séance. Une modification ultérieure d’un autre entraînement ne doit pas modifier cet instantané.</p>
         {query.enregistre === "1" ? <p className="v2-auth-success" role="status">Le parcours et sa configuration ont été enregistrés.</p> : null}
-        {query.cibles_ajoutees === "1" ? <p className="v2-auth-success" role="status">Les nouvelles cibles ont été ajoutées au parcours existant.</p> : null}
+        {query["cibles-ajoutees"] === "1" ? <p className="v2-auth-success" role="status">Les nouvelles cibles ont été ajoutées au parcours existant.</p> : null}
         {query.nombre_final_valide === "1" ? <p className="v2-auth-success" role="status">Le nombre final de cibles du parcours a été validé.</p> : null}
         {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
         {session.training_mode === "individual" || courses.length === 0 ? (
