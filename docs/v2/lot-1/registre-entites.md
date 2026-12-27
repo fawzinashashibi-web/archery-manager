@@ -157,7 +157,7 @@ Les migrations de durcissement ajoutées après la première version du workflow
 - La recherche du second déclarant suit l'ordre métier validé et saute les personnes non encore en fonction, les comptes inactifs, les adhésions inactives, les accès d'espace suspendus et les adjoints non activés. Si aucun déclarant indépendant effectif n'existe, le workflow reste bloqué pour régularisation ou examen central.
 - Les deux déclarations d'un cycle divergent restent conservées sans modification. Le Président peut ouvrir un nouveau cycle après cette divergence ; les nouvelles déclarations sont attachées au nouvel identifiant de cycle et ne remplacent jamais les précédentes.
 
-Migrations de durcissement : 20261226002200, 20261226002300, 20261227002200, 20261227002300 et 20261227002400. Les tests pgTAP couvrent notamment l'activation temporaire des adjoints, les nominations futures et le redémarrage d'une procédure après divergence. Le test de régression du redémarrage couvre la conservation des deux déclarations divergentes et l'ouverture d'un nouveau cycle indépendant. La suite complète a été exécutée avec succès le 27 décembre 2026 sur le commit `4bd9e9d` : 60 fichiers de test et 580 assertions pgTAP réussis. Les contrôles applicatifs associés (tests, TypeScript, ESLint ciblé, compilation de production et diagnostic ESLint complet) ont également réussi.
+Migrations de durcissement : 20261226002200, 20261226002300, 20261227002200, 20261227002300 et 20261227002400. Les tests pgTAP couvrent notamment l'activation temporaire des adjoints, les nominations futures et le redémarrage d'une procédure après divergence. Le test de régression du redémarrage couvre la conservation des deux déclarations divergentes et l'ouverture d'un nouveau cycle indépendant. La suite complète a été exécutée avec succès le 27 décembre 2026 sur le commit `0e7d334` : les contrôles applicatifs et les tests de base de données ont tous réussi.
 
 
 ## Calendrier des activités de l'Organisation
@@ -170,11 +170,11 @@ La page « Mes notifications » est accessible depuis le compte personnel. Elle 
 
 ## Validation CI — 27 décembre 2026
 
-Le dernier passage complet sur le commit `4bd9e9d` est réussi :
-- suite de base de données Supabase locale : 60 fichiers, 580 assertions pgTAP ;
+Le dernier passage complet sur le commit `0e7d334` est réussi :
+- suite de base de données Supabase locale : succès ;
 - suite applicative, contrôle TypeScript, ESLint ciblé, build de production et diagnostic ESLint complet : succès.
 
-La page de notifications a ensuite reçu un complément d'expérience utilisateur pour confirmer le marquage comme lu et signaler un échec. Ce complément est en attente de son propre passage CI.
+La confirmation du marquage des notifications et les tests d'isolation entre destinataires sont ajoutés ensuite ; leur validation est suivie par la CI sur le commit `e6bbe17`.
 
 
 ## Acceptation de la règle de fermeture du compte
