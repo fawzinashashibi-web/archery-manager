@@ -46,6 +46,16 @@ async function ApplicationQueueContent({
                 </div>
                 <span className="v2-org-status">En attente</span>
               </div>
+              {application.selectedOfferLabel ? (
+                <div className="v2-auth-legal">
+                  <strong>Formule choisie : {application.selectedOfferLabel}</strong>
+                  {application.selectedOfferAmountCents !== null ? (
+                    <p>{(application.selectedOfferAmountCents / 100).toLocaleString("fr-FR", { style: "currency", currency: application.selectedOfferCurrency ?? "EUR" })}{application.selectedOfferPeriodLabel ? ` · ${application.selectedOfferPeriodLabel}` : ""}</p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="v2-auth-legal">Aucune formule tarifée n’a été sélectionnée pour cette demande.</p>
+              )}
               <p className="v2-auth-legal">
                 N’enregistrez que la décision effectivement prise par le conseil ou l’instance compétente. La référence du procès-verbal ou de la décision est facultative, mais recommandée pour la traçabilité.
               </p>

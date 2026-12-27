@@ -20,6 +20,10 @@ export interface PendingOrganizationApplication {
   applicantAccountId: string;
   applicantEmail: string;
   submittedAt: string;
+  selectedOfferLabel: string | null;
+  selectedOfferAmountCents: number | null;
+  selectedOfferCurrency: "EUR" | null;
+  selectedOfferPeriodLabel: string | null;
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -60,7 +64,11 @@ export async function listPendingOrganizationApplications(
       typeof item.application_id !== "string" || !UUID.test(item.application_id) ||
       typeof item.applicant_account_id !== "string" || !UUID.test(item.applicant_account_id) ||
       typeof item.applicant_email !== "string" || item.applicant_email.length < 3 ||
-      typeof item.submitted_at !== "string") {
+      typeof item.submitted_at !== "string" ||
+      !(item.selected_offer_label === null || typeof item.selected_offer_label === "string") ||
+      !(item.selected_offer_amount_cents === null || (typeof item.selected_offer_amount_cents === "number" && Number.isInteger(item.selected_offer_amount_cents))) ||
+      !(item.selected_offer_currency === null || item.selected_offer_currency === "EUR") ||
+      !(item.selected_offer_period_label === null || typeof item.selected_offer_period_label === "string")) {
       throw new MembershipApplicationAdminError("The Secretary queue RPC returned an invalid application");
     }
     return {
@@ -68,6 +76,10 @@ export async function listPendingOrganizationApplications(
       applicantAccountId: item.applicant_account_id,
       applicantEmail: item.applicant_email,
       submittedAt: item.submitted_at,
+      selectedOfferLabel: item.selected_offer_label,
+      selectedOfferAmountCents: item.selected_offer_amount_cents,
+      selectedOfferCurrency: item.selected_offer_currency,
+      selectedOfferPeriodLabel: item.selected_offer_period_label,
     };
   });
 }

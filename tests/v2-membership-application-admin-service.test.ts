@@ -14,10 +14,15 @@ function client(data:unknown,error:{message:string;code?:string}|null=null): Mem
  const calls:Array<{name:string;args?:Record<string,unknown>}>= [];
  return {calls,rpc:async(name,args)=>{calls.push({name,args});return {data,error};}};
 }
-test("reads the pending queue through its Secretary-scoped RPC",async()=>{
- const c=client([{application_id:applicationId,applicant_account_id:decisionId,applicant_email:"archer@example.test",submitted_at:"2026-12-01T10:00:00Z"}]);
- assert.deepEqual(await listPendingOrganizationApplications(c,organizationId),[{applicationId,applicantAccountId:decisionId,applicantEmail:"archer@example.test",submittedAt:"2026-12-01T10:00:00Z"}]);
+test("reads the pending queue and immutable selected-offer snapshot through its Secretary-scoped RPC",async()=>{
+ const c=client([{application_id:applicationId,applicant_account_id:decisionId,applicant_email:"archer@example.test",submitted_at:"2026-12-01T10:00:00Z",selected_offer_label:"Adulte",selected_offer_amount_cents:12500,selected_offer_currency:"EUR",selected_offer_period_label:"Saison 2026–2027"}]);
+ assert.deepEqual(await listPendingOrganizationApplications(c,organizationId),[{applicationId,applicantAccountId:decisionId,applicantEmail:"archer@example.test",submittedAt:"2026-12-01T10:00:00Z",selectedOfferLabel:"Adulte",selectedOfferAmountCents:12500,selectedOfferCurrency:"EUR",selectedOfferPeriodLabel:"Saison 2026–2027"}]);
  assert.deepEqual(c.calls,[{name:"get_organization_membership_application_queue",args:{p_organization_id:organizationId}}]);
+});
+test("accepts applications without a selected offer and rejects malformed snapshots",async()=>{
+ const emptyOffer=client([{application_id:applicationId,applicant_account_id:decisionId,applicant_email:"archer@example.test",submitted_at:"2026-12-01T10:00:00Z",selected_offer_label:null,selected_offer_amount_cents:null,selected_offer_currency:null,selected_offer_period_label:null}]);
+ assert.equal((await listPendingOrganizationApplications(emptyOffer,organizationId))[0].selectedOfferLabel,null);
+ await assert.rejects(listPendingOrganizationApplications(client([{application_id:applicationId,applicant_account_id:decisionId,applicant_email:"archer@example.test",submitted_at:"2026-12-01T10:00:00Z",selected_offer_label:42,selected_offer_amount_cents:null,selected_offer_currency:null,selected_offer_period_label:null}]),organizationId),/invalid application/);
 });
 test("rejects malformed queue identifiers and payloads",async()=>{
  await assert.rejects(listPendingOrganizationApplications(client([]),"bad"),MembershipApplicationAdminError);
@@ -48,7 +53,6 @@ test("rejects incomplete or inconsistent decision data before RPC",async()=>{
  await assert.rejects(recordPriorCollegialApplicationDecision(c,{applicationId,outcome:"refused",decidedOn:"2026-12-01",competentBody:"Conseil",membershipEffectiveOn:"2026-12-02"}),/cannot have a membership effective date/);
  assert.equal(c.calls.length,0);
 });
-
 test("checks whether the current account has active Secretary administration rights",async()=>{
  const c=client(true);
  assert.equal(await canManageOrganizationMembershipApplications(c,organizationId),true);
