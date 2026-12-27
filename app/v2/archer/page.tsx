@@ -8,6 +8,8 @@ import { listMyArcherEquipment } from "@/lib/v2/archer/equipment-service";
 import { deleteArcherEquipmentAction, saveArcherEquipmentAction } from "./equipment-actions";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingSessionAction } from "./training-actions";
+import { listMyArcherFederationLicenses } from "@/lib/v2/archer/federation-license-service";
+import { deleteArcherFederationLicenseAction, saveArcherFederationLicenseAction } from "./federation-license-actions";
 
 type ArcherProfile = {
   first_name: string;
@@ -22,7 +24,7 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string; feuille?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string; feuille?: string; licence?: string; licence_supprime?: string }>;
 }) {
   const account = await requireCurrentAccount();
   const query = await searchParams;
@@ -32,6 +34,7 @@ async function ArcherProfileContent({
   const organizations = await listMyOrganizations(supabase);
   const equipment = await listMyArcherEquipment(supabase);
   const trainingSessions = await listMyArcherTrainingSessions(supabase);
+  const federationLicenses = await listMyArcherFederationLicenses(supabase);
   if (error || !data || typeof data !== "object" || Array.isArray(data) || visibilityError || !visibilityData || typeof visibilityData !== "object" || Array.isArray(visibilityData)) {
     throw new Error("Impossible de charger le profil Archer.");
   }
@@ -66,6 +69,9 @@ async function ArcherProfileContent({
       {query.resultat === "1" ? <p className="v2-auth-success" role="status">Le résultat de la séance a été enregistré.</p> : null}
       {query.erreur === "resultat" ? <p className="v2-auth-error" role="alert">Le résultat n’a pas pu être enregistré. Vérifiez les valeurs saisies.</p> : null}
       {query.feuille === "1" ? <p className="v2-auth-success" role="status">La feuille de marque a été mise à jour.</p> : null}
+      {query.licence === "1" ? <p className="v2-auth-success" role="status">La licence fédérale a été enregistrée.</p> : null}
+      {query.licence_supprime === "1" ? <p className="v2-auth-success" role="status">La licence fédérale a été supprimée.</p> : null}
+      {query.erreur === "licence" ? <p className="v2-auth-error" role="alert">La licence n’a pas pu être enregistrée ou supprimée. Vérifiez les informations saisies.</p> : null}
       {query.erreur === "feuille" ? <p className="v2-auth-error" role="alert">La flèche n’a pas pu être enregistrée. Vérifiez la cible, le numéro de flèche et le résultat.</p> : null}
 
       <dl className="v2-account-details">
@@ -147,6 +153,50 @@ async function ArcherProfileContent({
         )}
         <Link className="v2-org-edit-link" href="/v2/compte/adhesions">Consulter mes demandes d’adhésion <span aria-hidden="true">→</span></Link>
       </div>
+      <section className="v2-org-empty" aria-labelledby="archer-federation-licenses-title">
+        <h2 id="archer-federation-licenses-title">Mes licences fédérales</h2>
+        <p>Renseignez les numéros de licence des fédérations auxquelles vous êtes affilié. Ils restent privés vis-à-vis du public et des autres archers, sauf autorisation explicite dans vos préférences de confidentialité. Les responsables habilités de chacune de vos Organisations d’affiliation peuvent les consulter pour la gestion de votre adhésion.</p>
+        {federationLicenses.length === 0 ? <p>Aucune licence fédérale enregistrée.</p> : <ul className="v2-org-list">
+          {federationLicenses.map((license) => <li className="v2-org-card" key={license.licenseId}>
+            <h3>{license.federationName}</h3>
+            <p>Numéro : {license.licenseNumber}</p>
+            {license.season ? <p>Saison : {license.season}</p> : null}
+            <p>Statut : {license.status === "active" ? "Active" : license.status === "expired" ? "Expirée" : "Inactive"}</p>
+            <details>
+              <summary>Modifier cette licence</summary>
+              <form action={saveArcherFederationLicenseAction} className="v2-auth-form">
+                <input type="hidden" name="license_id" value={license.licenseId}/>
+                <label htmlFor={"license-federation-" + license.licenseId}>Fédération</label>
+                <input id={"license-federation-" + license.licenseId} name="federation_name" maxLength={160} defaultValue={license.federationName} required/>
+                <label htmlFor={"license-number-" + license.licenseId}>Numéro de licence</label>
+                <input id={"license-number-" + license.licenseId} name="license_number" maxLength={100} defaultValue={license.licenseNumber} required/>
+                <label htmlFor={"license-season-" + license.licenseId}>Saison (facultatif)</label>
+                <input id={"license-season-" + license.licenseId} name="season" maxLength={40} defaultValue={license.season ?? ""}/>
+                <label htmlFor={"license-status-" + license.licenseId}>Statut</label>
+                <select id={"license-status-" + license.licenseId} name="status" defaultValue={license.status}>
+                  <option value="active">Active</option><option value="inactive">Inactive</option><option value="expired">Expirée</option>
+                </select>
+                <button type="submit">Enregistrer</button>
+              </form>
+            </details>
+            <form action={deleteArcherFederationLicenseAction}>
+              <input type="hidden" name="license_id" value={license.licenseId}/>
+              <button type="submit" className="v2-auth-secondary">Supprimer cette licence</button>
+            </form>
+          </li>)}
+        </ul>}
+        <form action={saveArcherFederationLicenseAction} className="v2-auth-form">
+          <h3>Ajouter une licence fédérale</h3>
+          <label htmlFor="archer-license-federation">Fédération</label>
+          <input id="archer-license-federation" name="federation_name" maxLength={160} required placeholder="Nom de la fédération"/>
+          <label htmlFor="archer-license-number">Numéro de licence</label>
+          <input id="archer-license-number" name="license_number" maxLength={100} required/>
+          <label htmlFor="archer-license-season">Saison (facultatif)</label>
+          <input id="archer-license-season" name="season" maxLength={40} placeholder="Ex. 2026-2027"/>
+          <input type="hidden" name="status" value="active"/>
+          <button type="submit">Ajouter cette licence</button>
+        </form>
+      </section>
       <section className="v2-org-empty" aria-labelledby="archer-equipment-title">
         <h2 id="archer-equipment-title">Mon équipement</h2>
         <p>Inventaire personnel privé : seuls vous pouvez consulter et gérer ces éléments.</p>
