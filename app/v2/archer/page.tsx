@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
+import { signOut } from "../compte/actions";
 import { createClient } from "@/lib/supabase/server";
 import { deleteArcherProfilePhotoAction, saveArcherProfileAction, saveArcherProfilePhotoAction, saveArcherVisibilityAction } from "./actions";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
@@ -53,7 +54,7 @@ async function ArcherProfileContent({
 
   return (
     <section className="v2-auth-card v2-account-card" aria-labelledby="v2-archer-title">
-      <Link className="v2-auth-brand" href="/v2">← Accueil Archery Manager</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3"><Link className="v2-auth-brand" href="/v2">← Accueil Archery Manager</Link><form action={signOut}><button type="submit" className="v2-auth-secondary">Se déconnecter</button></form></div>
       <p className="v2-eyebrow">ESPACE ARCHER · PROFIL PERSONNEL</p>
       <h1 id="v2-archer-title">Mon profil Archer</h1>
       <nav className="v2-org-card" aria-label="Rubriques de mon compte Archer">
