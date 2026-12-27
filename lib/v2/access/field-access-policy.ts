@@ -213,3 +213,26 @@ export const FEDERATION_FIELD_POLICIES = {
   },
   internalNotes: { kind: "owner_only" },
 } satisfies Record<string, FieldAccessPolicy>;
+
+
+/**
+ * Applies an owner's audience choices without allowing mandatory access to be
+ * removed or access to be granted to audiences outside the field's policy.
+ */
+export function updateConfigurableAudiences(
+  policy: FieldAccessPolicy,
+  selectedAudiences: readonly AccessAudience[],
+): FieldAccessPolicy {
+  if (
+    policy.kind !== "owner_configurable_restricted" ||
+    selectedAudiences.length !== new Set(selectedAudiences).size ||
+    selectedAudiences.some((audience) => !policy.configurableAudiences.includes(audience))
+  ) {
+    throw new Error("Invalid configurable audience selection");
+  }
+
+  return {
+    ...policy,
+    enabledAudiences: [...selectedAudiences],
+  };
+}

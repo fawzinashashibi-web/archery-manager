@@ -4,6 +4,7 @@ import {
   ARCHER_FIELD_POLICIES,
   ORGANIZATION_FIELD_POLICIES,
   resolveFieldAccess,
+  updateConfigurableAudiences,
   validateFieldAccessPolicy,
 } from "../lib/v2/access/field-access-policy";
 
@@ -148,4 +149,22 @@ test("owner-configurable restricted policies cannot weaken mandatory audiences",
     ...policy,
     requiredAudiences: ["public"],
   }), false);
+});
+
+
+test("privacy settings update only optional audiences and preserve required access", () => {
+  const updated = updateConfigurableAudiences(ARCHER_FIELD_POLICIES.birthDate, ["public"]);
+  assert.deepEqual(updated.kind === "owner_configurable_restricted" ? updated.enabledAudiences : [], ["public"]);
+  assert.deepEqual(
+    updated.kind === "owner_configurable_restricted" ? updated.requiredAudiences : [],
+    ["affiliated_organization", "central_operations"],
+  );
+  assert.throws(
+    () => updateConfigurableAudiences(ARCHER_FIELD_POLICIES.birthDate, ["affiliated_organization"]),
+    /Invalid configurable audience selection/,
+  );
+  assert.throws(
+    () => updateConfigurableAudiences(ARCHER_FIELD_POLICIES.birthDate, ["public", "public"]),
+    /Invalid configurable audience selection/,
+  );
 });
