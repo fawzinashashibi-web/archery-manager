@@ -33,6 +33,7 @@ async function AccountDetails({ searchParams }: { searchParams: Promise<{ reacti
       )}
       <Link className="v2-account-org-link" href="/v2/archer">Mon espace Archer <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/organisations">Gérer mes Organisations <span aria-hidden="true">→</span></Link>
+      <Link className="v2-account-org-link" href="/v2/compte/securite">Sécurité · Modifier mon mot de passe <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/compte/adhesions">Mes demandes d’adhésion <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/notifications">Mes notifications <span aria-hidden="true">→</span></Link>
       <Link className="v2-account-org-link" href="/v2/compte/fermeture">Fermeture de compte <span aria-hidden="true">→</span></Link>
