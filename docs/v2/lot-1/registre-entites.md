@@ -180,3 +180,14 @@ La confirmation du marquage des notifications et les tests d'isolation entre des
 ## Acceptation de la règle de fermeture du compte
 
 La création du compte Archer exige une confirmation explicite de la règle de fermeture différée applicable lorsqu'un compte exerce des responsabilités dans une entité. La version acceptée et l'horodatage sont enregistrés lors de la création du compte personnel. Au moment de demander la fermeture, l'utilisateur doit confirmer à nouveau les conditions : préavis de 30 jours calendaires, information des entités concernées, maintien des accès pendant le préavis et possibilité d'annulation jusqu'à l'échéance. Le registre de la demande conserve l'horodatage de cette seconde confirmation. La fermeture du compte reste distincte d'une demande de suppression des données personnelles.
+
+
+## Données de profil Archer accessibles aux Organisations d'affiliation
+
+Les Organisations auxquelles l'archer adhère peuvent consulter, pour la gestion de l'adhésion, son adresse e-mail, sa photo, sa date de naissance (ou l'âge calculé) et les numéros de ses licences fédérales. Les numéros de licence sont rattachés à la fédération correspondante et à l'affiliation concernée. L'accès est limité aux Organisations auxquelles l'archer est effectivement affilié ; il ne s'étend pas aux autres Organisations.
+
+Ces mêmes informations restent privées vis-à-vis des visiteurs et des autres archers par défaut. L'archer peut consentir séparément à l'affichage public ou à leur visibilité par les autres archers. Le consentement d'affichage ne conditionne pas l'accès de l'Organisation d'affiliation pour la gestion de l'adhésion. L'adresse e-mail n'est jamais publique par défaut et ne doit pas être exposée aux autres archers ; les prises de contact publiques passent par la messagerie interne.
+
+Lors de toute inscription à une compétition officielle ou amicale, les informations nécessaires sont demandées à l'archer ou confirmées avec lui afin de déterminer la catégorie de tir applicable. La catégorie déclarée et la catégorie confirmée restent enregistrées dans l'instantané de participation, indépendamment des modifications ultérieures du profil.
+
+Le nom, le prénom et la ville restent visibles publiquement par défaut, conformément à la carte d'identité Archer minimale recherchable.
