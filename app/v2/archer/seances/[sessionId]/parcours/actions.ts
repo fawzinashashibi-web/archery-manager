@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { appendMyArcherTrainingOpenCourseTargets, renameMyArcherTrainingCourse, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
+import { appendMyArcherTrainingOpenCourseTargets, renameMyArcherTrainingCourse, reorderMyArcherTrainingCourses, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
 function formValue(formData: FormData, key: string): string {
@@ -116,4 +116,19 @@ export async function renameArcherTrainingCourseAction(formData:FormData):Promis
  try{ await renameMyArcherTrainingCourse(supabase,{courseId,courseName}); }
  catch{ redirect(courseUrl(sessionId,"erreur=renommage")); }
  redirect(courseUrl(sessionId,"renomme=1"));
+}
+
+export async function reorderArcherTrainingCoursesAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=formValue(formData,"session_id");
+ const orderText=formValue(formData,"course_ids");
+ let courseIds:unknown;
+ try{courseIds=JSON.parse(orderText);}catch{redirect(courseUrl(sessionId,"erreur=ordre"));}
+ if(!sessionId||!Array.isArray(courseIds)||courseIds.length<1||courseIds.length>100||courseIds.some(id=>typeof id!=="string")){
+  redirect(courseUrl(sessionId,"erreur=ordre"));
+ }
+ const supabase=await createClient();
+ try{await reorderMyArcherTrainingCourses(supabase,{sessionId,courseIds:courseIds as string[]});}
+ catch{redirect(courseUrl(sessionId,"erreur=ordre"));}
+ redirect(courseUrl(sessionId,"ordre-modifie=1"));
 }
