@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(15);
+select extensions.plan(18);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('56000000-0000-4000-8000-000000000001','authenticated','authenticated','founder-access@example.test','x',now(),'{}','{}',now(),now()),
@@ -135,6 +135,31 @@ select extensions.ok(
  app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000003'),
  'Reactivation restores effective Organization space access'
 );
+set local role authenticated;
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000001',true);
+select public.end_organization_membership_by_president(
+ (select id from access_enforcement_org),
+ (select id from access_enforcement_member_membership),
+ 'Fin de l’adhésion de test',
+ 'Référence de test de clôture'
+);
+reset role;
+
+select extensions.ok(
+ not app_private.has_organization_member_space_access((select id from access_enforcement_org),'56000000-0000-4000-8000-000000000003')
+ and (select status='ended' from public.organization_memberships where id=(select id from access_enforcement_member_membership)),
+ 'Ending membership immediately removes effective Organization space access'
+);
+select set_config('request.jwt.claim.sub','56000000-0000-4000-8000-000000000003',true);
+select extensions.is(
+ (select count(*) from public.get_my_organizations()),0::bigint,
+ 'A former member no longer sees the Organization in their personal space picker'
+);
+select extensions.ok(
+ (select status='active' from public.user_accounts where id='56000000-0000-4000-8000-000000000003'),
+ 'Ending membership does not close or suspend the personal account'
+);
+
 
 select * from extensions.finish();
 rollback;
