@@ -11,7 +11,7 @@ create function public.submit_organization_membership_application(
   p_selected_offer_id uuid
 ) returns uuid
 language plpgsql security definer set search_path = ''
-as $$
+as $function$
 declare
   v_actor uuid := auth.uid();
   v_id uuid;
@@ -60,14 +60,14 @@ begin
     pg_catalog.jsonb_build_object('application_id',v_id,'selected_offer_id',p_selected_offer_id),null);
   return v_id;
 end;
-$;
+$function$;
 
 create function public.submit_organization_membership_application(p_organization_id uuid)
 returns uuid
 language sql security definer set search_path = ''
-as $
+as $function$
   select public.submit_organization_membership_application(p_organization_id, null::uuid);
-$;
+$function$;
 
 -- Re-apply the effective authority predicate: active Secretary OR activated Secretary Adjunct,
 -- with the current Organization space access still required by the helper.
@@ -83,7 +83,7 @@ returns table(
   selected_offer_period_label text
 )
 language plpgsql stable security definer set search_path = ''
-as $$
+as $function$
 declare v_actor uuid := auth.uid();
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='28000'; end if;
@@ -102,7 +102,7 @@ begin
     where a.organization_id=p_organization_id and a.status='submitted'
     order by a.submitted_at,a.id;
 end;
-$$;
+$function$;
 
 revoke all on function public.submit_organization_membership_application(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.submit_organization_membership_application(uuid) to authenticated;
