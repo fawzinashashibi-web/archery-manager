@@ -1,10 +1,10 @@
 -- pgTAP contract for the 30-day account closure request and notifications.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(12);
+select extensions.plan(14);
 
 select extensions.ok(
- pg_catalog.has_function_privilege('authenticated','public.request_account_closure()','EXECUTE')
+ pg_catalog.has_function_privilege('authenticated','public.request_account_closure(boolean)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.cancel_account_closure_request()','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.get_my_account_closure_request()','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.get_my_notifications(integer)','EXECUTE')
@@ -55,7 +55,13 @@ where id=(select id from closure_test_org);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53000000-0000-4000-8000-000000000003',true);
-insert into closure_test_request select public.request_account_closure();
+select extensions.throws_ok(
+ 'select public.request_account_closure(false)',
+ '22023',
+ 'The account-closure policy must be explicitly acknowledged',
+ 'the database rejects a closure request without the second acknowledgement'
+);
+insert into closure_test_request select public.request_account_closure(true);
 reset role;
 
 select extensions.is(
@@ -67,6 +73,10 @@ select extensions.is(
 select extensions.is(
  (select due_at-requested_at from public.account_closure_requests where id=(select uuid from closure_test_request)),
  interval '30 days','the notice period is exactly 30 calendar days');
+select extensions.ok(
+ (select policy_acknowledged_at is not null from public.account_closure_requests
+  where id=(select uuid from closure_test_request)),
+ 'the request stores the second policy acknowledgement');
 select extensions.ok(
  exists(select 1 from public.user_notifications
   where recipient_account_id='53000000-0000-4000-8000-000000000003'
