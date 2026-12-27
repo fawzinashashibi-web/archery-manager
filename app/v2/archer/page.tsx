@@ -87,6 +87,7 @@ async function ArcherProfileContent({
           <input id="archer-profile-photo" name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp" required />
           <button type="submit">Enregistrer ma photo</button>
         </form>
+        {ownPhoto?.signedUrl ? <img src={ownPhoto.signedUrl} alt="Votre photo de profil" width={160} height={160} className="rounded-lg object-cover" /> : null}
         {profile.profile_photo_path ? <form action={deleteArcherProfilePhotoAction} className="v2-auth-form">
           <p>Une photo est actuellement associée à votre profil.</p>
           <button type="submit" className="v2-auth-secondary">Supprimer ma photo</button>
