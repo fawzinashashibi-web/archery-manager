@@ -56,3 +56,15 @@ export async function removeMyArcherTrainingParticipant(client:ArcherTrainingPar
  const result=await client.rpc("remove_my_archer_training_participant",{p_participant_id:participantId});
  if(result.error)throw new ArcherTrainingParticipantServiceError(result.error.message,result.error.code);
 }
+
+export async function updateMyArcherTrainingParticipantStatus(
+ client:ArcherTrainingParticipantRpcClient,
+ input:{participantId:string;status:ArcherTrainingParticipantStatus},
+):Promise<void>{
+ if(!UUID.test(input.participantId)||!["present","withdrawn","completed"].includes(input.status))
+  throw new ArcherTrainingParticipantServiceError("Invalid training participant status");
+ const result=await client.rpc("update_my_archer_training_participant_status",{
+  p_participant_id:input.participantId,p_status:input.status,
+ });
+ if(result.error)throw new ArcherTrainingParticipantServiceError(result.error.message,result.error.code);
+}

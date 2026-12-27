@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,listMyArcherTrainingParticipants,removeMyArcherTrainingParticipant,ArcherTrainingParticipantServiceError,type ArcherTrainingParticipantRpcClient} from "../lib/v2/archer/training-participant-service";
+import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,listMyArcherTrainingParticipants,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus,ArcherTrainingParticipantServiceError,type ArcherTrainingParticipantRpcClient} from "../lib/v2/archer/training-participant-service";
 const sessionId="52000000-0000-4000-8000-000000000051",participantId="52000000-0000-4000-8000-000000000052";
 function client(data:unknown=participantId,error:{message:string;code?:string}|null=null){const calls:Array<{name:string;args?:Record<string,unknown>}>=[];
  const rpcClient:ArcherTrainingParticipantRpcClient={rpc:async(name,args)=>{calls.push({name,args});return{data,error};}};return{rpcClient,calls};}
@@ -29,4 +29,13 @@ test("rejects invalid identifiers and input before RPC",async()=>{
 test("surfaces database authorization and duplicate errors",async()=>{
  const c=client(null,{message:"Not authorized",code:"42501"});
  await assert.rejects(addMyArcherTrainingVisitor(c.rpcClient,{sessionId,firstName:"A",lastName:"B"}),e=>e instanceof ArcherTrainingParticipantServiceError&&e.code==="42501");
+});
+
+test("updates a participant status through the owner-scoped RPC",async()=>{
+ const c=client();await updateMyArcherTrainingParticipantStatus(c.rpcClient,{participantId,status:"completed"});
+ assert.deepEqual(c.calls[0],{name:"update_my_archer_training_participant_status",args:{p_participant_id:participantId,p_status:"completed"}});
+});
+test("rejects an invalid participant status before RPC",async()=>{
+ const c=client();await assert.rejects(updateMyArcherTrainingParticipantStatus(c.rpcClient,{participantId,status:"unknown" as never}),ArcherTrainingParticipantServiceError);
+ assert.equal(c.calls.length,0);
 });

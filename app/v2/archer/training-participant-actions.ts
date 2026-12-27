@@ -2,7 +2,7 @@
 import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
-import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant} from "@/lib/v2/archer/training-participant-service";
+import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus} from "@/lib/v2/archer/training-participant-service";
 import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";
 function field(data:FormData,key:string):string{return String(data.get(key)??"").trim();}
 function back(sessionId:string,status:string):never{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/participants?${status}`);}
@@ -47,4 +47,13 @@ export async function saveArcherTrainingParticipantArrowAction(data:FormData):Pr
   });
  }catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);}
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?enregistre=1`);
+}
+
+export async function updateArcherTrainingParticipantStatusAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();const sessionId=field(data,"session_id"),participantId=field(data,"participant_id"),status=field(data,"status");
+ if(!sessionId)redirect("/v2/archer/activites/entrainements/journal?erreur=participant");
+ if(!["present","withdrawn","completed"].includes(status))back(sessionId,"erreur=statut");
+ try{await updateMyArcherTrainingParticipantStatus(await createClient(),{participantId,status:status as "present"|"withdrawn"|"completed"});}
+ catch{back(sessionId,"erreur=statut");}
+ back(sessionId,"statut_enregistre=1");
 }
