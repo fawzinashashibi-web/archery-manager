@@ -8,7 +8,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select auth.uid() is not null
     and app_private.has_organization_member_space_access(p_organization_id,auth.uid())
     and exists (
@@ -32,7 +32,7 @@ as $
       and access_grant.status='active'
       and access_grant.it_manager_account_id=auth.uid()
   );
-$;
+$$;
 revoke all on function app_private.organization_it_manager_has_access_administration_authorization(uuid)
   from public,anon,authenticated,service_role;
 create or replace function app_private.has_organization_technical_permission(
