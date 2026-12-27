@@ -1,7 +1,7 @@
 -- pgTAP contract for Organization financial and technical permission boundaries.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(32);
+select extensions.plan(38);
 select extensions.is(
  (select (pg_catalog.length(definition)-pg_catalog.length(pg_catalog.replace(definition,'d.assigned_on<=current_date','')))
    / pg_catalog.length('d.assigned_on<=current_date')
@@ -176,6 +176,65 @@ select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000006'
 select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),'Deactivated Secretary Adjunct loses financial consultation');
 select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000007',true);
 select extensions.ok(not app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),'Deactivated Treasurer Adjunct loses financial management');
+
+
+-- Suspending the Organization-space access must immediately revoke every
+-- role-derived finance and technical permission without ending the membership.
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000001',true);
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000002'),
+  'suspend','Test de suspension des permissions financières et techniques');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000003'),
+  'suspend','Test de suspension des permissions financières et techniques');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000004'),
+  'suspend','Test de suspension des permissions financières et techniques');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000006'),
+  'suspend','Test de suspension des permissions financières et techniques');
+select public.manage_organization_member_access(
+  (select id from permission_test_org),
+  (select id from public.organization_memberships where organization_id=(select id from permission_test_org) and account_id='54600000-0000-4000-8000-000000000007'),
+  'suspend','Test de suspension des permissions financières et techniques');
+
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000003',true);
+select extensions.ok(
+  not app_private.has_organization_financial_permission((select id from permission_test_org),'view')
+  and not app_private.has_organization_financial_permission((select id from permission_test_org),'collect'),
+  'a suspended Treasurer immediately loses all financial permissions'
+);
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000002',true);
+select extensions.ok(
+  not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),
+  'a suspended Secretary immediately loses financial consultation'
+);
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000004',true);
+select extensions.ok(
+  not app_private.has_organization_technical_permission((select id from permission_test_org),'operate')
+  and not app_private.has_organization_technical_permission((select id from permission_test_org),'configure'),
+  'a suspended IT Manager immediately loses technical permissions'
+);
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000006',true);
+select extensions.ok(
+  not app_private.has_organization_financial_permission((select id from permission_test_org),'view'),
+  'a suspended Secretary Adjunct immediately loses financial consultation'
+);
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000007',true);
+select extensions.ok(
+  not app_private.has_organization_financial_permission((select id from permission_test_org),'manage'),
+  'a suspended Treasurer Adjunct immediately loses financial management'
+);
+select set_config('request.jwt.claim.sub','54600000-0000-4000-8000-000000000001',true);
+select extensions.ok(
+  app_private.has_organization_financial_permission((select id from permission_test_org),'pay')
+  and app_private.has_organization_technical_permission((select id from permission_test_org),'manage_access'),
+  'the President retains full authority while other member access is suspended'
+);
 
 select * from extensions.finish();
 rollback;
