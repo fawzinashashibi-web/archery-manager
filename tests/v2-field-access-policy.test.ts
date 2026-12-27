@@ -169,21 +169,27 @@ test("privacy settings update only optional audiences and preserve required acce
   );
 });
 
-test("Archer identity card fields are private by default and opt-in per audience", () => {
-  for (const field of ["firstName", "lastName", "city", "department", "country"] as const) {
+test("Archer name and city are public by default; department and country remain private", () => {
+  for (const field of ["firstName", "lastName", "city"] as const) {
     const policy = ARCHER_FIELD_POLICIES[field];
     assert.equal(policy.kind, "owner_configurable_restricted");
+    assert.equal(resolveFieldAccess(policy, { audiences: ["public"], purpose: "profile_display" }).allowed, true);
+    assert.equal(resolveFieldAccess(policy, { audiences: ["other_archers"], purpose: "profile_display" }).allowed, true);
+    const hidden = updateConfigurableAudiences(policy, []);
+    assert.equal(resolveFieldAccess(hidden, { audiences: ["public"], purpose: "profile_display" }).allowed, false);
+  }
+  for (const field of ["department", "country"] as const) {
+    const policy = ARCHER_FIELD_POLICIES[field];
     assert.equal(resolveFieldAccess(policy, { audiences: ["public"], purpose: "profile_display" }).allowed, false);
     assert.equal(resolveFieldAccess(policy, { audiences: ["other_archers"], purpose: "profile_display" }).allowed, false);
-    const shared = updateConfigurableAudiences(policy, ["public"]);
-    assert.equal(resolveFieldAccess(shared, { audiences: ["public"], purpose: "profile_display" }).allowed, true);
   }
 });
 
-test("Archer contact email is private by default and explicitly shareable", () => {
+test("Archer contact email is never public and is available only to the affiliated organization for membership administration", () => {
   const policy = ARCHER_FIELD_POLICIES.contactEmail;
   assert.equal(resolveFieldAccess(policy, { audiences: ["public"], purpose: "profile_display" }).allowed, false);
+  assert.equal(resolveFieldAccess(policy, { audiences: ["other_archers"], purpose: "profile_display" }).allowed, false);
   const shared = updateConfigurableAudiences(policy, ["affiliated_organization"]);
   assert.equal(resolveFieldAccess(shared, { audiences: ["affiliated_organization"], purpose: "membership_administration" }).allowed, true);
-  assert.equal(resolveFieldAccess(shared, { audiences: ["public"], purpose: "profile_display" }).allowed, false);
+  assert.throws(() => updateConfigurableAudiences(policy, ["public"]), /Invalid configurable audience selection/);
 });
