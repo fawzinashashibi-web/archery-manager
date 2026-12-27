@@ -71,7 +71,7 @@ test("rejects invalid final target counts before calling the database",async()=>
 
 test("appends only newly numbered targets to an existing Open course through its owner RPC",async()=>{
  const appendSnapshot={...snapshot,courseId:courseRowId,activityId:sessionId,course:{...snapshot.course,id:courseRowId,targetMode:"open"},targets:[{...snapshot.targets[0],target:{...snapshot.targets[0].target,activityId:sessionId,courseId:courseRowId,number:"2"}}]};
- const c=client({course_id:"course-1",added_count:1,total_count:2});
+ const c=client({course_id:courseRowId,added_count:1,total_count:2});
  const result=await appendMyArcherTrainingOpenCourseTargets(c.rpcClient,{courseId:"52000000-0000-4000-8000-000000000052",configurationSnapshot:appendSnapshot});
  assert.deepEqual(result,{courseId:"52000000-0000-4000-8000-000000000052",addedCount:1,totalCount:2});
  assert.equal(c.calls[0]?.name,"append_my_archer_training_open_course_targets");
