@@ -103,17 +103,17 @@ set constraints all deferred;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000002',true);
-insert into deadline_request_one select public.request_account_closure();
+insert into deadline_request_one select public.request_account_closure(true);
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000005',true);
-insert into deadline_request_two select public.request_account_closure();
+insert into deadline_request_two select public.request_account_closure(true);
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53100000-0000-4000-8000-000000000008',true);
-insert into deadline_request_three select public.request_account_closure();
+insert into deadline_request_three select public.request_account_closure(true);
 reset role;
 
 with anchor as (select pg_catalog.clock_timestamp()-interval '31 days' as requested_at)
