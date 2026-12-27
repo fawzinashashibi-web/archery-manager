@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
@@ -10,7 +11,7 @@ import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/trainin
 import {listMyArcherTrainingParticipantArrows} from "@/lib/v2/archer/training-participant-arrow-service";
 import ArcherTrainingParticipantScorecardEditor from "./scorecard-editor";
 export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string}>}){
- await requireCurrentAccount();const [{sessionId,scorecardId},query]=await Promise.all([params,searchParams]);const supabase=await createClient();
+ await connection();await requireCurrentAccount();const [{sessionId,scorecardId},query]=await Promise.all([params,searchParams]);const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
  const [courses,sheets]=await Promise.all([listMyArcherTrainingCourses(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId)]);
  const sheet=sheets.find(item=>item.id===scorecardId);if(!sheet)notFound();
