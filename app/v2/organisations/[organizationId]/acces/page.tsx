@@ -27,7 +27,8 @@ async function AccessContent({
   let members;
   let denied = false;
   try {
-    members = await listOrganizationMemberAccess(supabase, organizationId);\n    history = await listOrganizationMemberAccessEvents(supabase, organizationId);
+    members = await listOrganizationMemberAccess(supabase, organizationId);
+    history = await listOrganizationMemberAccessEvents(supabase, organizationId);
   } catch (error) {
     if (error instanceof OrganizationMemberAccessError && error.code === "42501") denied = true;
     else throw error;
