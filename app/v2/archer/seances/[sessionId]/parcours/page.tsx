@@ -24,7 +24,7 @@ export default async function ArcherTrainingCoursesPage({
   return (
     <main className="v2-shell v2-auth-shell">
       <section className="v2-auth-card v2-account-card" aria-labelledby="training-courses-title">
-        <Link className="v2-auth-brand" href="/v2/archer">← Retour à mon espace Archer</Link>
+        <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements">← Retour aux entraînements</Link>
         <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT PERSONNEL</p>
         <h1 id="training-courses-title">Parcours de la séance</h1>
         <p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(session.training_date + "T12:00:00Z"))}</p>
