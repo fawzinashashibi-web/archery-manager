@@ -4,6 +4,7 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { canEndOrganizationMembership, listOrganizationMembersForPresident } from "@/lib/v2/organizations/member-admin-service";
 import { listOrganizationMembershipHistory } from "@/lib/v2/organizations/membership-history-service";
+import { getOrganizationMemberPrivateProfile } from "@/lib/v2/organizations/member-private-profile-service";
 import { endOrganizationMembershipByPresidentAction, resignFromOrganizationAction } from "./actions";
 import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
 async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string }> }) {
@@ -12,6 +13,11 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
   const { erreur, retire } = await searchParams;
   const supabase = await createClient();
   const members = await listOrganizationMembersForPresident(supabase, organizationId);
+  const memberProfiles = await Promise.all(members.map(async (member) => ({
+    membershipId: member.membershipId,
+    profile: await getOrganizationMemberPrivateProfile(supabase, organizationId, member.accountId),
+  })));
+  const profileByMembership = new Map(memberProfiles.map((item) => [item.membershipId, item.profile]));
   const history = await listOrganizationMembershipHistory(supabase, organizationId);
   const canEndMemberships = await canEndOrganizationMembership(supabase, organizationId);
   const currentMembership = members.find((member) => member.isCurrentAccount);
@@ -38,7 +44,31 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     </article> : null}
     {members.length === 0 ? <div className="v2-org-empty"><h2>Aucun membre actif</h2></div> : <div className="v2-org-list">
       {members.map((member) => <article className="v2-org-card" key={member.membershipId}>
-        <div className="v2-org-card-top"><div><p className="v2-eyebrow">MEMBRE ACTIF</p><h2>{member.email ?? member.accountId}</h2><p>Adhérent depuis le {new Date(`${member.joinedOn}T00:00:00`).toLocaleDateString("fr-FR")}</p></div>
+        <div className="v2-org-card-top"><div><p className="v2-eyebrow">MEMBRE ACTIF</p><h2>{member.email ?? member.accountId}</h2><p>Adhérent depuis le {new Date(member.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
+          {(() => {
+            const profile = profileByMembership.get(member.membershipId);
+            if (!profile) return null;
+            const birthDate = profile.dateOfBirth ? new Date(profile.dateOfBirth + "T00:00:00") : null;
+            const todayDate = new Date();
+            let age = birthDate ? todayDate.getFullYear() - birthDate.getFullYear() : null;
+            if (birthDate && (todayDate.getMonth() < birthDate.getMonth() ||
+              (todayDate.getMonth() === birthDate.getMonth() && todayDate.getDate() < birthDate.getDate()))) age = (age ?? 0) - 1;
+            return <div className="v2-org-empty">
+              <h3>Informations privées réservées à l’Organisation</h3>
+              <p><strong>E-mail :</strong> {profile.email ?? "Non renseigné"}</p>
+              <p><strong>Date de naissance :</strong> {birthDate ? birthDate.toLocaleDateString("fr-FR") + (age !== null ? " · " + age + " ans" : "") : "Non renseignée"}</p>
+              <p><strong>Photo de profil :</strong> {profile.profilePhotoPath ? "Photo enregistrée" : "Non renseignée"}</p>
+              <h4>Licences fédérales</h4>
+              {profile.federationLicenses.length === 0 ? <p>Aucune licence fédérale renseignée.</p> : <ul>
+                {profile.federationLicenses.map((license, index) => <li key={index}>
+                  {license.federationName} : {license.licenseNumber}
+                  {license.season ? " · Saison " + license.season : ""}
+                  {license.status !== "active" ? " · " + (license.status === "expired" ? "Expirée" : "Inactive") : ""}
+                </li>)}
+              </ul>}
+            </div>;
+          })()}
+        </div>
           {member.isCurrentAccount ? <span className="v2-org-status">Votre adhésion</span> : null}</div>
         {member.isCurrentAccount ? <p className="v2-auth-legal">Votre propre départ s’effectue depuis la démarche de démission personnelle ci-dessus.</p> : canEndMemberships ? <form action={endOrganizationMembershipByPresidentAction} className="v2-auth-form">
           <input type="hidden" name="organization_id" value={organizationId}/><input type="hidden" name="membership_id" value={member.membershipId}/>
