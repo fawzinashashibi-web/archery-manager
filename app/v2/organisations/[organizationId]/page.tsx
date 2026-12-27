@@ -83,6 +83,13 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
               <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/acces`}>Administrer les accès →</Link>
             </article>
           ) : null}
+          {(isPresident || isVicePresident) ? (
+            <article className="v2-org-card">
+              <h3>Identité et visibilité publique</h3>
+              <p>Gérer les informations publiques de l’Organisation et choisir quelles coordonnées facultatives sont publiées.</p>
+              <Link className="v2-org-edit-link" href={"/v2/organisations/" + organizationId + "/profil-public"}>Modifier le profil public →</Link>
+            </article>
+          ) : null}
           {isPresident && organization.verificationStatus === "draft" ? (
             <article className="v2-org-card">
               <h3>Fiche Organisation</h3>
