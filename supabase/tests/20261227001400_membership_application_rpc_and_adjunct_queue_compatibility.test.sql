@@ -1,10 +1,16 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(4);
+select extensions.plan(5);
 select extensions.ok(
   (select p.pronargdefaults=0 from pg_catalog.pg_proc p
    where p.oid='public.submit_organization_membership_application(uuid,uuid)'::regprocedure),
   'the offer-aware RPC requires callers to pass its second argument explicitly'
+);
+select extensions.ok(
+  pg_catalog.to_regprocedure('public.submit_organization_membership_application(uuid)') is not null
+  and (select p.pronargdefaults=0 from pg_catalog.pg_proc p
+       where p.oid='public.submit_organization_membership_application(uuid)'::regprocedure),
+  'the one-argument compatibility wrapper remains separately callable'
 );
 select extensions.ok(
   pg_catalog.has_function_privilege('authenticated','public.submit_organization_membership_application(uuid)','EXECUTE')
