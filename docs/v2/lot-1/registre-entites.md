@@ -175,3 +175,8 @@ Le dernier passage complet sur le commit `4bd9e9d` est réussi :
 - suite applicative, contrôle TypeScript, ESLint ciblé, build de production et diagnostic ESLint complet : succès.
 
 La page de notifications a ensuite reçu un complément d'expérience utilisateur pour confirmer le marquage comme lu et signaler un échec. Ce complément est en attente de son propre passage CI.
+
+
+## Acceptation de la règle de fermeture du compte
+
+La création du compte Archer exige une confirmation explicite de la règle de fermeture différée applicable lorsqu'un compte exerce des responsabilités dans une entité. La version acceptée et l'horodatage sont enregistrés lors de la création du compte personnel. Au moment de demander la fermeture, l'utilisateur doit confirmer à nouveau les conditions : préavis de 30 jours calendaires, information des entités concernées, maintien des accès pendant le préavis et possibilité d'annulation jusqu'à l'échéance. Le registre de la demande conserve l'horodatage de cette seconde confirmation. La fermeture du compte reste distincte d'une demande de suppression des données personnelles.
