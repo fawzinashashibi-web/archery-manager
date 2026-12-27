@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
+import { validateArcherTrainingOpenCourseTargetCountAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
   params,
@@ -60,6 +61,24 @@ export default async function ArcherTrainingCoursesPage({
                     <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
                   </div>
                   <p>{snapshot.targets.length} cible(s) configurée(s) · {snapshot.course.targetMode === "open" ? "parcours libre (Open)" : `${snapshot.course.targetCount ?? snapshot.targets.length} cible(s) prévues`}</p>
+                  {snapshot.course.targetMode === "open" ? (
+                    course.validated_target_count ? (
+                      <p className="mt-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
+                        Nombre final validé : <strong>{course.validated_target_count} cible(s)</strong>
+                        {course.target_count_validated_at ? ` · validé le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(course.target_count_validated_at))}` : ""}
+                      </p>
+                    ) : (
+                      <form action={validateArcherTrainingOpenCourseTargetCountAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                        <input type="hidden" name="session_id" value={sessionId}/>
+                        <input type="hidden" name="course_id" value={course.id}/>
+                        <label className="min-w-0 flex-1 space-y-1 text-sm font-medium">
+                          Nombre réel de cibles tirées en fin de séance
+                          <input name="target_count" type="number" min={Math.max(1,snapshot.targets.length)} max={1000} required className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2" placeholder="Nombre final"/>
+                        </label>
+                        <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider le nombre final</button>
+                      </form>
+                    )
+                  ) : null}
                   <ol className="space-y-3">
                     {snapshot.targets.map((item) => {
                       const targetTypeIds = new Set(item.target.kind === "simple"
