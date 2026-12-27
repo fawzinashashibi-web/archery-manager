@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  canManageOrganizationMembershipApplications,\n  listPendingOrganizationApplications,
+  canManageOrganizationMembershipApplications,
+  listPendingOrganizationApplications,
   MembershipApplicationAdminError,
   recordPriorCollegialApplicationDecision,
   type MembershipApplicationAdminRpcClient,
