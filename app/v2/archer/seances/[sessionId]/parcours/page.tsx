@@ -7,13 +7,13 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
-import { validateArcherTrainingOpenCourseTargetCountAction, renameArcherTrainingCourseAction } from "./actions";
+import { validateArcherTrainingOpenCourseTargetCountAction, renameArcherTrainingCourseAction, reorderArcherTrainingCoursesAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; renomme?: string; enregistre?: string; "cibles-ajoutees"?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; enregistre?: string; "cibles-ajoutees"?: string; erreur?: string }>;
 }) {
   await requireCurrentAccount();
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
@@ -46,7 +46,8 @@ export default async function ArcherTrainingCoursesPage({
         {query["cibles-ajoutees"] === "1" ? <p className="v2-auth-success" role="status">Les nouvelles cibles ont été ajoutées au parcours existant.</p> : null}
         {query.nombre_final_valide === "1" ? <p className="v2-auth-success" role="status">Le nombre final de cibles du parcours a été validé.</p> : null}
         {query.renomme === "1" ? <p className="v2-auth-success" role="status">Le nom du parcours a été mis à jour.</p> : null}
-        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
+        {query.ordre_modifie === "1" ? <p className="v2-auth-success" role="status">L’ordre des parcours a été mis à jour.</p> : null}
+        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
         {session.training_mode === "individual" || courses.length === 0 ? (
           <ArcherTrainingCourseEditor
             sessionId={sessionId}
@@ -91,13 +92,25 @@ export default async function ArcherTrainingCoursesPage({
           </div>
         ) : (
           <div className="v2-org-list">
-            {courses.map((course) => {
+            {courses.map((course, index) => {
               const snapshot = course.configuration_snapshot;
               const ruleset = snapshot.rulesetSnapshot?.configuration;
               const format = ruleset?.shootingFormats?.find((item) => item.id === snapshot.course.shootingFormatId);
               const categoryId = snapshot.course.scoringCategoryId;
               return (
                 <article className="v2-org-card" key={course.id}>
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    <form action={reorderArcherTrainingCoursesAction}>
+                      <input type="hidden" name="session_id" value={sessionId}/>
+                      <input type="hidden" name="course_ids" value={JSON.stringify(courses.map((item) => item.id).map((id, position, ids) => position === index && index > 0 ? ids[index - 1] : position === index - 1 ? ids[index] : id))}/>
+                      <button type="submit" disabled={index === 0} className="rounded-lg border border-slate-300 px-3 py-1 text-sm disabled:opacity-40" aria-label="Monter le parcours">↑ Monter</button>
+                    </form>
+                    <form action={reorderArcherTrainingCoursesAction}>
+                      <input type="hidden" name="session_id" value={sessionId}/>
+                      <input type="hidden" name="course_ids" value={JSON.stringify(courses.map((item) => item.id).map((id, position, ids) => position === index && index < ids.length - 1 ? ids[index + 1] : position === index + 1 ? ids[index] : id))}/>
+                      <button type="submit" disabled={index === courses.length - 1} className="rounded-lg border border-slate-300 px-3 py-1 text-sm disabled:opacity-40" aria-label="Descendre le parcours">↓ Descendre</button>
+                    </form>
+                  </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2>{course.course_order}. {course.course_name}</h2>
                     <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
