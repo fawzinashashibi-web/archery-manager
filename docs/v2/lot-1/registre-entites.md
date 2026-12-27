@@ -1,6 +1,6 @@
 # Lot 1 — Registres initiaux des entités
 
-**État :** implémentation technique initiale enregistrée ; les workflows métier complets restent à construire.  
+**État :** socle commun, registres Organisation, adhésions, gouvernance applicative et contrôle des accès livrés et validés par CI. Le présent document conserve l'inventaire des règles et des évolutions associées.  
 **Migration :** `20261225000300_v2_entity_registry_foundation.sql`
 
 ## Périmètre livré
@@ -191,3 +191,25 @@ Ces mêmes informations restent privées vis-à-vis des visiteurs et des autres 
 Lors de toute inscription à une compétition officielle ou amicale, les informations nécessaires sont demandées à l'archer ou confirmées avec lui afin de déterminer la catégorie de tir applicable. La catégorie déclarée et la catégorie confirmée restent enregistrées dans l'instantané de participation, indépendamment des modifications ultérieures du profil.
 
 Le nom, le prénom et la ville restent visibles publiquement par défaut, conformément à la carte d'identité Archer minimale recherchable.
+
+
+## Clôture du socle commun et de la gestion des accès — 27 décembre 2026
+
+La tranche de fondation est désormais intégrée et validée sur la branche `feature/v2-lot0-foundation`.
+
+- Le compte personnel unique et l'authentification sont communs aux espaces ; les accès Organisation restent liés à une adhésion active et à un accès d'espace effectif.
+- Les opérations protégées de l'Organisation contrôlent l'accès effectif, y compris les fonctions de gouvernance, l'administration des adhésions, les consultations financières, les opérations techniques et les notifications liées aux changements de bureau.
+- La suspension ou la fin d'un accès d'espace ne supprime ni le compte personnel ni l'historique de l'adhésion ; elle retire les droits et la visibilité sur l'espace concerné.
+- Les profils Archer restent cloisonnés par audience. Les données privées de gestion d'adhésion et les photos ne sont accessibles qu'aux Organisations d'affiliation et responsables autorisés selon les règles définies ; elles ne deviennent pas publiques par défaut.
+- L'Archer dispose depuis son profil et les paramètres du compte d'une rubrique permanente de sécurité pour modifier son mot de passe. La vérification du mot de passe actuel est requise ; la procédure de récupération par e-mail reste disponible.
+- Les notifications de changement de bureau sont adressées indépendamment aux personnes concernées et renvoient vers la démarche de l'Organisation correspondante.
+
+### Validation finale
+
+Commit de code : `0738cd579c5f69b3a42584934af7e98682822061`.
+
+- CI applicative : succès — tests applicatifs, TypeScript, lint ciblé, build de production et diagnostic ESLint complet.
+- CI Supabase locale : succès — réinitialisation de la base, application de toutes les migrations et **633 assertions pgTAP réussies sur 65 fichiers de test**.
+- Aucun déploiement ni aucune migration n'a été exécuté sur le projet Supabase distant.
+
+Le socle est prêt pour les essais fonctionnels sur l'environnement de développement. Les lots suivants pourront compléter les domaines métier qui ne relèvent pas de cette fondation.
