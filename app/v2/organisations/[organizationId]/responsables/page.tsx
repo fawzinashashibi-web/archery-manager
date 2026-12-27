@@ -13,6 +13,7 @@ const labels = {
   it_manager: "Responsable informatique",
   vice_president: "Vice-président",
 } as const;
+const dateLabel = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString("fr-FR");
 
 async function ResponsibilityContent({
   params,
@@ -28,7 +29,9 @@ async function ResponsibilityContent({
   const supabase = await createClient();
   const data = await getOrganizationResponsibilityManagement(supabase, organizationId);
   const assignableMembers = data.eligibleMembers;
-  const itManager = data.assignments.find((assignment) => assignment.responsibilityCode === "it_manager");
+  const activeAssignments = data.assignments.filter((assignment) => assignment.status === "active");
+  const endedAssignments = data.assignments.filter((assignment) => assignment.status === "ended");
+  const itManager = activeAssignments.find((assignment) => assignment.responsibilityCode === "it_manager");
   const itAccessStatus = data.canManage ? await getItAccessAdministrationStatus(supabase, organizationId) : null;
 
   return (
@@ -49,13 +52,13 @@ async function ResponsibilityContent({
       <div className="v2-org-card">
         <h2>Responsabilités actives</h2>
         <div className="v2-org-list">
-          {data.assignments.map((assignment) => (
+          {activeAssignments.map((assignment) => (
             <article className="v2-org-card" key={assignment.assignmentId}>
               <div className="v2-org-card-top">
                 <div>
                   <p className="v2-eyebrow">{labels[assignment.responsibilityCode]}</p>
                   <h3>{assignment.email ?? assignment.accountId}</h3>
-                  <p>Depuis le {new Date(`${assignment.assignedOn}T00:00:00`).toLocaleDateString("fr-FR")}</p>
+                  <p>Depuis le {dateLabel(assignment.assignedOn)}</p>
                 </div>
                 {assignment.responsibilityCode === "president" ? <span className="v2-org-status">Non révocable ici</span> : assignment.responsibilityCode === "vice_president" && data.verificationStatus === "verified" ? <span className="v2-org-status">Remplacement requis</span> : null}
               </div>
@@ -74,6 +77,26 @@ async function ResponsibilityContent({
           ))}
         </div>
       </div>
+
+      {endedAssignments.length > 0 ? <div className="v2-org-card">
+        <h2>Historique des responsabilités</h2>
+        <p className="v2-auth-legal">Les anciennes attributions restent consultables et ne peuvent pas être modifiées.</p>
+        <div className="v2-org-list">
+          {endedAssignments.map((assignment) => (
+            <article className="v2-org-card" key={assignment.assignmentId}>
+              <div className="v2-org-card-top">
+                <div>
+                  <p className="v2-eyebrow">{labels[assignment.responsibilityCode]}</p>
+                  <h3>{assignment.email ?? assignment.accountId}</h3>
+                  <p>Du {dateLabel(assignment.assignedOn)} au {assignment.endedOn ? dateLabel(assignment.endedOn) : "—"}</p>
+                </div>
+                <span className="v2-org-status">Clôturée</span>
+              </div>
+              {assignment.endReason ? <p className="v2-auth-legal">Motif : {assignment.endReason}</p> : null}
+            </article>
+          ))}
+        </div>
+      </div> : null}
 
       {data.canManage ? <div className="v2-org-card">
         <h2>Administration des accès par le Responsable informatique</h2>

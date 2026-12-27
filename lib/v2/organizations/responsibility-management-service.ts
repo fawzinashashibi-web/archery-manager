@@ -29,6 +29,9 @@ export interface ResponsibilityAssignment {
   email: string | null;
   responsibilityCode: OrganizationResponsibilityCode | "president";
   assignedOn: string;
+  status: "active" | "ended";
+  endedOn: string | null;
+  endReason: string | null;
 }
 export interface EligibleOrganizationMember {
   accountId: string;
@@ -64,8 +67,13 @@ export async function getOrganizationResponsibilityManagement(
         typeof item.account_id !== "string" || !UUID.test(item.account_id) ||
         !(item.email === null || typeof item.email === "string") ||
         !["president", ...RESPONSIBILITIES].includes(String(item.office_code)) ||
-        typeof item.assigned_on !== "string") {
-      throw new ResponsibilityManagementError("The responsibility assignment list is invalid");
+        typeof item.assigned_on !== "string" ||
+        !["active", "ended"].includes(String(item.status)) ||
+        !(item.ended_on === null || typeof item.ended_on === "string") ||
+        !(item.end_reason === null || typeof item.end_reason === "string") ||
+        (item.status === "active" && (item.ended_on !== null || item.end_reason !== null)) ||
+        (item.status === "ended" && (typeof item.ended_on !== "string" || typeof item.end_reason !== "string"))) {
+      throw new ResponsibilityManagementError("The responsibility assignment history is invalid");
     }
     return {
       assignmentId: item.assignment_id,
@@ -73,6 +81,9 @@ export async function getOrganizationResponsibilityManagement(
       email: item.email,
       responsibilityCode: item.office_code as ResponsibilityAssignment["responsibilityCode"],
       assignedOn: item.assigned_on,
+      status: item.status as ResponsibilityAssignment["status"],
+      endedOn: item.ended_on,
+      endReason: item.end_reason,
     };
   });
   const eligibleMembers = result.eligible_members.map((item): EligibleOrganizationMember => {
