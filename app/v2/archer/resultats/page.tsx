@@ -15,7 +15,7 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <section className="v2-auth-card v2-account-card" aria-labelledby="archer-results-title">
-      <Link className="v2-auth-brand" href="/v2/archer">← Retour à mon compte Archer</Link>
+      <Link className="v2-auth-brand" href="/v2/archer/activites">← Retour à mes activités</Link>
       <p className="v2-eyebrow">ESPACE ARCHER · SUIVI SPORTIF</p>
       <h1 id="archer-results-title">Mes résultats</h1>
       <p className="v2-auth-intro">Retrouvez ici votre journal personnel d’entraînement, vos résultats et le suivi de vos concours. Ces données personnelles ne figurent pas dans le calendrier de votre Organisation et ses responsables ne peuvent pas consulter votre journal d’entraînement.</p>
@@ -114,7 +114,7 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
         <p>Les inscriptions et résultats de vos concours apparaîtront ici lorsqu’ils seront disponibles dans votre espace Archer. Les concours ne sont pas mélangés à votre journal d’entraînement personnel.</p>
         <p>Aucun concours enregistré pour le moment.</p>
       </section>
-      <Link className="v2-auth-brand" href="/v2/archer">← Retour à mon compte Archer</Link>
+      <Link className="v2-auth-brand" href="/v2/archer/activites">← Retour à mes activités</Link>
     </section>
   );
 }
