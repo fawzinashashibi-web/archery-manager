@@ -22,6 +22,10 @@ export interface MembershipApplication {
   submittedAt: string;
   decidedAt: string | null;
   withdrawnAt: string | null;
+  selectedOfferLabel: string | null;
+  selectedOfferAmountCents: number | null;
+  selectedOfferCurrency: "EUR" | null;
+  selectedOfferPeriodLabel: string | null;
 }
 function requireUuid(value: string, field: string): void {
   if (!UUID_PATTERN.test(value)) throw new MembershipApplicationServiceError(`${field} must be a valid UUID`);
@@ -35,10 +39,14 @@ async function invoke(client: MembershipApplicationRpcClient, name: string, args
   return result.data;
 }
 export async function submitMembershipApplication(
-  client: MembershipApplicationRpcClient, organizationId: string,
+  client: MembershipApplicationRpcClient, organizationId: string, selectedOfferId?: string | null,
 ): Promise<string> {
   requireUuid(organizationId, "organizationId");
-  const result = await invoke(client, "submit_organization_membership_application", { p_organization_id: organizationId });
+  if (selectedOfferId) requireUuid(selectedOfferId, "selectedOfferId");
+  const result = await invoke(client, "submit_organization_membership_application", {
+    p_organization_id: organizationId,
+    p_selected_offer_id: selectedOfferId ?? null,
+  });
   if (typeof result !== "string" || !UUID_PATTERN.test(result)) {
     throw new MembershipApplicationServiceError("The application submission RPC did not return a valid UUID");
   }
@@ -64,7 +72,11 @@ export async function listMyMembershipApplications(
       typeof item.status !== "string" || !statuses.includes(item.status as MembershipApplicationStatus) ||
       typeof item.submitted_at !== "string" ||
       !(item.decided_at === null || typeof item.decided_at === "string") ||
-      !(item.withdrawn_at === null || typeof item.withdrawn_at === "string")) {
+      !(item.withdrawn_at === null || typeof item.withdrawn_at === "string") ||
+      !(item.selected_offer_label === null || typeof item.selected_offer_label === "string") ||
+      !(item.selected_offer_amount_cents === null || (typeof item.selected_offer_amount_cents === "number" && Number.isInteger(item.selected_offer_amount_cents))) ||
+      !(item.selected_offer_currency === null || item.selected_offer_currency === "EUR") ||
+      !(item.selected_offer_period_label === null || typeof item.selected_offer_period_label === "string")) {
       throw new MembershipApplicationServiceError("The application history RPC returned an invalid application");
     }
     return {
@@ -75,6 +87,10 @@ export async function listMyMembershipApplications(
       submittedAt: item.submitted_at,
       decidedAt: item.decided_at,
       withdrawnAt: item.withdrawn_at,
+      selectedOfferLabel: item.selected_offer_label,
+      selectedOfferAmountCents: item.selected_offer_amount_cents,
+      selectedOfferCurrency: item.selected_offer_currency,
+      selectedOfferPeriodLabel: item.selected_offer_period_label,
     };
   });
 }

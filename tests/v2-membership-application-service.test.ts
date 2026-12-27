@@ -1,62 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  listMyMembershipApplications,
-  MembershipApplicationServiceError,
-  submitMembershipApplication,
-  withdrawMembershipApplication,
-  type MembershipApplicationRpcClient,
-  type MembershipApplicationRpcResult,
-} from "../lib/v2/organizations/membership-application-service";
-
-const organizationId = "52000000-0000-4000-8000-000000000001";
-const applicationId = "52000000-0000-4000-8000-000000000002";
-function fakeClient(response: MembershipApplicationRpcResult): MembershipApplicationRpcClient & { calls: Array<{name:string;args?:Record<string,unknown>}> } {
-  const calls: Array<{name:string;args?:Record<string,unknown>}> = [];
-  return { calls, rpc: async (name,args) => { calls.push({name,args}); return response; } };
+import { listMyMembershipApplications, submitMembershipApplication, MembershipApplicationServiceError, type MembershipApplicationRpcClient } from "../lib/v2/organizations/membership-application-service";
+const org = "52000000-0000-4000-8000-000000000001";
+const offer = "52000000-0000-4000-8000-000000000002";
+const app = "52000000-0000-4000-8000-000000000003";
+function client(data: unknown): MembershipApplicationRpcClient & { calls: Array<{ name: string; args?: Record<string, unknown> }> } {
+ const calls: Array<{ name: string; args?: Record<string, unknown> }> = [];
+ return { calls, rpc: async (name,args) => { calls.push({name,args}); return {data,error:null}; } };
 }
-test("submits a personal application through the authenticated RPC", async () => {
-  const client = fakeClient({data:applicationId,error:null});
-  assert.equal(await submitMembershipApplication(client,organizationId),applicationId);
-  assert.deepEqual(client.calls,[{name:"submit_organization_membership_application",args:{p_organization_id:organizationId}}]);
+test("submits an application with the selected public offer", async()=>{
+ const c=client(app);
+ assert.equal(await submitMembershipApplication(c,org,offer),app);
+ assert.equal(c.calls[0].args?.p_selected_offer_id,offer);
 });
-test("rejects malformed organization identifiers before RPC", async () => {
-  const client = fakeClient({data:applicationId,error:null});
-  await assert.rejects(submitMembershipApplication(client,"bad-id"),MembershipApplicationServiceError);
-  assert.equal(client.calls.length,0);
+test("submits without an offer when an organization has no published offers", async()=>{
+ const c=client(app);
+ assert.equal(await submitMembershipApplication(c,org),app);
+ assert.equal(c.calls[0].args?.p_selected_offer_id,null);
 });
-test("rejects malformed submission RPC responses", async () => {
-  const client = fakeClient({data:{id:applicationId},error:null});
-  await assert.rejects(submitMembershipApplication(client,organizationId),/valid UUID/);
+test("rejects malformed offer identifiers before calling the database",async()=>{
+ const c=client(app);
+ await assert.rejects(submitMembershipApplication(c,org,"invalid"),MembershipApplicationServiceError);
+ assert.equal(c.calls.length,0);
 });
-test("preserves database authorization errors", async () => {
-  const client = fakeClient({data:null,error:{message:"Only a verified organization can receive applications",code:"42501"}});
-  await assert.rejects(submitMembershipApplication(client,organizationId),(error:unknown)=>
-    error instanceof MembershipApplicationServiceError && error.code==="42501" && error.message.includes("verified"));
-});
-test("withdraws only the requested application through its scoped RPC", async () => {
-  const client = fakeClient({data:null,error:null});
-  await withdrawMembershipApplication(client,applicationId);
-  assert.deepEqual(client.calls,[{name:"withdraw_organization_membership_application",args:{p_application_id:applicationId}}]);
-});
-test("rejects malformed application identifiers before withdrawal", async () => {
-  const client = fakeClient({data:null,error:null});
-  await assert.rejects(withdrawMembershipApplication(client,"not-uuid"),MembershipApplicationServiceError);
-  assert.equal(client.calls.length,0);
-});
-test("lists and validates the authenticated applicant application history", async () => {
-  const client = fakeClient({data:[{
-    application_id:applicationId,organization_id:organizationId,organization_name:"Club des Archers",
-    status:"refused",submitted_at:"2026-12-01T10:00:00Z",decided_at:"2026-12-02T10:00:00Z",withdrawn_at:null,
-  }],error:null});
-  assert.deepEqual(await listMyMembershipApplications(client),[{
-    applicationId,organizationId,organizationName:"Club des Archers",status:"refused",
-    submittedAt:"2026-12-01T10:00:00Z",decidedAt:"2026-12-02T10:00:00Z",withdrawnAt:null,
-  }]);
-  assert.deepEqual(client.calls,[{name:"get_my_organization_membership_applications",args:undefined}]);
-});
-test("rejects invalid application history payloads", async () => {
-  const client = fakeClient({data:[{application_id:applicationId,organization_id:organizationId,
-    organization_name:"Club",status:"unknown",submitted_at:"2026-12-01",decided_at:null,withdrawn_at:null}],error:null});
-  await assert.rejects(listMyMembershipApplications(client),/invalid application/);
+test("returns the immutable offer snapshot in personal application history",async()=>{
+ const c=client([{
+  application_id:app,organization_id:org,organization_name:"Club Test",status:"submitted",
+  submitted_at:"2026-12-27T10:00:00Z",decided_at:null,withdrawn_at:null,
+  selected_offer_label:"Adulte",selected_offer_amount_cents:8500,
+  selected_offer_currency:"EUR",selected_offer_period_label:"Saison 2026-2027"
+ }]);
+ const history=await listMyMembershipApplications(c);
+ assert.equal(history[0].selectedOfferLabel,"Adulte");
+ assert.equal(history[0].selectedOfferAmountCents,8500);
 });

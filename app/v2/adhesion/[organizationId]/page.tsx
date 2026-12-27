@@ -69,10 +69,19 @@ async function ApplicationTargetContent({
       ) : (
         <>
           <p className="v2-auth-intro">Votre compte Archer est indépendant de cette démarche. Votre demande sera transmise à l’Organisation ; elle ne vaut pas admission.</p>
-          {erreur === "depot" ? <p className="v2-auth-error" role="alert">La demande n’a pas pu être déposée. Vérifiez que vous n’êtes pas déjà membre et qu’aucune autre candidature n’est en attente.</p> : null}
+          {erreur === "depot" ? <p className="v2-auth-error" role="alert">La demande n’a pas pu être déposée. Vérifiez que vous n’êtes pas déjà membre, qu’une candidature n’est pas en attente et que la formule choisie est toujours disponible.</p> : null}
           <form action={submitMembershipApplicationAction} className="v2-auth-form">
             <input type="hidden" name="organization_id" value={target.organizationId} />
-            <p>En déposant cette demande, vous autorisez l’Organisation à prendre connaissance de votre identité de compte et de votre adresse e-mail afin de traiter votre candidature.</p>
+            {offers.length ? (
+              <>
+                <label htmlFor="membership-offer">Formule d’adhésion souhaitée</label>
+                <select id="membership-offer" name="membership_offer_id" required defaultValue="">
+                  <option value="" disabled>Choisir une formule</option>
+                  {offers.map((offer) => <option key={offer.offerId} value={offer.offerId}>{offer.label} — {(offer.amountCents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} · {offer.periodLabel}</option>)}
+                </select>
+              </>
+            ) : null}
+            <p>En déposant cette demande, vous autorisez l’Organisation à prendre connaissance de votre identité de compte et de votre adresse e-mail afin de traiter votre candidature. Le tarif sélectionné est conservé avec votre demande, même si l’Organisation modifie ensuite ses formules.</p>
             <button type="submit">Envoyer ma demande d’adhésion</button>
           </form>
         </>
