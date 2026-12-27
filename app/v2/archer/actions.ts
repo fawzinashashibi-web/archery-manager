@@ -36,7 +36,7 @@ export async function saveArcherVisibilityAction(formData: FormData): Promise<vo
   const preferences: Record<string, string[]> = {};
   for (const field of fields) {
     const allowed = field === "contact_email"
-      ? ["public", "other_archers", "affiliated_organization"]
+      ? ["affiliated_organization"]
       : ["public", "other_archers"];
     const selected = formData.getAll("visibility_" + field)
       .filter((value): value is string => typeof value === "string" && allowed.includes(value));
