@@ -1,7 +1,7 @@
 -- pgTAP contract for the 30-day account closure request and notifications.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(14);
+select extensions.plan(16);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.request_account_closure(boolean)','EXECUTE')
@@ -26,7 +26,8 @@ create temporary table closure_test_org(id uuid);
 create temporary table closure_test_secretary(uuid uuid);
 create temporary table closure_test_treasurer(uuid uuid);
 create temporary table closure_test_request(uuid uuid);
-grant select,insert on closure_test_org,closure_test_secretary,closure_test_treasurer,closure_test_request to authenticated;
+create temporary table closure_test_notification(uuid uuid);
+grant select,insert on closure_test_org,closure_test_secretary,closure_test_treasurer,closure_test_request,closure_test_notification to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53000000-0000-4000-8000-000000000001',true);
@@ -87,6 +88,36 @@ select extensions.is(
   where resource_id=(select uuid from closure_test_request)
    and notification_type='account.closure_requested'),
  3::bigint,'all active organization managers and the account holder are notified');
+
+insert into closure_test_notification
+select id from public.user_notifications
+where recipient_account_id='53000000-0000-4000-8000-000000000003'
+  and resource_id=(select uuid from closure_test_request)
+  and notification_type='account.closure_requested'
+order by created_at desc limit 1;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53000000-0000-4000-8000-000000000003',true);
+select extensions.lives_ok(
+ 'select public.mark_my_notification_read((select uuid from closure_test_notification))',
+ 'the notification recipient can mark their own notification as read'
+);
+reset role;
+select extensions.ok(
+ (select read_at is not null from public.user_notifications
+  where id=(select uuid from closure_test_notification)),
+ 'marking a notification as read records its read timestamp'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53000000-0000-4000-8000-000000000002',true);
+select extensions.throws_ok(
+ 'select public.mark_my_notification_read((select uuid from closure_test_notification))',
+ 'P0002',
+ 'Notification not found',
+ 'another organization member cannot mark the recipient’s notification as read'
+);
+reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53000000-0000-4000-8000-000000000003',true);
