@@ -10,10 +10,15 @@ export async function signOut(): Promise<void> {
   redirect("/v2");
 }
 
-export async function requestAccountClosure(): Promise<void> {
+export async function requestAccountClosure(formData: FormData): Promise<void> {
   await requireCurrentAccount();
+  if (formData.get("closure_policy_acknowledged") !== "yes") {
+    redirect("/v2/compte/fermeture?error=acknowledgement");
+  }
   const supabase = await createClient();
-  const { error } = await supabase.rpc("request_account_closure");
+  const { error } = await supabase.rpc("request_account_closure", {
+    p_policy_acknowledged: true,
+  });
   if (error) {
     redirect(error.code === "22023"
       ? "/v2/compte/fermeture?error=not-eligible"
