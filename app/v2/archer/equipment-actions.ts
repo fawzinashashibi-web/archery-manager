@@ -13,18 +13,18 @@ export async function saveArcherEquipmentAction(formData: FormData): Promise<voi
  const model = value(formData,"model");
  const notes = value(formData,"notes");
  if ((itemType !== "bow" && itemType !== "arrow_set") || !label || label.length > 120 ||
-   brand.length > 100 || model.length > 100 || notes.length > 2000) redirect("/v2/archer?erreur=equipement");
+   brand.length > 100 || model.length > 100 || notes.length > 2000) redirect("/v2/archer/materiel?erreur=equipement");
  const supabase = await createClient();
  try {
   await saveMyArcherEquipmentItem(supabase,{itemType,label,details:{brand,model,notes},...(itemId ? {itemId} : {})});
- } catch { redirect("/v2/archer?erreur=equipement"); }
- redirect("/v2/archer?equipement=1");
+ } catch { redirect("/v2/archer/materiel?erreur=equipement"); }
+ redirect("/v2/archer/materiel?equipement=1");
 }
 export async function deleteArcherEquipmentAction(formData: FormData): Promise<void> {
  await requireCurrentAccount();
  const itemId=value(formData,"item_id");
  const supabase=await createClient();
  try { await deleteMyArcherEquipmentItem(supabase,itemId); }
- catch { redirect("/v2/archer?erreur=equipement"); }
- redirect("/v2/archer?supprime=1");
+ catch { redirect("/v2/archer/materiel?erreur=equipement"); }
+ redirect("/v2/archer/materiel?supprime=1");
 }
