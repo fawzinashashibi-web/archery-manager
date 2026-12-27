@@ -76,7 +76,7 @@ jobs:
           lib/v2/access/field-access-policy.ts
           tests/v2-field-access-policy.test.ts
           lib/v2/organizations/membership-application-service.ts
-          lib/v2/organizations/membership-application-admin-service.ts
+          lib/v2/organizations/membership-application-admin-service.ts\n          tests/v2-membership-application-admin-service.test.ts\n          'app/v2/organisations/[organizationId]/page.tsx'\n          'app/v2/organisations/[organizationId]/adhesions/page.tsx'
           lib/v2/organizations/membership-application-target-service.ts
           lib/v2/organizations/responsibility-management-service.ts
           lib/v2/organizations/statutory-board.ts

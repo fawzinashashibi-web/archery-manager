@@ -34,6 +34,19 @@ function date(value: string, field: string): void {
     throw new MembershipApplicationAdminError(`${field} must be a valid ISO date`);
   }
 }
+export async function canManageOrganizationMembershipApplications(
+  client: MembershipApplicationAdminRpcClient,
+  organizationId: string,
+): Promise<boolean> {
+  if (!UUID.test(organizationId)) throw new MembershipApplicationAdminError("organizationId must be a valid UUID");
+  const result = await call(client, "can_manage_organization_membership_applications", {
+    p_organization_id: organizationId,
+  });
+  if (typeof result !== "boolean") {
+    throw new MembershipApplicationAdminError("The membership-administration capability RPC returned invalid data");
+  }
+  return result;
+}
 export async function listPendingOrganizationApplications(
   client: MembershipApplicationAdminRpcClient, organizationId: string,
 ): Promise<PendingOrganizationApplication[]> {

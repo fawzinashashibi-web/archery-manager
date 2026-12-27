@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
+import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";\nimport { canManageOrganizationMembershipApplications } from "@/lib/v2/organizations/membership-application-admin-service";
 
 const responsibilityLabels = { president: "Président", secretary: "Secrétaire", treasurer: "Trésorier", it_manager: "Responsable informatique", vice_president: "Vice-président" } as const;
 
@@ -26,7 +26,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
   const isPresident = roles.includes("president");
   const isVicePresident = roles.includes("vice_president");
   const isSecretary = roles.includes("secretary");
-  const isItManager = roles.includes("it_manager");
+  const isItManager = roles.includes("it_manager");\n  const canManageMembershipApplications = await canManageOrganizationMembershipApplications(supabase, organizationId);
 
   return (
     <section className="v2-organizations-content">
@@ -59,12 +59,12 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
         <h2>Vie de l’Organisation</h2>
         <p>Accédez aux tâches courantes correspondant à vos droits. Les actions restent contrôlées côté serveur ; les liens affichés ne confèrent aucun droit supplémentaire.</p>
         <div className="v2-org-list">
-          {(isPresident || isVicePresident || isSecretary) ? (
+          {(isPresident || isVicePresident || isSecretary || canManageMembershipApplications) ? (
             <article className="v2-org-card">
               <h3>Membres et adhésions</h3>
               <p>Consulter les membres actifs et suivre les candidatures reçues.</p>
               <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/membres`}>Consulter les membres →</Link>
-              {isSecretary ? <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adhesions`}>Traiter les demandes d’adhésion →</Link> : null}
+              {canManageMembershipApplications ? <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adhesions`}>Traiter les demandes d’adhésion →</Link> : null}
             </article>
           ) : null}
           {organization.verificationStatus === "verified" ? (

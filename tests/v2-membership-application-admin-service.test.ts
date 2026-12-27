@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  listPendingOrganizationApplications,
+  canManageOrganizationMembershipApplications,\n  listPendingOrganizationApplications,
   MembershipApplicationAdminError,
   recordPriorCollegialApplicationDecision,
   type MembershipApplicationAdminRpcClient,
@@ -46,4 +46,11 @@ test("rejects incomplete or inconsistent decision data before RPC",async()=>{
  await assert.rejects(recordPriorCollegialApplicationDecision(c,{applicationId,outcome:"approved",decidedOn:"2026-12-02",competentBody:"Conseil",membershipEffectiveOn:"2026-12-01"}),/cannot precede/);
  await assert.rejects(recordPriorCollegialApplicationDecision(c,{applicationId,outcome:"refused",decidedOn:"2026-12-01",competentBody:"Conseil",membershipEffectiveOn:"2026-12-02"}),/cannot have a membership effective date/);
  assert.equal(c.calls.length,0);
+});
+
+test("checks whether the current account has active Secretary administration rights",async()=>{
+ const c=client(true);
+ assert.equal(await canManageOrganizationMembershipApplications(c,organizationId),true);
+ assert.deepEqual(c.calls,[{name:"can_manage_organization_membership_applications",args:{p_organization_id:organizationId}}]);
+ await assert.rejects(canManageOrganizationMembershipApplications(client(false),"bad"),MembershipApplicationAdminError);
 });
