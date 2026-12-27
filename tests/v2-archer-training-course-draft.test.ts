@@ -14,7 +14,7 @@ const base = {
 };
 
 test("builds an immutable V1-shaped simple target snapshot with explicit FFTL format", () => {
-  const snapshot = buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl" });
+  const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl" });
   assert.equal(snapshot.course.targetCount, 1);
   assert.equal(snapshot.course.shootingFormatId, "seed-format-two-shoot");
   assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.scoreAggregation, "sum");
@@ -29,7 +29,7 @@ test("builds an immutable V1-shaped simple target snapshot with explicit FFTL fo
 test("builds composite targets with separately identified physical components", () => {
   const snapshot = buildTrainingCourseSnapshot({
     ...base,
-    rulePreset: "animal-round",
+    regulation: "fed-fftl", rulePreset: "animal-round",
     targets: [{ name: "Cible composée", kind: "composite", positionCodes: ["A", "B"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: true, maxSpotsPerComponent: 2, components: [{ name: "Tête", positionCode: "A", arrowsAllowed: 1 }, { name: "Corps", positionCode: "B", arrowsAllowed: 2 }] }],
   });
   const target = snapshot.targets[0];
@@ -52,35 +52,35 @@ test("exposes the frozen scoring zones and arrow-rank values for the editor", ()
 });
 
 test("captures the FFTA arrow-rank scoring overrides in the frozen ruleset", () => {
-  const snapshot = buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-ffta" });
+  const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "fed-ffta", rulePreset: "two-shoot-ffta" });
   const format = snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0];
   assert.equal(format?.arrowScoringOverrides?.find((item) => item.shotNumber === 2 && item.targetZoneId === "seed-zone-two-kill")?.points, 15);
   assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 20);
 });
 
 test("rejects empty targets and unnamed composite components", () => {
-  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targets: [] }), /Ajoutez entre 1/);
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targets: [] }), /Ajoutez entre 1/);
   assert.throws(() => buildTrainingCourseSnapshot({
-    ...base, rulePreset: "two-shoot-fftl",
+    ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl",
     targets: [{ name: "Composée", kind: "composite", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [{ name: "", positionCode: "A", arrowsAllowed: "" }] }],
   }), /composants nommés/);
-  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targets: [{ ...base.targets[0], positionCodes: [] }] }), /voies de comptabilisation/);
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targets: [{ ...base.targets[0], positionCodes: [] }] }), /voies de comptabilisation/);
 });
 
 test("preserves the V1 open-course mode without imposing a planned target count", () => {
-  const snapshot = buildTrainingCourseSnapshot({ ...base, rulePreset: "animal-round", targetMode: "open" });
+  const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "animal-round", targetMode: "open" });
   assert.equal(snapshot.course.targetMode, "open");
   assert.equal(snapshot.course.targetCount, undefined);
 });
 test("enforces the planned target count for fixed courses", () => {
-  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targetCount: 0 }), /nombre de cibles prévu/);
-  assert.throws(() => buildTrainingCourseSnapshot({ ...base, rulePreset: "two-shoot-fftl", targetCount: 0, targets: [{ ...base.targets[0], name: "Cible 1" }, { ...base.targets[0], name: "Cible 2" }] }), /nombre de cibles prévu/);
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targetCount: 0 }), /nombre de cibles prévu/);
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targetCount: 0, targets: [{ ...base.targets[0], name: "Cible 1" }, { ...base.targets[0], name: "Cible 2" }] }), /nombre de cibles prévu/);
 });
 
 test("preserves optional private photo paths for targets and components", () => {
   const snapshot = buildTrainingCourseSnapshot({
     ...base,
-    rulePreset: "animal-round",
+    regulation: "fed-fftl", rulePreset: "animal-round",
     targets: [{
       ...base.targets[0],
       photoPath: "account/session/course/target.webp",
@@ -90,7 +90,7 @@ test("preserves optional private photo paths for targets and components", () => 
 
   const composite = buildTrainingCourseSnapshot({
     ...base,
-    rulePreset: "animal-round",
+    regulation: "fed-fftl", rulePreset: "animal-round",
     targets: [{
       name: "Cible composée",
       kind: "composite",
@@ -102,4 +102,13 @@ test("preserves optional private photo paths for targets and components", () => 
     }],
   });
   assert.equal(composite.targets[0]?.components[0]?.component.photoPath, "account/session/course/component.webp");
+});
+
+test("supports Amical regulation independently from the shooting format", () => {
+  const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "amical", rulePreset: "two-shoot-fftl" });
+  assert.equal(snapshot.rulesetSnapshot?.rulesetName, "Amical");
+  assert.equal(snapshot.rulesetSnapshot?.federationId, undefined);
+  assert.equal(snapshot.course.rulesetId, "training-amical-two-shoot-fftl");
+  assert.equal(snapshot.course.shootingFormatId, "seed-format-two-shoot");
+  assert.equal(snapshot.course.scoringCategoryId, "training-amical-category-two-shoot-fftl");
 });
