@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
-import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingSessionAction } from "../training-actions";
+import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction } from "../training-actions";
 
 async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur?: string; feuille?: string }> }) {
   await connection();
@@ -15,10 +15,10 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <section className="v2-auth-card v2-account-card" aria-labelledby="archer-results-title">
-      <Link className="v2-auth-brand" href="/v2/archer/activites">← Retour à mes activités</Link>
+      <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements">← Retour aux entraînements</Link>
       <p className="v2-eyebrow">ESPACE ARCHER · SUIVI SPORTIF</p>
-      <h1 id="archer-results-title">Mes résultats</h1>
-      <p className="v2-auth-intro">Retrouvez ici votre journal personnel d’entraînement, vos résultats et le suivi de vos concours. Ces données personnelles ne figurent pas dans le calendrier de votre Organisation et ses responsables ne peuvent pas consulter votre journal d’entraînement.</p>
+      <h1 id="archer-results-title">Journal des entraînements</h1>
+      <p className="v2-auth-intro">Retrouvez l’historique de vos entraînements passés et de ceux qui sont en cours. Vos fiches et résultats personnels restent privés et ne sont pas consultables par les responsables de votre Organisation.</p>
       {query.entrainement === "1" ? <p className="v2-auth-success" role="status">La séance a été enregistrée.</p> : null}
       {query.entrainement_supprime === "1" ? <p className="v2-auth-success" role="status">La séance a été supprimée.</p> : null}
       {query.resultat === "1" ? <p className="v2-auth-success" role="status">Le résultat de la séance a été enregistré.</p> : null}
@@ -28,20 +28,6 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
             <section className="v2-org-empty" aria-labelledby="archer-training-title">
         <h2 id="archer-training-title">Mon journal d’entraînement</h2>
         <p>Ce journal est strictement personnel. Il ne figure pas dans le calendrier de l’Organisation et ses responsables ne peuvent pas le consulter.</p>
-        <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
-          <h3>Ajouter une séance</h3>
-          <label htmlFor="archer-training-date">Date</label>
-          <input id="archer-training-date" name="training_date" type="date" required />
-          <label htmlFor="archer-training-title-input">Intitulé</label>
-          <input id="archer-training-title-input" name="title" minLength={2} maxLength={160} required placeholder="Ex. Travail de groupement" />
-          <label htmlFor="archer-training-location">Lieu (facultatif)</label>
-          <input id="archer-training-location" name="location" maxLength={240} placeholder="Terrain, parcours…" />
-          <label htmlFor="archer-training-duration">Durée en minutes (facultatif)</label>
-          <input id="archer-training-duration" name="duration_minutes" type="number" min={1} max={1440} />
-          <label htmlFor="archer-training-notes">Notes personnelles (facultatif)</label>
-          <textarea id="archer-training-notes" name="notes" maxLength={4000} rows={3} />
-          <button type="submit">Enregistrer la séance</button>
-        </form>
         <div className="v2-org-card" aria-label="Synthèse de mes résultats">
           <h3>Mes résultats</h3>
           <p>{trainingSessions.length} séance(s) enregistrée(s), dont {trainingSessions.filter((session)=>session.score_total!==null).length} avec un résultat.</p>
@@ -109,12 +95,7 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
           </ul>
         )}
       </section>
-      <section className="v2-org-empty" aria-labelledby="archer-contests-title">
-        <h2 id="archer-contests-title">Mes concours</h2>
-        <p>Les inscriptions et résultats de vos concours apparaîtront ici lorsqu’ils seront disponibles dans votre espace Archer. Les concours ne sont pas mélangés à votre journal d’entraînement personnel.</p>
-        <p>Aucun concours enregistré pour le moment.</p>
-      </section>
-      <Link className="v2-auth-brand" href="/v2/archer/activites">← Retour à mes activités</Link>
+      <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements">← Retour aux entraînements</Link>
     </section>
   );
 }
