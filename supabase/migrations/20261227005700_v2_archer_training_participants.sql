@@ -65,7 +65,7 @@ begin
  if pg_catalog.char_length(v_email) not between 5 and 254 or v_email not like '%@%.%' then
   raise exception 'Enter a valid Archer account email' using errcode='22023';
  end if;
- if not exists(select 1 from public.archer_training_sessions s where s.id=p_session_id and s.account_id=v_actor for update) then
+ if not exists(select 1 from public.archer_training_sessions s where s.id=p_session_id and s.account_id=v_actor) then
   raise exception 'Training session not found' using errcode='42501';
  end if;
  select u.id,pg_catalog.btrim(p.first_name),pg_catalog.btrim(p.last_name)
