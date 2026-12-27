@@ -130,5 +130,4 @@ revoke all on function public.clear_my_archer_profile_photo() from public, anon,
 grant execute on function public.save_my_archer_profile_photo(text) to authenticated;
 grant execute on function public.clear_my_archer_profile_photo() to authenticated;
 
-comment on bucket storage.buckets is 'Private Archer profile photos; owner uploads and authorized affiliated-organization officers may read.';
 commit;
