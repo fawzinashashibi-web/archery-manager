@@ -200,7 +200,7 @@ export const ARCHER_FIELD_POLICIES = {
     kind: "owner_configurable_restricted",
     requiredAudiences: [],
     configurableAudiences: ["public", "other_archers"],
-    enabledAudiences: [],
+    enabledAudiences: ["public", "other_archers"],
     purposes: ["profile_display"],
   },
   department: {
