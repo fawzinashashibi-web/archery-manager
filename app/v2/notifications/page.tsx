@@ -66,6 +66,11 @@ async function NotificationsContent({ searchParams }: { searchParams: Promise<{ 
               {item.resource_type === "account_closure_request" ? (
                 <Link className="v2-org-edit-link" href="/v2/compte/fermeture">Consulter la procédure de fermeture →</Link>
               ) : null}
+              {item.resource_type === "organization_board_change_cycle" &&
+                typeof item.metadata?.organization_id === "string" &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.metadata.organization_id) ? (
+                  <Link className="v2-org-edit-link" href={`/v2/organisations/${item.metadata.organization_id}/changement-bureau`}>Consulter la procédure de changement de bureau →</Link>
+                ) : null}
               {!item.read_at ? (
                 <form action={markNotificationReadAction} className="v2-auth-form">
                   <input type="hidden" name="notification_id" value={item.notification_id} />
