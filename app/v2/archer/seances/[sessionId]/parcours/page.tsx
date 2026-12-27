@@ -31,11 +31,15 @@ export default async function ArcherTrainingCoursesPage({
         <p>Mode : {session.training_mode === "collective" ? "collectif — un parcours commun" : "individuel — plusieurs parcours possibles"}</p>
         {session.training_mode === "collective" ? <p><Link className="v2-org-edit-link" href={`/v2/archer/seances/${sessionId}/participants`}>Gérer les participants de cette séance →</Link></p> : null}
         <p>Chaque parcours est enregistré comme une configuration propre à cette séance. Une modification ultérieure d’un autre entraînement ne doit pas modifier cet instantané.</p>
-        <ArcherTrainingCourseEditor
-          sessionId={sessionId}
-          sessionDate={session.training_date}
-          nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
-        />
+        {session.training_mode === "individual" || courses.length === 0 ? (
+          <ArcherTrainingCourseEditor
+            sessionId={sessionId}
+            sessionDate={session.training_date}
+            nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
+          />
+        ) : (
+          <p className="v2-org-empty">Cette séance collective utilise un parcours commun. Modifiez le parcours existant plutôt que d’en créer un second.</p>
+        )}
         {courses.length === 0 ? (
           <div className="v2-org-empty">
             <h2>Aucun parcours configuré</h2>
