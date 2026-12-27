@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {appendMyArcherTrainingOpenCourseTargets,listMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
+import {appendMyArcherTrainingOpenCourseTargets,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot: any={
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
@@ -80,5 +80,19 @@ test("appends only newly numbered targets to an existing Open course through its
 test("rejects append payloads that are not Open course snapshots",async()=>{
  const c=client(null);
  await assert.rejects(appendMyArcherTrainingOpenCourseTargets(c.rpcClient,{courseId:courseRowId,configurationSnapshot:snapshot}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
+});
+
+test("renames course metadata without resubmitting or changing its frozen snapshot",async()=>{
+ const c=client(courseRowId);
+ const result=await renameMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId,courseName:"  Parcours soir  "});
+ assert.equal(result,courseRowId);
+ assert.deepEqual(c.calls[0],{name:"rename_my_archer_training_course",args:{p_course_id:courseRowId,p_course_name:"Parcours soir"}});
+});
+test("rejects invalid course rename requests before calling the database",async()=>{
+ const c=client(null);
+ await assert.rejects(renameMyArcherTrainingCourse(c.rpcClient,{courseId:"bad",courseName:"Parcours"}),ArcherTrainingCourseServiceError);
+ await assert.rejects(renameMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId,courseName:"   "}),ArcherTrainingCourseServiceError);
+ await assert.rejects(renameMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId,courseName:"x".repeat(161)}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
 });
