@@ -19,6 +19,7 @@ type ArcherProfile = {
   country: string;
   date_of_birth: string | null;
   public_identifier: string | null;
+  profile_photo_path: string | null;
 };
 
 async function ArcherProfileContent({
