@@ -28,6 +28,7 @@ export type TrainingCourseDraft = {
   courseOrder: number;
   targetMode: "fixed" | "open";
   targetCount?: number;
+  targetStartNumber?: number;
   regulation: TrainingCourseRegulation;
   rulePreset: TrainingCourseRulePreset;
   targets: TrainingCourseTargetDraft[];
