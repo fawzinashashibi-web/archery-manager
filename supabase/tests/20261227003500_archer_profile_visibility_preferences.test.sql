@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(8);
+select extensions.plan(9);
 
 insert into auth.users (
  id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -35,8 +35,12 @@ select extensions.throws_ok(
  '22023', null, 'an audience outside the field policy is rejected'
 );
 select extensions.throws_ok(
- $$select public.save_my_archer_profile_visibility('{"date_of_birth":["public"]}'::jsonb)$$,
+ $select public.save_my_archer_profile_visibility('{"date_of_birth":["public"]}'::jsonb)$,
  '22023', null, 'fields without configurable visibility cannot be changed'
+);
+select extensions.throws_ok(
+ $select public.save_my_archer_profile_visibility('{"contact_email":["public"]}'::jsonb)$,
+ '22023', null, 'contact email cannot be made public'
 );
 reset role;
 
