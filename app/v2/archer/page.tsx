@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { saveArcherProfileAction } from "./actions";
+import { saveArcherProfileAction, saveArcherVisibilityAction } from "./actions";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { listMyArcherEquipment } from "@/lib/v2/archer/equipment-service";
 import { deleteArcherEquipmentAction, saveArcherEquipmentAction } from "./equipment-actions";
@@ -22,20 +22,24 @@ type ArcherProfile = {
 async function ArcherProfileContent({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string; feuille?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string; equipement?: string; visibilite?: string; supprime?: string; entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur_resultat?: string; feuille?: string }>;
 }) {
   const account = await requireCurrentAccount();
   const query = await searchParams;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_archer_profile");
+  const { data: visibilityData, error: visibilityError } = await supabase.rpc("get_my_archer_profile_visibility");
   const organizations = await listMyOrganizations(supabase);
   const equipment = await listMyArcherEquipment(supabase);
   const trainingSessions = await listMyArcherTrainingSessions(supabase);
-  if (error || !data || typeof data !== "object" || Array.isArray(data)) {
+  if (error || !data || typeof data !== "object" || Array.isArray(data) || visibilityError || !visibilityData || typeof visibilityData !== "object" || Array.isArray(visibilityData)) {
     throw new Error("Impossible de charger le profil Archer.");
   }
 
   const profile = data as ArcherProfile;
+  const visibilityPreferences = visibilityData as Record<string, unknown>;
+  const isVisibilityEnabled = (field: string, audience: string) =>
+    Array.isArray(visibilityPreferences[field]) && visibilityPreferences[field].includes(audience);
 
   return (
     <section className="v2-auth-card v2-account-card" aria-labelledby="v2-archer-title">
@@ -46,6 +50,8 @@ async function ArcherProfileContent({
         Ce profil est privé et modifiable uniquement par vous. Il est distinct de votre compte de connexion et de vos adhésions aux Organisations.
       </p>
       {query.enregistre === "1" ? <p className="v2-auth-success" role="status">Votre profil a été enregistré.</p> : null}
+      {query.visibilite === "1" ? <p className="v2-auth-success" role="status">Vos préférences de visibilité ont été enregistrées.</p> : null}
+      {query.erreur === "visibilite" ? <p className="v2-auth-error" role="alert">Les préférences de visibilité n’ont pas pu être enregistrées.</p> : null}
       {query.erreur === "profil" ? <p className="v2-auth-error" role="alert">Le profil n’a pas pu être enregistré. Vérifiez les champs et réessayez.</p> : null}
       {query.equipement === "1" ? <p className="v2-auth-success" role="status">Le matériel a été enregistré.</p> : null}
       {query.supprime === "1" ? <p className="v2-auth-success" role="status">Le matériel a été supprimé.</p> : null}
@@ -80,6 +86,48 @@ async function ArcherProfileContent({
         <button type="submit">Enregistrer mon profil <span aria-hidden="true">→</span></button>
       </form>
 
+      <section className="v2-org-empty" aria-labelledby="archer-visibility-title">
+        <h2 id="archer-visibility-title">Confidentialité de mon profil</h2>
+        <p>Chaque information reste privée tant que vous ne choisissez pas explicitement de la partager. Les réglages ci-dessous concernent uniquement l’affichage du profil ; ils ne donnent aucun accès à vos entraînements ni à votre équipement.</p>
+        <form action={saveArcherVisibilityAction} className="v2-auth-form">
+          {([
+            ["first_name", "Prénom"],
+            ["last_name", "Nom"],
+            ["city", "Ville"],
+            ["department", "Département"],
+            ["country", "Pays"],
+          ] as const).map(([field, label]) => (
+            <fieldset key={field} className="v2-org-card">
+              <legend>{label}</legend>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name={"visibility_" + field} value="public" defaultChecked={isVisibilityEnabled(field, "public")} />
+                Visible par les visiteurs
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name={"visibility_" + field} value="other_archers" defaultChecked={isVisibilityEnabled(field, "other_archers")} />
+                Visible par les autres archers
+              </label>
+            </fieldset>
+          ))}
+          <fieldset className="v2-org-card">
+            <legend>Adresse e-mail de contact</legend>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="visibility_contact_email" value="public" defaultChecked={isVisibilityEnabled("contact_email", "public")} />
+              Visible par les visiteurs
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="visibility_contact_email" value="other_archers" defaultChecked={isVisibilityEnabled("contact_email", "other_archers")} />
+              Visible par les autres archers
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="visibility_contact_email" value="affiliated_organization" defaultChecked={isVisibilityEnabled("contact_email", "affiliated_organization")} />
+              Accessible à mon Organisation affiliée pour la gestion de mon adhésion
+            </label>
+          </fieldset>
+          <p className="text-sm">La date de naissance, l’adresse postale, les contacts d’urgence, le matériel et les données d’entraînement ne sont pas publiés par ces réglages.</p>
+          <button type="submit">Enregistrer mes préférences de confidentialité</button>
+        </form>
+      </section>
       <div className="v2-org-empty">
         <h2>Mes affiliations</h2>
         {organizations.length === 0 ? (
