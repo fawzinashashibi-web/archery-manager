@@ -43,11 +43,24 @@ export interface AdjunctAssignment {
     canEnd: boolean;
   };
 }
+export interface AdjunctActivationEvent { eventType: "activated" | "deactivated"; effectiveAt: string; reason: string; }
+export interface AdjunctHistoryEntry {
+  delegationId: string;
+  officeCode: "secretary" | "treasurer";
+  adjunctEmail: string | null;
+  assignedOn: string;
+  status: "active" | "ended";
+  endedOn: string | null;
+  endReason: string | null;
+  taskLabel: string;
+  activationEvents: AdjunctActivationEvent[];
+}
 export interface AdjunctManagementData {
   organizationId: string;
   displayName: string;
   assignments: AdjunctAssignment[];
   eligibleMembers: AdjunctEligibleMember[];
+  history: AdjunctHistoryEntry[];
 }
 export async function getOrganizationAdjunctManagement(
   client: AdjunctRpcClient, organizationId: string,
@@ -56,7 +69,7 @@ export async function getOrganizationAdjunctManagement(
   const result = await call(client, "get_organization_adjunct_management", { p_organization_id: organizationId });
   if (!isRecord(result) || result.organization_id !== organizationId ||
       typeof result.display_name !== "string" || !Array.isArray(result.assignments) ||
-      !Array.isArray(result.eligible_members)) {
+      !Array.isArray(result.eligible_members) || !Array.isArray(result.history)) {
     throw new AdjunctManagementError("The adjunct management RPC returned invalid data");
   }
   const assignments = result.assignments.map((item): AdjunctAssignment => {
@@ -111,7 +124,36 @@ export async function getOrganizationAdjunctManagement(
     }
     return { accountId: item.account_id, email: item.email };
   });
-  return { organizationId, displayName: result.display_name, assignments, eligibleMembers };
+  const history = result.history.map((item): AdjunctHistoryEntry => {
+    if (!isRecord(item) || typeof item.delegation_id !== "string" || !UUID.test(item.delegation_id) ||
+        !["secretary", "treasurer"].includes(String(item.office_code)) ||
+        !(item.adjunct_email === null || typeof item.adjunct_email === "string") ||
+        typeof item.assigned_on !== "string" || !["active", "ended"].includes(String(item.status)) ||
+        !(item.ended_on === null || typeof item.ended_on === "string") ||
+        !(item.end_reason === null || typeof item.end_reason === "string") ||
+        typeof item.task_label !== "string" || !Array.isArray(item.activation_events)) {
+      throw new AdjunctManagementError("The adjunct appointment history is invalid");
+    }
+    const activationEvents = item.activation_events.map((event): AdjunctActivationEvent => {
+      if (!isRecord(event) || !["activated", "deactivated"].includes(String(event.event_type)) ||
+          typeof event.effective_at !== "string" || typeof event.reason !== "string") {
+        throw new AdjunctManagementError("An adjunct activation history event is invalid");
+      }
+      return { eventType: event.event_type as AdjunctActivationEvent["eventType"], effectiveAt: event.effective_at, reason: event.reason };
+    });
+    return {
+      delegationId: item.delegation_id,
+      officeCode: item.office_code as AdjunctHistoryEntry["officeCode"],
+      adjunctEmail: item.adjunct_email,
+      assignedOn: item.assigned_on,
+      status: item.status as AdjunctHistoryEntry["status"],
+      endedOn: item.ended_on,
+      endReason: item.end_reason,
+      taskLabel: item.task_label,
+      activationEvents,
+    };
+  });
+  return { organizationId, displayName: result.display_name, assignments, eligibleMembers, history };
 }
 export async function appointOrganizationAdjunct(
   client: AdjunctRpcClient,

@@ -113,6 +113,32 @@ async function AdjunctContent({
         </article>
       ))}
 
+      {data.history.some((entry) => entry.status === "ended") ? (
+        <div className="v2-org-card">
+          <h2>Historique des nominations clôturées</h2>
+          <div className="v2-org-list">
+            {data.history.filter((entry) => entry.status === "ended").map((entry) => (
+              <article className="v2-org-card" key={entry.delegationId}>
+                <p className="v2-eyebrow">{officeLabels[entry.officeCode]} adjoint</p>
+                <h3>{entry.adjunctEmail ?? "Compte membre"}</h3>
+                <p>Mission : {entry.taskLabel}</p>
+                <p>Nomination du {new Date(entry.assignedOn + "T00:00:00").toLocaleDateString("fr-FR")}
+                  {entry.endedOn ? " — clôturée le " + new Date(entry.endedOn + "T00:00:00").toLocaleDateString("fr-FR") : ""}</p>
+                {entry.endReason ? <p>Motif de clôture : {entry.endReason}</p> : null}
+                {entry.activationEvents.length ? (
+                  <ul>
+                    {entry.activationEvents.map((event, index) => (
+                      <li key={entry.delegationId + "-" + index}>
+                        {event.eventType === "activated" ? "Activation" : "Désactivation"} — {new Date(event.effectiveAt).toLocaleString("fr-FR")} : {event.reason}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <p className="v2-auth-legal">
         Les nominations et activations sont conservées dans les registres de gouvernance. La fin d’une nomination ferme automatiquement toute activation encore ouverte. Un adjoint ne peut pas nommer de sous-adjoint ni prolonger lui-même son activation.
       </p>

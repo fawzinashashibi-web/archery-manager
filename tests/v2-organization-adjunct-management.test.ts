@@ -38,6 +38,12 @@ test("reads titular assignments, adjunct mission and temporary activation state"
       },
     }],
     eligible_members: [],
+    history: [{
+      delegation_id: delegationId, office_code: "secretary", adjunct_email: "adjunct@example.test",
+      assigned_on: "2026-12-02", status: "ended", ended_on: "2026-12-24",
+      end_reason: "Retour du titulaire", task_label: "Suivi des adhésions",
+      activation_events: [{ event_type: "activated", effective_at: "2026-12-20T09:00:00Z", reason: "Absence" }],
+    }],
   }, error: null });
   assert.deepEqual(await getOrganizationAdjunctManagement(rpc, organizationId), {
     organizationId, displayName: "Club des Archers",
@@ -53,6 +59,7 @@ test("reads titular assignments, adjunct mission and temporary activation state"
       },
     }],
     eligibleMembers: [],
+    history: [{ delegationId, officeCode: "secretary", adjunctEmail: "adjunct@example.test", assignedOn: "2026-12-02", status: "ended", endedOn: "2026-12-24", endReason: "Retour du titulaire", taskLabel: "Suivi des adhésions", activationEvents: [{ eventType: "activated", effectiveAt: "2026-12-20T09:00:00Z", reason: "Absence" }] }],
   });
   assert.equal(rpc.calls[0].name, "get_organization_adjunct_management");
 });
@@ -60,11 +67,11 @@ test("reads titular assignments, adjunct mission and temporary activation state"
 test("rejects malformed or cross-organization adjunct management data", async () => {
   const malformed = client({ data: {
     organization_id: organizationId, display_name: "Club",
-    assignments: [{ assignment_id: "bad" }], eligible_members: [],
+    assignments: [{ assignment_id: "bad" }], eligible_members: [], history: [],
   }, error: null });
   await assert.rejects(getOrganizationAdjunctManagement(malformed, organizationId), AdjunctManagementError);
   const wrongOrg = client({ data: {
-    organization_id: adjunctId, display_name: "Club", assignments: [], eligible_members: [],
+    organization_id: adjunctId, display_name: "Club", assignments: [], eligible_members: [], history: [],
   }, error: null });
   await assert.rejects(getOrganizationAdjunctManagement(wrongOrg, organizationId), /invalid data/);
 });
