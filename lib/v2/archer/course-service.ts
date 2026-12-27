@@ -110,6 +110,14 @@ export async function saveMyArcherTrainingCourse(client:ArcherTrainingCourseRpcC
  return result.data;
 }
 
+export async function renameMyArcherTrainingCourse(client:ArcherTrainingCourseRpcClient,input:{courseId:string;courseName:string}):Promise<string>{
+ const name=input.courseName.trim();
+ if(!UUID.test(input.courseId)||name.length<1||name.length>160) throw new ArcherTrainingCourseServiceError("Course name must contain between 1 and 160 characters");
+ const result=await client.rpc("rename_my_archer_training_course",{p_course_id:input.courseId,p_course_name:name});
+ if(result.error) throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(result.data!==input.courseId) throw new ArcherTrainingCourseServiceError("The rename course RPC returned an invalid course identifier");
+ return input.courseId;
+}
 export async function validateMyArcherTrainingOpenCourseTargetCount(
  client:ArcherTrainingCourseRpcClient,input:{courseId:string;targetCount:number}
 ):Promise<{courseId:string;targetCount:number;validatedAt:string}>{
