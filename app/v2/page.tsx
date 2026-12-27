@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { connection } from "next/server";
 import { getCurrentAccount } from "@/lib/supabase/auth";
 import { signOut } from "./compte/actions";
