@@ -1,7 +1,7 @@
 -- pgTAP contract for the 30-day account closure request and notifications.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(16);
+select extensions.plan(17);
 
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.request_account_closure(boolean)','EXECUTE')
