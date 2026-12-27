@@ -1,3 +1,5 @@
+export const instant = false;
+
 import Link from "next/link";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
