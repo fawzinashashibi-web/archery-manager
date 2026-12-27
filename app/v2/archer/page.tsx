@@ -57,6 +57,7 @@ async function ArcherProfileContent({
       <Link className="v2-auth-brand" href="/v2">← Accueil Archery Manager</Link>
       <p className="v2-eyebrow">ESPACE ARCHER · PROFIL PERSONNEL</p>
       <h1 id="v2-archer-title">Mon profil Archer</h1>
+      <Link className="v2-account-org-link" href="/v2/compte/securite">Sécurité du compte · Modifier mon mot de passe <span aria-hidden="true">→</span></Link>
       <p className="v2-auth-intro">
         Vous gérez votre profil personnel. Votre prénom, votre nom et votre ville constituent une carte publique par défaut afin que les autres utilisateurs puissent vous retrouver et vous contacter par la messagerie interne. Votre adresse e-mail n’est jamais affichée publiquement.
       </p>
