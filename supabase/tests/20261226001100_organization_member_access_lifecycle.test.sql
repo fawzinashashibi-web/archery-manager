@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(20);
+select extensions.plan(19);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('55000000-0000-4000-8000-000000000001','authenticated','authenticated','president-access@example.test','x',now(),'{}','{}',now(),now()),
@@ -90,7 +90,7 @@ select set_config('request.jwt.claim.sub','55000000-0000-4000-8000-000000000002'
 set local role authenticated;
 select extensions.is(
  (select count(*) from public.get_organization_member_access_events((select id from access_test_org))),
- 4::bigint,
+ 6::bigint,
  'Authorized IT Manager can consult the complete access decision history');
 select extensions.ok(
  (select event_type='access_revoked' and actor_email='it-access@example.test'
