@@ -1,9 +1,10 @@
 "use client";
 import {saveArcherTrainingParticipantArrowAction} from "@/app/v2/archer/training-participant-actions";
-type Lane={targetId:string;targetNumber:number;targetName:string;componentId:string;positionId:string;label:string;arrowsAllowed:number;zones:Array<{id:string;code:string;name:string;isSpot:boolean;points:number}>;arrows:Array<{shotNumber:number;result:string;hitZoneId:string}>};
+type Lane={targetId:string;targetNumber:number;targetName:string;photoUrl?:string;componentId:string;positionId:string;label:string;arrowsAllowed:number;zones:Array<{id:string;code:string;name:string;isSpot:boolean;points:number}>;arrows:Array<{shotNumber:number;result:string;hitZoneId:string}>};
 export default function ArcherTrainingParticipantScorecardEditor({sessionId,scorecardId,lanes}:{sessionId:string;scorecardId:string;lanes:Lane[]}){
  return <div className="space-y-5">{lanes.map(lane=><section key={`${lane.targetId}:${lane.componentId}:${lane.positionId}`} className="space-y-3 rounded-xl border border-slate-200 p-4">
   <div><h2 className="font-semibold">{lane.targetName}</h2><p className="text-sm text-slate-600">{lane.label}</p><p className="text-xs text-slate-500">{lane.arrowsAllowed} flèche(s) autorisée(s)</p></div>
+  {lane.photoUrl?<img src={lane.photoUrl} alt={lane.targetName} className="max-h-64 w-full rounded-lg object-contain"/>:null}
   {lane.arrows.map(arrow=><form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
    <strong className="text-sm">Flèche {arrow.shotNumber}</strong>
    <input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="scorecard_id" value={scorecardId}/>

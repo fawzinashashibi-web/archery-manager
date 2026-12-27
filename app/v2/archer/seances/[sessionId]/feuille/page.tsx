@@ -39,6 +39,9 @@ export default async function ArcherTrainingScorecardPage({
  const ruleset=snapshot.rulesetSnapshot?.configuration;
  const format=ruleset?.shootingFormats?.find((item)=>item.id===snapshot.course.shootingFormatId);
  if(!format||!ruleset)notFound();
+ const photoPaths=[...new Set(snapshot.targets.flatMap(target=>[target.target.photoPath,...target.components.map(item=>item.component.photoPath)]).filter((path):path is string=>Boolean(path)))];
+ const photoRows=await Promise.all(photoPaths.map(async path=>{const {data}=await supabase.storage.from("archer-training-target-photos").createSignedUrl(path,3600);return[path,data?.signedUrl??""] as const;}));
+ const photoUrls=Object.fromEntries(photoRows.filter(([,url])=>Boolean(url)));
  const summaries=courses.map((course)=>{
   const courseSnapshot=course.configuration_snapshot;
   const ids=new Set(courseSnapshot.targets.map((item)=>item.target.id));
@@ -68,7 +71,7 @@ export default async function ArcherTrainingScorecardPage({
     return {id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot),points:override?.points??rule?.points??0};
    });
    return {
-    targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,
+    targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
     componentId:lane.componentId??"",componentName:component?.component.name??"",
     positionId:lane.positionId??"",positionCode:position?.code??"",
     label:[component?.component.name,position?.code? `Voie ${position.code}`:null].filter(Boolean).join(" · ")||"Cible simple",

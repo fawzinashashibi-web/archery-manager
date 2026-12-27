@@ -22,6 +22,9 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
  const arrows=await listMyArcherTrainingParticipantArrows(supabase,scorecardId);
  const snapshot=course.configuration_snapshot,ruleset=snapshot.rulesetSnapshot?.configuration;
  const shootingFormatId=snapshot.course.shootingFormatId;const format=ruleset?.shootingFormats?.find(item=>item.id===shootingFormatId);if(!shootingFormatId||!format||!ruleset)notFound();
+ const photoPaths=[...new Set(snapshot.targets.flatMap(target=>[target.target.photoPath,...target.components.map(item=>item.component.photoPath)]).filter((path):path is string=>Boolean(path)))];
+ const photoRows=await Promise.all(photoPaths.map(async path=>{const {data}=await supabase.storage.from("archer-training-target-photos").createSignedUrl(path,3600);return[path,data?.signedUrl??""] as const;}));
+ const photoUrls=Object.fromEntries(photoRows.filter(([,url])=>Boolean(url)));
  const effectiveTargetCount=sheet.validated_target_count!==null&&course.validated_target_count!==null?Math.min(sheet.validated_target_count,course.validated_target_count):sheet.validated_target_count??course.validated_target_count;const visibleTargets=snapshot.targets.filter(target=>!effectiveTargetCount||Number(target.target.number)<=effectiveTargetCount);
  const lanes=visibleTargets.flatMap(target=>buildTrainingScoringLanes(target,format).map(lane=>{
   const component=target.components.find(item=>item.component.id===lane.componentId);
@@ -31,7 +34,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
    const override=format.arrowScoringOverrides?.find(item=>item.targetZoneId===zone.id&&item.shotNumber===1);
    return{id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot),points:override?.points??rule?.points??0};
   });
-  return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,
+  return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
    componentId:lane.componentId??"",positionId:lane.positionId??"",
    label:[component?.component.name,position?.code?`Voie ${position.code}`:null].filter(Boolean).join(" · ")||"Cible simple",
    arrowsAllowed:lane.arrowsAllowed,zones,
