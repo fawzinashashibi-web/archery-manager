@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {appendMyArcherTrainingOpenCourseTargets,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
+import {appendMyArcherTrainingOpenCourseTargets,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,reorderMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot: any={
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
@@ -94,5 +94,20 @@ test("rejects invalid course rename requests before calling the database",async(
  await assert.rejects(renameMyArcherTrainingCourse(c.rpcClient,{courseId:"bad",courseName:"Parcours"}),ArcherTrainingCourseServiceError);
  await assert.rejects(renameMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId,courseName:"   "}),ArcherTrainingCourseServiceError);
  await assert.rejects(renameMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId,courseName:"x".repeat(161)}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,0);
+});
+
+test("reorders a complete session course list through the owner RPC",async()=>{
+ const c=client(2);
+ const courseIds=[courseRowId,"52000000-0000-4000-8000-000000000053"];
+ const result=await reorderMyArcherTrainingCourses(c.rpcClient,{sessionId,courseIds});
+ assert.equal(result,2);
+ assert.deepEqual(c.calls[0],{name:"reorder_my_archer_training_courses",args:{p_session_id:sessionId,p_course_ids:courseIds}});
+});
+test("rejects incomplete or duplicate course ordering before calling the database",async()=>{
+ const c=client(1);
+ await assert.rejects(reorderMyArcherTrainingCourses(c.rpcClient,{sessionId,courseIds:[]}),ArcherTrainingCourseServiceError);
+ await assert.rejects(reorderMyArcherTrainingCourses(c.rpcClient,{sessionId,courseIds:[courseRowId,courseRowId]}),ArcherTrainingCourseServiceError);
+ await assert.rejects(reorderMyArcherTrainingCourses(c.rpcClient,{sessionId:"bad",courseIds:[courseRowId]}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
 });
