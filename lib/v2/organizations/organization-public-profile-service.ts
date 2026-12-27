@@ -123,3 +123,52 @@ export async function saveMyOrganizationPublicProfile(
   });
   if (result.error) throw new OrganizationServiceError(result.error.message, result.error.code);
 }
+
+
+export interface PublicOrganizationProfile {
+  organizationId: string;
+  displayName: string;
+  acronym: string;
+  initials: string;
+  city: string;
+  currentPresidentName: string;
+  publicContactEmail: string;
+  logoUrl: string | null;
+  publicPhone: string | null;
+  website: string | null;
+  description: string | null;
+}
+
+export async function getPublicOrganizationProfile(
+  client: OrganizationRpcClient,
+  organizationId: string,
+): Promise<PublicOrganizationProfile | null> {
+  const result = await client.rpc("get_public_organization_profile", {
+    p_organization_id: organizationId,
+  });
+  if (result.error) throw new OrganizationServiceError(result.error.message, result.error.code);
+  if (result.data === null) return null;
+  if (!isRecord(result.data) ||
+    typeof result.data.organization_id !== "string" ||
+    typeof result.data.display_name !== "string" ||
+    typeof result.data.acronym !== "string" ||
+    typeof result.data.initials !== "string" ||
+    typeof result.data.city !== "string" ||
+    typeof result.data.current_president_name !== "string" ||
+    typeof result.data.public_contact_email !== "string") {
+    throw new OrganizationServiceError("The public organization profile RPC returned an invalid profile");
+  }
+  return {
+    organizationId: result.data.organization_id,
+    displayName: result.data.display_name,
+    acronym: result.data.acronym,
+    initials: result.data.initials,
+    city: result.data.city,
+    currentPresidentName: result.data.current_president_name,
+    publicContactEmail: result.data.public_contact_email,
+    logoUrl: optionalText(result.data.logo_url, "logo URL"),
+    publicPhone: optionalText(result.data.public_phone, "phone"),
+    website: optionalText(result.data.website, "website"),
+    description: optionalText(result.data.description, "description"),
+  };
+}

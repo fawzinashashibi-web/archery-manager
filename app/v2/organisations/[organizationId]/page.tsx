@@ -67,6 +67,13 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
               {isSecretary ? <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adhesions`}>Traiter les demandes d’adhésion →</Link> : null}
             </article>
           ) : null}
+          {organization.verificationStatus === "verified" ? (
+            <article className="v2-org-card">
+              <h3>Profil public</h3>
+              <p>Consulter les informations visibles par les visiteurs.</p>
+              <Link className="v2-org-edit-link" href={"/v2/organisations/publiques/" + organizationId}>Voir le profil public →</Link>
+            </article>
+          ) : null}
           {(isPresident || isVicePresident) ? (
             <article className="v2-org-card">
               <h3>Responsabilités et bureau</h3>
