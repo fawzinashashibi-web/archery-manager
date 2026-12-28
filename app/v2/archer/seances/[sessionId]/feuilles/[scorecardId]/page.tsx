@@ -16,13 +16,19 @@ import {listMyArcherTrainingParticipantArrows} from "@/lib/v2/archer/training-pa
 import ArcherTrainingParticipantScorecardEditor from "./scorecard-editor";
 import TrainingScorecardHeader from "@/lib/v2/shared/training-scorecard-header";
 import {saveArcherTrainingParticipantScorecardEquipmentAction,validateArcherTrainingParticipantTargetCountAction} from "@/app/v2/archer/training-participant-actions";
-export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string;nombre_valide?:string;equipement_enregistre?:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string;nombre_valide?:string;equipement_enregistre?:string;cible_validee?:string}>}){
  await connection();await requireCurrentAccount();const [{sessionId,scorecardId},query]=await Promise.all([params,searchParams]);const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
  const [courses,sheets]=await Promise.all([listMyArcherTrainingCourses(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId)]);
  const sheet=sheets.find(item=>item.id===scorecardId);if(!sheet)notFound();
  const course=courses.find(item=>item.id===sheet.course_id);if(!course)notFound();
- const arrows=await listMyArcherTrainingParticipantArrows(supabase,scorecardId);
+ const [arrows,validatedTargetsResult]=await Promise.all([
+  listMyArcherTrainingParticipantArrows(supabase,scorecardId),
+  supabase.rpc("get_my_archer_training_participant_validated_targets",{p_scorecard_id:scorecardId}),
+ ]);
+ if(validatedTargetsResult.error)throw new Error("Impossible de charger l’état de validation des cibles.");
+ const validatedTargetIds=Array.isArray(validatedTargetsResult.data)?validatedTargetsResult.data.filter((id):id is string=>typeof id==="string"):[];
+
  const snapshot=course.configuration_snapshot,ruleset=snapshot.rulesetSnapshot?.configuration;
  const shootingFormatId=snapshot.course.shootingFormatId;const format=ruleset?.shootingFormats?.find(item=>item.id===shootingFormatId);if(!shootingFormatId||!format||!ruleset)notFound();
  const photoPaths=[...new Set(snapshot.targets.flatMap(target=>[target.target.photoPath,...target.components.map(item=>item.component.photoPath)]).filter((path):path is string=>Boolean(path)))];
@@ -70,9 +76,9 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
       <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white sm:col-span-2">Valider les caractéristiques</button>
      </form>}
   </section>
-  {query.enregistre==="1"?<p className="v2-auth-success" role="status">L’impact a été enregistré.</p>:null}{query.equipement_enregistre==="1"?<p className="v2-auth-success" role="status">Les caractéristiques du tir ont été enregistrées.</p>:null}{query.nombre_valide==="1"?<p className="v2-auth-success" role="status">Le nombre de cibles de cette fiche a été validé.</p>:null}
+  {query.enregistre==="1"?<p className="v2-auth-success" role="status">L’impact a été enregistré.</p>:null}{query.cible_validee==="1"?<p className="v2-auth-success" role="status">La cible a été validée.</p>:null}{query.equipement_enregistre==="1"?<p className="v2-auth-success" role="status">Les caractéristiques du tir ont été enregistrées.</p>:null}{query.nombre_valide==="1"?<p className="v2-auth-success" role="status">Le nombre de cibles de cette fiche a été validé.</p>:null}
   {query.erreur?<p className="v2-auth-error" role="alert">{query.erreur==="equipement"?"Les caractéristiques du tir n’ont pas pu être enregistrées. Vérifiez la fiche et réessayez.":query.erreur==="validation"?"Le nombre de cibles n’a pas pu être validé. Vérifiez qu’aucun impact n’a été saisi au-delà de ce nombre.":"L’impact n’a pas pu être enregistré. Vérifiez la flèche et sa zone."}</p>:null}
   <section className="v2-org-card"><h2>Résultat de la fiche</h2><p>{summary.scoreTotal} point(s) · {summary.spotCount} spot(s) · {summary.targetsShot} cible(s) · {summary.arrowsShot} flèche(s) tirée(s)</p>{sheet.validated_target_count ? <p className="mt-2 text-sm font-medium">Nombre individuel validé : {sheet.validated_target_count} cible(s).</p> : session.training_mode==="collective" && snapshot.course.targetMode==="open" && sheet.status==="in_progress" ? <form action={validateArcherTrainingParticipantTargetCountAction} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="scorecard_id" value={sheet.id}/><label className="min-w-0 flex-1 space-y-1 text-sm">Nombre de cibles effectivement tirées par ce participant<input name="target_count" type="number" min={1} max={course.validated_target_count ?? snapshot.targets.length} required className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2" placeholder="Nombre final"/></label><button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider cette fiche</button></form> : null}</section>
-  <ArcherTrainingParticipantScorecardEditor sessionId={sessionId} scorecardId={scorecardId} lanes={lanes}/>
+  <ArcherTrainingParticipantScorecardEditor sessionId={sessionId} scorecardId={scorecardId} lanes={lanes} validatedTargetIds={validatedTargetIds}/>
  </section></main>;
 }
