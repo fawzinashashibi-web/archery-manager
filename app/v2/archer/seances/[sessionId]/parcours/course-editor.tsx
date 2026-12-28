@@ -33,6 +33,7 @@ export default function ArcherTrainingCourseEditor({
   const [selectedFormatId, setSelectedFormatId] = useState(appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
   const [selectedCategoryId, setSelectedCategoryId] = useState(appendCourse?.scoringCategoryId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.categories?.[0]?.id ?? "");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [selectedPhotoNames, setSelectedPhotoNames] = useState<Record<string, string>>({});
   const [pendingPhotoDeletions, setPendingPhotoDeletions] = useState<string[]>([]);
   const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
   const [courseDescription, setCourseDescription] = useState(appendCourse?.courseDescription ?? "");
@@ -312,16 +313,17 @@ export default function ArcherTrainingCourseEditor({
                 <button type="button" onClick={() => removeTarget(index)} className="text-sm text-red-700 underline">Supprimer</button>
               </div>
             </div>
-            <label className="block space-y-1 text-sm">Nom ou repère
-              <input required value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label className="block space-y-1 text-sm">Nom ou repère (facultatif)
+              <input value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
               <span className="block text-sm font-medium">Photo de la cible (facultative)</span>
               {target.photoPath && photoUrls[target.photoPath] ? <img src={photoUrls[target.photoPath]} alt={"Photo de la cible " + (index + 1)} className="h-32 w-full rounded-lg bg-slate-50 object-contain" /> : null}
               <div className="flex flex-wrap gap-3">
-                <label className="cursor-pointer text-sm font-medium text-blue-700 underline">{target.photoPath ? "Remplacer la photo" : "Ajouter une photo"}
-                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { void uploadPhoto(event.target.files?.[0], index); event.currentTarget.value = ""; }} />
+                <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-amber-600 focus-within:ring-offset-2">Parcourir
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) setSelectedPhotoNames((current) => ({ ...current, ["target-" + index]: file.name })); void uploadPhoto(file, index); event.currentTarget.value = ""; }} />
                 </label>
+                {selectedPhotoNames["target-" + index] ? <span className="text-xs text-slate-600">{selectedPhotoNames["target-" + index]}</span> : null}
                 {target.photoPath ? <button type="button" onClick={() => void removePhoto(target.photoPath, index)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
               </div>
             </div>
@@ -351,9 +353,10 @@ export default function ArcherTrainingCourseEditor({
                       <span className="block text-sm font-medium">Photo du composant (facultative)</span>
                       {component.photoPath && photoUrls[component.photoPath] ? <img src={photoUrls[component.photoPath]} alt={"Photo du composant " + (componentIndex + 1)} className="h-24 w-full rounded-lg bg-white object-contain" /> : null}
                       <div className="flex flex-wrap gap-3">
-                        <label className="cursor-pointer text-sm text-blue-700 underline">{component.photoPath ? "Remplacer la photo" : "Ajouter une photo"}
-                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { void uploadPhoto(event.target.files?.[0], index, componentIndex); event.currentTarget.value = ""; }} />
+                        <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400">Parcourir
+                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) setSelectedPhotoNames((current) => ({ ...current, ["component-" + index + "-" + componentIndex]: file.name })); void uploadPhoto(file, index, componentIndex); event.currentTarget.value = ""; }} />
                         </label>
+                        {selectedPhotoNames["component-" + index + "-" + componentIndex] ? <span className="text-xs text-slate-600">{selectedPhotoNames["component-" + index + "-" + componentIndex]}</span> : null}
                         {component.photoPath ? <button type="button" onClick={() => void removePhoto(component.photoPath, index, componentIndex)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
                       </div>
                     </div>
