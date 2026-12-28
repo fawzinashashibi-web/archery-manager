@@ -42,6 +42,7 @@ return <section className="v2-auth-card v2-account-card"><ArcherNav/><p classNam
           <select id="archer-equipment-type" name="item_type" defaultValue="bow">
             <option value="bow">Arc</option>
             <option value="arrow_set">Jeu de flèches</option>
+            <option value="accessory">Accessoire</option>
           </select>
           <label htmlFor="archer-equipment-label">Nom</label>
           <input id="archer-equipment-label" name="label" maxLength={120} required placeholder="Ex. Arc à poulies principal" />
