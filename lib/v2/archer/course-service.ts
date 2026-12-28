@@ -153,3 +153,12 @@ export async function saveMyArcherTrainingCourseEquipment(
  }
  return result.data;
 }
+
+export async function deleteMyArcherTrainingCourse(
+ client:ArcherTrainingCourseRpcClient,input:{courseId:string}
+):Promise<void>{
+ if(!UUID.test(input.courseId)) throw new ArcherTrainingCourseServiceError("Invalid course deletion request");
+ const result=await client.rpc("delete_my_archer_training_course",{p_course_id:input.courseId});
+ if(result.error) throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(result.data!==true) throw new ArcherTrainingCourseServiceError("The delete course RPC did not confirm deletion");
+}
