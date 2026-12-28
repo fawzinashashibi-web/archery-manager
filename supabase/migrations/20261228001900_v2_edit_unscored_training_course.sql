@@ -99,8 +99,15 @@ begin
   raise exception 'Target identifiers must be unique within a course snapshot' using errcode='22023';
  end if;
 
+ delete from public.archer_training_participant_scorecard_targets
+ where scorecard_id in (
+  select sc.id from public.archer_training_participant_scorecards sc
+  where sc.course_id=p_course_id and sc.owner_account_id=v_actor
+ );
+
  update public.archer_training_courses
- set course_name=v_name,configuration_snapshot=p_configuration_snapshot
+ set course_name=v_name,configuration_snapshot=p_configuration_snapshot,
+  validated_target_count=null,target_count_validated_at=null
  where id=p_course_id and account_id=v_actor;
 
  return p_course_id;
