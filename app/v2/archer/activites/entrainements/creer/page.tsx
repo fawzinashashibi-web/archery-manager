@@ -26,8 +26,6 @@ async function Content({ searchParams }: { searchParams: Promise<{ erreur?: stri
         <input id="training-title" name="title" minLength={2} maxLength={160} required placeholder="Ex. Entraînement du samedi matin" />
         <label htmlFor="training-location">Lieu (facultatif)</label>
         <input id="training-location" name="location" maxLength={240} placeholder="Terrain, parcours…" />
-        <label htmlFor="training-duration">Durée en minutes (facultatif)</label>
-        <input id="training-duration" name="duration_minutes" type="number" min={1} max={1440} />
         <label htmlFor="training-notes">Notes personnelles (facultatif)</label>
         <textarea id="training-notes" name="notes" maxLength={4000} rows={3} />
         <button type="submit">Créer la séance et configurer ses parcours</button>
