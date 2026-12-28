@@ -17,7 +17,7 @@ type ConfigurationDraft = { id: string; targetTypeId: string; code: string; name
 type ZoneDraft = { id: string; targetTypeId: string; code: string; name: string; isSpot: boolean };
 type RuleDraft = { id: string; categoryId: string; targetTypeId: string; targetZoneId: string; result: "hit" | "miss"; points: number };
 
-const STABLE_DATE = "2026-01-01T00:00:00.000Z";
+const snapshotDate = new Date().toISOString();
 const INITIAL_FORMAT: FormatDraft = { id: "format-1", code: "FORMAT_1", name: "Format de tir", arrowsPerShootingUnit: 2, arrowsMode: "fixed", stopAfterScoringHit: false, scoreAggregation: "sum", spotCountingEnabled: false, overrides: [] };
 const INITIAL_CATEGORY: CategoryDraft = { id: "category-1", code: "ALL", name: "Toutes catégories" };
 const INITIAL_TYPE: TargetTypeDraft = { id: "type-1", code: "3D", name: "Cible 3D", category: "3d" };
@@ -80,8 +80,8 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     rulesetName: templateName.trim() || "Modèle personnel",
     rulesetVersion: "1",
     ...(regulation === "amical" ? {} : { federationId: regulation }),
-    capturedAt: STABLE_DATE,
-    createdAt: STABLE_DATE,
+    capturedAt: snapshotDate,
+    createdAt: snapshotDate,
     configuration: {
       categories: categories.map(({ id, code, name }) => ({ id, code, name })),
       targetTypes: targetTypes.map(({ id, code, name, category }) => ({ id, code, name, category })),
