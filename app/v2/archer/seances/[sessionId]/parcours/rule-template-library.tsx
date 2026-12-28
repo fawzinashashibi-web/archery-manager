@@ -1,6 +1,7 @@
 import { deleteArcherTrainingRuleTemplateAction, saveArcherTrainingRuleTemplateAction } from "./rule-template-actions";
 import type { ArcherTrainingRuleTemplate } from "@/lib/v2/archer/rule-template-service";
 import type { ActivityRulesetSnapshot } from "@/lib/models";
+import ArcherTrainingRuleTemplateBuilder from "./rule-template-builder";
 
 type Source = { courseId: string; courseName: string; snapshot: ActivityRulesetSnapshot; regulation: "amical" | "fed-fftl" | "fed-ffta" };
 
@@ -42,6 +43,10 @@ export default function ArcherTrainingRuleTemplateLibrary({ sessionId, templates
           ))}
         </div>
       ) : <p className="text-sm text-slate-500">Créez d'abord un parcours avec un règlement pour pouvoir enregistrer sa configuration comme modèle.</p>}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold">Créer ou modifier un modèle personnel</h3>
+        <ArcherTrainingRuleTemplateBuilder sessionId={sessionId} templates={templates}/>
+      </div>
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Modèles enregistrés · {templates.length}/50</h3>
         {templates.length === 0 ? <p className="text-sm text-slate-500">Votre bibliothèque est vide.</p> : templates.map((template) => (
