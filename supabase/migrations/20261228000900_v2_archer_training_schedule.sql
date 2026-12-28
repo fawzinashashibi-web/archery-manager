@@ -19,10 +19,9 @@ begin
   'planned_end_at',s.planned_end_at,'actual_end_at',s.actual_end_at,
   'title',s.title,'location',s.location,'duration_minutes',s.duration_minutes,'notes',s.notes,
   'training_mode',s.training_mode,'created_at',s.created_at,'updated_at',s.updated_at,
-  'score_total',r.score_total,'spot_count',r.spot_count,'targets_shot',r.targets_shot,'arrows_shot',r.arrows_shot
+  'score_total',s.score_total,'spot_count',s.spot_count,'targets_shot',s.targets_shot,'arrows_shot',s.arrows_shot
  ) order by s.training_date desc,s.created_at desc,s.id),'[]'::jsonb)
  into v_result from public.archer_training_sessions s
- left join public.archer_training_results r on r.session_id=s.id and r.account_id=s.account_id
  where s.account_id=v_actor;
  return v_result;
 end;
