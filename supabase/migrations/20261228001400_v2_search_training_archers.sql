@@ -15,16 +15,20 @@ begin
   raise exception 'Collective training session not found' using errcode='42501';
  end if;
  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
-  'account_id',u.id,'first_name',pg_catalog.btrim(p.first_name),'last_name',pg_catalog.btrim(p.last_name)
- ) order by pg_catalog.lower(p.last_name),pg_catalog.lower(p.first_name),u.id),'[]'::jsonb)
+  'account_id',c.account_id,'first_name',c.first_name,'last_name',c.last_name
+ ) order by pg_catalog.lower(c.last_name),pg_catalog.lower(c.first_name),c.account_id),'[]'::jsonb)
  into v_result
- from public.user_accounts u
- join public.archer_profiles p on p.account_id=u.id
- where u.status='active' and u.id<>v_actor
-  and pg_catalog.btrim(p.first_name)<>'' and pg_catalog.btrim(p.last_name)<>''
-  and (p.first_name ilike '%'||v_query||'%' or p.last_name ilike '%'||v_query||'%')
-  and not exists(select 1 from public.archer_training_participants tp where tp.session_id=p_session_id and tp.archer_account_id=u.id)
- limit 50;
+ from (
+  select u.id as account_id,pg_catalog.btrim(p.first_name) as first_name,pg_catalog.btrim(p.last_name) as last_name
+  from public.user_accounts u
+  join public.archer_profiles p on p.account_id=u.id
+  where u.status='active' and u.id<>v_actor
+   and pg_catalog.btrim(p.first_name)<>'' and pg_catalog.btrim(p.last_name)<>''
+   and (p.first_name ilike '%'||v_query||'%' or p.last_name ilike '%'||v_query||'%')
+   and not exists(select 1 from public.archer_training_participants tp where tp.session_id=p_session_id and tp.archer_account_id=u.id)
+  order by pg_catalog.lower(p.last_name),pg_catalog.lower(p.first_name),u.id
+  limit 50
+ ) c;
  return v_result;
 end;
 $$;
