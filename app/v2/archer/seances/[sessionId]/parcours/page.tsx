@@ -77,6 +77,7 @@ export default async function ArcherTrainingCoursesPage({
             sessionId={sessionId}
             sessionDate={session.training_date}
             nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
+            templates={templates}
           />
         ) : (
           <p className="v2-org-empty">Cette séance collective utilise un parcours commun unique. Aucun second parcours ne peut être ajouté à cette séance.</p>
@@ -84,12 +85,15 @@ export default async function ArcherTrainingCoursesPage({
         {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
           const snapshot = course.configuration_snapshot;
           const formatId = snapshot.course.shootingFormatId;
+          const selectedFormat = snapshot.rulesetSnapshot?.configuration.shootingFormats?.find((format) => format.id === formatId);
           const preset = formatId === "seed-format-ifaa-animal-round" ? "animal-round"
             : formatId === "seed-format-two-shoot-ffta" ? "two-shoot-ffta"
-            : formatId === "seed-format-two-shoot" ? "two-shoot-fftl" : null;
+            : formatId === "seed-format-two-shoot" ? "two-shoot-fftl"
+            : selectedFormat?.scoreAggregation === "first_hit" ? "animal-round"
+            : snapshot.rulesetSnapshot?.federationId === "fed-ffta" ? "two-shoot-ffta" : "two-shoot-fftl";
           const federationId = snapshot.rulesetSnapshot?.federationId;
           const regulation = federationId === "fed-ffta" ? "fed-ffta" : federationId === "fed-fftl" ? "fed-fftl" : "amical";
-          if (!preset) return null;
+          if (!snapshot.rulesetSnapshot || !preset) return null;
           return (
             <ArcherTrainingCourseEditor
               key={"append-" + course.id}
@@ -104,7 +108,10 @@ export default async function ArcherTrainingCoursesPage({
                 targetCount: snapshot.targets.length,
                 regulation,
                 preset,
+                rulesetTemplateSnapshot: snapshot.rulesetSnapshot,
+                shootingFormatId: formatId,
               }}
+              templates={templates}
             />
           );
         })}
