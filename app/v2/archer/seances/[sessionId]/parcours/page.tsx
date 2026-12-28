@@ -74,7 +74,7 @@ export default async function ArcherTrainingCoursesPage({
                         <input type="hidden" name="course_id" value={course.id}/>
                         <button type="submit" className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Dupliquer</button>
                       </form> : null}
-                      <form action={deleteArcherTrainingCourseAction} onSubmit={(event) => { if (!window.confirm("Supprimer définitivement ce parcours ? Cette action est impossible si des impacts ou des feuilles de marque lui sont associés.")) event.preventDefault(); }}>
+                      <form action={deleteArcherTrainingCourseAction}>
                         <input type="hidden" name="session_id" value={sessionId}/>
                         <input type="hidden" name="course_id" value={course.id}/>
                         <button type="submit" className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700">Supprimer</button>
