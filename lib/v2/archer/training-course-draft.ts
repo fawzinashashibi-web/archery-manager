@@ -29,6 +29,7 @@ export type TrainingCourseDraft = {
   sessionDate: string;
   courseId: string;
   courseName: string;
+  courseDescription?: string;
   courseOrder: number;
   targetMode: "fixed" | "open";
   targetCount?: number;
@@ -164,7 +165,9 @@ function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string
 /** Builds an independent, V1-shaped activity snapshot from an explicitly selected training preset. */
 export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): ActivityCourseSnapshot {
   const name = draft.courseName.trim();
+  const description = draft.courseDescription?.trim() ?? "";
   if (!name || name.length > 160) throw new Error("Le nom du parcours doit contenir entre 1 et 160 caractères.");
+  if (description.length > 4000) throw new Error("La description du parcours ne peut pas dépasser 4 000 caractères.");
   if (!draft.targets.length || draft.targets.length > 1000) throw new Error("Ajoutez entre 1 et 1 000 cibles au parcours.");
   if (draft.targetMode === "fixed" && (!Number.isInteger(draft.targetCount) || !draft.targetCount || draft.targetCount < 1 || draft.targetCount > 1000)) throw new Error("Indiquez un nombre de cibles prévu entre 1 et 1 000.");
   if (draft.targetMode === "fixed" && draft.targets.length > (draft.targetCount ?? 0)) throw new Error("Le nombre de cibles configurées dépasse le nombre prévu.");
@@ -285,7 +288,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
     };
   });
   const course = {
-    id: draft.courseId, activityId: draft.sessionId, name, order: draft.courseOrder,
+    id: draft.courseId, activityId: draft.sessionId, name, ...(description ? { description } : {}), order: draft.courseOrder,
     targetMode: draft.targetMode, ...(draft.targetMode === "fixed" ? { targetCount: draft.targetCount } : {}),
     rulesetId: rulesetSnapshot.rulesetId, rulesetVersion: rulesetSnapshot.rulesetVersion, rulesetSnapshotId: rulesetSnapshot.id,
     configurationSnapshotId: undefined, shootingFormatId: format.id,
