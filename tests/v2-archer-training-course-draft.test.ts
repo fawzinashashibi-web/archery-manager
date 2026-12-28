@@ -59,6 +59,38 @@ test("captures the FFTA arrow-rank scoring overrides in the frozen ruleset", () 
   assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 20);
 });
 
+test("enforces the component limits of the selected shooting format", () => {
+  const component = (name: string) => ({ name, positionCode: "A", arrowsAllowed: "" as const });
+  assert.throws(() => buildTrainingCourseSnapshot({
+    ...base,
+    regulation: "fed-fftl",
+    rulePreset: "animal-round",
+    targets: [{
+      name: "Animal composé",
+      kind: "composite",
+      positionCodes: ["A"],
+      arrowsAllowed: "",
+      stopAfterScoringHit: "",
+      scoreAggregation: "",
+      components: [component("A"), component("B"), component("C"), component("D")],
+    }],
+  }), /dépasse la limite de 3 composant/);
+  assert.throws(() => buildTrainingCourseSnapshot({
+    ...base,
+    regulation: "fed-fftl",
+    rulePreset: "two-shoot-fftl",
+    targets: [{
+      name: "Deux tirs",
+      kind: "composite",
+      positionCodes: ["A"],
+      arrowsAllowed: "",
+      stopAfterScoringHit: "",
+      scoreAggregation: "",
+      components: [component("A"), component("B"), component("C")],
+    }],
+  }), /dépasse la limite de 2 composant/);
+});
+
 test("rejects empty targets and unnamed composite components", () => {
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targets: [] }), /Ajoutez entre 1/);
   assert.throws(() => buildTrainingCourseSnapshot({
