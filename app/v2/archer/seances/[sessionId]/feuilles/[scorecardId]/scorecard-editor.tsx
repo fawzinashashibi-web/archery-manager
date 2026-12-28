@@ -16,7 +16,7 @@ type Lane = {
   isAnimalRound: boolean;
   isTwoShoot: boolean;
   zones: Array<{ id: string; code: string; name: string; isSpot: boolean; pointsByShot: number[] }>;
-  arrows: Array<{ shotNumber: number; result: string; hitZoneId: string; isSpot: boolean }>;
+  arrows: Array<{ shotNumber: number; sequenceNumber: number; result: string; hitZoneId: string; isSpot: boolean }>;
 };
 
 function labelForZone(zone: Lane["zones"][number]) {
@@ -98,8 +98,8 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <input type="hidden" name="shot_number" value={arrow.shotNumber} />
                           <input type="hidden" name="animal_round" value={lane.isAnimalRound ? "true" : "false"} />
                           {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence)} /> : null}
-                          <div><h5 className="text-sm font-semibold">Flèche {arrow.shotNumber}</h5><p className="text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
-                          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Score de la flèche ${arrow.shotNumber}`}>
+                          <div><h5 className="text-sm font-semibold">Flèche {arrow.sequenceNumber}</h5><p className="text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
+                          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Score de la flèche ${arrow.sequenceNumber}`}>
                             <label className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
                               <input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
                               Miss · 0
