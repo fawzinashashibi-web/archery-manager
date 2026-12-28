@@ -86,7 +86,6 @@ export default function ArcherTrainingParticipantScorecardEditor({
                     {lane.arrows.map((arrow) => {
                       const selected = arrow.result === "miss" ? "miss" : arrow.hitZoneId;
                       const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
-                      const maxPoints = Math.max(0, ...lane.zones.map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0));
                       const selectedPoints = selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
                       return (
                         <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="grid gap-3 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_minmax(100px,0.5fr)] lg:items-center">
