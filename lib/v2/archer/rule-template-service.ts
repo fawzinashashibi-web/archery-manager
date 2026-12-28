@@ -51,6 +51,7 @@ export async function saveMyArcherTrainingRuleTemplate(client: RpcClient, input:
   const name = input.templateName.trim();
   const snapshot = input.configurationSnapshot;
   if (name.length < 1 || name.length > 120 ||
+    (input.templateId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.templateId)) ||
     !["amical", "fed-fftl", "fed-ffta"].includes(input.regulation) ||
     !isRecord(snapshot) || !isRecord(snapshot.configuration)) {
     throw new Error("Le nom ou le contenu du modèle est invalide.");
