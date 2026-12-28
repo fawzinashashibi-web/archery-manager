@@ -413,7 +413,7 @@ export default function ArcherTrainingCourseEditor({
                 ))}
                 <button type="button" disabled={target.components.length >= getComponentLimit()} onClick={() => addComponent(index)} className="text-sm font-medium text-blue-700 underline disabled:opacity-50">Ajouter un composant ({target.components.length}/{getComponentLimit()})</button>
               </div>
-            )
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-sm">Groupe (facultatif)
                 <select value={target.category ?? ""} onChange={(event) => updateTarget(index, { category: event.target.value || undefined })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -444,7 +444,6 @@ export default function ArcherTrainingCourseEditor({
               <button type="button" onClick={() => validateTarget(index)} disabled={Boolean(target.validated)} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{target.validated ? "Cible validée" : "Valider la cible"}</button>
               {target.validated ? <span className="text-xs font-medium text-emerald-700" role="status">Cette cible est prête.</span> : <span className="text-xs text-slate-500">Validez cette cible après avoir terminé ses informations et sa photo.</span>}
             </div>
-}}
           </article>
         ))}
       </div>
