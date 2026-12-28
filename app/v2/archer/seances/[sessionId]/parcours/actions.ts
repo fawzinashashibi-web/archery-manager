@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { appendMyArcherTrainingOpenCourseTargets, deleteMyArcherTrainingCourse, duplicateMyArcherTrainingCourse, renameMyArcherTrainingCourse, reorderMyArcherTrainingCourses, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
+import { appendMyArcherTrainingOpenCourseTargets, deleteMyArcherTrainingCourse, duplicateMyArcherTrainingCourse, renameMyArcherTrainingCourse, reorderMyArcherTrainingCourses, saveMyArcherTrainingCourse, updateMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
 function formValue(formData: FormData, key: string): string {
@@ -31,6 +31,7 @@ export async function saveArcherTrainingCourseAction(formData: FormData): Promis
   const sessionId = formValue(formData, "session_id");
   const courseName = formValue(formData, "course_name");
   const courseOrder = Number(formValue(formData, "course_order"));
+  const editCourseId = formValue(formData, "edit_course_id");
   const snapshotText = formValue(formData, "configuration_snapshot");
 
   // Reject oversized or malformed payloads before parsing or opening a database client.
@@ -51,19 +52,29 @@ export async function saveArcherTrainingCourseAction(formData: FormData): Promis
   const supabase = await createClient();
   let saveError = false;
   try {
-    await saveMyArcherTrainingCourse(supabase, {
-      sessionId,
-      courseOrder,
-      courseName,
-      configurationSnapshot: parsed as ActivityCourseSnapshot,
-    });
+    if (editCourseId) {
+      await updateMyArcherTrainingCourse(supabase, {
+        courseId: editCourseId,
+        sessionId,
+        courseOrder,
+        courseName,
+        configurationSnapshot: parsed as ActivityCourseSnapshot,
+      });
+    } else {
+      await saveMyArcherTrainingCourse(supabase, {
+        sessionId,
+        courseOrder,
+        courseName,
+        configurationSnapshot: parsed as ActivityCourseSnapshot,
+      });
+    }
   } catch {
     saveError = true;
   }
 
-  if (saveError) redirect(courseUrl(sessionId, "erreur=enregistrement"));
+  if (saveError) redirect(courseUrl(sessionId, editCourseId ? "erreur=modification" : "erreur=enregistrement"));
   await deletePendingTrainingPhotos(supabase, formData);
-  redirect(courseUrl(sessionId, "enregistre=1"));
+  redirect(courseUrl(sessionId, editCourseId ? "modifie=1" : "enregistre=1"));
 }
 
 export async function validateArcherTrainingOpenCourseTargetCountAction(formData:FormData):Promise<void>{
