@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { saveArcherTrainingParticipantArrowAction } from "@/app/v2/archer/training-participant-actions";
+import { saveArcherTrainingParticipantArrowAction, validateArcherTrainingParticipantTargetAction } from "@/app/v2/archer/training-participant-actions";
 
 type Lane = {
   targetId: string;
@@ -34,8 +34,8 @@ function arrowPoints(lane: Lane, shotNumber: number) {
 }
 
 export default function ArcherTrainingParticipantScorecardEditor({
-  sessionId, scorecardId, lanes,
-}: { sessionId: string; scorecardId: string; lanes: Lane[] }) {
+  sessionId, scorecardId, lanes, validatedTargetIds,
+}: { sessionId: string; scorecardId: string; lanes: Lane[]; validatedTargetIds: string[] }) {
   const targetGroups = Array.from(lanes.reduce((groups, lane) => {
     const group = groups.get(lane.targetId) ?? [];
     group.push(lane);
@@ -130,6 +130,17 @@ export default function ArcherTrainingParticipantScorecardEditor({
             })}
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
               <p className="text-sm font-semibold">Score cible : {targetScore} pt · Cumul : {targetCumulative} pt · {spots} spot(s)</p>
+              {validatedTargetIds.includes(targetId) ? (
+                <span className="rounded bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">✓ Validée</span>
+              ) : (
+                <form action={validateArcherTrainingParticipantTargetAction} className="m-0">
+                  <input type="hidden" name="session_id" value={sessionId}/>
+                  <input type="hidden" name="scorecard_id" value={scorecardId}/>
+                  <input type="hidden" name="target_id" value={targetId}/>
+                  <input type="hidden" name="target_number" value={targetLanes[0].targetNumber}/>
+                  <button type="submit" className="rounded-lg border border-emerald-700 px-3 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">Valider la cible</button>
+                </form>
+              )}
             </footer>
           </article>
         );
