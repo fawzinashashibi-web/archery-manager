@@ -38,8 +38,8 @@ export default async function ArcherTrainingCoursesPage({
   }));
   const photoUrls = Object.fromEntries(photoRows.filter(([, url]) => Boolean(url)));
   return (
-    <main className="v2-shell v2-auth-shell">
-      <section className="v2-auth-card v2-account-card" aria-labelledby="training-courses-title">
+    <main className="v2-shell v2-auth-shell v2-training-course-shell">
+      <section className="v2-auth-card v2-account-card v2-training-course-card" aria-labelledby="training-courses-title">
         <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements">← Retour aux entraînements</Link>
         <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT PERSONNEL</p>
         <h1 id="training-courses-title">Parcours de la séance</h1>
@@ -54,7 +54,7 @@ export default async function ArcherTrainingCoursesPage({
         {query.duplique === "1" ? <p className="v2-auth-success" role="status">Une copie indépendante du parcours a été créée. Les anciennes feuilles de marque et leurs résultats sont conservés.</p> : null}
         {query.ordre_modifie === "1" ? <p className="v2-auth-success" role="status">L’ordre des parcours a été mis à jour.</p> : null}
         {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(340px,0.42fr)_minmax(0,0.58fr)]">
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
           <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="font-semibold">Parcours ({courses.length})</h2>
