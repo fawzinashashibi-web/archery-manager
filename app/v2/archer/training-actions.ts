@@ -5,6 +5,7 @@ import {createClient} from "@/lib/supabase/server";
 import {deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,saveMyArcherTrainingArrow,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,setMyArcherTrainingMode} from "@/lib/v2/archer/training-service";
 import {listMyArcherTrainingCourses,saveMyArcherTrainingCourseEquipment,validateMyArcherTrainingOpenCourseTargetCount} from "@/lib/v2/archer/course-service";
 import {calculateArcherTrainingScorecard,type ArcherTrainingScorecardMark} from "@/lib/v2/archer/training-scorecard-calculation";
+import {ensureMyArcherTrainingSelfParticipant} from "@/lib/v2/archer/training-participant-service";
 import {buildTrainingScoringLanes} from "@/lib/data/training-score-calculation";
 function value(formData:FormData,key:string):string{return String(formData.get(key)??"").trim();}
 export async function saveArcherTrainingSessionAction(formData:FormData):Promise<void>{
@@ -29,9 +30,15 @@ export async function saveArcherTrainingSessionAction(formData:FormData):Promise
    console.error("[Archery Manager] Échec du passage en entraînement collectif",error);
    redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement&etape=mode":"/v2/archer/activites/entrainements/creer?erreur=entrainement&etape=mode");
   }
+ }else{
+  try{await ensureMyArcherTrainingSelfParticipant(supabase,savedSessionId);}
+  catch(error){
+   console.error("[Archery Manager] Échec de l’ajout de l’Archer créateur aux participants",error);
+   redirect(`/v2/archer/seances/${encodeURIComponent(savedSessionId)}?erreur=participant`);
+  }
  }
- if(sessionId)redirect("/v2/archer/activites/entrainements/journal?entrainement=1");
- redirect(`/v2/archer/seances/${encodeURIComponent(savedSessionId)}/parcours`);
+ if(sessionId)redirect(`/v2/archer/seances/${encodeURIComponent(savedSessionId)}`);
+ redirect(`/v2/archer/seances/${encodeURIComponent(savedSessionId)}`);
 }
 export async function deleteArcherTrainingSessionAction(formData:FormData):Promise<void>{
  await requireCurrentAccount();
