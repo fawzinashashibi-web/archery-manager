@@ -195,7 +195,7 @@ export default function ArcherTrainingCourseEditor({
       {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm font-medium">
           Règlement
-          <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un règlement…</option>
             <option value="amical">Amical</option>
             <option value="fed-fftl">Fédération Française de Tir Libre (FFTL)</option>
@@ -246,7 +246,14 @@ export default function ArcherTrainingCourseEditor({
           <h3 className="font-semibold">Zones de score du référentiel sélectionné</h3>
           <p className="text-xs text-slate-500">Barème de départ figé dans cet instantané. Les points affichés correspondent à la première flèche ; les éventuelles valeurs des flèches suivantes sont indiquées à part.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {getTrainingPresetScoringZones(preset).map((zone) => (
+            {(activeTemplateSnapshot ? activeTemplateSnapshot.configuration.targetZones.map((zone) => ({
+              id: zone.id ?? zone.code,
+              name: zone.name,
+              code: zone.code,
+              isSpot: Boolean(zone.isSpot),
+              points: activeTemplateSnapshot.configuration.scoringRules.find((rule) => rule.targetZoneId === zone.id && (!activeTemplateSnapshot.configuration.categories?.[0]?.id || rule.categoryId === activeTemplateSnapshot.configuration.categories[0].id))?.points ?? 0,
+              arrowOverrides: (activeTemplateSnapshot.configuration.shootingFormats?.find((format) => format.id === selectedFormatId)?.arrowScoringOverrides ?? []).filter((item) => item.targetZoneId === zone.id),
+            })) : getTrainingPresetScoringZones(preset)).map((zone) => (
               <div key={zone.id} className="rounded-md bg-slate-50 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2"><strong>{zone.name}</strong><span className="font-semibold tabular-nums">{zone.isSpot ? "Spot" : `${zone.points} pts`}</span></div>
                 <span className="text-xs text-slate-500">{zone.code}</span>
@@ -271,6 +278,23 @@ export default function ArcherTrainingCourseEditor({
             <label className="block space-y-1 text-sm">Nom ou repère
               <input required value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
+            {activeTemplateSnapshot ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="block space-y-1 text-sm">Type de cible
+                  <select value={target.targetTypeId ?? activeTemplateSnapshot.configuration.targetTypes?.[0]?.id ?? ""} onChange={(event) => updateTarget(index, {
+                    targetTypeId: event.target.value,
+                    targetConfigurationId: activeTemplateSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === event.target.value)?.id,
+                  })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                    {activeTemplateSnapshot.configuration.targetTypes?.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                  </select>
+                </label>
+                <label className="block space-y-1 text-sm">Configuration de cible
+                  <select value={target.targetConfigurationId ?? activeTemplateSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === target.targetTypeId)?.id ?? ""} onChange={(event) => updateTarget(index, { targetConfigurationId: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                    {activeTemplateSnapshot.configuration.targetConfigurations?.filter((item) => item.targetTypeId === (target.targetTypeId ?? activeTemplateSnapshot.configuration.targetTypes?.[0]?.id)).map((configuration) => <option key={configuration.id} value={configuration.id}>{configuration.name}</option>)}
+                  </select>
+                </label>
+              </div>
+            ) : null}
 
             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
               <span className="block text-sm font-medium">Photo de la cible (facultative)</span>
