@@ -114,3 +114,24 @@ test("honors target-local spot counting and the per-component maximum", () => {
   });
   assert.equal(disabled.spotCount, 0);
 });
+
+
+test("uses a participant-specific validated target count for the score summary", () => {
+  const twoTargetSnapshot = structuredClone(snapshot);
+  twoTargetSnapshot.targets.push({
+    target: { ...twoTargetSnapshot.targets[0].target, id: "target-2", number: "2" },
+    components: [],
+    positions: [],
+    componentPositions: [],
+    shootingConfigurations: [],
+  });
+  const result = calculateArcherTrainingScorecard({
+    sessionId: "session-1",
+    snapshot: twoTargetSnapshot,
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+    marks: [],
+    validatedTargetCount: 1,
+  });
+  assert.deepEqual(result, { scoreTotal: 0, spotCount: 0, targetsShot: 1, arrowsShot: 0 });
+});
