@@ -56,16 +56,37 @@ export async function saveArcherTrainingParticipantArrowAction(data:FormData):Pr
  if(!sessionId||!scorecardId)redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");
  try{
   const client=await createClient();
-  const arrowNumbers=animalRound?[1,2,3]:[shotNumber];
-  for(const currentShotNumber of arrowNumbers){
-   const selected=currentShotNumber===shotNumber;
+  if(animalRound){
+   let sequence:unknown;
+   try{sequence=JSON.parse(field(data,"animal_sequence"));}catch{throw new Error("Invalid Animal Round sequence");}
+   if(!Array.isArray(sequence)||sequence.length<1||sequence.length>3)throw new Error("Invalid Animal Round sequence");
+   let selectedFound=false;
+   const marks=sequence.map((item)=>{
+    if(!item||typeof item!=="object")throw new Error("Invalid Animal Round lane");
+    const lane=item as Record<string,unknown>;
+    const laneTargetId=String(lane.target_id??"");
+    const laneComponentId=lane.target_component_id===null?null:String(lane.target_component_id??"");
+    const lanePositionId=lane.target_position_id===null?null:String(lane.target_position_id??"");
+    const laneShotNumber=Number(lane.shot_number);
+    if(!laneTargetId||!Number.isInteger(laneShotNumber)||laneShotNumber<1||laneShotNumber>20)throw new Error("Invalid Animal Round arrow");
+    const selected=laneTargetId===targetId&&(laneComponentId??"")===(targetComponentId||"")&&(lanePositionId??"")===(targetPositionId||"")&&laneShotNumber===shotNumber;
+    if(selected)selectedFound=true;
+    return{
+     target_number:targetNumber,target_id:laneTargetId,target_component_id:laneComponentId,
+     target_position_id:lanePositionId,shot_number:laneShotNumber,
+     result:selected?result:"miss",hit_zone_id:selected&&result==="hit"?hitZoneId:null,
+     zone_code:selected&&result==="hit"?zoneCode:null,is_spot:selected&&result==="hit"&&isSpot,
+    };
+   });
+   if(!selectedFound)throw new Error("Selected arrow is not part of the Animal Round sequence");
+   const saved=await client.rpc("save_my_archer_training_animal_round_sequence",{p_scorecard_id:scorecardId,p_marks:marks});
+   if(saved.error)throw new Error(saved.error.message);
+  }else{
    await saveMyArcherTrainingParticipantArrow(client,{
     scorecardId,targetNumber,targetId,targetComponentId:targetComponentId||undefined,
-    targetPositionId:targetPositionId||undefined,shotNumber:currentShotNumber,
-    result:selected?result:"miss",
-    hitZoneId:selected&&result==="hit"?hitZoneId:undefined,
-    zoneCode:selected&&result==="hit"?zoneCode:undefined,
-    isSpot:selected&&result==="hit"&&isSpot,
+    targetPositionId:targetPositionId||undefined,shotNumber,result,
+    hitZoneId:result==="hit"?hitZoneId:undefined,zoneCode:result==="hit"?zoneCode:undefined,
+    isSpot:result==="hit"&&isSpot,
    });
   }
  }catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);}
