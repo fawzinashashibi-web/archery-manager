@@ -109,7 +109,7 @@ export default function ArcherTrainingCourseEditor({
   function addTarget() {
     const targetType = activeTemplateSnapshot?.configuration.targetTypes?.find((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id));
     const targetConfiguration = activeTemplateSnapshot?.configuration.targetConfigurations?.find((item) => item.targetTypeId === targetType?.id);
-    setTargets((current) => [...current, { name: "", targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
+    setTargets((current) => [...current, { name: "", category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
   }
   function moveTarget(index: number, direction: -1 | 1) {
     setTargets((current) => {
@@ -305,7 +305,7 @@ export default function ArcherTrainingCourseEditor({
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-medium">Cible {(appendCourse?.targetCount ?? 0) + index + 1} · {target.name || "À nommer"}</h4>
+              <h4 className="font-medium">Cible {(appendCourse?.targetCount ?? 0) + index + 1} · {target.name || "Sans nom"}</h4><p className="text-xs text-slate-500">{[target.category, target.distanceYards !== undefined ? `${target.distanceYards} yd (${(target.distanceYards * 0.9144).toFixed(2)} m)` : ""].filter(Boolean).join(" · ") || "Aucun groupe ni distance renseigné"}</p>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" disabled={index === 0} onClick={() => moveTarget(index, -1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Monter la cible">↑</button>
                 <button type="button" disabled={index === targets.length - 1} onClick={() => moveTarget(index, 1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Descendre la cible">↓</button>
@@ -316,6 +316,21 @@ export default function ArcherTrainingCourseEditor({
             <label className="block space-y-1 text-sm">Nom ou repère (facultatif)
               <input value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1 text-sm">Groupe (facultatif)
+                <select value={target.category ?? ""} onChange={(event) => updateTarget(index, { category: event.target.value || undefined })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                  <option value="">Aucun groupe</option>
+                  <option value="Groupe I">Groupe I</option>
+                  <option value="Groupe II">Groupe II</option>
+                  <option value="Groupe III">Groupe III</option>
+                  <option value="Groupe IV">Groupe IV</option>
+                </select>
+              </label>
+              <label className="block space-y-1 text-sm">Distance en yards (facultative)
+                <input type="number" min="0.01" step="any" value={target.distanceYards ?? ""} onChange={(event) => updateTarget(index, { distanceYards: event.target.value ? Number(event.target.value) : undefined })} placeholder="Ex. 30" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                {target.distanceYards !== undefined && target.distanceYards > 0 ? <span className="block text-xs text-slate-500">Soit {(target.distanceYards * 0.9144).toFixed(2)} m</span> : null}
+              </label>
+            </div>
             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
               <span className="block text-sm font-medium">Photo de la cible (facultative)</span>
               {target.photoPath && photoUrls[target.photoPath] ? <img src={photoUrls[target.photoPath]} alt={"Photo de la cible " + (index + 1)} className="h-32 w-full rounded-lg bg-slate-50 object-contain" /> : null}
