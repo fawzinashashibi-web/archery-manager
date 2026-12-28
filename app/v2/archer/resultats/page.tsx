@@ -65,8 +65,7 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
                   <p>La composition des parcours est propre à cette séance et sera figée dans son instantané.</p>
                   <Link className="v2-org-edit-link" href={`/v2/archer/seances/${session.id}/parcours`}>Consulter les parcours de cette séance <span aria-hidden="true">→</span></Link>
                 </div>
-      </details>
-              </li>
+                    </li>
             ))}
           </ul>
         )}
