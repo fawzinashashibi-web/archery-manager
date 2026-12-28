@@ -167,11 +167,32 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
     throw new Error("La date de la séance est invalide.");
   }
   const createdAt = new Date().toISOString();
-  const ruleset = RULESET[draft.rulePreset];
-  const rulesetSnapshot = buildRulesetSnapshot(draft.rulePreset, draft.courseId, draft.sessionDate, draft.regulation);
-  const format = rulesetSnapshot.configuration.shootingFormats?.[0];
+  const rulesetSnapshot: ActivityRulesetSnapshot = draft.rulesetTemplateSnapshot
+    ? {
+        ...draft.rulesetTemplateSnapshot,
+        id: crypto.randomUUID(),
+        courseId: draft.courseId,
+        capturedAt: createdAt,
+        activityDate: draft.sessionDate,
+        scoringRuleValidity: "complete",
+        createdAt,
+        configuration: draft.rulesetTemplateSnapshot.configuration,
+      }
+    : buildRulesetSnapshot(draft.rulePreset, draft.courseId, draft.sessionDate, draft.regulation);
+  const format = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === draft.shootingFormatId)
+    ?? rulesetSnapshot.configuration.shootingFormats?.[0];
   if (!format) throw new Error("Le format de tir du référentiel est absent.");
+  const defaultTargetType = rulesetSnapshot.configuration.targetTypes?.[0];
+  const defaultTargetConfiguration = rulesetSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === defaultTargetType?.id);
+  if (!defaultTargetType || !defaultTargetConfiguration) throw new Error("Le référentiel doit contenir au moins un type et une configuration de cible.");
+  const categoryId = rulesetSnapshot.configuration.categories?.[0]?.id;
   const targets: ActivityTargetSnapshot[] = draft.targets.map((item, index) => {
+    const selectedTargetType = rulesetSnapshot.configuration.targetTypes?.find((entry) => entry.id === item.targetTypeId) ?? defaultTargetType;
+    const selectedTargetConfiguration = rulesetSnapshot.configuration.targetConfigurations?.find((entry) => entry.id === item.targetConfigurationId && entry.targetTypeId === selectedTargetType.id)
+      ?? rulesetSnapshot.configuration.targetConfigurations?.find((entry) => entry.targetTypeId === selectedTargetType.id);
+    if (!selectedTargetConfiguration) throw new Error(`La configuration de cible de la cible ${index + 1} est absente du règlement.`);
+    const targetTypeSnapshot = { ...selectedTargetType, isActive: true, createdAt: CREATED_AT };
+    const targetConfigurationSnapshot = { ...selectedTargetConfiguration, isActive: true, createdAt: CREATED_AT };
     const targetId = crypto.randomUUID();
     const positionCodes = [...new Set(item.positionCodes.map((code) => code.trim().toUpperCase()).filter(Boolean))];
     if (!positionCodes.length || positionCodes.length > 12 || positionCodes.some((code) => code.length > 8)) {
@@ -197,11 +218,11 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
     }
     const target = isComposite
       ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
-      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
+      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
       return {
-        component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: TARGET_TYPE_ID, targetConfigurationId: TARGET_CONFIGURATION_ID, name: componentDraft.name.trim(), ...(componentDraft.photoPath ? { photoPath: componentDraft.photoPath } : {}), createdAt },
+        component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, name: componentDraft.name.trim(), ...(componentDraft.photoPath ? { photoPath: componentDraft.photoPath } : {}), createdAt },
         targetType: { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d" as const, isActive: true, createdAt: CREATED_AT },
         targetConfiguration: { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
       };
@@ -243,9 +264,9 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   const course = {
     id: draft.courseId, activityId: draft.sessionId, name, order: draft.courseOrder,
     targetMode: draft.targetMode, ...(draft.targetMode === "fixed" ? { targetCount: draft.targetCount } : {}),
-    rulesetId: draft.regulation === "amical" ? "training-amical-" + draft.rulePreset : ruleset.id, rulesetVersion: ruleset.version, rulesetSnapshotId: rulesetSnapshot.id,
+    rulesetId: rulesetSnapshot.rulesetId, rulesetVersion: rulesetSnapshot.rulesetVersion, rulesetSnapshotId: rulesetSnapshot.id,
     configurationSnapshotId: undefined, shootingFormatId: format.id,
-    scoringCategoryId: draft.regulation === "amical" ? "training-amical-category-" + draft.rulePreset : CATEGORY_IDS[draft.rulePreset], createdAt, updatedAt: createdAt,
+    scoringCategoryId: categoryId, createdAt, updatedAt: createdAt,
   };
   return {
     id: crypto.randomUUID(), activityId: draft.sessionId, courseId: draft.courseId,
