@@ -6,6 +6,8 @@ import {notFound} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {buildTrainingScoringLanes} from "@/lib/data/training-score-calculation";
+import {resolveArrowPoints,resolveSequenceArrowNumber} from "@/lib/data/shooting-configuration";
+import {getTrainingScoreFormatKind,selectTrainingScoreZones} from "@/lib/data/training-score-options";
 import {calculateArcherTrainingScorecard,type ArcherTrainingScorecardMark} from "@/lib/v2/archer/training-scorecard-calculation";
 import {listMyArcherTrainingCourses} from "@/lib/v2/archer/course-service";
 import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
@@ -27,21 +29,30 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
  const photoRows=await Promise.all(photoPaths.map(async path=>{const {data}=await supabase.storage.from("archer-training-target-photos").createSignedUrl(path,3600);return[path,data?.signedUrl??""] as const;}));
  const photoUrls=Object.fromEntries(photoRows.filter(([,url])=>Boolean(url)));
  const effectiveTargetCount=sheet.validated_target_count!==null&&course.validated_target_count!==null?Math.min(sheet.validated_target_count,course.validated_target_count):sheet.validated_target_count??course.validated_target_count;const orderedTargets=snapshot.targets.slice().sort((a,b)=>a.target.number.localeCompare(b.target.number,undefined,{numeric:true}));const visibleTargets=effectiveTargetCount===null||effectiveTargetCount===undefined?orderedTargets:orderedTargets.slice(0,effectiveTargetCount);
- const lanes=visibleTargets.flatMap(target=>buildTrainingScoringLanes(target,format).map(lane=>{
-  const component=target.components.find(item=>item.component.id===lane.componentId);
-  const position=target.positions.find(item=>item.id===lane.positionId);
-  const zones=ruleset.targetZones.filter(zone=>zone.targetTypeId===lane.targetTypeId&&Boolean(zone.id)).map(zone=>{
-   const rule=ruleset.scoringRules.find(item=>item.targetTypeId===lane.targetTypeId&&item.targetZoneId===zone.id&&(!snapshot.course.scoringCategoryId||item.categoryId===snapshot.course.scoringCategoryId));
-   const override=format.arrowScoringOverrides?.find(item=>item.targetZoneId===zone.id&&item.shotNumber===1);
-   return{id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot)||zone.code.toUpperCase()==="SPOT",points:override?.points??rule?.points??0};
+ const scoreFormatKind=getTrainingScoreFormatKind(format,snapshot.rulesetSnapshot?.rulesetName);
+ const lanes=visibleTargets.flatMap(target=>{
+  const targetLanes=buildTrainingScoringLanes(target,format);
+  return targetLanes.map((lane,laneIndex)=>{
+   const component=target.components.find(item=>item.component.id===lane.componentId);
+   const position=target.positions.find(item=>item.id===lane.positionId);
+   const allowedZones=selectTrainingScoreZones(ruleset.targetZones,lane.targetTypeId,format,snapshot.rulesetSnapshot?.rulesetName)
+    .filter(zone=>typeof zone.id==="string");
+   const scoringRules=ruleset.scoringRules.filter(rule=>rule.result==="hit"&&!ruleset.targetZones.some(zone=>zone.id===rule.targetZoneId&&(zone.isSpot||zone.code.trim().toUpperCase()==="SPOT")));
+   const zones=allowedZones.map(zone=>({
+    id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot)||zone.code.toUpperCase()==="SPOT",
+    pointsByShot:Array.from({length:lane.arrowsAllowed},(_,index)=>{
+     const sequenceNumber=resolveSequenceArrowNumber(targetLanes,laneIndex,index+1);
+     return resolveArrowPoints({format,rules:scoringRules,categoryId:snapshot.course.scoringCategoryId,categoryIds:(ruleset.categories??[]).map(item=>item.id),targetTypeId:lane.targetTypeId,targetZoneId:zone.id!,shotNumber:sequenceNumber});
+    }),
+   }));
+   return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
+    componentId:lane.componentId??"",positionId:lane.positionId??"",
+    label:[component?.component.name,position?.code?`Voie ${position.code}`:null].filter(Boolean).join(" · ")||"Cible simple",
+    arrowsAllowed:lane.arrowsAllowed,isAnimalRound:scoreFormatKind==="animal_round",isTwoShoot:scoreFormatKind==="two_shoot",zones,
+    arrows:Array.from({length:lane.arrowsAllowed},(_,index)=>{const shotNumber=index+1;const mark=arrows.find(item=>item.target_id===lane.targetId&&(item.target_component_id??"")===(lane.componentId??"")&&(item.target_position_id??"")===(lane.positionId??"")&&item.shot_number===shotNumber);return{shotNumber,result:mark?.result??"",hitZoneId:mark?.hit_zone_id??"",isSpot:mark?.is_spot??false};})
+   };
   });
-  return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
-   componentId:lane.componentId??"",positionId:lane.positionId??"",
-   label:[component?.component.name,position?.code?`Voie ${position.code}`:null].filter(Boolean).join(" · ")||"Cible simple",
-   arrowsAllowed:lane.arrowsAllowed,zones,
-   arrows:Array.from({length:lane.arrowsAllowed},(_,index)=>{const shotNumber=index+1;const mark=arrows.find(item=>item.target_id===lane.targetId&&(item.target_component_id??"")===(lane.componentId??"")&&(item.target_position_id??"")===(lane.positionId??"")&&item.shot_number===shotNumber);return{shotNumber,result:mark?.result??"",hitZoneId:mark?.hit_zone_id??""};})
-  };
- }));
+ });
  const marks:ArcherTrainingScorecardMark[]=arrows.map(item=>({id:item.id,targetId:item.target_id,targetComponentId:item.target_component_id??undefined,targetPositionId:item.target_position_id??undefined,shotNumber:item.shot_number,result:item.result,hitZoneId:item.hit_zone_id??undefined,isSpot:item.is_spot,createdAt:item.created_at}));
  const summary=calculateArcherTrainingScorecard({sessionId,snapshot,shootingFormatId:shootingFormatId as string,scoringCategoryId:snapshot.course.scoringCategoryId,marks,validatedTargetCount:effectiveTargetCount??undefined});
  return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
