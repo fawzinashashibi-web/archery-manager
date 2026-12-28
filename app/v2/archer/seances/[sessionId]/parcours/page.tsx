@@ -15,7 +15,7 @@ export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; enregistre?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; erreur?: string }>;
 }) {
   await requireCurrentAccount();
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
