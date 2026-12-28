@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
-import { deleteArcherTrainingSessionAction, saveArcherTrainingResultAction, saveArcherTrainingSessionAction } from "../training-actions";
+import { deleteArcherTrainingSessionAction } from "../training-actions";
 
 async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ entrainement?: string; entrainement_supprime?: string; resultat?: string; erreur?: string; feuille?: string }> }) {
   await connection();
@@ -65,41 +65,7 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
                   <p>La composition des parcours est propre à cette séance et sera figée dans son instantané.</p>
                   <Link className="v2-org-edit-link" href={`/v2/archer/seances/${session.id}/parcours`}>Consulter les parcours de cette séance <span aria-hidden="true">→</span></Link>
                 </div>
-                <details>
-                  <summary>Modifier cette séance</summary>
-                  <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
-                    <input type="hidden" name="session_id" value={session.id}/>
-                    <label htmlFor={"training-mode-"+session.id}>Type d’entraînement</label>
-                    <select id={"training-mode-"+session.id} name="training_mode" defaultValue={session.training_mode}><option value="individual">Entraînement individuel</option><option value="collective">Entraînement collectif</option></select>
-                    <label htmlFor={"training-start-"+session.id}>Date et heure de début</label>
-                    <input id={"training-start-"+session.id} name="starts_at" type="datetime-local" defaultValue={session.planned_start_at?.slice(0,16)??(session.training_date+"T00:00")} required/>
-                    <label htmlFor={"training-end-"+session.id}>Date et heure de fin prévue (facultatif)</label>
-                    <input id={"training-end-"+session.id} name="ends_at" type="datetime-local" defaultValue={session.planned_end_at?.slice(0,16)??""}/>
-                    <label htmlFor={"training-title-"+session.id}>Intitulé</label>
-                    <input id={"training-title-"+session.id} name="title" minLength={2} maxLength={160} defaultValue={session.title} required/>
-                    <label htmlFor={"training-location-"+session.id}>Lieu</label>
-                    <input id={"training-location-"+session.id} name="location" maxLength={240} defaultValue={session.location??""}/>
-                    <label htmlFor={"training-duration-"+session.id}>Durée en minutes</label>
-                    <input id={"training-duration-"+session.id} name="duration_minutes" type="number" min={1} max={1440} defaultValue={session.duration_minutes??""}/>
-                    <label htmlFor={"training-notes-"+session.id}>Notes personnelles</label>
-                    <textarea id={"training-notes-"+session.id} name="notes" maxLength={4000} rows={3} defaultValue={session.notes}/>
-                    <button type="submit">Enregistrer les modifications</button>
-                  </form>
-                  <form action={saveArcherTrainingResultAction} className="v2-auth-form">
-                    <h4>Résultat de la séance</h4>
-                    <input type="hidden" name="session_id" value={session.id}/>
-                    <label htmlFor={"training-score-"+session.id}>Score total en points (laisser vide pour effacer)</label>
-                    <input id={"training-score-"+session.id} name="score_total" type="number" min={0} max={100000} defaultValue={session.score_total??""}/>
-                    <label htmlFor={"training-spots-"+session.id}>Spots (facultatif)</label>
-                    <input id={"training-spots-"+session.id} name="spot_count" type="number" min={0} max={10000} defaultValue={session.spot_count??""}/>
-                    <label htmlFor={"training-targets-"+session.id}>Cibles tirées (facultatif)</label>
-                    <input id={"training-targets-"+session.id} name="targets_shot" type="number" min={1} max={1000} defaultValue={session.targets_shot??""}/>
-                    <label htmlFor={"training-arrows-"+session.id}>Flèches tirées (facultatif)</label>
-                    <input id={"training-arrows-"+session.id} name="arrows_shot" type="number" min={1} max={10000} defaultValue={session.arrows_shot??""}/>
-                    <button type="submit">Enregistrer le résultat</button>
-                  </form>
-
-                </details>
+      </details>
               </li>
             ))}
           </ul>
