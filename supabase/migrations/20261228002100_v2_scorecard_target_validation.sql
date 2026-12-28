@@ -1,19 +1,6 @@
 -- Per-target validation state for participant scorecards, matching the V1 workflow.
 begin;
 
-create table public.archer_training_participant_scorecard_targets (
- scorecard_id uuid not null references public.archer_training_participant_scorecards(id) on delete cascade,
- target_id uuid not null,
- target_number integer not null check(target_number between 1 and 1000),
- validated_at timestamptz not null default pg_catalog.clock_timestamp(),
- primary key(scorecard_id,target_id)
-);
-create index archer_training_participant_scorecard_targets_order_idx
- on public.archer_training_participant_scorecard_targets(scorecard_id,target_number);
-alter table public.archer_training_participant_scorecard_targets enable row level security;
-alter table public.archer_training_participant_scorecard_targets force row level security;
-revoke all on table public.archer_training_participant_scorecard_targets from public,anon,authenticated,service_role;
-
 create function public.get_my_archer_training_participant_validated_targets(p_scorecard_id uuid)
 returns jsonb
 language plpgsql
