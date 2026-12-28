@@ -194,7 +194,7 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
         activityDate: draft.activityDate,
         scoringRuleValidity: "complete",
         createdAt,
-        configuration: draft.rulesetTemplateSnapshot.configuration,
+        configuration: structuredClone(draft.rulesetTemplateSnapshot.configuration),
       }
     : buildRulesetSnapshot(draft.rulePreset!, draft.courseId, draft.activityDate, draft.regulation);
   const format = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === draft.shootingFormatId)
