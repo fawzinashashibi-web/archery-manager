@@ -223,3 +223,25 @@
   .v2-calendar-day small { font-size:8px; overflow-wrap:anywhere; }
   .v2-calendar-event .v2-org-card-top { flex-direction:row; }
 }
+
+
+/* Espace de configuration des parcours : une vraie largeur de travail, pas une carte d'authentification. */
+.v2-auth-shell.v2-training-course-shell {
+  display: block;
+  min-height: 100vh;
+  padding: 24px clamp(14px, 2.5vw, 40px);
+}
+.v2-auth-card.v2-training-course-card {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: clamp(16px, 2vw, 32px);
+}
+.v2-training-course-card > .grid {
+  width: 100%;
+}
+@media (max-width: 1023px) {
+  .v2-auth-shell.v2-training-course-shell {
+    padding: 16px 12px;
+  }
+}
