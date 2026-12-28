@@ -203,19 +203,42 @@ export default function ArcherTrainingCourseEditor({
           </select>
         </label>
         <label className="block space-y-1 text-sm font-medium">
+          Modèle personnel (facultatif)
+          <select value={selectedTemplateId} onChange={(event) => {
+            const id = event.target.value;
+            setSelectedTemplateId(id);
+            const template = templates.find((item) => item.id === id);
+            if (template) {
+              const firstFormat = template.configuration_snapshot.configuration.shootingFormats?.[0];
+              setRegulation(template.regulation);
+              setSelectedFormatId(firstFormat?.id ?? "");
+              setPreset(template.regulation === "fed-ffta" ? "two-shoot-ffta" : firstFormat?.scoreAggregation === "first_hit" ? "animal-round" : "two-shoot-fftl");
+            } else {
+              setSelectedFormatId("");
+              setPreset("");
+            }
+            setRulesValidated(false);
+          }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+            <option value="">Aucun modèle personnel</option>
+            {templates.map((template) => <option key={template.id} value={template.id}>{template.template_name}</option>)}
+          </select>
+          <span className="block text-xs font-normal text-slate-500">Un modèle personnel remplace le référentiel de départ et sera copié dans le nouvel instantané du parcours.</span>
+        </label>
+        <label className="block space-y-1 text-sm font-medium">
           Format de tir
-          <select required disabled={!regulation} value={preset} onChange={(event) => { setPreset(event.target.value as TrainingCourseRulePreset | ""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select required disabled={!regulation} value={activeTemplateSnapshot ? selectedFormatId : preset} onChange={(event) => { if (activeTemplateSnapshot) setSelectedFormatId(event.target.value); else setPreset(event.target.value as TrainingCourseRulePreset | ""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un format…</option>
-            {regulation === "fed-ffta" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
-            {regulation === "fed-fftl" || regulation === "amical" ? <option value="animal-round">Animal Round</option> : null}
-            {regulation === "fed-fftl" || regulation === "amical" ? <option value="two-shoot-fftl">Two-shoot FFTL</option> : null}
-            {regulation === "amical" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
+            {activeTemplateSnapshot ? activeTemplateSnapshot.configuration.shootingFormats?.map((format) => <option key={format.id} value={format.id}>{format.name}</option>) : null}
+            {!activeTemplateSnapshot && regulation === "fed-ffta" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
+            {!activeTemplateSnapshot && (regulation === "fed-fftl" || regulation === "amical") ? <option value="animal-round">Animal Round</option> : null}
+            {!activeTemplateSnapshot && (regulation === "fed-fftl" || regulation === "amical") ? <option value="two-shoot-fftl">Two-shoot FFTL</option> : null}
+            {!activeTemplateSnapshot && regulation === "amical" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
           </select>
           <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
       <div className="flex flex-wrap items-center gap-3">
-        {!appendCourse ? <button type="button" disabled={!regulation || !preset} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
+        {!appendCourse ? <button type="button" disabled={!regulation || !(activeTemplateSnapshot ? selectedFormatId : preset)} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
         {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
       </div>
       {preset && rulesValidated && (
