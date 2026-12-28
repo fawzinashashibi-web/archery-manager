@@ -180,7 +180,7 @@ export default function ArcherTrainingCourseEditor({
         setError("");
         try {
           if (!regulation || (!activeTemplateSnapshot && !preset)) throw new Error("Choisissez un règlement puis un format de tir.");
-          if (regulation !== "amical" && !PRESETS.some((item) => item.value === preset && item.regulation === regulation)) throw new Error("Le format choisi ne correspond pas au règlement.");
+          if (preset && regulation !== "amical" && !PRESETS.some((item) => item.value === preset && item.regulation === regulation)) throw new Error("Le format choisi ne correspond pas au règlement.");
           const snapshot = buildTrainingCourseSnapshot({
             sessionId,
             sessionDate,
