@@ -48,7 +48,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
    return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
     componentId:lane.componentId??"",positionId:lane.positionId??"",
     label:[component?.component.name,position?.code?`Voie ${position.code}`:null].filter(Boolean).join(" · ")||"Cible simple",
-    arrowsAllowed:lane.arrowsAllowed,isAnimalRound:scoreFormatKind==="animal_round",isTwoShoot:scoreFormatKind==="two_shoot",zones,
+    arrowsAllowed:lane.arrowsAllowed,scoreAggregation:target.shootingConfigurations.find(item=>item.configuration.shootingFormatId===shootingFormatId)?.configuration.scoreAggregation??format.scoreAggregation??"sum",isAnimalRound:scoreFormatKind==="animal_round",isTwoShoot:scoreFormatKind==="two_shoot",zones,
     arrows:Array.from({length:lane.arrowsAllowed},(_,index)=>{const shotNumber=index+1;const mark=arrows.find(item=>item.target_id===lane.targetId&&(item.target_component_id??"")===(lane.componentId??"")&&(item.target_position_id??"")===(lane.positionId??"")&&item.shot_number===shotNumber);return{shotNumber,result:mark?.result??"",hitZoneId:mark?.hit_zone_id??"",isSpot:mark?.is_spot??false};})
    };
   });
