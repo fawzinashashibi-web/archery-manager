@@ -7,7 +7,7 @@ import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
 import {listMyArcherTrainingCourses} from "@/lib/v2/archer/course-service";
-import {listMyArcherTrainingParticipants} from "@/lib/v2/archer/training-participant-service";
+import {listMyArcherTrainingParticipants,ensureMyArcherTrainingSelfParticipant} from "@/lib/v2/archer/training-participant-service";
 import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/training-participant-scorecard-service";
 
 export default async function ArcherTrainingOverviewPage({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<{erreur?:string}>}){
@@ -16,6 +16,7 @@ export default async function ArcherTrainingOverviewPage({params,searchParams}:{
  const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);
  const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
+ if(session.training_mode==="individual") await ensureMyArcherTrainingSelfParticipant(supabase,sessionId);
  const [courses,participants,scorecards]=await Promise.all([
   listMyArcherTrainingCourses(supabase,sessionId),
   listMyArcherTrainingParticipants(supabase,sessionId),
