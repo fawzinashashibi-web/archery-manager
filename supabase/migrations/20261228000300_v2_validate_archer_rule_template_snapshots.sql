@@ -96,7 +96,7 @@ begin
         where z->>'id'=x->>'targetZoneId' and z->>'targetTypeId'=x->>'targetTypeId')
       or coalesce(x->>'result','') not in ('hit','miss')
       or coalesce(pg_catalog.jsonb_typeof(x->'points'),'')<>'number'
-      or (x->>'points')::numeric<0)
+      or case when pg_catalog.jsonb_typeof(x->'points')='number' then (x->>'points')::numeric<0 else false end)
     or exists(select 1 from pg_catalog.jsonb_array_elements(v_rules) x
       group by x->>'id' having pg_catalog.count(*)>1) then
     raise exception 'A scoring rule in the rule template is invalid' using errcode='22023';
@@ -108,8 +108,8 @@ begin
       or pg_catalog.btrim(coalesce(x->>'code',''))=''
       or pg_catalog.btrim(coalesce(x->>'name',''))=''
       or coalesce(pg_catalog.jsonb_typeof(x->'arrowsPerShootingUnit'),'')<>'number'
-      or (x->>'arrowsPerShootingUnit')::numeric not between 1 and 12
-      or (x->>'arrowsPerShootingUnit')::numeric<>pg_catalog.trunc((x->>'arrowsPerShootingUnit')::numeric)
+      or case when pg_catalog.jsonb_typeof(x->'arrowsPerShootingUnit')='number' then (x->>'arrowsPerShootingUnit')::numeric not between 1 and 12 else false end
+      or case when pg_catalog.jsonb_typeof(x->'arrowsPerShootingUnit')='number' then (x->>'arrowsPerShootingUnit')::numeric<>pg_catalog.trunc((x->>'arrowsPerShootingUnit')::numeric) else false end
       or coalesce(x->>'arrowsMode','') not in ('fixed','up_to')
       or coalesce(pg_catalog.jsonb_typeof(x->'stopAfterScoringHit'),'')<>'boolean'
       or coalesce(x->>'scoreAggregation','') not in ('sum','first_hit')
@@ -128,11 +128,11 @@ begin
     loop
       if pg_catalog.jsonb_typeof(v_override)<>'object'
         or coalesce(pg_catalog.jsonb_typeof(v_override->'shotNumber'),'')<>'number'
-        or (v_override->>'shotNumber')::numeric not between 1 and 12
-        or (v_override->>'shotNumber')::numeric<>pg_catalog.trunc((v_override->>'shotNumber')::numeric)
+        or case when pg_catalog.jsonb_typeof(v_override->'shotNumber')='number' then (v_override->>'shotNumber')::numeric not between 1 and 12 else false end
+        or case when pg_catalog.jsonb_typeof(v_override->'shotNumber')='number' then (v_override->>'shotNumber')::numeric<>pg_catalog.trunc((v_override->>'shotNumber')::numeric) else false end
         or not exists(select 1 from pg_catalog.jsonb_array_elements(v_zones) z where z->>'id'=v_override->>'targetZoneId')
         or coalesce(pg_catalog.jsonb_typeof(v_override->'points'),'')<>'number'
-        or (v_override->>'points')::numeric<0 then
+        or case when pg_catalog.jsonb_typeof(v_override->'points')='number' then (v_override->>'points')::numeric<0 else false end then
         raise exception 'An arrow scoring override in the rule template is invalid' using errcode='22023';
       end if;
     end loop;
