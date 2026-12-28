@@ -21,9 +21,10 @@ export default async function ArcherTrainingOverviewPage({params,searchParams}:{
   listMyArcherTrainingParticipants(supabase,sessionId),
   listMyArcherTrainingParticipantScorecards(supabase,sessionId),
  ]);
- const activeParticipants=participants.filter(item=>item.status==="present");
+ const activeParticipants=participants.filter(item=>item.status!=="withdrawn");
+ const activeParticipantIds=new Set(activeParticipants.map(item=>item.id));
  const totalSheets=activeParticipants.length*courses.length;
- const completedSheets=scorecards.filter(item=>item.status==="completed").length;
+ const completedSheets=scorecards.filter(item=>activeParticipantIds.has(item.participant_id)&&item.status==="completed").length;
  const start=session.planned_start_at?new Date(session.planned_start_at).getTime():new Date(session.training_date+"T00:00:00").getTime();
  const end=session.planned_end_at?new Date(session.planned_end_at).getTime():null;
  const now=Date.now();
