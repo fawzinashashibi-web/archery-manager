@@ -11,6 +11,8 @@ export type TrainingCourseComponentDraft = {
 };
 export type TrainingCourseTargetDraft = {
   name: string;
+  category?: string;
+  distanceYards?: number;
   targetTypeId?: string;
   targetConfigurationId?: string;
   kind: "simple" | "composite";
@@ -249,8 +251,8 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
       throw new Error(`Le nombre de flèches autorisées par composant de la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
     const target = isComposite
-      ? { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
-      : { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
+      ? { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), ...(item.category ? { category: item.category } : {}), ...(item.distanceYards === undefined ? {} : { distanceYards: item.distanceYards }), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
+      : { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), ...(item.category ? { category: item.category } : {}), ...(item.distanceYards === undefined ? {} : { distanceYards: item.distanceYards }), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
       return {
