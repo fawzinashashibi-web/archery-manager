@@ -70,7 +70,7 @@ function makeFormat(preset: TrainingCourseRulePreset): ShootingFormatSnapshot {
     additionalRules: {
       maxComponents: 3, maxShootingUnits: 3, maxTotalArrows: 3,
       shootingUnitArrowDistribution: { singleUnit: 3, multipleUnits: 1 },
-      componentArrowDistribution: { oneComponent: "up_to_3_successive_arrows", twoComponents: "up_to_2_arrows_in_sequence", threeComponents: "one_arrow_per_component" },
+      componentArrowDistribution: { oneComponent: "up_to_3_successive_arrows", twoComponents: "one_arrow_per_component", threeComponents: "one_arrow_per_component" },
     },
   };
   if (preset === "two-shoot-fftl") return {
