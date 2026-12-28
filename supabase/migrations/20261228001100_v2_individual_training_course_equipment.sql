@@ -19,6 +19,7 @@ begin
  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
   'id',c.id,'session_id',c.session_id,'course_order',c.course_order,'course_name',c.course_name,
   'configuration_snapshot',c.configuration_snapshot,'created_at',c.created_at,
+  'validated_target_count',c.validated_target_count,
   'bow_type',c.bow_type,'sight_used',c.sight_used,'equipment_confirmed_at',c.equipment_confirmed_at
  ) order by c.course_order,c.id),'[]'::jsonb)
  into v_result from public.archer_training_courses c
