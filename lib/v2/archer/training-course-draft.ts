@@ -186,7 +186,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   const format = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === draft.shootingFormatId)
     ?? rulesetSnapshot.configuration.shootingFormats?.[0];
   if (!format) throw new Error("Le format de tir du référentiel est absent.");
-  const defaultTargetType = rulesetSnapshot.configuration.targetTypes?.[0];
+  const defaultTargetType = rulesetSnapshot.configuration.targetTypes?.find((type) => rulesetSnapshot.configuration.targetConfigurations?.some((item) => item.targetTypeId === type.id));
   const defaultTargetConfiguration = rulesetSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === defaultTargetType?.id);
   if (!defaultTargetType || !defaultTargetConfiguration) throw new Error("Le référentiel doit contenir au moins un type et une configuration de cible.");
   const categoryId = rulesetSnapshot.configuration.categories?.[0]?.id;
