@@ -46,11 +46,11 @@ from pg_catalog.jsonb_array_elements(public.get_my_archer_training_participant_s
 where sheet.value->>'course_order'='1'
 limit 1;
 select extensions.throws_ok(
- $$$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,2,'miss',null,null,false)$$,
+ $$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,2,'miss',null,null,false)$$,
  '22023',null,'an arrow beyond the frozen shooting-format quota is rejected'
 );
 select extensions.lives_ok(
- $$$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,1,'miss',null,null,false)$$,
+ $$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,1,'miss',null,null,false)$$,
  'an arrow within the frozen shooting-format quota is accepted'
 );
 reset role;
