@@ -62,12 +62,12 @@ export default function ArcherTrainingParticipantScorecardEditor({
                   <div><h4 className="text-sm font-semibold">Flèche {arrow.shotNumber}</h4><p className="text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
                   <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Score de la flèche ${arrow.shotNumber}`}>
                     <label className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
-                      <input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} />
+                      <input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
                       Miss · 0
                     </label>
                     {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).map((zone) => (
                       <label key={zone.id} className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
-                        <input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} />
+                        <input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
                         {labelForZone(zone)} · {zone.pointsByShot[arrow.shotNumber - 1]} pt
                       </label>
                     ))}
@@ -75,7 +75,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                   <div className="flex items-center gap-3 lg:justify-end">
                     {(lane.isAnimalRound || lane.isTwoShoot) ? (
                       <label className="inline-flex items-center gap-1 text-xs">
-                        <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || selectedPoints !== maxPoints} />
+                        <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
                         Spot
                       </label>
                     ) : null}
