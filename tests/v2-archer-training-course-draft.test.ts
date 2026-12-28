@@ -130,3 +130,59 @@ test("continues target numbering when appending to an existing Open course", () 
   });
   assert.equal(snapshot.targets[0]?.target.number, "9");
 });
+
+
+test("builds a course from a private ruleset snapshot with the selected format, category and target configuration", () => {
+  const source = buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl" });
+  const template = structuredClone(source.rulesetSnapshot!);
+  template.rulesetId = "private-archer-ruleset";
+  template.rulesetName = "Mon règlement personnel";
+  template.configuration.targetTypes = [
+    { id: "type-paper", code: "PAPER", name: "Cible papier", category: "paper" },
+    { id: "type-custom-3d", code: "CUSTOM_3D", name: "Cible 3D personnalisée", category: "3d" },
+  ];
+  template.configuration.targetConfigurations = [
+    { id: "paper-config", targetTypeId: "type-paper", code: "PAPER_A", name: "Papier A" },
+    { id: "custom-3d-config", targetTypeId: "type-custom-3d", code: "ANIMAL_A", name: "Animal A" },
+  ];
+  template.configuration.categories = [
+    { id: "category-adult", code: "ADULT", name: "Adultes" },
+    { id: "category-youth", code: "YOUTH", name: "Jeunes" },
+  ];
+  template.configuration.targetZones = [
+    { id: "custom-kill", targetTypeId: "type-custom-3d", code: "KILL", name: "Kill", order: 1 },
+  ];
+  template.configuration.scoringRules = [
+    { id: "adult-kill", categoryId: "category-adult", targetTypeId: "type-custom-3d", targetZoneId: "custom-kill", result: "hit", points: 25 },
+    { id: "youth-kill", categoryId: "category-youth", targetTypeId: "type-custom-3d", targetZoneId: "custom-kill", result: "hit", points: 20 },
+  ];
+  template.configuration.shootingFormats = [
+    { ...template.configuration.shootingFormats![0], id: "custom-format-one", code: "CUSTOM_ONE", name: "Format personnalisé 1" },
+    { ...template.configuration.shootingFormats![0], id: "custom-format-two", code: "CUSTOM_TWO", name: "Format personnalisé 2", scoreAggregation: "first_hit" },
+  ];
+
+  const snapshot = buildTrainingCourseSnapshot({
+    ...base,
+    regulation: "fed-fftl",
+    rulePreset: "two-shoot-fftl",
+    rulesetTemplateSnapshot: template,
+    shootingFormatId: "custom-format-two",
+    scoringCategoryId: "category-youth",
+    targets: [{
+      ...base.targets[0],
+      targetTypeId: "type-custom-3d",
+      targetConfigurationId: "custom-3d-config",
+    }],
+  });
+
+  assert.equal(snapshot.rulesetSnapshot?.rulesetId, "private-archer-ruleset");
+  assert.equal(snapshot.rulesetSnapshot?.rulesetName, "Mon règlement personnel");
+  assert.equal(snapshot.course.shootingFormatId, "custom-format-two");
+  assert.equal(snapshot.course.scoringCategoryId, "category-youth");
+  assert.equal(snapshot.targets[0]?.target.targetTypeId, "type-custom-3d");
+  assert.equal(snapshot.targets[0]?.target.targetConfigurationId, "custom-3d-config");
+  assert.equal(snapshot.targets[0]?.targetType?.id, "type-custom-3d");
+  assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.categoryId === "category-youth")?.points, 20);
+  assert.notEqual(snapshot.rulesetSnapshot?.id, template.id);
+  assert.equal(snapshot.rulesetSnapshot?.courseId, base.courseId);
+});
