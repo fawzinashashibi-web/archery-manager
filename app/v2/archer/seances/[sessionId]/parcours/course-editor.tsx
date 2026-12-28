@@ -40,6 +40,7 @@ export default function ArcherTrainingCourseEditor({
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(appendCourse?.regulation ?? "");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(appendCourse?.preset ?? "");
   const [rulesValidated, setRulesValidated] = useState(Boolean(appendCourse));
+  const rulesReady = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
   const [courseStarted, setCourseStarted] = useState(Boolean(appendCourse));
   const [targetMode, setTargetMode] = useState<"fixed" | "open">(appendCourse ? "open" : "fixed");
   const [targetCount, setTargetCount] = useState("");
@@ -363,7 +364,7 @@ export default function ArcherTrainingCourseEditor({
         </label>
       </section> : null}
       <div className="flex flex-wrap items-center gap-3">
-        {!appendCourse ? <button type="button" disabled={!regulation || !(activeTemplateSnapshot ? selectedFormatId : preset)} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
+        {!appendCourse ? <button type="button" disabled={!regulation || !(activeTemplateSnapshot ? selectedFormatId : preset)} onClick={() => { setRulesValidated(true); }} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
         {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
       </div>
       <div className="space-y-3">
@@ -373,7 +374,7 @@ export default function ArcherTrainingCourseEditor({
             <label className="block space-y-1 text-xs font-medium text-slate-600">Insérer au rang
               <input type="number" min="1" max={targets.length + 1} value={targetInsertAt} onChange={(event) => setTargetInsertAt(event.target.value)} placeholder={String(targets.length + 1)} className="w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm" />
             </label>
-            <button type="button" onClick={addTarget} disabled={!rulesValidated || (targetMode === "fixed" && targets.length >= Number(targetCount))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
+            <button type="button" onClick={addTarget} disabled={!rulesReady || (targetMode === "fixed" && targets.length >= Number(targetCount))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
           </div>
         </div>
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
