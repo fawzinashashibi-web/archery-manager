@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseTargetDraft } from "../lib/v2/archer/training-course-draft";
+import { buildActivityCourseSnapshot, buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseTargetDraft } from "../lib/v2/archer/training-course-draft";
 
 const base = {
   sessionId: "11111111-1111-4111-8111-111111111111",
@@ -13,6 +13,24 @@ const base = {
   targetCount: 1,
   targets: [{ name: "Cible 1", kind: "simple" as const, positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [] }] satisfies TrainingCourseTargetDraft[],
 };
+
+test("builds a shared activity course snapshot independently of the Archer training adapter", () => {
+  const snapshot = buildActivityCourseSnapshot({
+    activityId: "33333333-3333-4333-8333-333333333333",
+    activityDate: "2026-12-27",
+    courseId: base.courseId,
+    courseName: "Parcours de compétition",
+    courseOrder: 1,
+    targetMode: "fixed",
+    targetCount: 1,
+    regulation: "fed-fftl",
+    rulePreset: "animal-round",
+    targets: base.targets,
+  });
+  assert.equal(snapshot.activityId, "33333333-3333-4333-8333-333333333333");
+  assert.equal(snapshot.course.activityId, snapshot.activityId);
+  assert.equal(snapshot.targets[0]?.target.activityId, snapshot.activityId);
+});
 
 test("builds an immutable V1-shaped simple target snapshot with explicit FFTL format", () => {
   const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl" });
