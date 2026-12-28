@@ -4,7 +4,7 @@ import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus} from "@/lib/v2/archer/training-participant-service";
 import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";
-import {validateMyArcherTrainingParticipantScorecardTargetCount} from "@/lib/v2/archer/training-participant-scorecard-service";
+import {saveMyArcherTrainingParticipantScorecardEquipment,validateMyArcherTrainingParticipantScorecardTargetCount} from "@/lib/v2/archer/training-participant-scorecard-service";
 function field(data:FormData,key:string):string{return String(data.get(key)??"").trim();}
 function back(sessionId:string,status:string):never{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/participants?${status}`);}
 export async function addArcherTrainingParticipantAction(data:FormData):Promise<void>{
@@ -66,4 +66,24 @@ export async function validateArcherTrainingParticipantTargetCountAction(data:Fo
  try{await validateMyArcherTrainingParticipantScorecardTargetCount(await createClient(),{scorecardId,targetCount});}
  catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=validation`);}
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?nombre_valide=1`);
+}
+
+export async function saveArcherTrainingParticipantScorecardEquipmentAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=field(data,"session_id"),scorecardId=field(data,"scorecard_id");
+ const bowRaw=field(data,"bow_type"),sightRaw=field(data,"sight_used");
+ const allowed=["","compound","recurve","longbow","historical_bow"];
+ if(!sessionId||!scorecardId||!allowed.includes(bowRaw)||!["","true","false"].includes(sightRaw)){
+  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=equipement`);
+ }
+ try{
+  await saveMyArcherTrainingParticipantScorecardEquipment(await createClient(),{
+   scorecardId,
+   bowType:bowRaw===""?null:bowRaw as "compound"|"recurve"|"longbow"|"historical_bow",
+   sightUsed:sightRaw===""?null:sightRaw==="true",
+  });
+ }catch{
+  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=equipement`);
+ }
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?equipement_enregistre=1`);
 }
