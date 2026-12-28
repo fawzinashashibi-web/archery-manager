@@ -13,11 +13,13 @@ async function Content({ searchParams }: { searchParams: Promise<{ erreur?: stri
       <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements">← Retour aux entraînements</Link>
       <p className="v2-eyebrow">ESPACE ARCHER · NOUVELLE SÉANCE</p>
       <h1>Créer un Entraînement</h1>
-      <p className="v2-auth-intro">Créez une séance à la fois. Après son enregistrement, vous pourrez définir un parcours (individuel : plusieurs parcours possibles) et leur composition de cibles. Pour préparer plusieurs séances, recommencez cette opération.</p>
+      <p className="v2-auth-intro">Créez une séance à la fois. Renseignez ses dates prévues de début et de fin ; vous pourrez ensuite définir un ou plusieurs parcours et leur composition de cibles.</p>
       {query.erreur === "entrainement" ? <p className="v2-auth-error" role="alert">La séance n’a pas pu être créée. Vérifiez les informations saisies.</p> : null}
       <form action={saveArcherTrainingSessionAction} className="v2-auth-form">
-        <label htmlFor="training-date">Date de la séance</label>
-        <input id="training-date" name="training_date" type="date" required />
+        <label htmlFor="training-start">Date et heure de début</label>
+        <input id="training-start" name="starts_at" type="datetime-local" required />
+        <label htmlFor="training-end">Date et heure de fin prévue (facultatif)</label>
+        <input id="training-end" name="ends_at" type="datetime-local" />
         <label htmlFor="training-mode">Type d’entraînement</label>
         <select id="training-mode" name="training_mode" defaultValue="individual" required><option value="individual">Entraînement individuel</option><option value="collective">Entraînement collectif</option></select>
         <label htmlFor="training-title">Intitulé</label>

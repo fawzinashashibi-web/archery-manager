@@ -1,6 +1,9 @@
 export interface ArcherTrainingSession {
   id: string;
   training_date: string;
+  planned_start_at: string | null;
+  planned_end_at: string | null;
+  actual_end_at: string | null;
   title: string;
   location: string | null;
   duration_minutes: number | null;
@@ -29,9 +32,17 @@ function validDate(value:string):boolean{
  const parsed=new Date(Date.UTC(year,month-1,day));
  return parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day;
 }
+function validLocalDateTime(value:string):boolean{
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(value))return false;
+ const [date,time]=value.split("T"),[year,month,day]=date.split("-").map(Number),[hour,minute,second=0]=time.split(":").map(Number);
+ const parsed=new Date(Date.UTC(year,month-1,day,hour,minute,second));
+ return parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day&&parsed.getUTCHours()===hour&&parsed.getUTCMinutes()===minute&&parsed.getUTCSeconds()===second;
+}
 function parseSession(value:unknown):ArcherTrainingSession{
  if(!record(value)||typeof value.id!=="string"||!UUID.test(value.id)||
   typeof value.training_date!=="string"||!validDate(value.training_date)||
+  ![value.planned_start_at,value.planned_end_at].every((v)=>v===null||(typeof v==="string"&&validLocalDateTime(v)))||
+  !(value.actual_end_at===null||typeof value.actual_end_at==="string")||
   typeof value.title!=="string"||!(value.location===null||typeof value.location==="string")||
   !(value.duration_minutes===null||(typeof value.duration_minutes==="number"&&Number.isInteger(value.duration_minutes)&&value.duration_minutes>=1&&value.duration_minutes<=1440))||
   typeof value.notes!=="string"||
@@ -49,17 +60,18 @@ export async function listMyArcherTrainingSessions(client:ArcherTrainingSessionR
  return result.data.map(parseSession);
 }
 export async function saveMyArcherTrainingSession(client:ArcherTrainingSessionRpcClient,input:{
- sessionId?:string;trainingDate:string;title:string;location?:string;durationMinutes?:number|null;notes?:string;
+ sessionId?:string;trainingDate:string;startsAt:string;endsAt?:string;title:string;location?:string;durationMinutes?:number|null;notes?:string;
 }):Promise<string>{
  const title=input.title.trim(),location=input.location?.trim()||null,notes=input.notes?.trim()??"",duration=input.durationMinutes??null;
  if((input.sessionId!==undefined&&!UUID.test(input.sessionId))||!validDate(input.trainingDate)||
+  !validLocalDateTime(input.startsAt)||(input.endsAt!==undefined&&(!validLocalDateTime(input.endsAt)||input.endsAt<input.startsAt))||input.startsAt.slice(0,10)!==input.trainingDate||
   title.length<2||title.length>160||(location!==null&&location.length>240)||
   (duration!==null&&(!Number.isInteger(duration)||duration<1||duration>1440))||notes.length>4000){
   throw new ArcherTrainingSessionServiceError("Invalid personal training session");
  }
- const result=await client.rpc("save_my_archer_training_session",{
+ const result=await client.rpc("save_my_archer_training_session_with_schedule",{
   p_training_date:input.trainingDate,p_title:title,p_location:location,p_duration_minutes:duration,
-  p_notes:notes,p_session_id:input.sessionId??null,
+  p_notes:notes,p_session_id:input.sessionId??null,p_starts_at:input.startsAt,p_ends_at:input.endsAt??null,
  });
  if(result.error)throw new ArcherTrainingSessionServiceError(result.error.message,result.error.code);
  if(typeof result.data!=="string"||!UUID.test(result.data))throw new ArcherTrainingSessionServiceError("The save session RPC did not return a valid UUID");

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(8);
+select extensions.plan(10);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
 ('69000000-0000-4000-8000-000000000001','authenticated','authenticated','journal-one@example.test','x',now(),'{}','{}',now(),now()),
 ('69000000-0000-4000-8000-000000000002','authenticated','authenticated','journal-two@example.test','x',now(),'{}','{}',now(),now());
@@ -15,6 +15,11 @@ select extensions.lives_ok(
 );
 select extensions.is(jsonb_array_length(public.get_my_archer_training_sessions()),1,'the owner can list its personal training sessions');
 select extensions.is(public.get_my_archer_training_sessions()->0->>'title','Séance parcours','the owner receives its session details');
+select extensions.lives_ok(
+ $select public.save_my_archer_training_session_with_schedule(date '2026-12-20','Séance planifiée','Terrain club',null,'', (select id from journal_created), timestamp '2026-12-20 09:00', timestamp '2026-12-20 12:30')$,
+ 'the owner can store planned start and end separately from the actual closure'
+);
+select extensions.is(public.get_my_archer_training_sessions()->0->>'planned_end_at','2026-12-20T12:30:00','the journal returns the planned end timestamp');
 select extensions.lives_ok(
  $$select public.save_my_archer_training_session(date '2026-12-21','Séance corrigée','Terrain extérieur',75,'Notes modifiées',(select id from journal_created))$$,
  'the owner can update its own training session'

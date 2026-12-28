@@ -9,16 +9,16 @@ import {buildTrainingScoringLanes} from "@/lib/data/training-score-calculation";
 function value(formData:FormData,key:string):string{return String(formData.get(key)??"").trim();}
 export async function saveArcherTrainingSessionAction(formData:FormData):Promise<void>{
  await requireCurrentAccount();
- const sessionId=value(formData,"session_id"),trainingDate=value(formData,"training_date"),title=value(formData,"title");
- const location=value(formData,"location"),durationRaw=value(formData,"duration_minutes"),notes=value(formData,"notes");
+ const sessionId=value(formData,"session_id"),startsAt=value(formData,"starts_at"),endsAt=value(formData,"ends_at"),title=value(formData,"title");
+ const trainingDate=startsAt.slice(0,10),location=value(formData,"location"),durationRaw=value(formData,"duration_minutes"),notes=value(formData,"notes");
  const trainingMode=value(formData,"training_mode")||"individual";
  const duration=durationRaw===""?null:Number(durationRaw);
- if(!trainingDate||!title||(duration!==null&&(!Number.isInteger(duration)||duration<1||duration>1440))||
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startsAt)||!trainingDate||!title||(endsAt!==""&&(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(endsAt)||endsAt<startsAt))||(duration!==null&&(!Number.isInteger(duration)||duration<1||duration>1440))||
   location.length>240||notes.length>4000||!["individual","collective"].includes(trainingMode))redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement":"/v2/archer/activites/entrainements/creer?erreur=entrainement");
  const supabase=await createClient();
  let savedSessionId:string;
  try{
-  savedSessionId=await saveMyArcherTrainingSession(supabase,{...(sessionId?{sessionId}:{}),trainingDate,title,location,durationMinutes:duration,notes});
+  savedSessionId=await saveMyArcherTrainingSession(supabase,{...(sessionId?{sessionId}:{}),trainingDate,startsAt,endsAt:endsAt||undefined,title,location,durationMinutes:duration,notes});
   await setMyArcherTrainingMode(supabase,savedSessionId,trainingMode as "individual"|"collective");
  }catch{redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement":"/v2/archer/activites/entrainements/creer?erreur=entrainement");}
  if(sessionId)redirect("/v2/archer/activites/entrainements/journal?entrainement=1");
