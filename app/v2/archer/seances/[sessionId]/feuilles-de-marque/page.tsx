@@ -11,16 +11,17 @@ import {listMyArcherTrainingParticipants} from "@/lib/v2/archer/training-partici
 import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/training-participant-scorecard-service";
 import {listMyArcherTrainingParticipantArrows} from "@/lib/v2/archer/training-participant-arrow-service";
 import {calculateArcherTrainingScorecard,type ArcherTrainingScorecardMark} from "@/lib/v2/archer/training-scorecard-calculation";
+import {createMissingArcherTrainingScorecardsAction} from "@/app/v2/archer/training-participant-actions";
 
-export default async function ArcherTrainingScorecardsPage({params}:{params:Promise<{sessionId:string}>}){
- await connection();await requireCurrentAccount();const {sessionId}=await params;const supabase=await createClient();
+export default async function ArcherTrainingScorecardsPage({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<{fiches_creees?:string;erreur?:string}>}){
+ await connection();await requireCurrentAccount();const [{sessionId},query]=await Promise.all([params,searchParams]);const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
  const [courses,participants,scorecards]=await Promise.all([
   listMyArcherTrainingCourses(supabase,sessionId),
   listMyArcherTrainingParticipants(supabase,sessionId),
   listMyArcherTrainingParticipantScorecards(supabase,sessionId),
  ]);
- const active=participants.filter(item=>item.status==="present");
+ const active=participants.filter(item=>item.status!=="withdrawn");
  const grouped=await Promise.all(courses.map(async course=>{
   const sheets=scorecards.filter(sheet=>sheet.course_id===course.id);
   const rows=await Promise.all(sheets.map(async sheet=>{
@@ -43,10 +44,13 @@ export default async function ArcherTrainingScorecardsPage({params}:{params:Prom
   <p className="v2-eyebrow">ESPACE ARCHER · GESTION DE L’ACTIVITÉ</p><h1>Feuilles de marque</h1>
   <p className="v2-auth-intro">{session.title}</p>
   <p className="my-3 text-sm text-slate-600">Chaque parcours possède sa propre fiche par participant. Tous les parcours de cet entraînement sont présentés ci-dessous.</p>
-  <section className="v2-org-card"><h2 className="font-semibold">Création des fiches</h2><p className="mt-1 text-sm">{courses.length} parcours · {active.length} participant(s) actif(s) · une fiche par participant et par parcours.</p><p className="mt-1 text-sm font-medium">{completed} / {total} fiche(s) terminée(s)</p><p className="mt-2 text-xs text-slate-500">Les fiches manquantes sont générées automatiquement à l’ajout d’un participant ou d’un parcours.</p></section>
+  {query.fiches_creees!==undefined?<p className="v2-auth-success" role="status">{Number(query.fiches_creees)} fiche(s) manquante(s) créée(s).</p>:null}
+  {query.erreur==="creation"?<p className="v2-auth-error" role="alert">Les fiches manquantes n’ont pas pu être créées.</p>:null}
+  <section className="v2-org-card"><h2 className="font-semibold">Création des fiches</h2><p className="mt-1 text-sm">{courses.length} parcours · {active.length} participant(s) actif(s) · une fiche par participant et par parcours.</p><p className="mt-1 text-sm font-medium">{completed} / {total} fiche(s) terminée(s)</p><form action={createMissingArcherTrainingScorecardsAction} className="mt-3"><input type="hidden" name="session_id" value={sessionId}/><button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Créer les fiches manquantes de tous les parcours</button></form></section>
   {courses.length===0?<p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-slate-600">Aucun parcours n’est encore configuré. <Link className="underline" href={`/v2/archer/seances/${sessionId}/parcours`}>Configurer les parcours</Link>.</p>:null}
   <div className="mt-5 space-y-5">{grouped.map(({course,rows})=><section className="v2-org-empty" key={course.id}>
    <h2>{course.course_order}. {course.course_name}</h2><p className="text-sm text-slate-600">{course.configuration_snapshot.targets.length} cible(s) dans ce parcours · {rows.length} / {active.length} fiche(s) créée(s)</p>
+   {rows.length<active.length?<form action={createMissingArcherTrainingScorecardsAction} className="mt-2"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={course.id}/><button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Créer les fiches manquantes ({active.length-rows.length})</button></form>:null}
    {rows.length===0?<p className="mt-2 text-sm">Aucune fiche créée pour ce parcours.</p>:<div className="mt-3 space-y-3">{rows.map(({sheet,arrows,score,spots})=><article className="v2-org-card" key={sheet.id}>
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{sheet.participant_first_name} {sheet.participant_last_name}</h3><p className="text-xs text-slate-500">{sheet.participant_is_visitor?"Visiteur":"Archer"}</p></div><span className="v2-org-status is-verified">{sheet.status==="completed"?"Terminée":"En cours"}</span></div>
     <p className="mt-2 font-semibold">{score} points</p><p className="text-sm text-slate-600">{spots} spot(s)</p><p className="text-sm text-slate-600">{new Set(arrows.map(item=>item.target_id)).size} cible(s) · {arrows.length} flèche(s) tirée(s)</p>
