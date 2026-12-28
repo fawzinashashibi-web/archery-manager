@@ -6,6 +6,7 @@ import type { ShotRecord } from "../lib/models";
 const shot = (id: string, shotNumber: number, hitZoneId: string): ShotRecord => ({
   id,
   targetId: "target-1",
+  scoreSheetId: "score-sheet-1",
   shotNumber,
   result: "hit",
   hitZoneId,
