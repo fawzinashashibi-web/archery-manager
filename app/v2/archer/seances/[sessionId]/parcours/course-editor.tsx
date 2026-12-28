@@ -19,6 +19,7 @@ export default function ArcherTrainingCourseEditor({
   nextOrder,
   appendCourse,
   editCourse,
+  initialPhotoUrls,
   templates,
   clearDraft = false,
 }: {
@@ -26,6 +27,7 @@ export default function ArcherTrainingCourseEditor({
   sessionDate: string;
   nextOrder: number;
   templates: ArcherTrainingRuleTemplate[];
+  initialPhotoUrls?: Record<string, string>;
   clearDraft?: boolean;
   appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
   editCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetMode: "fixed" | "open"; targetCount?: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset | ""; rulesetTemplateSnapshot: ActivityRulesetSnapshot; shootingFormatId: string; scoringCategoryId?: string; targets: TrainingCourseTargetDraft[] };
@@ -36,7 +38,7 @@ export default function ArcherTrainingCourseEditor({
   const activeTemplateSnapshot = editCourse?.rulesetTemplateSnapshot ?? appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
   const [selectedFormatId, setSelectedFormatId] = useState(editCourse?.shootingFormatId ?? appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
   const [selectedCategoryId, setSelectedCategoryId] = useState(editCourse?.scoringCategoryId ?? appendCourse?.scoringCategoryId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.categories?.[0]?.id ?? "");
-  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>(initialPhotoUrls ?? {});
   const [selectedPhotoNames, setSelectedPhotoNames] = useState<Record<string, string>>({});
   const [pendingPhotoDeletions, setPendingPhotoDeletions] = useState<string[]>([]);
   const [courseName, setCourseName] = useState(editCourse?.courseName ?? appendCourse?.courseName ?? "");
@@ -326,7 +328,7 @@ export default function ArcherTrainingCourseEditor({
           });
           formData.set("session_id", sessionId);
           formData.set("course_name", courseName);
-          formData.set("course_order", String(appendCourse?.courseOrder ?? nextOrder));
+          formData.set("course_order", String(editCourse?.courseOrder ?? appendCourse?.courseOrder ?? nextOrder));
           formData.set("configuration_snapshot", JSON.stringify(snapshot));
           formData.set("deleted_photo_paths", JSON.stringify(pendingPhotoDeletions));
           if (appendCourse) formData.set("course_id", appendCourse.id);
@@ -377,7 +379,7 @@ export default function ArcherTrainingCourseEditor({
         <h3 className="font-semibold sm:col-span-2">Règlement et format du parcours</h3>
         <label className="block min-w-0 space-y-1 text-sm font-medium">
           Règlement
-          <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select required disabled={Boolean(editCourse)} value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un règlement…</option>
             <option value="amical">Amical</option>
             <option value="fed-fftl">Fédération Française de Tir Libre (FFTL)</option>
@@ -386,7 +388,7 @@ export default function ArcherTrainingCourseEditor({
         </label>
         <label className="block space-y-1 text-sm font-medium">
           Format de tir
-          <select required disabled={!regulation} value={activeTemplateSnapshot ? "custom:" + selectedTemplateId : preset} onChange={(event) => {
+          <select required disabled={!regulation || Boolean(editCourse)} value={activeTemplateSnapshot ? "custom:" + selectedTemplateId : preset} onChange={(event) => {
             const value = event.target.value;
             if (value.startsWith("custom:")) {
               const template = templates.find((item) => item.id === value.slice(7));
@@ -406,6 +408,7 @@ export default function ArcherTrainingCourseEditor({
             setRulesValidated(false);
           }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un format…</option>
+            {editCourse ? <option value="custom:__edit__">Configuration enregistrée</option> : null}
             {regulation === "fed-ffta" ? <option value="two-shoot-ffta">FFTA 2-shoot</option> : null}
             {(regulation === "fed-fftl" || regulation === "amical") ? <option value="animal-round">Animal Round</option> : null}
             {(regulation === "fed-fftl" || regulation === "amical") ? <option value="two-shoot-fftl">FFTL 2-shoot</option> : null}
