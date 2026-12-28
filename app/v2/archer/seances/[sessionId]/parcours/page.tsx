@@ -42,7 +42,7 @@ export default async function ArcherTrainingCoursesPage({
   return (
     <main className="v2-shell v2-auth-shell v2-training-course-shell">
       <section className="v2-auth-card v2-account-card v2-training-course-card" aria-labelledby="training-courses-title">
-        <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements">← Retour aux entraînements</Link>
+        <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}`}>← Retour à la gestion de l’entraînement</Link>
         <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT PERSONNEL</p>
         <h1 id="training-courses-title">Parcours de la séance</h1>
         <p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(session.training_date + "T12:00:00Z"))}{session.planned_start_at ? " · " + session.planned_start_at.slice(11,16) : ""}{session.planned_end_at ? " – " + session.planned_end_at.slice(11,16) : ""}</p>
@@ -168,7 +168,7 @@ export default async function ArcherTrainingCoursesPage({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2>{course.course_order}. {course.course_name}</h2>
-                    <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
+
                   </div>
                   <p>{snapshot.targets.length} cible(s) configurée(s) · {snapshot.course.targetMode === "open" ? "parcours libre (Open)" : `${snapshot.course.targetCount ?? snapshot.targets.length} cible(s) prévues`}</p>
                   {snapshot.course.description ? <p className="mt-1 text-sm text-slate-600">{snapshot.course.description}</p> : null}
