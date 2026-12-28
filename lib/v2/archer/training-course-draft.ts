@@ -36,6 +36,7 @@ export type TrainingCourseDraft = {
   rulePreset: TrainingCourseRulePreset;
   rulesetTemplateSnapshot?: ActivityRulesetSnapshot;
   shootingFormatId?: string;
+  scoringCategoryId?: string;
   targets: TrainingCourseTargetDraft[];
 };
 
@@ -189,7 +190,8 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   const defaultTargetType = rulesetSnapshot.configuration.targetTypes?.find((type) => rulesetSnapshot.configuration.targetConfigurations?.some((item) => item.targetTypeId === type.id));
   const defaultTargetConfiguration = rulesetSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === defaultTargetType?.id);
   if (!defaultTargetType || !defaultTargetConfiguration) throw new Error("Le référentiel doit contenir au moins un type et une configuration de cible.");
-  const categoryId = rulesetSnapshot.configuration.categories?.[0]?.id;
+  const categoryId = draft.scoringCategoryId ?? rulesetSnapshot.configuration.categories?.[0]?.id;
+  if (categoryId && !rulesetSnapshot.configuration.categories?.some((category) => category.id === categoryId)) throw new Error("La catégorie choisie est absente du règlement.");
   const targets: ActivityTargetSnapshot[] = draft.targets.map((item, index) => {
     const selectedTargetType = rulesetSnapshot.configuration.targetTypes?.find((entry) => entry.id === item.targetTypeId) ?? defaultTargetType;
     const selectedTargetConfiguration = rulesetSnapshot.configuration.targetConfigurations?.find((entry) => entry.id === item.targetConfigurationId && entry.targetTypeId === selectedTargetType.id)
