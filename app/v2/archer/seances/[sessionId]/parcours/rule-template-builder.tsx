@@ -93,6 +93,17 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     setFormats(loadedFormats.length ? loadedFormats : [INITIAL_FORMAT]);
   }
 
+  const normalizedTemplateName = templateName.trim();
+  const duplicateTemplateName = templates.some((template) =>
+    template.id !== templateId &&
+    template.template_name.trim().toLocaleLowerCase() === normalizedTemplateName.toLocaleLowerCase()
+  );
+  const templateLimitReached = templates.length >= 50;
+  const canSaveTemplate = normalizedTemplateName.length > 0 &&
+    normalizedTemplateName.length <= 120 &&
+    !duplicateTemplateName &&
+    (Boolean(templateId) || !templateLimitReached);
+
   const snapshotDate = new Date().toISOString();
   const snapshot: ActivityRulesetSnapshot = {
     id: "personal-template-snapshot",
@@ -258,9 +269,16 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
           {rules.length > 1 ? <button type="button" onClick={() => setRules((items) => items.filter((item) => item.id !== rule.id))} className="text-xs text-red-700 underline">Supprimer</button> : <span/>}
         </div>)}
       </section>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
-        <p className="text-xs text-slate-500">Le modèle reste privé à votre compte. Les parcours existants conservent leurs propres règles figées.</p>
-        <button type="submit" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white">Enregistrer le modèle</button>
+      <div className="flex flex-col gap-3 border-t border-slate-200 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-slate-500">Le modèle reste privé à votre compte. Les parcours existants conservent leurs propres règles figées.</p>
+          <p className="text-xs font-medium text-slate-600">{templates.length} / 50 modèles enregistrés</p>
+        </div>
+        {duplicateTemplateName ? <p role="alert" className="text-sm text-red-700">Un modèle porte déjà ce nom dans votre bibliothèque.</p> : null}
+        {templateLimitReached && !templateId ? <p role="alert" className="text-sm text-amber-800">La bibliothèque contient déjà 50 modèles. Supprimez-en un pour en créer un nouveau ; vous pouvez toujours modifier un modèle existant.</p> : null}
+        <div className="flex justify-end">
+          <button type="submit" disabled={!canSaveTemplate} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Enregistrer le modèle</button>
+        </div>
       </div>
     </form>
   );
