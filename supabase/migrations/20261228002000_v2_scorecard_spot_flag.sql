@@ -95,6 +95,9 @@ begin
   is_spot=excluded.is_spot,updated_at=pg_catalog.clock_timestamp()
  returning id into v_id;
 
+ delete from public.archer_training_participant_scorecard_targets
+ where scorecard_id=p_scorecard_id and target_id=p_target_id;
+
  return v_id;
 end;
 $$;
