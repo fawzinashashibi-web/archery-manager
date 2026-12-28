@@ -6,14 +6,13 @@ import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
 import {listMyArcherTrainingParticipants} from "@/lib/v2/archer/training-participant-service";
-import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/training-participant-scorecard-service";
 import {searchMyArcherTrainingCandidates} from "@/lib/v2/archer/training-participant-service";
 import {addArcherTrainingParticipantByAccountAction,addArcherTrainingVisitorAction,removeArcherTrainingParticipantAction,updateArcherTrainingParticipantStatusAction} from "../../../training-participant-actions";
 type Query={archer_ajoute?:string;visiteur_ajoute?:string;supprime?:string;statut_enregistre?:string;erreur?:string;q?:string};
 async function Content({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<Query>}){
  await connection();await requireCurrentAccount();const {sessionId}=await params;const query=await searchParams;const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
- const [participants,scorecards,candidates]=await Promise.all([listMyArcherTrainingParticipants(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId),session.training_mode==="collective"&&query.q&&query.q.trim().length>=2?searchMyArcherTrainingCandidates(supabase,{sessionId,query:query.q}):Promise.resolve([])]);
+ const [participants,candidates]=await Promise.all([listMyArcherTrainingParticipants(supabase,sessionId),session.training_mode==="collective"&&query.q&&query.q.trim().length>=2?searchMyArcherTrainingCandidates(supabase,{sessionId,query:query.q}):Promise.resolve([])]);
  return <section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}`}>← Retour à la gestion de l’entraînement</Link>
   <p className="v2-eyebrow">ESPACE ARCHER · PARTICIPANTS</p>
@@ -22,7 +21,7 @@ async function Content({params,searchParams}:{params:Promise<{sessionId:string}>
   {query.visiteur_ajoute==="1"?<p className="v2-auth-success" role="status">Le visiteur a été ajouté à la séance.</p>:null}
   {query.supprime==="1"?<p className="v2-auth-success" role="status">Le participant a été retiré de la séance.</p>:null}
   {query.statut_enregistre==="1"?<p className="v2-auth-success" role="status">Le statut du participant a été enregistré.</p>:null}
-  {query.erreur?<p className="v2-auth-error" role="alert">{query.erreur==="archer"?"Aucun compte Archer actif correspondant à cette adresse n’a été trouvé, ou cet archer participe déjà à la séance.":query.erreur==="visiteur"?"Le visiteur n’a pas pu être ajouté. Vérifiez son prénom et son nom.":"La modification de la liste des participants a échoué."}</p>:null}
+  {query.erreur?<p className="v2-auth-error" role="alert">{query.erreur==="archer"?"Aucun Archer actif correspondant à cette recherche n’a été trouvé, ou cet archer participe déjà à la séance.":query.erreur==="visiteur"?"Le visiteur n’a pas pu être ajouté. Vérifiez son prénom et son nom.":"La modification de la liste des participants a échoué."}</p>:null}
   {session.training_mode==="collective" ? <>
   <section className="v2-org-empty"><h2>Rechercher un Archer</h2>
    <p>Recherchez dans les comptes Archer actifs de l’application par prénom ou par nom. Seuls le prénom et le nom seront affichés dans cette séance.</p>
