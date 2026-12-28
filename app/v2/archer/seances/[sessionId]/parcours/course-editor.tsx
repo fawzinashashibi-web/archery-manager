@@ -24,13 +24,14 @@ export default function ArcherTrainingCourseEditor({
   sessionDate: string;
   nextOrder: number;
   templates: ArcherTrainingRuleTemplate[];
-  appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string };
+  appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
 }) {
   const [courseId] = useState(() => appendCourse?.snapshotCourseId ?? crypto.randomUUID());
   const [selectedTemplateId, setSelectedTemplateId] = useState(appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
   const activeTemplateSnapshot = appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
   const [selectedFormatId, setSelectedFormatId] = useState(appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
+  const [selectedCategoryId, setSelectedCategoryId] = useState(appendCourse?.scoringCategoryId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.categories?.[0]?.id ?? "");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [pendingPhotoDeletions, setPendingPhotoDeletions] = useState<string[]>([]);
   const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
@@ -103,7 +104,7 @@ export default function ArcherTrainingCourseEditor({
     setTargets((current) => current.map((target, targetIndex) => targetIndex === index ? { ...target, ...patch } : target));
   }
   function addTarget() {
-    const targetType = activeTemplateSnapshot?.configuration.targetTypes?.[0];
+    const targetType = activeTemplateSnapshot?.configuration.targetTypes?.find((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id));
     const targetConfiguration = activeTemplateSnapshot?.configuration.targetConfigurations?.find((item) => item.targetTypeId === targetType?.id);
     setTargets((current) => [...current, { name: "", targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
   }
@@ -153,6 +154,7 @@ export default function ArcherTrainingCourseEditor({
             rulePreset: preset,
             ...(activeTemplateSnapshot ? { rulesetTemplateSnapshot: activeTemplateSnapshot } : {}),
             ...(selectedFormatId ? { shootingFormatId: selectedFormatId } : {}),
+            ...(selectedCategoryId ? { scoringCategoryId: selectedCategoryId } : {}),
             targets,
           });
           formData.set("session_id", sessionId);
@@ -212,9 +214,11 @@ export default function ArcherTrainingCourseEditor({
               const firstFormat = template.configuration_snapshot.configuration.shootingFormats?.[0];
               setRegulation(template.regulation);
               setSelectedFormatId(firstFormat?.id ?? "");
+              setSelectedCategoryId(template.configuration_snapshot.configuration.categories?.[0]?.id ?? "");
               setPreset(template.regulation === "fed-ffta" ? "two-shoot-ffta" : firstFormat?.scoreAggregation === "first_hit" ? "animal-round" : "two-shoot-fftl");
             } else {
               setSelectedFormatId("");
+              setSelectedCategoryId("");
               setPreset("");
             }
             setRulesValidated(false);
@@ -237,6 +241,14 @@ export default function ArcherTrainingCourseEditor({
           <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
+      {activeTemplateSnapshot?.configuration.categories?.length ? (
+        <label className="block space-y-1 text-sm font-medium">
+          Catégorie de score
+          <select value={selectedCategoryId} onChange={(event) => setSelectedCategoryId(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+            {activeTemplateSnapshot.configuration.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
+        </label>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         {!appendCourse ? <button type="button" disabled={!regulation || !(activeTemplateSnapshot ? selectedFormatId : preset)} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
         {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
@@ -251,7 +263,7 @@ export default function ArcherTrainingCourseEditor({
               name: zone.name,
               code: zone.code,
               isSpot: Boolean(zone.isSpot),
-              points: activeTemplateSnapshot.configuration.scoringRules.find((rule) => rule.targetZoneId === zone.id && (!activeTemplateSnapshot.configuration.categories?.[0]?.id || rule.categoryId === activeTemplateSnapshot.configuration.categories[0].id))?.points ?? 0,
+              points: activeTemplateSnapshot.configuration.scoringRules.find((rule) => rule.targetZoneId === zone.id && (!activeTemplateSnapshot.configuration.categories?.[0]?.id || rule.categoryId === selectedCategoryId))?.points ?? 0,
               arrowOverrides: (activeTemplateSnapshot.configuration.shootingFormats?.find((format) => format.id === selectedFormatId)?.arrowScoringOverrides ?? []).filter((item) => item.targetZoneId === zone.id),
             })) : getTrainingPresetScoringZones(preset)).map((zone) => (
               <div key={zone.id} className="rounded-md bg-slate-50 p-3 text-sm">
@@ -285,7 +297,7 @@ export default function ArcherTrainingCourseEditor({
                     targetTypeId: event.target.value,
                     targetConfigurationId: activeTemplateSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === event.target.value)?.id,
                   })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                    {activeTemplateSnapshot.configuration.targetTypes?.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                    {activeTemplateSnapshot.configuration.targetTypes?.filter((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id)).map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-sm">Configuration de cible
