@@ -61,6 +61,14 @@ begin
    from pg_catalog.jsonb_array_elements(v_existing.configuration_snapshot->'targets') old_target
    where shot.target_id=(old_target->'target'->>'id')::uuid
   )
+ ) or exists(
+  select 1 from public.archer_training_scorecard_shots shot
+  where shot.session_id=p_session_id and shot.account_id=v_actor
+   and exists(
+    select 1
+    from pg_catalog.jsonb_array_elements(v_existing.configuration_snapshot->'targets') old_target
+    where shot.target_id=(old_target->'target'->>'id')::uuid
+   )
  ) then
   raise exception 'A course with recorded arrow impacts cannot be edited' using errcode='55000';
  end if;
