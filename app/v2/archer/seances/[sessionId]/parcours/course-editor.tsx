@@ -364,13 +364,13 @@ export default function ArcherTrainingCourseEditor({
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
-              <h4 className="font-semibold">Cible {(appendCourse?.targetCount ?? 0) + index + 1} - {target.name.trim() || "Sans nom"}</h4>
-              <div className="flex flex-wrap items-center gap-1">
-                <button type="button" disabled={targetMode === "fixed" && targets.length >= Number(targetCount)} onClick={() => duplicateTarget(index)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40">Dupliquer</button>
-                <button type="button" onClick={() => void removeTarget(index)} className="rounded border border-red-200 px-2 py-1 text-sm text-red-700">Supprimer</button>
-                <button type="button" disabled={index === 0} onClick={() => moveTarget(index, -1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Monter la cible">↑</button>
-                <button type="button" disabled={index === targets.length - 1} onClick={() => moveTarget(index, 1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Descendre la cible">↓</button>
+            <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-2 sm:px-3">
+              <h4 className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">Cible {(appendCourse?.targetCount ?? 0) + index + 1} - {target.name.trim() || "Sans nom"}</h4>
+              <div className="flex shrink-0 flex-nowrap items-center gap-1">
+                <button type="button" disabled={targetMode === "fixed" && targets.length >= Number(targetCount)} onClick={() => duplicateTarget(index)} className="whitespace-nowrap rounded border border-slate-300 px-1.5 py-1 text-xs disabled:opacity-40 sm:px-2 sm:text-sm">Dupliquer</button>
+                <button type="button" onClick={() => void removeTarget(index)} className="whitespace-nowrap rounded border border-red-200 px-1.5 py-1 text-xs text-red-700 sm:px-2 sm:text-sm">Supprimer</button>
+                <button type="button" disabled={index === 0} onClick={() => moveTarget(index, -1)} className="rounded border border-slate-300 px-1.5 py-1 text-xs disabled:opacity-40 sm:px-2 sm:text-sm" aria-label="Monter la cible">↑</button>
+                <button type="button" disabled={index === targets.length - 1} onClick={() => moveTarget(index, 1)} className="rounded border border-slate-300 px-1.5 py-1 text-xs disabled:opacity-40 sm:px-2 sm:text-sm" aria-label="Descendre la cible">↓</button>
               </div>
             </div>
             <div className="grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(170px,0.7fr)]">
