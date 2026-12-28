@@ -347,7 +347,7 @@ export default function ArcherTrainingCourseEditor({
                 <input value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
               </label>
               <label className="block space-y-1 text-sm font-medium">Rang
-                <input type="number" min="1" max={targets.length} value={(appendCourse?.targetCount ?? 0) + index + 1} onChange={(event) => moveTargetToRank(index, Number(event.target.value) - (appendCourse?.targetCount ?? 0))} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <input type="number" min={(appendCourse?.targetCount ?? 0) + 1} max={(appendCourse?.targetCount ?? 0) + targets.length} value={(appendCourse?.targetCount ?? 0) + index + 1} onChange={(event) => moveTargetToRank(index, Number(event.target.value) - (appendCourse?.targetCount ?? 0))} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
               </label>
               <label className="block min-w-0 space-y-1 text-sm font-medium">Structure
                 <select value={target.kind} onChange={(event) => updateTarget(index, { kind: event.target.value as "simple" | "composite", components: event.target.value === "composite" ? (target.components.length ? target.components : [{ name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }]) : [] })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
