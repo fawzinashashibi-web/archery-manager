@@ -37,7 +37,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
    const position=target.positions.find(item=>item.id===lane.positionId);
    const allowedZones=selectTrainingScoreZones(ruleset.targetZones,lane.targetTypeId,format,snapshot.rulesetSnapshot?.rulesetName)
     .filter(zone=>typeof zone.id==="string");
-   const scoringRules=ruleset.scoringRules.filter(rule=>rule.result==="hit"&&!ruleset.targetZones.some(zone=>zone.id===rule.targetZoneId&&(zone.isSpot||zone.code.trim().toUpperCase()==="SPOT")));
+   const scoringRules=ruleset.scoringRules.filter(rule=>rule.result==="hit");
    const zones=allowedZones.map(zone=>({
     id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot)||zone.code.toUpperCase()==="SPOT",
     pointsByShot:Array.from({length:lane.arrowsAllowed},(_,index)=>{
