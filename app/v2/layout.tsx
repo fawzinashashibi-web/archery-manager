@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./v2.css";
 import ArcherDashboardReturn from "./archer-dashboard-return";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 export default function V2Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <>
-      <ArcherDashboardReturn />
+      <Suspense fallback={null}><ArcherDashboardReturn /></Suspense>
       {children}
     </>
   );
