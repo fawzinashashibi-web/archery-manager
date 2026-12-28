@@ -30,7 +30,6 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
   const [regulation, setRegulation] = useState<"amical" | "fed-fftl" | "fed-ffta">("amical");
   const [formatName, setFormatName] = useState("Free Format");
   const [maximumArrows, setMaximumArrows] = useState(3);
-  const [maximumComponents, setMaximumComponents] = useState(3);
   const [scoreAggregation, setScoreAggregation] = useState<"first_hit" | "sum">("sum");
   const [spotCountingEnabled, setSpotCountingEnabled] = useState(false);
   const [zones, setZones] = useState<ZoneValues>(DEFAULT_ZONES);
@@ -45,7 +44,6 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       setRegulation("amical");
       setFormatName("Free Format");
       setMaximumArrows(3);
-      setMaximumComponents(3);
       setScoreAggregation("sum");
       setSpotCountingEnabled(false);
       setZones(DEFAULT_ZONES);
@@ -79,8 +77,6 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     setRegulation(template.regulation);
     setFormatName(format?.name ?? "Free Format");
     setMaximumArrows(format?.arrowsPerShootingUnit ?? 3);
-    const maxComponents = format?.additionalRules?.maxComponents;
-    setMaximumComponents(typeof maxComponents === "number" ? maxComponents : 3);
     setScoreAggregation(format?.scoreAggregation ?? "sum");
     setSpotCountingEnabled(format?.spotCounting.enabled ?? false);
     setZones(nextZones);
@@ -117,8 +113,8 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       points: points[index + 2]?.[code] ?? 0,
     }))),
     additionalRules: {
-      maxComponents: maximumComponents,
-      maxShootingUnits: maximumComponents,
+      maxComponents: maximumArrows,
+      maxShootingUnits: maximumArrows,
       maxTotalArrows: maximumArrows,
       shootingUnitArrowDistribution: { singleUnit: maximumArrows, multipleUnits: 1 },
       componentArrowDistribution: { oneComponent: "up_to_format_maximum", multipleComponents: "one_arrow_per_component" },
@@ -179,9 +175,6 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
         </label>
         <label className="block min-w-0 space-y-1 text-sm font-medium">Nombre maximal de flèches
           <input type="number" min={1} max={12} required value={maximumArrows} onChange={(event) => setMaximumArrows(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2"/>
-        </label>
-        <label className="block min-w-0 space-y-1 text-sm font-medium">Nombre maximal de composants par cible
-          <input type="number" min={1} max={12} required value={maximumComponents} onChange={(event) => setMaximumComponents(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2"/>
         </label>
         <label className="block min-w-0 space-y-1 text-sm font-medium">Modalités de scoring
           <select value={scoreAggregation} onChange={(event) => setScoreAggregation(event.target.value as typeof scoreAggregation)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
