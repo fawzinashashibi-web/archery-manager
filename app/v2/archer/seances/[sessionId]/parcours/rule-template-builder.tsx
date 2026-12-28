@@ -17,7 +17,6 @@ type ConfigurationDraft = { id: string; targetTypeId: string; code: string; name
 type ZoneDraft = { id: string; targetTypeId: string; code: string; name: string; isSpot: boolean };
 type RuleDraft = { id: string; categoryId: string; targetTypeId: string; targetZoneId: string; result: "hit" | "miss"; points: number };
 
-const snapshotDate = new Date().toISOString();
 const INITIAL_FORMAT: FormatDraft = { id: "format-1", code: "FORMAT_1", name: "Format de tir", arrowsPerShootingUnit: 2, arrowsMode: "fixed", stopAfterScoringHit: false, scoreAggregation: "sum", spotCountingEnabled: false, overrides: [] };
 const INITIAL_CATEGORY: CategoryDraft = { id: "category-1", code: "ALL", name: "Toutes catégories" };
 const INITIAL_TYPE: TargetTypeDraft = { id: "type-1", code: "3D", name: "Cible 3D", category: "3d" };
@@ -73,6 +72,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     })));
   }
 
+  const snapshotDate = new Date().toISOString();
   const snapshot: ActivityRulesetSnapshot = {
     id: "personal-template-snapshot",
     courseId: "personal-template",
@@ -104,6 +104,51 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
   function updateConfiguration(id: string, patch: Partial<ConfigurationDraft>) { setConfigurations((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
   function updateZone(id: string, patch: Partial<ZoneDraft>) { setZones((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
   function updateRule(id: string, patch: Partial<RuleDraft>) { setRules((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
+
+  function removeCategory(id: string) {
+    if (categories.length <= 1) return;
+    const remaining = categories.filter((item) => item.id !== id);
+    setCategories(remaining);
+    setRules((items) => {
+      const kept = items.filter((item) => item.categoryId !== id);
+      if (kept.length) return kept;
+      const zone = zones[0];
+      return zone ? [{ id: allocate("rule"), categoryId: remaining[0].id, targetTypeId: zone.targetTypeId, targetZoneId: zone.id, result: "hit", points: 0 }] : [];
+    });
+  }
+  function removeTargetType(id: string) {
+    if (targetTypes.length <= 1) return;
+    const remainingTypes = targetTypes.filter((item) => item.id !== id);
+    const removedZoneIds = new Set(zones.filter((item) => item.targetTypeId === id).map((item) => item.id));
+    const remainingZones = zones.filter((item) => !removedZoneIds.has(item.id));
+    const safeZones = remainingZones.length ? remainingZones : [{ ...INITIAL_ZONE, id: allocate("zone"), targetTypeId: remainingTypes[0].id }];
+    setTargetTypes(remainingTypes);
+    setConfigurations((items) => items.filter((item) => item.targetTypeId !== id));
+    setZones(safeZones);
+    setRules((items) => {
+      const kept = items.filter((item) => item.targetTypeId !== id && !removedZoneIds.has(item.targetZoneId));
+      if (kept.length) return kept;
+      const zone = safeZones[0];
+      return [{ id: allocate("rule"), categoryId: categories[0].id, targetTypeId: zone.targetTypeId, targetZoneId: zone.id, result: "hit", points: 0 }];
+    });
+    setFormats((items) => items.map((format) => ({ ...format, overrides: format.overrides.filter((item) => !removedZoneIds.has(item.targetZoneId)) })));
+  }
+  function removeConfiguration(id: string) {
+    if (configurations.length <= 1) return;
+    setConfigurations((items) => items.filter((item) => item.id !== id));
+  }
+  function removeZone(id: string) {
+    if (zones.length <= 1) return;
+    const remaining = zones.filter((item) => item.id !== id);
+    setZones(remaining);
+    setRules((items) => {
+      const kept = items.filter((item) => item.targetZoneId !== id);
+      if (kept.length) return kept;
+      const zone = remaining[0];
+      return [{ id: allocate("rule"), categoryId: categories[0].id, targetTypeId: zone.targetTypeId, targetZoneId: zone.id, result: "hit", points: 0 }];
+    });
+    setFormats((items) => items.map((format) => ({ ...format, overrides: format.overrides.filter((item) => item.targetZoneId !== id) })));
+  }
 
   return (
     <form action={saveArcherTrainingRuleTemplateAction} className="space-y-4 rounded-lg border border-slate-200 p-3 sm:p-4">
@@ -156,22 +201,22 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
 
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2"><h4 className="font-semibold">Catégories</h4><button type="button" onClick={() => setCategories((items) => [...items, { id: allocate("category"), code: "CAT_" + (items.length + 1), name: "Nouvelle catégorie" }])} className="text-sm text-blue-700 underline">Ajouter</button></div>
-        {categories.map((category) => <div key={category.id} className="grid gap-2 sm:grid-cols-2"><input aria-label="Code catégorie" value={category.code} onChange={(event) => updateCategory(category.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom catégorie" value={category.name} onChange={(event) => updateCategory(category.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/></div>)}
+        {categories.map((category) => <div key={category.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input aria-label="Code catégorie" value={category.code} onChange={(event) => updateCategory(category.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom catégorie" value={category.name} onChange={(event) => updateCategory(category.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/>{categories.length > 1 ? <button type="button" onClick={() => removeCategory(category.id)} className="text-xs text-red-700 underline">Supprimer</button> : null}</div>)}
       </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2"><h4 className="font-semibold">Types de cibles</h4><button type="button" onClick={() => setTargetTypes((items) => [...items, { id: allocate("type"), code: "TYPE_" + (items.length + 1), name: "Nouveau type", category: "3d" }])} className="text-sm text-blue-700 underline">Ajouter</button></div>
-        {targetTypes.map((type) => <div key={type.id} className="grid gap-2 sm:grid-cols-3"><input aria-label="Code du type" value={type.code} onChange={(event) => updateType(type.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom du type" value={type.name} onChange={(event) => updateType(type.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/><select aria-label="Famille du type" value={type.category} onChange={(event) => updateType(type.id, { category: event.target.value as "3d" | "paper" | "other" })} className="rounded border bg-white px-2 py-1.5"><option value="3d">3D</option><option value="paper">Papier</option><option value="other">Autre</option></select></div>)}
+        {targetTypes.map((type) => <div key={type.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"><input aria-label="Code du type" value={type.code} onChange={(event) => updateType(type.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom du type" value={type.name} onChange={(event) => updateType(type.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/><select aria-label="Famille du type" value={type.category} onChange={(event) => updateType(type.id, { category: event.target.value as "3d" | "paper" | "other" })} className="rounded border bg-white px-2 py-1.5"><option value="3d">3D</option><option value="paper">Papier</option><option value="other">Autre</option></select>{targetTypes.length > 1 ? <button type="button" onClick={() => removeTargetType(type.id)} className="text-xs text-red-700 underline">Supprimer</button> : null}</div>)}
       </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2"><h4 className="font-semibold">Configurations de cibles</h4><button type="button" onClick={() => setConfigurations((items) => [...items, { id: allocate("configuration"), targetTypeId: targetTypes[0]?.id ?? "", code: "CONFIG_" + (items.length + 1), name: "Nouvelle configuration" }])} className="text-sm text-blue-700 underline">Ajouter</button></div>
-        {configurations.map((configuration) => <div key={configuration.id} className="grid gap-2 sm:grid-cols-3"><select aria-label="Type associé à la configuration" value={configuration.targetTypeId} onChange={(event) => updateConfiguration(configuration.id, { targetTypeId: event.target.value })} className="rounded border bg-white px-2 py-1.5">{targetTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select><input aria-label="Code de configuration" value={configuration.code} onChange={(event) => updateConfiguration(configuration.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom de configuration" value={configuration.name} onChange={(event) => updateConfiguration(configuration.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/></div>)}
+        {configurations.map((configuration) => <div key={configuration.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"><select aria-label="Type associé à la configuration" value={configuration.targetTypeId} onChange={(event) => updateConfiguration(configuration.id, { targetTypeId: event.target.value })} className="rounded border bg-white px-2 py-1.5">{targetTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select><input aria-label="Code de configuration" value={configuration.code} onChange={(event) => updateConfiguration(configuration.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom de configuration" value={configuration.name} onChange={(event) => updateConfiguration(configuration.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/>{configurations.length > 1 ? <button type="button" onClick={() => removeConfiguration(configuration.id)} className="text-xs text-red-700 underline">Supprimer</button> : null}</div>)}
       </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2"><h4 className="font-semibold">Zones de score</h4><button type="button" onClick={() => setZones((items) => [...items, { id: allocate("zone"), targetTypeId: targetTypes[0]?.id ?? "", code: "ZONE_" + (items.length + 1), name: "Nouvelle zone", isSpot: false }])} className="text-sm text-blue-700 underline">Ajouter</button></div>
-        {zones.map((zone) => <div key={zone.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"><select aria-label="Type de cible de la zone" value={zone.targetTypeId} onChange={(event) => updateZone(zone.id, { targetTypeId: event.target.value })} className="rounded border bg-white px-2 py-1.5">{targetTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select><input aria-label="Code de zone" value={zone.code} onChange={(event) => updateZone(zone.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom de zone" value={zone.name} onChange={(event) => updateZone(zone.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={zone.isSpot} onChange={(event) => updateZone(zone.id, { isSpot: event.target.checked })}/>Spot</label></div>)}
+        {zones.map((zone) => <div key={zone.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto]"><select aria-label="Type de cible de la zone" value={zone.targetTypeId} onChange={(event) => updateZone(zone.id, { targetTypeId: event.target.value })} className="rounded border bg-white px-2 py-1.5">{targetTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select><input aria-label="Code de zone" value={zone.code} onChange={(event) => updateZone(zone.id, { code: event.target.value })} className="rounded border px-2 py-1.5"/><input aria-label="Nom de zone" value={zone.name} onChange={(event) => updateZone(zone.id, { name: event.target.value })} className="rounded border px-2 py-1.5"/><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={zone.isSpot} onChange={(event) => updateZone(zone.id, { isSpot: event.target.checked })}/>Spot</label>{zones.length > 1 ? <button type="button" onClick={() => removeZone(zone.id)} className="text-xs text-red-700 underline">Supprimer</button> : null}</div>)}
       </section>
 
       <section className="space-y-2">
