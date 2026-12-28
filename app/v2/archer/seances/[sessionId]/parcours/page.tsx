@@ -75,7 +75,7 @@ export default async function ArcherTrainingCoursesPage({
       kind: item.target.kind,
       compositeType: item.target.compositeType ?? "herd",
       positionCodes: positions.map((position) => position.code),
-      arrowsAllowed: shooting?.arrowsAllowed ?? "",
+      arrowsAllowed: typeof shooting?.arrowsAllowed === "number" ? shooting.arrowsAllowed : "",
       stopAfterScoringHit: shooting?.stopAfterScoringHit ?? "",
       scoreAggregation: shooting?.scoreAggregation ?? "",
       spotCountingEnabled: shooting?.spotCounting?.enabled ?? "",
