@@ -42,6 +42,81 @@ export async function listMyArcherTrainingRuleTemplates(client: RpcClient): Prom
   return result.data.map(parseTemplate);
 }
 
+function hasText(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isNonNegativeNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isValidSnapshot(value: unknown): value is ActivityRulesetSnapshot {
+  if (!isRecord(value) || !isRecord(value.configuration)) return false;
+  const config = value.configuration;
+  const arrays = ["categories", "targetTypes", "targetConfigurations", "targetZones", "scoringRules", "shootingFormats"];
+  if (arrays.some((key) => !Array.isArray(config[key]))) return false;
+
+  const categories = config.categories as unknown[];
+  const targetTypes = config.targetTypes as unknown[];
+  const configurations = config.targetConfigurations as unknown[];
+  const zones = config.targetZones as unknown[];
+  const rules = config.scoringRules as unknown[];
+  const formats = config.shootingFormats as unknown[];
+  if (!categories.length || !targetTypes.length || !zones.length || !formats.length) return false;
+
+  const categoryIds = new Set<string>();
+  for (const item of categories) {
+    if (!isRecord(item) || !hasText(item.id) || !hasText(item.name) ||
+      (item.code !== undefined && !hasText(item.code)) || categoryIds.has(item.id)) return false;
+    categoryIds.add(item.id);
+  }
+
+  const typeIds = new Set<string>();
+  for (const item of targetTypes) {
+    if (!isRecord(item) || !hasText(item.id) || !hasText(item.code) || !hasText(item.name) ||
+      !["3d", "paper", "other"].includes(String(item.category)) || typeIds.has(item.id)) return false;
+    typeIds.add(item.id);
+  }
+
+  for (const item of configurations) {
+    if (!isRecord(item) || !hasText(item.id) || !typeIds.has(String(item.targetTypeId)) ||
+      !hasText(item.code) || !hasText(item.name)) return false;
+  }
+
+  const zoneIds = new Set<string>();
+  for (const item of zones) {
+    if (!isRecord(item) || !hasText(item.id) || !typeIds.has(String(item.targetTypeId)) ||
+      !hasText(item.code) || !hasText(item.name) || typeof item.isSpot !== "boolean" ||
+      zoneIds.has(item.id)) return false;
+    zoneIds.add(item.id);
+  }
+
+  for (const item of rules) {
+    if (!isRecord(item) || !hasText(item.id) || !categoryIds.has(String(item.categoryId)) ||
+      !zoneIds.has(String(item.targetZoneId)) || !typeIds.has(String(item.targetTypeId)) ||
+      !["hit", "miss"].includes(String(item.result)) || !isNonNegativeNumber(item.points)) return false;
+    const zone = zones.find((candidate) => isRecord(candidate) && candidate.id === item.targetZoneId);
+    if (!isRecord(zone) || zone.targetTypeId !== item.targetTypeId) return false;
+  }
+
+  for (const item of formats) {
+    if (!isRecord(item) || !hasText(item.id) || !hasText(item.code) || !hasText(item.name) ||
+      !Number.isInteger(item.arrowsPerShootingUnit) || Number(item.arrowsPerShootingUnit) < 1 ||
+      Number(item.arrowsPerShootingUnit) > 12 || !["fixed", "up_to"].includes(String(item.arrowsMode)) ||
+      typeof item.stopAfterScoringHit !== "boolean" || !["sum", "first_hit"].includes(String(item.scoreAggregation)) ||
+      !isRecord(item.spotCounting) || typeof item.spotCounting.enabled !== "boolean" ||
+      (item.arrowScoringOverrides !== undefined && !Array.isArray(item.arrowScoringOverrides))) return false;
+    const overrides = (item.arrowScoringOverrides ?? []) as unknown[];
+    for (const override of overrides) {
+      if (!isRecord(override) || !Number.isInteger(override.shotNumber) ||
+        Number(override.shotNumber) < 1 || Number(override.shotNumber) > 12 ||
+        !zoneIds.has(String(override.targetZoneId)) || !isNonNegativeNumber(override.points)) return false;
+    }
+  }
+
+  return true;
+}
+
 export async function saveMyArcherTrainingRuleTemplate(client: RpcClient, input: {
   templateName: string;
   regulation: ArcherTrainingRuleTemplate["regulation"];
@@ -49,11 +124,11 @@ export async function saveMyArcherTrainingRuleTemplate(client: RpcClient, input:
   templateId?: string;
 }): Promise<string> {
   const name = input.templateName.trim();
-  const snapshot = input.configurationSnapshot;
+  const snapshot: unknown = input.configurationSnapshot;
   if (name.length < 1 || name.length > 120 ||
     (input.templateId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.templateId)) ||
     !["amical", "fed-fftl", "fed-ffta"].includes(input.regulation) ||
-    !isRecord(snapshot) || !isRecord(snapshot.configuration)) {
+    !isValidSnapshot(snapshot)) {
     throw new Error("Le nom ou le contenu du modèle est invalide.");
   }
   const result = await client.rpc("save_my_archer_training_rule_template", {
