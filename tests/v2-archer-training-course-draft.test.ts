@@ -164,6 +164,39 @@ test("supports Amical regulation independently from the shooting format", () => 
   assert.equal(snapshot.course.scoringCategoryId, "training-amical-category-two-shoot-fftl");
 });
 
+test("builds a Free Format course without assigning it a standard shooting preset", () => {
+  const source = buildTrainingCourseSnapshot({ ...base, regulation: "amical", rulePreset: "two-shoot-fftl" });
+  const template = structuredClone(source.rulesetSnapshot!);
+  template.rulesetId = "free-format-owner-template";
+  template.rulesetName = "Parcours forêt personnel";
+  template.configuration.shootingFormats = [{
+    ...template.configuration.shootingFormats![0],
+    id: "free-format-forest",
+    code: "FREE_FORMAT_FOREST",
+    name: "Forêt 3 flèches",
+    arrowsPerShootingUnit: 3,
+    scoreAggregation: "first_hit",
+    stopAfterScoringHit: true,
+    additionalRules: { maxComponents: 3, maxTotalArrows: 3 },
+  }];
+
+  const snapshot = buildTrainingCourseSnapshot({
+    ...base,
+    regulation: "amical",
+    rulesetTemplateSnapshot: template,
+    shootingFormatId: "free-format-forest",
+  });
+
+  assert.equal(snapshot.course.shootingFormatId, "free-format-forest");
+  assert.equal(snapshot.rulesetSnapshot?.rulesetId, "free-format-owner-template");
+  assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.name, "Forêt 3 flèches");
+  assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.scoreAggregation, "first_hit");
+});
+
+test("requires an explicit standard preset or a saved Free Format snapshot", () => {
+  assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "amical" }), /Choisissez un format de tir/);
+});
+
 test("continues target numbering when appending to an existing Open course", () => {
   const snapshot = buildTrainingCourseSnapshot({
     ...base,
