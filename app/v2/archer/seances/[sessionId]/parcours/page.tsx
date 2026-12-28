@@ -167,6 +167,7 @@ export default async function ArcherTrainingCoursesPage({
                     <Link className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>Saisir les impacts</Link>
                   </div>
                   <p>{snapshot.targets.length} cible(s) configurée(s) · {snapshot.course.targetMode === "open" ? "parcours libre (Open)" : `${snapshot.course.targetCount ?? snapshot.targets.length} cible(s) prévues`}</p>
+                  {snapshot.course.description ? <p className="mt-1 text-sm text-slate-600">{snapshot.course.description}</p> : null}
                   {session.training_mode === "individual" ? (
                     <form action={duplicateArcherTrainingCourseAction} className="mt-2 flex flex-wrap items-end gap-2">
                       <input type="hidden" name="session_id" value={sessionId}/>
