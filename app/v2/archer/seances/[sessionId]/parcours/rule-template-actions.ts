@@ -15,6 +15,7 @@ export async function saveArcherTrainingRuleTemplateAction(formData: FormData): 
   await requireCurrentAccount();
   const sessionId = value(formData, "session_id");
   const templateName = value(formData, "template_name");
+  const templateId = value(formData, "template_id");
   const regulation = value(formData, "regulation");
   const raw = value(formData, "configuration_snapshot");
   if (!sessionId || !templateName || templateName.length > 120 ||
@@ -32,6 +33,7 @@ export async function saveArcherTrainingRuleTemplateAction(formData: FormData): 
       templateName,
       regulation: regulation as "amical" | "fed-fftl" | "fed-ffta",
       configurationSnapshot: snapshot as ActivityRulesetSnapshot,
+      ...(templateId ? { templateId } : {}),
     });
   } catch {
     redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?erreur=bibliotheque`);
