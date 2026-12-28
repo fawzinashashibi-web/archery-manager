@@ -56,7 +56,7 @@ $$;
 
 create or replace function public.get_my_archer_training_participant_scorecards(p_session_id uuid)
 returns jsonb language plpgsql stable security definer set search_path=''
-as $
+as $$
 declare v_actor uuid:=auth.uid();v_result jsonb;
 begin
  if v_actor is null or not exists(select 1 from public.user_accounts u where u.id=v_actor and u.status='active') then
@@ -83,7 +83,7 @@ begin
  where sc.owner_account_id=v_actor and sc.session_id=p_session_id;
  return v_result;
 end;
-$;
+$$;
 
 revoke all on function public.set_my_archer_training_participant_scorecard_equipment(uuid,text,boolean)
   from public,anon,authenticated,service_role;
