@@ -121,10 +121,6 @@ export default function ArcherTrainingCourseEditor({
   function validateTarget(index: number) {
     const target = targets[index];
     if (!target) return;
-    if (target.kind === "composite" && (!target.components.length || target.components.some((component) => !component.name.trim()))) {
-      setError("Renseignez au moins un composant et le nom de chacun avant de valider cette cible.");
-      return;
-    }
     updateTarget(index, { validated: true });
     setError("");
   }
@@ -368,7 +364,16 @@ export default function ArcherTrainingCourseEditor({
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
-            <div className="grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(170px,0.7fr)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
+              <h4 className="font-semibold">Cible {(appendCourse?.targetCount ?? 0) + index + 1} - {target.name.trim() || "Sans nom"}</h4>
+              <div className="flex flex-wrap items-center gap-1">
+                <button type="button" disabled={index === 0} onClick={() => moveTarget(index, -1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Monter la cible">↑</button>
+                <button type="button" disabled={index === targets.length - 1} onClick={() => moveTarget(index, 1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Descendre la cible">↓</button>
+                <button type="button" disabled={targetMode === "fixed" && targets.length >= Number(targetCount)} onClick={() => duplicateTarget(index)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40">Dupliquer</button>
+                <button type="button" onClick={() => void removeTarget(index)} className="rounded border border-red-200 px-2 py-1 text-sm text-red-700">Supprimer</button>
+              </div>
+            </div>
+            <div className="grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(170px,0.7fr)]
               <label className="block min-w-0 space-y-1 text-sm font-medium">Nom de la cible (facultatif)
                 <input value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
               </label>
@@ -381,15 +386,6 @@ export default function ArcherTrainingCourseEditor({
                   <option value="composite">Cible composée</option>
                 </select>
               </label>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-500">{[target.category, target.distanceYards !== undefined ? `${target.distanceYards} yd (${(target.distanceYards * 0.9144).toFixed(2)} m)` : ""].filter(Boolean).join(" · ") || "Aucun groupe ni distance renseigné"}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" disabled={index === 0} onClick={() => moveTarget(index, -1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Monter la cible">↑</button>
-                <button type="button" disabled={index === targets.length - 1} onClick={() => moveTarget(index, 1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Descendre la cible">↓</button>
-                <button type="button" disabled={targetMode === "fixed" && targets.length >= Number(targetCount)} onClick={() => duplicateTarget(index)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40">Dupliquer</button>
-                <button type="button" onClick={() => removeTarget(index)} className="text-sm text-red-700 underline">Supprimer</button>
-              </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-sm">Groupe (facultatif)
@@ -423,36 +419,31 @@ export default function ArcherTrainingCourseEditor({
             </div>
             {target.kind === "composite" && (
               <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-                <h5 className="text-sm font-medium">Composants de la cible</h5>
+                <h5 className="text-sm font-semibold">Composants de la cible</h5>
                 {target.components.map((component, componentIndex) => (
-                  <div key={componentIndex} className="grid gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-2">
-                    <div className="flex min-w-0 items-center justify-between gap-2 sm:col-span-2">
-                      <label className="min-w-0 flex-1 space-y-1 text-sm">Composant {componentIndex + 1}
-                        <input required value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Ex. Tête, corps…" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
+                  <div key={componentIndex} className="grid items-center gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_minmax(12rem,0.8fr)]">
+                    <span className="text-sm font-medium">N° {componentIndex + 1}</span>
+                    <label className="min-w-0 space-y-1 text-sm">Nom du composant (facultatif)
+                      <input value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Nom du composant" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {component.photoPath && photoUrls[component.photoPath] ? <img src={photoUrls[component.photoPath]} alt={"Photo du composant " + (componentIndex + 1)} className="h-12 w-12 rounded object-cover" /> : null}
+                      <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400">Photo
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" capture="environment" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) setSelectedPhotoNames((current) => ({ ...current, ["component-" + index + "-" + componentIndex]: file.name })); void uploadPhoto(file, index, componentIndex); event.currentTarget.value = ""; }} />
                       </label>
-                      <div className="flex shrink-0 gap-1 pt-5">
+                      {selectedPhotoNames["component-" + index + "-" + componentIndex] ? <span className="max-w-32 truncate text-xs text-slate-600">{selectedPhotoNames["component-" + index + "-" + componentIndex]}</span> : null}
+                      {component.photoPath ? <button type="button" onClick={() => void removePhoto(component.photoPath, index, componentIndex)} className="text-xs text-red-700 underline">Retirer</button> : null}
+                      <div className="flex gap-1">
                         <button type="button" disabled={componentIndex === 0} onClick={() => moveComponent(index, componentIndex, -1)} className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40" aria-label="Monter le composant">↑</button>
                         <button type="button" disabled={componentIndex === target.components.length - 1} onClick={() => moveComponent(index, componentIndex, 1)} className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40" aria-label="Descendre le composant">↓</button>
-                        <button type="button" disabled={target.components.length <= 1} onClick={() => removeComponent(index, componentIndex)} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 disabled:opacity-40">Supprimer</button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 sm:col-span-2">
-                      <span className="block text-sm font-medium">Photo du composant (facultative)</span>
-                      {component.photoPath && photoUrls[component.photoPath] ? <img src={photoUrls[component.photoPath]} alt={"Photo du composant " + (componentIndex + 1)} className="h-24 w-full rounded-lg bg-white object-contain" /> : null}
-                      <div className="flex flex-wrap gap-3">
-                        <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400">Parcourir
-                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) setSelectedPhotoNames((current) => ({ ...current, ["component-" + index + "-" + componentIndex]: file.name })); void uploadPhoto(file, index, componentIndex); event.currentTarget.value = ""; }} />
-                        </label>
-                        {selectedPhotoNames["component-" + index + "-" + componentIndex] ? <span className="text-xs text-slate-600">{selectedPhotoNames["component-" + index + "-" + componentIndex]}</span> : null}
-                        {component.photoPath ? <button type="button" onClick={() => void removePhoto(component.photoPath, index, componentIndex)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
+                        <button type="button" disabled={target.components.length <= 1} onClick={() => removeComponent(index, componentIndex)} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 disabled:opacity-40">×</button>
                       </div>
                     </div>
                   </div>
                 ))}
                 <button type="button" disabled={target.components.length >= getComponentLimit()} onClick={() => addComponent(index)} className="text-sm font-medium text-blue-700 underline disabled:opacity-50">Ajouter un composant ({target.components.length}/{getComponentLimit()})</button>
               </div>
-            )}
+            )}}
           </article>
         ))}
       </div>
