@@ -151,7 +151,7 @@ export default function ArcherTrainingCourseEditor({
         spotCountingEnabled: "",
         maxSpotsPerComponent: "",
         components: previous.kind === "composite"
-          ? previous.components.map((component) => ({ name: "", positionCode: component.positionCode, arrowsAllowed: "" }))
+          ? (previous.components.length ? previous.components : [{ name: "", positionCode: previous.positionCodes[0] ?? "A", arrowsAllowed: "" }]).map((component) => ({ name: "", positionCode: component.positionCode, arrowsAllowed: "" }))
           : [],
       } : {
         name: "", validated: false, category: undefined, distanceYards: undefined,
@@ -373,7 +373,7 @@ export default function ArcherTrainingCourseEditor({
                 <button type="button" onClick={() => void removeTarget(index)} className="rounded border border-red-200 px-2 py-1 text-sm text-red-700">Supprimer</button>
               </div>
             </div>
-            <div className="grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(170px,0.7fr)]
+            <div className="grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(170px,0.7fr)]">
               <label className="block min-w-0 space-y-1 text-sm font-medium">Nom de la cible (facultatif)
                 <input value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
               </label>
@@ -386,36 +386,6 @@ export default function ArcherTrainingCourseEditor({
                   <option value="composite">Cible composée</option>
                 </select>
               </label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1 text-sm">Groupe (facultatif)
-                <select value={target.category ?? ""} onChange={(event) => updateTarget(index, { category: event.target.value || undefined })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                  <option value="">Aucun groupe</option>
-                  <option value="Groupe I">Groupe I</option>
-                  <option value="Groupe II">Groupe II</option>
-                  <option value="Groupe III">Groupe III</option>
-                  <option value="Groupe IV">Groupe IV</option>
-                </select>
-              </label>
-              <label className="block space-y-1 text-sm">Distance en yards (facultative)
-                <input type="number" min="0.01" step="any" value={target.distanceYards ?? ""} onChange={(event) => updateTarget(index, { distanceYards: event.target.value ? Number(event.target.value) : undefined })} placeholder="Ex. 30" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                {target.distanceYards !== undefined && target.distanceYards > 0 ? <span className="block text-xs text-slate-500">Soit {(target.distanceYards * 0.9144).toFixed(2)} m</span> : null}
-              </label>
-            </div>
-            <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-              <span className="block text-sm font-medium">Photo de la cible (facultative)</span>
-              {target.photoPath && photoUrls[target.photoPath] ? <img src={photoUrls[target.photoPath]} alt={"Photo de la cible " + (index + 1)} className="h-32 w-full rounded-lg bg-slate-50 object-contain" /> : null}
-              <div className="flex flex-wrap gap-3">
-                <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-amber-600 focus-within:ring-offset-2">Parcourir
-                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) setSelectedPhotoNames((current) => ({ ...current, ["target-" + index]: file.name })); void uploadPhoto(file, index); event.currentTarget.value = ""; }} />
-                </label>
-                {selectedPhotoNames["target-" + index] ? <span className="text-xs text-slate-600">{selectedPhotoNames["target-" + index]}</span> : null}
-                {target.photoPath ? <button type="button" onClick={() => void removePhoto(target.photoPath, index)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => validateTarget(index)} disabled={Boolean(target.validated) || (target.kind === "composite" && (!target.components.length || target.components.some((component) => !component.name.trim())))} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{target.validated ? "Cible validée" : "Valider la cible"}</button>
-              {target.validated ? <span className="text-xs font-medium text-emerald-700" role="status">Cette cible est prête.</span> : <span className="text-xs text-slate-500">Validez cette cible après avoir terminé ses informations et sa photo.</span>}
             </div>
             {target.kind === "composite" && (
               <div className="space-y-2 rounded-lg border border-slate-200 p-3">
@@ -443,7 +413,38 @@ export default function ArcherTrainingCourseEditor({
                 ))}
                 <button type="button" disabled={target.components.length >= getComponentLimit()} onClick={() => addComponent(index)} className="text-sm font-medium text-blue-700 underline disabled:opacity-50">Ajouter un composant ({target.components.length}/{getComponentLimit()})</button>
               </div>
-            )}}
+            )
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1 text-sm">Groupe (facultatif)
+                <select value={target.category ?? ""} onChange={(event) => updateTarget(index, { category: event.target.value || undefined })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                  <option value="">Aucun groupe</option>
+                  <option value="Groupe I">Groupe I</option>
+                  <option value="Groupe II">Groupe II</option>
+                  <option value="Groupe III">Groupe III</option>
+                  <option value="Groupe IV">Groupe IV</option>
+                </select>
+              </label>
+              <label className="block space-y-1 text-sm">Distance en yards (facultative)
+                <input type="number" min="0.01" step="any" value={target.distanceYards ?? ""} onChange={(event) => updateTarget(index, { distanceYards: event.target.value ? Number(event.target.value) : undefined })} placeholder="Ex. 30" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                {target.distanceYards !== undefined && target.distanceYards > 0 ? <span className="block text-xs text-slate-500">Soit {(target.distanceYards * 0.9144).toFixed(2)} m</span> : null}
+              </label>
+            </div>
+            <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+              <span className="block text-sm font-medium">Photo de la cible (facultative)</span>
+              {target.photoPath && photoUrls[target.photoPath] ? <img src={photoUrls[target.photoPath]} alt={"Photo de la cible " + (index + 1)} className="h-32 w-full rounded-lg bg-slate-50 object-contain" /> : null}
+              <div className="flex flex-wrap gap-3">
+                <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-amber-600 focus-within:ring-offset-2">Parcourir
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) setSelectedPhotoNames((current) => ({ ...current, ["target-" + index]: file.name })); void uploadPhoto(file, index); event.currentTarget.value = ""; }} />
+                </label>
+                {selectedPhotoNames["target-" + index] ? <span className="text-xs text-slate-600">{selectedPhotoNames["target-" + index]}</span> : null}
+                {target.photoPath ? <button type="button" onClick={() => void removePhoto(target.photoPath, index)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => validateTarget(index)} disabled={Boolean(target.validated)} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{target.validated ? "Cible validée" : "Valider la cible"}</button>
+              {target.validated ? <span className="text-xs font-medium text-emerald-700" role="status">Cette cible est prête.</span> : <span className="text-xs text-slate-500">Validez cette cible après avoir terminé ses informations et sa photo.</span>}
+            </div>
+}}
           </article>
         ))}
       </div>
