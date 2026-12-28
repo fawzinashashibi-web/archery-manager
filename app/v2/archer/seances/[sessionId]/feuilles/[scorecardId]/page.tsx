@@ -13,8 +13,8 @@ import {listMyArcherTrainingParticipantScorecards} from "@/lib/v2/archer/trainin
 import {listMyArcherTrainingParticipantArrows} from "@/lib/v2/archer/training-participant-arrow-service";
 import ArcherTrainingParticipantScorecardEditor from "./scorecard-editor";
 import TrainingScorecardHeader from "@/lib/v2/shared/training-scorecard-header";
-import {validateArcherTrainingParticipantTargetCountAction} from "@/app/v2/archer/training-participant-actions";
-export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string;nombre_valide?:string}>}){
+import {saveArcherTrainingParticipantScorecardEquipmentAction,validateArcherTrainingParticipantTargetCountAction} from "@/app/v2/archer/training-participant-actions";
+export default async function Page({params,searchParams}:{params:Promise<{sessionId:string;scorecardId:string}>;searchParams:Promise<{erreur?:string;enregistre?:string;nombre_valide?:string;equipement_enregistre?:string}>}){
  await connection();await requireCurrentAccount();const [{sessionId,scorecardId},query]=await Promise.all([params,searchParams]);const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
  const [courses,sheets]=await Promise.all([listMyArcherTrainingCourses(supabase,sessionId),listMyArcherTrainingParticipantScorecards(supabase,sessionId)]);
@@ -47,8 +47,20 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
  return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/participants`}>← Retour aux participants</Link>
   <TrainingScorecardHeader sessionTitle={session.title} trainingDate={session.training_date} plannedStartAt={session.planned_start_at} plannedEndAt={session.planned_end_at} location={session.location} courseName={course.course_name} participantName={`${sheet.participant_first_name} ${sheet.participant_last_name}`}/>
-  {query.enregistre==="1"?<p className="v2-auth-success" role="status">L’impact a été enregistré.</p>:null}{query.nombre_valide==="1"?<p className="v2-auth-success" role="status">Le nombre de cibles de cette fiche a été validé.</p>:null}
-  {query.erreur?<p className="v2-auth-error" role="alert">{query.erreur==="validation"?"Le nombre de cibles n’a pas pu être validé. Vérifiez qu’aucun impact n’a été saisi au-delà de ce nombre.":"L’impact n’a pas pu être enregistré. Vérifiez la flèche et sa zone."}</p>:null}
+  <section className="v2-org-card mb-5">
+   <h2 className="font-semibold">Caractéristiques du tir</h2>
+   {sheet.equipment_confirmed_at ? <p className="mt-2 text-sm">Type d’arc : <strong>{sheet.bow_type==="compound"?"Compound":sheet.bow_type==="recurve"?"Recurve":sheet.bow_type==="longbow"?"Longbow":sheet.bow_type==="historical_bow"?"Historical Bow":"Non précisé"}</strong> · Viseur : <strong>{sheet.sight_used===null?"Non précisé":sheet.sight_used?"Avec viseur":"Sans viseur"}</strong></p>
+    : arrows.length>0 ? <p className="mt-2 text-sm text-slate-600">Les caractéristiques n’ont pas été renseignées avant la saisie des impacts. Elles ne peuvent plus être modifiées sur cette fiche.</p>
+    : <form action={saveArcherTrainingParticipantScorecardEquipmentAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="scorecard_id" value={sheet.id}/>
+      <label className="block space-y-1 text-sm">Type d’arc <select name="bow_type" defaultValue="" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">Non renseigné</option><option value="compound">Compound</option><option value="recurve">Recurve</option><option value="longbow">Longbow</option><option value="historical_bow">Historical Bow</option></select></label>
+      <label className="block space-y-1 text-sm">Viseur <select name="sight_used" defaultValue="" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">Non renseigné</option><option value="true">Avec viseur</option><option value="false">Sans viseur</option></select></label>
+      <p className="text-xs text-slate-500 sm:col-span-2">Les deux informations sont facultatives. Validez même si vous souhaitez les laisser vides.</p>
+      <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white sm:col-span-2">Valider les caractéristiques</button>
+     </form>}
+  </section>
+  {query.enregistre==="1"?<p className="v2-auth-success" role="status">L’impact a été enregistré.</p>:null}{query.equipement_enregistre==="1"?<p className="v2-auth-success" role="status">Les caractéristiques du tir ont été enregistrées.</p>:null}{query.nombre_valide==="1"?<p className="v2-auth-success" role="status">Le nombre de cibles de cette fiche a été validé.</p>:null}
+  {query.erreur?<p className="v2-auth-error" role="alert">{query.erreur==="equipement"?"Les caractéristiques du tir n’ont pas pu être enregistrées. Vérifiez la fiche et réessayez.":query.erreur==="validation"?"Le nombre de cibles n’a pas pu être validé. Vérifiez qu’aucun impact n’a été saisi au-delà de ce nombre.":"L’impact n’a pas pu être enregistré. Vérifiez la flèche et sa zone."}</p>:null}
   <section className="v2-org-card"><h2>Résultat de la fiche</h2><p>{summary.scoreTotal} point(s) · {summary.spotCount} spot(s) · {summary.targetsShot} cible(s) · {summary.arrowsShot} flèche(s) tirée(s)</p>{sheet.validated_target_count ? <p className="mt-2 text-sm font-medium">Nombre individuel validé : {sheet.validated_target_count} cible(s).</p> : session.training_mode==="collective" && snapshot.course.targetMode==="open" && sheet.status==="in_progress" ? <form action={validateArcherTrainingParticipantTargetCountAction} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="scorecard_id" value={sheet.id}/><label className="min-w-0 flex-1 space-y-1 text-sm">Nombre de cibles effectivement tirées par ce participant<input name="target_count" type="number" min={1} max={course.validated_target_count ?? snapshot.targets.length} required className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2" placeholder="Nombre final"/></label><button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider cette fiche</button></form> : null}</section>
   <ArcherTrainingParticipantScorecardEditor sessionId={sessionId} scorecardId={scorecardId} lanes={lanes}/>
  </section></main>;
