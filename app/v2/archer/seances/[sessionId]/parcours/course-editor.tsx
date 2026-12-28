@@ -311,7 +311,7 @@ export default function ArcherTrainingCourseEditor({
               isSpot: Boolean(zone.isSpot),
               points: activeTemplateSnapshot.configuration.scoringRules.find((rule) => rule.targetZoneId === zone.id && (!activeTemplateSnapshot.configuration.categories?.[0]?.id || rule.categoryId === selectedCategoryId))?.points ?? 0,
               arrowOverrides: (activeTemplateSnapshot.configuration.shootingFormats?.find((format) => format.id === selectedFormatId)?.arrowScoringOverrides ?? []).filter((item) => item.targetZoneId === zone.id),
-            })) : getTrainingPresetScoringZones(preset)).map((zone) => (
+            })) : preset ? getTrainingPresetScoringZones(preset) : []).map((zone) => (
               <div key={zone.id} className="rounded-md bg-slate-50 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2"><strong>{zone.name}</strong><span className="font-semibold tabular-nums">{zone.isSpot ? "Spot" : `${zone.points} pts`}</span></div>
                 <span className="text-xs text-slate-500">{zone.code}</span>
