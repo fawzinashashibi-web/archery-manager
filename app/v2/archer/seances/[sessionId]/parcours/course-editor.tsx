@@ -253,40 +253,37 @@ export default function ArcherTrainingCourseEditor({
           </select>
         </label>
         <label className="block space-y-1 text-sm font-medium">
-          Modèle Free Format personnel (facultatif)
-          <select value={selectedTemplateId} onChange={(event) => {
-            const id = event.target.value;
-            setSelectedTemplateId(id);
-            const template = templates.find((item) => item.id === id);
-            if (template) {
-              const firstFormat = template.configuration_snapshot.configuration.shootingFormats?.[0];
+          Format de tir
+          <select required disabled={!regulation} value={activeTemplateSnapshot ? "custom:" + selectedTemplateId : preset} onChange={(event) => {
+            const value = event.target.value;
+            if (value.startsWith("custom:")) {
+              const template = templates.find((item) => item.id === value.slice(7));
+              if (!template) return;
+              const format = template.configuration_snapshot.configuration.shootingFormats?.[0];
+              setSelectedTemplateId(template.id);
               setRegulation(template.regulation);
-              setSelectedFormatId(firstFormat?.id ?? "");
+              setSelectedFormatId(format?.id ?? "");
               setSelectedCategoryId(template.configuration_snapshot.configuration.categories?.[0]?.id ?? "");
-              setPreset(template.regulation === "fed-ffta" ? "two-shoot-ffta" : firstFormat?.scoreAggregation === "first_hit" ? "animal-round" : "two-shoot-fftl");
+              setPreset(template.regulation === "fed-ffta" ? "two-shoot-ffta" : format?.scoreAggregation === "first_hit" ? "animal-round" : "two-shoot-fftl");
             } else {
+              setSelectedTemplateId("");
               setSelectedFormatId("");
               setSelectedCategoryId("");
-              setPreset("");
+              setPreset(value as TrainingCourseRulePreset | "");
             }
             setRulesValidated(false);
           }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-            <option value="">Aucun modèle personnel</option>
-            {templates.map((template) => <option key={template.id} value={template.id}>{template.template_name}</option>)}
-          </select>
-          <span className="block text-xs font-normal text-slate-500">Un modèle personnel remplace le référentiel de départ et sera copié dans le nouvel instantané du parcours.</span>
-        </label>
-        <label className="block space-y-1 text-sm font-medium">
-          Format de tir
-          <select required disabled={!regulation} value={activeTemplateSnapshot ? selectedFormatId : preset} onChange={(event) => { if (activeTemplateSnapshot) setSelectedFormatId(event.target.value); else setPreset(event.target.value as TrainingCourseRulePreset | ""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un format…</option>
-            {activeTemplateSnapshot ? activeTemplateSnapshot.configuration.shootingFormats?.map((format) => <option key={format.id} value={format.id}>{format.name}</option>) : null}
-            {!activeTemplateSnapshot && regulation === "fed-ffta" ? <option value="two-shoot-ffta">FFTA 2-shoot</option> : null}
-            {!activeTemplateSnapshot && (regulation === "fed-fftl" || regulation === "amical") ? <option value="animal-round">Animal Round</option> : null}
-            {!activeTemplateSnapshot && (regulation === "fed-fftl" || regulation === "amical") ? <option value="two-shoot-fftl">FFTL 2-shoot</option> : null}
-            {!activeTemplateSnapshot && regulation === "amical" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
+            {regulation === "fed-ffta" ? <option value="two-shoot-ffta">FFTA 2-shoot</option> : null}
+            {(regulation === "fed-fftl" || regulation === "amical") ? <option value="animal-round">Animal Round</option> : null}
+            {(regulation === "fed-fftl" || regulation === "amical") ? <option value="two-shoot-fftl">FFTL 2-shoot</option> : null}
+            {regulation === "amical" ? <option value="two-shoot-ffta">FFTA 2-shoot</option> : null}
+            {templates.filter((template) => template.regulation === regulation).map((template) => {
+              const format = template.configuration_snapshot.configuration.shootingFormats?.[0];
+              return format ? <option key={template.id} value={"custom:" + template.id}>{format.name} · {template.template_name}</option> : null;
+            })}
           </select>
-          <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
+          <span className="block text-xs font-normal text-slate-500">{activeTemplateSnapshot ? "Format Free Format personnel : ses paramètres enregistrés sont repris comme base indépendante." : PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
       {activeTemplateSnapshot?.configuration.categories && activeTemplateSnapshot.configuration.categories.length > 1 ? (
