@@ -22,6 +22,7 @@ export async function getCurrentAccount(): Promise<CurrentAccount | null> {
     .maybeSingle();
 
   if (accountError) {
+    console.error("[auth] Unable to read authenticated application account", { code: accountError.code, message: accountError.message, details: accountError.details, hint: accountError.hint });
     throw new Error("Unable to read the authenticated application account.");
   }
 
