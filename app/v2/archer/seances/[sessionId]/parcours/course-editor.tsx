@@ -241,8 +241,9 @@ export default function ArcherTrainingCourseEditor({
           <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
         </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles réellement utilisé sera validé à la fin de l’activité.</p>}
       </section> : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Parcours Open · {appendCourse?.targetCount} cible(s) déjà configurée(s). Le règlement et le format validés restent inchangés.</p>}
-      {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
-        <label className="block space-y-1 text-sm font-medium">
+      {!appendCourse ? <section className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+        <h3 className="font-semibold sm:col-span-2">Règlement et format du parcours</h3>
+        <label className="block min-w-0 space-y-1 text-sm font-medium">
           Règlement
           <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un règlement…</option>
@@ -252,7 +253,7 @@ export default function ArcherTrainingCourseEditor({
           </select>
         </label>
         <label className="block space-y-1 text-sm font-medium">
-          Format personnel Free Format (facultatif)
+          Modèle Free Format personnel (facultatif)
           <select value={selectedTemplateId} onChange={(event) => {
             const id = event.target.value;
             setSelectedTemplateId(id);
