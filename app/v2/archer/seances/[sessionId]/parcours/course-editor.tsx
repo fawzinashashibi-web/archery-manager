@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { appendArcherTrainingOpenCourseTargetsAction, saveArcherTrainingCourseAction } from "./actions";
 import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
@@ -19,11 +19,13 @@ export default function ArcherTrainingCourseEditor({
   nextOrder,
   appendCourse,
   templates,
+  clearDraft = false,
 }: {
   sessionId: string;
   sessionDate: string;
   nextOrder: number;
   templates: ArcherTrainingRuleTemplate[];
+  clearDraft?: boolean;
   appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
 }) {
   const [courseId] = useState(() => appendCourse?.snapshotCourseId ?? crypto.randomUUID());
@@ -48,7 +50,57 @@ export default function ArcherTrainingCourseEditor({
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [draftReady, setDraftReady] = useState(false);
+  const draftKey = "archery-manager:training-course-draft:" + sessionId;
 
+  useEffect(() => {
+    if (appendCourse) {
+      setDraftReady(true);
+      return;
+    }
+    try {
+      if (clearDraft) {
+        window.localStorage.removeItem(draftKey);
+      } else {
+        const raw = window.localStorage.getItem(draftKey);
+        if (raw) {
+          const draft = JSON.parse(raw) as Record<string, unknown>;
+          if (typeof draft.courseName === "string") setCourseName(draft.courseName);
+          if (typeof draft.courseDescription === "string") setCourseDescription(draft.courseDescription);
+          if (draft.regulation === "" || draft.regulation === "amical" || draft.regulation === "fed-fftl" || draft.regulation === "fed-ffta") setRegulation(draft.regulation);
+          if (draft.preset === "" || draft.preset === "animal-round" || draft.preset === "two-shoot-fftl" || draft.preset === "two-shoot-ffta") setPreset(draft.preset);
+          if (typeof draft.selectedTemplateId === "string") setSelectedTemplateId(draft.selectedTemplateId);
+          if (typeof draft.selectedFormatId === "string") setSelectedFormatId(draft.selectedFormatId);
+          if (typeof draft.selectedCategoryId === "string") setSelectedCategoryId(draft.selectedCategoryId);
+          if (draft.targetMode === "fixed" || draft.targetMode === "open") setTargetMode(draft.targetMode);
+          if (typeof draft.targetCount === "string") setTargetCount(draft.targetCount);
+          if (typeof draft.targetInsertAt === "string") setTargetInsertAt(draft.targetInsertAt);
+          if (typeof draft.courseStarted === "boolean") setCourseStarted(draft.courseStarted);
+          if (typeof draft.rulesValidated === "boolean") setRulesValidated(draft.rulesValidated);
+          if (Array.isArray(draft.targets)) setTargets(draft.targets as TrainingCourseTargetDraft[]);
+          if (Array.isArray(draft.pendingPhotoDeletions)) setPendingPhotoDeletions(draft.pendingPhotoDeletions.filter((item): item is string => typeof item === "string"));
+          if (draft.selectedPhotoNames && typeof draft.selectedPhotoNames === "object") setSelectedPhotoNames(draft.selectedPhotoNames as Record<string, string>);
+        }
+      }
+    } catch {
+      window.localStorage.removeItem(draftKey);
+    }
+    setDraftReady(true);
+  }, [appendCourse, clearDraft, draftKey]);
+
+  useEffect(() => {
+    if (!draftReady || appendCourse || clearDraft) return;
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify({
+        courseName, courseDescription, regulation, preset, selectedTemplateId,
+        selectedFormatId, selectedCategoryId, targetMode, targetCount,
+        targetInsertAt, courseStarted, rulesValidated, targets,
+        pendingPhotoDeletions, selectedPhotoNames,
+      }));
+    } catch {
+      setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
+    }
+  }, [draftReady, appendCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
 
   async function uploadPhoto(file: File | undefined, targetIndex: number, componentIndex?: number) {
     if (!file) return;
