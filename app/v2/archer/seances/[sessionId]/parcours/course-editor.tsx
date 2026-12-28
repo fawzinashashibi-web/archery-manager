@@ -43,6 +43,7 @@ export default function ArcherTrainingCourseEditor({
   const [courseStarted, setCourseStarted] = useState(Boolean(appendCourse));
   const [targetMode, setTargetMode] = useState<"fixed" | "open">(appendCourse ? "open" : "fixed");
   const [targetCount, setTargetCount] = useState("");
+  const [targetInsertAt, setTargetInsertAt] = useState("");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -109,7 +110,17 @@ export default function ArcherTrainingCourseEditor({
   function addTarget() {
     const targetType = activeTemplateSnapshot?.configuration.targetTypes?.find((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id));
     const targetConfiguration = activeTemplateSnapshot?.configuration.targetConfigurations?.find((item) => item.targetTypeId === targetType?.id);
-    setTargets((current) => [...current, { name: "", category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
+    setTargets((current) => {
+      if (targetMode === "fixed" && current.length >= Number(targetCount)) return current;
+      const next = [...current];
+      const requestedRank = Number(targetInsertAt);
+      const insertionIndex = targetInsertAt.trim() && Number.isInteger(requestedRank)
+        ? Math.max(0, Math.min(next.length, requestedRank - 1))
+        : next.length;
+      next.splice(insertionIndex, 0, { name: "", category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: [], components: [], compositeType: "herd" });
+      setTargetInsertAt("");
+      return next;
+    });
   }
   function moveTarget(index: number, direction: -1 | 1) {
     setTargets((current) => {
@@ -299,7 +310,12 @@ export default function ArcherTrainingCourseEditor({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
-          <button type="button" onClick={addTarget} disabled={!rulesValidated} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="block space-y-1 text-xs font-medium text-slate-600">Insérer au rang
+              <input type="number" min="1" max={targets.length + 1} value={targetInsertAt} onChange={(event) => setTargetInsertAt(event.target.value)} placeholder={String(targets.length + 1)} className="w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm" />
+            </label>
+            <button type="button" onClick={addTarget} disabled={!rulesValidated || (targetMode === "fixed" && targets.length >= Number(targetCount))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
+          </div>
         </div>
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
         {targets.map((target, index) => (
