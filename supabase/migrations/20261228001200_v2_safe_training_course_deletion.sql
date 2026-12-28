@@ -26,11 +26,16 @@ begin
   raise exception 'A course cannot be deleted while participant score sheets are associated with it' using errcode='23503';
  end if;
  delete from public.archer_training_courses where id=p_course_id and account_id=v_actor;
- -- The unique order constraint is deferred; shift later entries down in one transaction.
- update public.archer_training_courses set course_order=-course_order
- where account_id=v_actor and session_id=v_session_id and course_order>v_order;
- update public.archer_training_courses set course_order=(-course_order)-1
- where account_id=v_actor and session_id=v_session_id and course_order<0;
+ -- Re-number the remaining courses atomically. The session/order unique constraint is deferred.
+ with ordered_courses as (
+  select c.id,pg_catalog.row_number() over(order by c.course_order,c.id)::integer as new_order
+  from public.archer_training_courses c
+  where c.account_id=v_actor and c.session_id=v_session_id
+ )
+ update public.archer_training_courses c
+ set course_order=o.new_order
+ from ordered_courses o
+ where c.id=o.id;
  return true;
 end;
 $$;
