@@ -51,7 +51,7 @@ select pg_catalog.jsonb_build_object(
   'capturedAt','2026-12-27T08:00:00Z','createdAt','2026-12-27T08:00:00Z',
   'configuration',pg_catalog.jsonb_build_object(
    'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-copy')),
-   'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-copy')),
+   'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-copy','arrowsPerShootingUnit',1)),
    'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d')),
    'targetZones','[]'::jsonb
   )
