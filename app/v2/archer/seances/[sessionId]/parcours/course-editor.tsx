@@ -39,6 +39,7 @@ export default function ArcherTrainingCourseEditor({
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(appendCourse?.regulation ?? "");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(appendCourse?.preset ?? "");
   const [rulesValidated, setRulesValidated] = useState(Boolean(appendCourse));
+  const [courseStarted, setCourseStarted] = useState(Boolean(appendCourse));
   const [targetMode, setTargetMode] = useState<"fixed" | "open">(appendCourse ? "open" : "fixed");
   const [targetCount, setTargetCount] = useState("");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
@@ -241,6 +242,10 @@ export default function ArcherTrainingCourseEditor({
           <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
         </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles réellement utilisé sera validé à la fin de l’activité.</p>}
       </section> : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Parcours Open · {appendCourse?.targetCount} cible(s) déjà configurée(s). Le règlement et le format validés restent inchangés.</p>}
+      {!appendCourse ? <div className="flex justify-start">
+        <button type="button" onClick={() => setCourseStarted(true)} disabled={!courseName.trim() || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter le parcours</button>
+      </div> : null}
+      {courseStarted ? <>
       {!appendCourse ? <section className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <h3 className="font-semibold sm:col-span-2">Règlement et format du parcours</h3>
         <label className="block min-w-0 space-y-1 text-sm font-medium">
@@ -366,6 +371,7 @@ export default function ArcherTrainingCourseEditor({
       <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || !rulesValidated || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
         {saving ? "Enregistrement…" : appendCourse ? "Ajouter ces cibles au parcours" : "Valider le parcours"}
       </button>
+      </> : null}
     </form>
   );
 }
