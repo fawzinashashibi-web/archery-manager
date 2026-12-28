@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { deleteArcherTrainingRuleTemplateAction, saveArcherTrainingRuleTemplateAction } from "./rule-template-actions";
 import type { ArcherTrainingRuleTemplate } from "@/lib/v2/archer/rule-template-service";
-import type { ActivityRulesetSnapshot } from "@/lib/models";
 import ArcherTrainingRuleTemplateBuilder from "./rule-template-builder";
 
-type Source = { courseId: string; courseName: string; snapshot: ActivityRulesetSnapshot; regulation: "amical" | "fed-fftl" | "fed-ffta" };
 
 export default function ArcherTrainingRuleTemplateLibrary({ sessionId, templates, saved, deleted, error }: {
   sessionId: string;
