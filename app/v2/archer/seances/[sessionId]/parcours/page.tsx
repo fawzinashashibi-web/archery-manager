@@ -71,8 +71,11 @@ export default async function ArcherTrainingCoursesPage({
               </ol>
             )}
             <div className="mt-4 border-t border-slate-200 pt-4">
-              <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
+              <p className="text-xs leading-5 text-slate-500">Sélectionnez un parcours pour consulter sa configuration et ses cibles dans la zone principale.</p>
             </div>
+
+          </aside>
+          <div className="min-w-0 space-y-4">
             <div id="nouveau-parcours">
               <ArcherTrainingCourseEditor
                 sessionId={sessionId}
@@ -81,9 +84,7 @@ export default async function ArcherTrainingCoursesPage({
                 templates={templates}
               />
             </div>
-
-          </aside>
-          <div className="min-w-0 space-y-4">
+            <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
             {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
           const snapshot = course.configuration_snapshot;
           const formatId = snapshot.course.shootingFormatId;
