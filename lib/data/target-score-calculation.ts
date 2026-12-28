@@ -8,7 +8,7 @@ export type TargetScoreLane<TLane> = {
 /**
  * Calcule le score d'une cible :
  * - sum : additionne les points de toutes les flèches de toutes les composantes ;
- * - first_hit : retient exclusivement la première flèche touchante.
+ * - first_hit : retient exclusivement la première flèche qui rapporte des points.
  *
  * L'ordre des voies (composantes puis positions) définit la progression du parcours ;
  * le numéro de flèche départage les tirs successifs au sein d'une même voie.
