@@ -62,18 +62,28 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     const loadedTypes = (snapshot.configuration.targetTypes ?? []).map((item) => ({ id: item.id, code: item.code, name: item.name, category: item.category }));
     const safeCategories = loadedCategories.length ? loadedCategories : [INITIAL_CATEGORY];
     const safeTypes = loadedTypes.length ? loadedTypes : [INITIAL_TYPE];
-    const loadedZones = snapshot.configuration.targetZones.map((item) => ({ id: item.id ?? item.code, targetTypeId: item.targetTypeId, code: item.code, name: item.name, isSpot: Boolean(item.isSpot) }));
+    const loadedZones = snapshot.configuration.targetZones
+      .map((item) => ({ id: item.id ?? item.code, targetTypeId: item.targetTypeId, code: item.code, name: item.name, isSpot: Boolean(item.isSpot) }))
+      .filter((item) => safeTypes.some((type) => type.id === item.targetTypeId));
     const safeZones = loadedZones.length ? loadedZones : [{ ...INITIAL_ZONE, targetTypeId: safeTypes[0].id }];
-    const loadedConfigurations = (snapshot.configuration.targetConfigurations ?? []).map((item) => ({ id: item.id, targetTypeId: item.targetTypeId, code: item.code, name: item.name }));
+    const validZoneIds = new Set(safeZones.map((zone) => zone.id));
+    const loadedConfigurations = (snapshot.configuration.targetConfigurations ?? [])
+      .map((item) => ({ id: item.id, targetTypeId: item.targetTypeId, code: item.code, name: item.name }))
+      .filter((item) => safeTypes.some((type) => type.id === item.targetTypeId));
     const safeConfigurations = loadedConfigurations.length ? loadedConfigurations : [{ ...INITIAL_CONFIGURATION, targetTypeId: safeTypes[0].id }];
-    const loadedRules = snapshot.configuration.scoringRules.map((item, index) => ({ id: item.id ?? "rule-loaded-" + index, categoryId: item.categoryId, targetTypeId: item.targetTypeId, targetZoneId: item.targetZoneId ?? "", result: item.result, points: item.points }));
+    const loadedRules = snapshot.configuration.scoringRules
+      .map((item, index) => {
+        const zone = safeZones.find((candidate) => candidate.id === item.targetZoneId);
+        return { id: item.id ?? "rule-loaded-" + index, categoryId: item.categoryId, targetTypeId: zone?.targetTypeId ?? item.targetTypeId, targetZoneId: item.targetZoneId ?? "", result: item.result, points: item.points };
+      })
+      .filter((item) => safeCategories.some((category) => category.id === item.categoryId) && validZoneIds.has(item.targetZoneId));
     const safeRules = loadedRules.length ? loadedRules : [{ ...INITIAL_RULE, categoryId: safeCategories[0].id, targetTypeId: safeZones[0].targetTypeId, targetZoneId: safeZones[0].id }];
     const loadedFormats = (snapshot.configuration.shootingFormats ?? []).map((item) => ({
       id: item.id, code: item.code ?? item.id, name: item.name,
       arrowsPerShootingUnit: item.arrowsPerShootingUnit, arrowsMode: item.arrowsMode ?? "fixed",
       stopAfterScoringHit: item.stopAfterScoringHit, scoreAggregation: item.scoreAggregation,
       spotCountingEnabled: item.spotCounting.enabled,
-      overrides: (item.arrowScoringOverrides ?? []).map((override) => ({ shotNumber: override.shotNumber, targetZoneId: override.targetZoneId, points: override.points })),
+      overrides: (item.arrowScoringOverrides ?? []).filter((override) => validZoneIds.has(override.targetZoneId)).map((override) => ({ shotNumber: override.shotNumber, targetZoneId: override.targetZoneId, points: override.points })),
     }));
     setCategories(safeCategories);
     setTargetTypes(safeTypes);
