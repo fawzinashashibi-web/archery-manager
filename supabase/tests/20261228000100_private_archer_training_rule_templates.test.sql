@@ -119,7 +119,7 @@ select extensions.throws_ok(
   'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
   'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill','isSpot',false)),
   'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','rule-kill','categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','result','hit','points',20)),
-  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'arrowsMode','fixed','stopAfterScoringHit',false,'scoreAggregation','sum','spotCounting',pg_catalog.jsonb_build_object('enabled',false)))
  )
 ),(select id from saved_template))$test$,
  '42501', null, 'another Archer cannot overwrite a template they do not own'
@@ -145,7 +145,7 @@ select extensions.is(
   'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
   'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill','isSpot',false)),
   'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','rule-kill','categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','result','hit','points',20)),
-  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'arrowsMode','fixed','stopAfterScoringHit',false,'scoreAggregation','sum','spotCounting',pg_catalog.jsonb_build_object('enabled',false)))
  )
 ),
   (select id from saved_template)
@@ -182,7 +182,7 @@ select public.save_my_archer_training_rule_template(
    'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
    'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill','isSpot',false)),
    'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','rule-kill','categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','result','hit','points',20)),
-   'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+   'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'arrowsMode','fixed','stopAfterScoringHit',false,'scoreAggregation','sum','spotCounting',pg_catalog.jsonb_build_object('enabled',false)))
   )
  ),null
 )
