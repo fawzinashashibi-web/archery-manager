@@ -224,7 +224,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
       return {
         component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, name: componentDraft.name.trim(), ...(componentDraft.photoPath ? { photoPath: componentDraft.photoPath } : {}), createdAt },
         targetType: { id: TARGET_TYPE_ID, code: "TRAINING_3D", name: "Cible 3D", description: "Type générique de cible animalière 3D pour les entraînements.", category: "3d" as const, isActive: true, createdAt: CREATED_AT },
-        targetConfiguration: { id: TARGET_CONFIGURATION_ID, targetTypeId: TARGET_TYPE_ID, code: "GENERIC_3D", name: "Configuration 3D générique", description: "Configuration sans image ni dimensions imposées.", isActive: true, createdAt: CREATED_AT },
+        targetConfiguration: targetConfigurationSnapshot,
       };
     }) : [];
     const positions = positionCodes.map((code, positionIndex) => ({
