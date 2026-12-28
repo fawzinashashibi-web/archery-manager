@@ -45,7 +45,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
  const marks:ArcherTrainingScorecardMark[]=arrows.map(item=>({id:item.id,targetId:item.target_id,targetComponentId:item.target_component_id??undefined,targetPositionId:item.target_position_id??undefined,shotNumber:item.shot_number,result:item.result,hitZoneId:item.hit_zone_id??undefined,isSpot:item.is_spot,createdAt:item.created_at}));
  const summary=calculateArcherTrainingScorecard({sessionId,snapshot,shootingFormatId:shootingFormatId as string,scoringCategoryId:snapshot.course.scoringCategoryId,marks,validatedTargetCount:effectiveTargetCount??undefined});
  return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
-  <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/participants`}>← Retour aux participants</Link>
+  <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/feuilles-de-marque`}>← Retour aux feuilles de marque</Link>
   <TrainingScorecardHeader sessionTitle={session.title} trainingDate={session.training_date} plannedStartAt={session.planned_start_at} plannedEndAt={session.planned_end_at} location={session.location} courseName={course.course_name} participantName={`${sheet.participant_first_name} ${sheet.participant_last_name}`}/>
   <section className="v2-org-card mb-5">
    <h2 className="font-semibold">Caractéristiques du tir</h2>
