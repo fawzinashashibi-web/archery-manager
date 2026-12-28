@@ -39,7 +39,7 @@ export default function ArcherTrainingCourseEditor({
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(appendCourse?.preset ?? "");
   const [rulesValidated, setRulesValidated] = useState(Boolean(appendCourse));
   const [targetMode, setTargetMode] = useState<"fixed" | "open">(appendCourse ? "open" : "fixed");
-  const [targetCount, setTargetCount] = useState("20");
+  const [targetCount, setTargetCount] = useState("");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -107,6 +107,26 @@ export default function ArcherTrainingCourseEditor({
     const targetType = activeTemplateSnapshot?.configuration.targetTypes?.find((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id));
     const targetConfiguration = activeTemplateSnapshot?.configuration.targetConfigurations?.find((item) => item.targetTypeId === targetType?.id);
     setTargets((current) => [...current, { name: "", targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
+  }
+  function moveTarget(index: number, direction: -1 | 1) {
+    setTargets((current) => {
+      const destination = index + direction;
+      if (destination < 0 || destination >= current.length) return current;
+      const next = [...current];
+      [next[index], next[destination]] = [next[destination], next[index]];
+      return next;
+    });
+  }
+  function duplicateTarget(index: number) {
+    const target = targets[index];
+    if (!target || (targetMode === "fixed" && targets.length >= Number(targetCount))) return;
+    const duplicate: TrainingCourseTargetDraft = {
+      ...target,
+      name: target.name ? target.name + " (copie)" : "",
+      photoPath: undefined,
+      components: target.components.map((component) => ({ ...component, photoPath: undefined })),
+    };
+    setTargets((current) => [...current.slice(0, index + 1), duplicate, ...current.slice(index + 1)]);
   }
   async function removeTarget(index: number) {
     const target = targets[index];
@@ -294,8 +314,13 @@ export default function ArcherTrainingCourseEditor({
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-medium">Cible {(appendCourse?.targetCount ?? 0) + index + 1}</h4>
-              <button type="button" onClick={() => removeTarget(index)} className="text-sm text-red-700 underline">Supprimer</button>
+              <h4 className="font-medium">Cible {(appendCourse?.targetCount ?? 0) + index + 1} · {target.name || "À nommer"}</h4>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" disabled={index === 0} onClick={() => moveTarget(index, -1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Monter la cible">↑</button>
+                <button type="button" disabled={index === targets.length - 1} onClick={() => moveTarget(index, 1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Descendre la cible">↓</button>
+                <button type="button" disabled={targetMode === "fixed" && targets.length >= Number(targetCount)} onClick={() => duplicateTarget(index)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40">Dupliquer</button>
+                <button type="button" onClick={() => removeTarget(index)} className="text-sm text-red-700 underline">Supprimer</button>
+              </div>
             </div>
             <label className="block space-y-1 text-sm">Nom ou repère
               <input required value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
