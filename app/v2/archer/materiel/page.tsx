@@ -13,7 +13,7 @@ return <section className="v2-auth-card v2-account-card"><ArcherNav/><p classNam
           <ul className="v2-org-list">
             {equipment.map((item) => (
               <li className="v2-org-card" key={item.id}>
-                <h3>{item.item_type === "bow" ? "Arc" : "Jeu de flèches"} — {item.label}</h3>
+                <h3>{item.item_type === "bow" ? "Arc" : item.item_type === "arrow_set" ? "Jeu de flèches" : "Accessoire"} — {item.label}</h3>
                 <form action={saveArcherEquipmentAction} className="v2-auth-form">
                   <input type="hidden" name="item_type" value={item.item_type} />
                   <input type="hidden" name="item_id" value={item.id} />
