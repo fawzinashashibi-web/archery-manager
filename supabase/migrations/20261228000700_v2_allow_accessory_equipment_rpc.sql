@@ -31,8 +31,10 @@ begin
   end if;
   return v_id;
 end;
-$$;
+$;
 
+comment on function public.save_my_archer_equipment_item(text,text,jsonb,uuid) is
+  'Saves a private Archer equipment item; supported categories are bow, arrow_set, and accessory.';
 
 revoke all on function public.save_my_archer_equipment_item(text,text,jsonb,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.save_my_archer_equipment_item(text,text,jsonb,uuid) to authenticated;
