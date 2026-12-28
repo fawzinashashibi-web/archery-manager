@@ -135,3 +135,19 @@ test("uses a participant-specific validated target count for the score summary",
   });
   assert.deepEqual(result, { scoreTotal: 0, spotCount: 0, targetsShot: 1, arrowsShot: 0 });
 });
+
+
+test("shared activity scorecard calculation accepts the same frozen course and mark model", async () => {
+  const { calculateActivityScorecard } = await import("../lib/v2/shared/activity-scorecard-calculation");
+  const result = calculateActivityScorecard({
+    scoreSheetId: "competition-or-training-sheet",
+    snapshot,
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+    marks: [
+      { id: "shared-shot-1", targetId: "target-1", shotNumber: 1, result: "hit", hitZoneId: "kill", createdAt: "2026-12-26T10:01:00.000Z" },
+      { id: "shared-shot-2", targetId: "target-1", shotNumber: 2, result: "hit", hitZoneId: "wound", createdAt: "2026-12-26T10:02:00.000Z" },
+    ],
+  });
+  assert.deepEqual(result, { scoreTotal: 36, spotCount: 0, targetsShot: 1, arrowsShot: 2 });
+});
