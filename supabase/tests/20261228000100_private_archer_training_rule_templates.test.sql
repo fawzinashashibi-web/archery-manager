@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(13);
+select extensions.plan(16);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -25,7 +25,9 @@ select extensions.ok(
 );
 
 create temporary table saved_template(id uuid);
+create temporary table limit_templates(id uuid);
 grant select,insert,update on saved_template to authenticated;
+grant select,insert,update on limit_templates to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69800000-0000-4000-8000-000000000001',true);
@@ -61,6 +63,13 @@ select extensions.is(
  public.list_my_archer_training_rule_templates()->0->>'template_name',
  'Mon règlement personnalisé',
  'the saved template name is returned to its owner'
+);
+select extensions.throws_ok(
+ $test$select public.save_my_archer_training_rule_template(
+  'Mon règlement personnalisé','amical',
+  public.list_my_archer_training_rule_templates()->0->'configuration_snapshot',null
+ )$test$,
+ '23505', null, 'the owner cannot create two templates with the same name'
 );
 reset role;
 
@@ -138,6 +147,37 @@ select extensions.is(
  public.list_my_archer_training_rule_templates(),
  '[]'::jsonb,
  'the deleted template no longer appears in the owner library'
+);
+insert into limit_templates(id)
+select public.save_my_archer_training_rule_template(
+ 'Modèle limite '||g,'amical',
+ pg_catalog.jsonb_build_object(
+  'id','69800000-0000-4000-8000-000000000020',
+  'courseId','template-course','rulesetId','custom-ruleset',
+  'rulesetName','Modèle limite','rulesetVersion','1',
+  'capturedAt','2026-12-28T10:00:00Z','createdAt','2026-12-28T10:00:00Z',
+  'configuration',pg_catalog.jsonb_build_object(
+   'targetTypes',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','type-3d','code','3D','name','Cible 3D','category','3d')),
+   'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
+   'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
+   'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill')),
+   'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
+   'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+  )
+ ),null
+)
+from pg_catalog.generate_series(1,50) g;
+select extensions.is(
+ pg_catalog.jsonb_array_length(public.list_my_archer_training_rule_templates()),
+ 50,
+ 'the owner can fill the library up to the 50-template limit'
+);
+select extensions.throws_ok(
+ $test$select public.save_my_archer_training_rule_template(
+  'Modèle au-delà de la limite','amical',
+  public.list_my_archer_training_rule_templates()->0->'configuration_snapshot',null
+ )$test$,
+ '22023', null, 'the database rejects a 51st template'
 );
 reset role;
 
