@@ -10,7 +10,7 @@ import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingScorecard, listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingScorecardEditor from "./scorecard-editor";
 import TrainingScorecardHeader from "@/lib/v2/shared/training-scorecard-header";
-import {validateIndividualOpenCourseTargetCountAction} from "@/app/v2/archer/training-actions";
+import {saveArcherTrainingCourseEquipmentAction,validateIndividualOpenCourseTargetCountAction} from "@/app/v2/archer/training-actions";
 
 export default async function ArcherTrainingScorecardPage({
  params, searchParams,
@@ -92,6 +92,20 @@ export default async function ArcherTrainingScorecardPage({
    {query["nombre-final-valide"]==="1" ? <p role="status" className="my-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Le nombre final de cibles de ce parcours a été validé.</p> : null}
    {query.erreur ? <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Impossible de valider ce nombre final. Vérifiez les impacts enregistrés et le nombre de cibles.</p> : null}
    <p className="text-sm text-slate-600">Chaque flèche est associée à une cible, un composant physique éventuel, une voie et une zone d’impact. Les points sont calculés automatiquement avec le moteur de score V1 et le barème figé dans le parcours.</p>
+   {query.equipement_enregistre==="1" ? <p role="status" className="my-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Les caractéristiques du tir ont été enregistrées.</p> : null}
+   {query.erreur==="equipement" ? <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Les caractéristiques n’ont pas pu être enregistrées. Elles sont verrouillées dès le premier impact.</p> : null}
+   <section className="my-4 rounded-xl border border-slate-200 p-4">
+    <h2 className="font-semibold">Caractéristiques du tir</h2>
+    {selected.equipment_confirmed_at ? <p className="mt-2 text-sm">Type d’arc : <strong>{selected.bow_type==="compound"?"Compound":selected.bow_type==="recurve"?"Recurve":selected.bow_type==="longbow"?"Longbow":selected.bow_type==="historical_bow"?"Historical Bow":"Non renseigné"}</strong> · Viseur : <strong>{selected.sight_used===null?"Non renseigné":selected.sight_used?"Avec viseur":"Sans viseur"}</strong></p>
+    : storedMarks.some(mark=>Boolean(mark.target_id)&&snapshot.targets.some(target=>target.target.id===mark.target_id)) ? <p className="mt-2 text-sm text-slate-600">Les caractéristiques n’ont pas été confirmées avant la saisie des impacts. Elles ne peuvent plus être modifiées sur cette fiche.</p>
+    : <form action={saveArcherTrainingCourseEquipmentAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={selected.id}/>
+      <label className="block space-y-1 text-sm">Type d’arc <select name="bow_type" defaultValue="" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">Non renseigné</option><option value="compound">Compound</option><option value="recurve">Recurve</option><option value="longbow">Longbow</option><option value="historical_bow">Historical Bow</option></select></label>
+      <label className="block space-y-1 text-sm">Viseur <select name="sight_used" defaultValue="" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">Non renseigné</option><option value="true">Avec viseur</option><option value="false">Sans viseur</option></select></label>
+      <p className="text-xs text-slate-500 sm:col-span-2">Ces deux informations sont facultatives. Validez même si vous souhaitez les laisser vides.</p>
+      <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white sm:col-span-2">Valider les caractéristiques</button>
+     </form>}
+   </section>
    <div className="my-4 flex flex-wrap gap-2">
     {courses.map((course)=><Link key={course.id} className={course.id===selected.id?"rounded-lg bg-blue-700 px-3 py-2 text-sm text-white":"rounded-lg border border-slate-300 px-3 py-2 text-sm"} href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>{course.course_name}</Link>)}
    </div>
