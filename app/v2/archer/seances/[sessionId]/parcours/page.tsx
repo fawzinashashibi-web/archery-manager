@@ -105,8 +105,8 @@ export default async function ArcherTrainingCoursesPage({
           const preset = formatId === "seed-format-ifaa-animal-round" ? "animal-round"
             : formatId === "seed-format-two-shoot-ffta" ? "two-shoot-ffta"
             : formatId === "seed-format-two-shoot" ? "two-shoot-fftl"
-            : selectedFormat?.scoreAggregation === "first_hit" ? "animal-round"
-            : snapshot.rulesetSnapshot?.federationId === "fed-ffta" ? "two-shoot-ffta" : "two-shoot-fftl";
+            : snapshot.rulesetSnapshot?.federationId === "fed-ffta" ? "two-shoot-ffta"
+            : selectedFormat?.scoreAggregation === "first_hit" ? "animal-round" : "two-shoot-fftl";
           const federationId = snapshot.rulesetSnapshot?.federationId;
           const regulation = federationId === "fed-ffta" ? "fed-ffta" : federationId === "fed-fftl" ? "fed-fftl" : "amical";
           if (!snapshot.rulesetSnapshot || !preset) return null;
