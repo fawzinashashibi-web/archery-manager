@@ -72,7 +72,9 @@ export async function saveArcherTrainingCourseAction(formData: FormData): Promis
     saveError = true;
   }
 
-  if (saveError) redirect(courseUrl(sessionId, editCourseId ? "erreur=modification" : "erreur=enregistrement"));
+  if (saveError) redirect(editCourseId
+    ? `/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?modifier=${encodeURIComponent(editCourseId)}&erreur=modification`
+    : courseUrl(sessionId, "erreur=enregistrement"));
   await deletePendingTrainingPhotos(supabase, formData);
   redirect(courseUrl(sessionId, editCourseId ? "modifie=1" : "enregistre=1"));
 }
