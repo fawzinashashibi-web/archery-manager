@@ -150,10 +150,10 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       formData.set("regulation", regulation);
       formData.set("configuration_snapshot", JSON.stringify(snapshot));
       await saveArcherTrainingRuleTemplateAction(formData);
-    }} className="min-w-0 w-full max-w-full space-y-4 overflow-x-hidden rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+    }} className="min-w-0 w-full max-w-full space-y-4 overflow-x-hidden rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
       <div>
-        <h2 className="text-lg font-semibold">Mes formats de tir personnels</h2>
-        <p className="mt-1 text-sm text-slate-600">Définissez simplement un format Free Format. Les catégories techniques et les types de cibles sont gérés automatiquement.</p>
+        <h2 className="text-lg font-semibold">Créer un format libre / custom</h2>
+        <p className="mt-1 text-sm text-slate-600">Définissez un format personnel réutilisable. Les structures techniques nécessaires sont générées automatiquement.</p>
       </div>
       <label className="block min-w-0 space-y-1 text-sm font-medium">Reprendre un modèle existant
         <select value={templateId} onChange={(event) => loadTemplate(event.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -165,18 +165,13 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
         <label className="block min-w-0 space-y-1 text-sm font-medium">Nom du modèle
           <input required maxLength={120} value={templateName} onChange={(event) => setTemplateName(event.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex. Mon format personnel"/>
         </label>
-        <label className="block min-w-0 space-y-1 text-sm font-medium">Règlement associé
-          <select value={regulation} onChange={(event) => setRegulation(event.target.value as typeof regulation)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
-            <option value="amical">Amical</option><option value="fed-fftl">FFTL</option><option value="fed-ffta">FFTA</option>
-          </select>
-        </label>
         <label className="block min-w-0 space-y-1 text-sm font-medium">Nom du format
           <input required maxLength={80} value={formatName} onChange={(event) => setFormatName(event.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2"/>
         </label>
         <label className="block min-w-0 space-y-1 text-sm font-medium">Nombre maximal de flèches
           <input type="number" min={1} max={12} required value={maximumArrows} onChange={(event) => setMaximumArrows(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2"/>
         </label>
-        <label className="block min-w-0 space-y-1 text-sm font-medium">Modalités de scoring
+        <label className="block min-w-0 space-y-1 text-sm font-medium">Scoring style
           <select value={scoreAggregation} onChange={(event) => setScoreAggregation(event.target.value as typeof scoreAggregation)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="first_hit">Première flèche marquante</option><option value="sum">Addition des flèches</option>
           </select>
@@ -184,7 +179,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={spotCountingEnabled} onChange={(event) => setSpotCountingEnabled(event.target.checked)}/> Activer le comptage de Spots</label>
       <section className="min-w-0 space-y-3 rounded-lg border border-slate-200 p-3">
-        <div><h3 className="font-semibold">Zones marquantes</h3><p className="text-xs text-slate-500">Sélectionnez jusqu'à trois zones. Miss est toujours disponible et vaut zéro.</p></div>
+        <div><h3 className="font-semibold">Zones de score de base</h3><p className="text-xs text-slate-500">Ces valeurs constituent le modèle de départ ; elles devront être adaptées selon la cible configurée dans le parcours. Miss reste disponible et vaut zéro.</p></div>
         <div className="flex flex-wrap gap-4">
           {(Object.keys(ZONE_LABELS) as ZoneCode[]).map((code) => <label key={code} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={zones[code]} onChange={(event) => setZones((current) => ({ ...current, [code]: event.target.checked }))}/>{ZONE_LABELS[code]}</label>)}
         </div>
