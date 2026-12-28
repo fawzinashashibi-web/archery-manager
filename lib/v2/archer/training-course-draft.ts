@@ -35,7 +35,7 @@ export type TrainingCourseDraft = {
   targetCount?: number;
   targetStartNumber?: number;
   regulation: TrainingCourseRegulation;
-  rulePreset: TrainingCourseRulePreset;
+  rulePreset?: TrainingCourseRulePreset;
   rulesetTemplateSnapshot?: ActivityRulesetSnapshot;
   shootingFormatId?: string;
   scoringCategoryId?: string;
@@ -168,6 +168,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   const description = draft.courseDescription?.trim() ?? "";
   if (!name || name.length > 160) throw new Error("Le nom du parcours doit contenir entre 1 et 160 caractères.");
   if (description.length > 4000) throw new Error("La description du parcours ne peut pas dépasser 4 000 caractères.");
+  if (!draft.rulesetTemplateSnapshot && !draft.rulePreset) throw new Error("Choisissez un format de tir standard ou un format Free Format enregistré.");
   if (!draft.targets.length || draft.targets.length > 1000) throw new Error("Ajoutez entre 1 et 1 000 cibles au parcours.");
   if (draft.targetMode === "fixed" && (!Number.isInteger(draft.targetCount) || !draft.targetCount || draft.targetCount < 1 || draft.targetCount > 1000)) throw new Error("Indiquez un nombre de cibles prévu entre 1 et 1 000.");
   if (draft.targetMode === "fixed" && draft.targets.length > (draft.targetCount ?? 0)) throw new Error("Le nombre de cibles configurées dépasse le nombre prévu.");
@@ -190,7 +191,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
         createdAt,
         configuration: draft.rulesetTemplateSnapshot.configuration,
       }
-    : buildRulesetSnapshot(draft.rulePreset, draft.courseId, draft.sessionDate, draft.regulation);
+    : buildRulesetSnapshot(draft.rulePreset!, draft.courseId, draft.sessionDate, draft.regulation);
   const format = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === draft.shootingFormatId)
     ?? rulesetSnapshot.configuration.shootingFormats?.[0];
   if (!format) throw new Error("Le format de tir du référentiel est absent.");
