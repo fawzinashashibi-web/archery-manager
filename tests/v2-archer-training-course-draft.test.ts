@@ -49,7 +49,7 @@ test("exposes the frozen scoring zones and arrow-rank values for the editor", ()
   assert.deepEqual(animal.map((zone) => [zone.code, zone.points, zone.isSpot]), [["KILL", 20, false], ["WOUND", 18, false], ["MISS", 0, false], ["SPOT", 0, true]]);
   assert.equal(animal.find((zone) => zone.code === "KILL")?.arrowOverrides.find((override) => override.shotNumber === 3)?.points, 12);
   const ffta = getTrainingPresetScoringZones("two-shoot-ffta");
-  assert.equal(ffta.find((zone) => zone.code === "WOUNDED")?.arrowOverrides[0]?.points, 10);
+  assert.equal(ffta.find((zone) => zone.code === "WOUND")?.arrowOverrides[0]?.points, 10);
 });
 
 test("captures the FFTA arrow-rank scoring overrides in the frozen ruleset", () => {
