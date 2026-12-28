@@ -38,12 +38,9 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
   const [configurations, setConfigurations] = useState<ConfigurationDraft[]>([INITIAL_CONFIGURATION]);
   const [zones, setZones] = useState<ZoneDraft[]>([INITIAL_ZONE]);
   const [rules, setRules] = useState<RuleDraft[]>([INITIAL_RULE]);
-  const [nextId, setNextId] = useState(2);
 
   function allocate(prefix: string) {
-    const id = prefix + "-" + nextId;
-    setNextId((value) => value + 1);
-    return id;
+    return prefix + "-" + crypto.randomUUID();
   }
   function loadTemplate(id: string) {
     setTemplateId(id);
@@ -57,7 +54,6 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       setConfigurations([INITIAL_CONFIGURATION]);
       setZones([INITIAL_ZONE]);
       setRules([INITIAL_RULE]);
-      setNextId(2);
       return;
     }
     const snapshot = template.configuration_snapshot;
@@ -75,7 +71,6 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       spotCountingEnabled: item.spotCounting.enabled,
       overrides: (item.arrowScoringOverrides ?? []).map((override) => ({ shotNumber: override.shotNumber, targetZoneId: override.targetZoneId, points: override.points })),
     })));
-    setNextId((snapshot.configuration.categories?.length ?? 0) + (snapshot.configuration.targetTypes?.length ?? 0) + (snapshot.configuration.targetConfigurations?.length ?? 0) + snapshot.configuration.targetZones.length + snapshot.configuration.scoringRules.length + (snapshot.configuration.shootingFormats?.length ?? 0) + 10);
   }
 
   const snapshot: ActivityRulesetSnapshot = {
