@@ -16,7 +16,7 @@ select extensions.lives_ok(
 select extensions.is(jsonb_array_length(public.get_my_archer_training_sessions()),1,'the owner can list its personal training sessions');
 select extensions.is(public.get_my_archer_training_sessions()->0->>'title','Séance parcours','the owner receives its session details');
 select extensions.lives_ok(
- $select public.save_my_archer_training_session_with_schedule(date '2026-12-20','Séance planifiée','Terrain club',null,'', (select id from journal_created), timestamp '2026-12-20 09:00', timestamp '2026-12-20 12:30')$,
+ $$select public.save_my_archer_training_session_with_schedule(date '2026-12-20','Séance planifiée','Terrain club',null,'', (select id from journal_created), timestamp '2026-12-20 09:00', timestamp '2026-12-20 12:30')$$,
  'the owner can store planned start and end separately from the actual closure'
 );
 select extensions.is(public.get_my_archer_training_sessions()->0->>'planned_end_at','2026-12-20T12:30:00','the journal returns the planned end timestamp');
