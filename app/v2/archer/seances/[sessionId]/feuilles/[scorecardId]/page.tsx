@@ -25,7 +25,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
  const photoPaths=[...new Set(snapshot.targets.flatMap(target=>[target.target.photoPath,...target.components.map(item=>item.component.photoPath)]).filter((path):path is string=>Boolean(path)))];
  const photoRows=await Promise.all(photoPaths.map(async path=>{const {data}=await supabase.storage.from("archer-training-target-photos").createSignedUrl(path,3600);return[path,data?.signedUrl??""] as const;}));
  const photoUrls=Object.fromEntries(photoRows.filter(([,url])=>Boolean(url)));
- const effectiveTargetCount=sheet.validated_target_count!==null&&course.validated_target_count!==null?Math.min(sheet.validated_target_count,course.validated_target_count):sheet.validated_target_count??course.validated_target_count;const visibleTargets=snapshot.targets.filter(target=>!effectiveTargetCount||Number(target.target.number)<=effectiveTargetCount);
+ const effectiveTargetCount=sheet.validated_target_count!==null&&course.validated_target_count!==null?Math.min(sheet.validated_target_count,course.validated_target_count):sheet.validated_target_count??course.validated_target_count;const orderedTargets=snapshot.targets.slice().sort((a,b)=>a.target.number.localeCompare(b.target.number,undefined,{numeric:true}));const visibleTargets=effectiveTargetCount===null||effectiveTargetCount===undefined?orderedTargets:orderedTargets.slice(0,effectiveTargetCount);
  const lanes=visibleTargets.flatMap(target=>buildTrainingScoringLanes(target,format).map(lane=>{
   const component=target.components.find(item=>item.component.id===lane.componentId);
   const position=target.positions.find(item=>item.id===lane.positionId);
@@ -42,7 +42,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
   };
  }));
  const marks:ArcherTrainingScorecardMark[]=arrows.map(item=>({id:item.id,targetId:item.target_id,targetComponentId:item.target_component_id??undefined,targetPositionId:item.target_position_id??undefined,shotNumber:item.shot_number,result:item.result,hitZoneId:item.hit_zone_id??undefined,isSpot:item.is_spot,createdAt:item.created_at}));
- const summary=calculateArcherTrainingScorecard({sessionId,snapshot,shootingFormatId:shootingFormatId as string,scoringCategoryId:snapshot.course.scoringCategoryId,marks});
+ const summary=calculateArcherTrainingScorecard({sessionId,snapshot,shootingFormatId:shootingFormatId as string,scoringCategoryId:snapshot.course.scoringCategoryId,marks,validatedTargetCount:effectiveTargetCount??undefined});
  return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/participants`}>← Retour aux participants</Link>
   <p className="v2-eyebrow">ESPACE ARCHER · FICHE DE MARQUE INDIVIDUELLE</p>
