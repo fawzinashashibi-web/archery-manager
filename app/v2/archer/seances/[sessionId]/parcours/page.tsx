@@ -7,13 +7,15 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
+import ArcherTrainingRuleTemplateLibrary from "./rule-template-library";
+import { listMyArcherTrainingRuleTemplates } from "@/lib/v2/archer/rule-template-service";
 import { validateArcherTrainingOpenCourseTargetCountAction, duplicateArcherTrainingCourseAction, renameArcherTrainingCourseAction, reorderArcherTrainingCoursesAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; enregistre?: string; "cibles-ajoutees"?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; enregistre?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; erreur?: string }>;
 }) {
   await requireCurrentAccount();
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
@@ -22,7 +24,10 @@ export default async function ArcherTrainingCoursesPage({
   const session = sessions.find((item) => item.id === sessionId);
   if (!session) notFound();
 
-  const courses = await listMyArcherTrainingCourses(supabase, sessionId);
+  const [courses, templates] = await Promise.all([
+    listMyArcherTrainingCourses(supabase, sessionId),
+    listMyArcherTrainingRuleTemplates(supabase),
+  ]);
   const photoPaths = [...new Set(courses.flatMap((course) => course.configuration_snapshot.targets.flatMap((target) => [
     target.target.photoPath,
     ...target.components.map((component) => component.component.photoPath),
@@ -49,6 +54,24 @@ export default async function ArcherTrainingCoursesPage({
         {query.duplique === "1" ? <p className="v2-auth-success" role="status">Une copie indépendante du parcours a été créée. Les anciennes feuilles de marque et leurs résultats sont conservés.</p> : null}
         {query.ordre_modifie === "1" ? <p className="v2-auth-success" role="status">L’ordre des parcours a été mis à jour.</p> : null}
         {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que la séance est individuelle et que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
+        <ArcherTrainingRuleTemplateLibrary
+          sessionId={sessionId}
+          templates={templates}
+          sources={courses.flatMap((course) => {
+            const snapshot = course.configuration_snapshot.rulesetSnapshot;
+            if (!snapshot) return [];
+            const federationId = snapshot.federationId;
+            return [{
+              courseId: course.id,
+              courseName: course.course_name,
+              snapshot,
+              regulation: federationId === "fed-ffta" ? "fed-ffta" as const : federationId === "fed-fftl" ? "fed-fftl" as const : "amical" as const,
+            }];
+          })}
+          saved={query["modele-enregistre"] === "1"}
+          deleted={query["modele-supprime"] === "1"}
+          error={query.erreur === "bibliotheque"}
+        />
         {session.training_mode === "individual" || courses.length === 0 ? (
           <ArcherTrainingCourseEditor
             sessionId={sessionId}
