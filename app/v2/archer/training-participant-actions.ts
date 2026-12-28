@@ -96,3 +96,11 @@ export async function saveArcherTrainingParticipantScorecardEquipmentAction(data
  }
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?equipement_enregistre=1`);
 }
+
+export async function createMissingArcherTrainingScorecardsAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();const sessionId=field(data,"session_id"),courseId=field(data,"course_id");
+ if(!sessionId)redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");
+ const result=await (await createClient()).rpc("create_my_archer_training_missing_scorecards",{p_session_id:sessionId,p_course_id:courseId||null});
+ if(result.error)redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles-de-marque?erreur=creation`);
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles-de-marque?fiches_creees=${Number(result.data)||0}`);
+}
