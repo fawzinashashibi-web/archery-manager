@@ -19,7 +19,8 @@ async function Content({params,searchParams}:{params:Promise<{sessionId:string}>
   <h1>Participants</h1><p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}</p>
   {query.archer_ajoute==="1"?<p className="v2-auth-success" role="status">L’archer a été ajouté à la séance.</p>:null}
   {query.visiteur_ajoute==="1"?<p className="v2-auth-success" role="status">Le visiteur a été ajouté à la séance.</p>:null}
-  {query.supprime==="1"?<p className="v2-auth-success" role="status">Le participant a été retiré de la séance.</p>:null}\n  {query.statut_enregistre==="1"?<p className="v2-auth-success" role="status">Le statut du participant a été enregistré.</p>:null}
+  {query.supprime==="1"?<p className="v2-auth-success" role="status">Le participant a été retiré de la séance.</p>:null}
+  {query.statut_enregistre==="1"?<p className="v2-auth-success" role="status">Le statut du participant a été enregistré.</p>:null}
   {query.erreur?<p className="v2-auth-error" role="alert">{query.erreur==="archer"?"Aucun compte Archer actif correspondant à cette adresse n’a été trouvé, ou cet archer participe déjà à la séance.":query.erreur==="visiteur"?"Le visiteur n’a pas pu être ajouté. Vérifiez son prénom et son nom.":"La modification de la liste des participants a échoué."}</p>:null}
   <section className="v2-org-empty"><h2>Archers disposant d’un compte</h2>
    <p>Ajoutez un Archer à partir de l’adresse e-mail associée à son compte Archery Manager. Seuls son prénom et son nom sont conservés dans la liste de cette séance.</p>
