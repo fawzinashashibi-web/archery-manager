@@ -9,7 +9,7 @@ import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
 import ArcherTrainingRuleTemplateLibrary from "./rule-template-library";
 import { listMyArcherTrainingRuleTemplates } from "@/lib/v2/archer/rule-template-service";
-import { validateArcherTrainingOpenCourseTargetCountAction, duplicateArcherTrainingCourseAction, renameArcherTrainingCourseAction, reorderArcherTrainingCoursesAction } from "./actions";
+import { validateArcherTrainingOpenCourseTargetCountAction, duplicateArcherTrainingCourseAction, renameArcherTrainingCourseAction, reorderArcherTrainingCoursesAction, deleteArcherTrainingCourseAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
   params, searchParams,
@@ -53,6 +53,7 @@ export default async function ArcherTrainingCoursesPage({
         {query.renomme === "1" ? <p className="v2-auth-success" role="status">Le nom du parcours a été mis à jour.</p> : null}
         {query.duplique === "1" ? <p className="v2-auth-success" role="status">Une copie indépendante du parcours a été créée. Les anciennes feuilles de marque et leurs résultats sont conservés.</p> : null}
         {query.ordre_modifie === "1" ? <p className="v2-auth-success" role="status">L’ordre des parcours a été mis à jour.</p> : null}
+        {query.supprime === "1" ? <p className="v2-auth-success" role="status">Le parcours a été supprimé. Les autres parcours et leurs feuilles de marque ont été conservés.</p> : null}
         {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
           <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
@@ -66,6 +67,19 @@ export default async function ArcherTrainingCoursesPage({
                   <li key={course.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
                     <a href={`#parcours-${course.id}`} className="block break-words text-sm font-semibold text-slate-900 hover:underline">{course.course_order}. {course.course_name}</a>
                     <p className="mt-1 text-xs text-slate-500">{course.configuration_snapshot.targets.length} cible(s) · {course.configuration_snapshot.course.targetMode === "open" ? "nombre libre" : "nombre défini"}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <a href={`#modifier-${course.id}`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Modifier</a>
+                      {session.training_mode === "individual" ? <form action={duplicateArcherTrainingCourseAction}>
+                        <input type="hidden" name="session_id" value={sessionId}/>
+                        <input type="hidden" name="course_id" value={course.id}/>
+                        <button type="submit" className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Dupliquer</button>
+                      </form> : null}
+                      <form action={deleteArcherTrainingCourseAction} onSubmit={(event) => { if (!window.confirm("Supprimer définitivement ce parcours ? Cette action est impossible si des impacts ou des feuilles de marque lui sont associés.")) event.preventDefault(); }}>
+                        <input type="hidden" name="session_id" value={sessionId}/>
+                        <input type="hidden" name="course_id" value={course.id}/>
+                        <button type="submit" className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700">Supprimer</button>
+                      </form>
+                    </div>
                   </li>
                 ))}
               </ol>
@@ -163,7 +177,7 @@ export default async function ArcherTrainingCoursesPage({
                       <button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Dupliquer ce parcours</button>
                     </form>
                   ) : null}
-                  <form action={renameArcherTrainingCourseAction} className="mt-2 flex flex-wrap items-end gap-2">
+                  <form id={`modifier-${course.id}`} action={renameArcherTrainingCourseAction} className="mt-2 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="session_id" value={sessionId}/>
                     <input type="hidden" name="course_id" value={course.id}/>
                     <label className="min-w-0 flex-1 space-y-1 text-xs font-medium text-slate-600">
