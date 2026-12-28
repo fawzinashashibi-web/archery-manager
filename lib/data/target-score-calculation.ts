@@ -32,7 +32,7 @@ export function calculateTargetLaneScore<TLane>(
     shots.map((shot) => ({ lane, laneIndex, shot })),
   );
   const firstHit = entries
-    .filter(({ shot }) => shot.result === "hit" && Boolean(shot.hitZoneId))
+    .filter(({ lane, shot }) => shot.result === "hit" && Boolean(shot.hitZoneId) && getPoints(lane, shot) > 0)
     .sort((a, b) => a.laneIndex - b.laneIndex || a.shot.shotNumber - b.shot.shotNumber)[0];
 
   return firstHit?.lane === selectedLane ? getPoints(selectedLane, firstHit.shot) : 0;
@@ -49,7 +49,7 @@ export function calculateTargetScore<TLane>(
 
   if (aggregation === "first_hit") {
     const firstHit = entries
-      .filter(({ shot }) => shot.result === "hit" && Boolean(shot.hitZoneId))
+      .filter(({ lane, shot }) => shot.result === "hit" && Boolean(shot.hitZoneId) && getPoints(lane, shot) > 0)
       .sort((a, b) => a.laneIndex - b.laneIndex || a.shot.shotNumber - b.shot.shotNumber)[0];
 
     return firstHit ? getPoints(firstHit.lane, firstHit.shot) : 0;
