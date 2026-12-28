@@ -203,16 +203,30 @@ export default function ArcherTrainingCourseEditor({
   }
   function getComponentLimit() {
     const selectedFormat = activeTemplateSnapshot?.configuration.shootingFormats?.find((format) => format.id === selectedFormatId);
+    const formatName = selectedFormat?.name?.toLowerCase() ?? "";
+    const presetLimit = preset === "animal-round" || formatName.includes("animal round")
+      ? 3
+      : preset === "two-shoot-fftl" || preset === "two-shoot-ffta" || /two.?shoot|2.?shoot/.test(formatName)
+        ? 2
+        : 20;
     const configuredLimit = selectedFormat?.additionalRules?.maxComponents;
-    if (typeof configuredLimit === "number" && Number.isInteger(configuredLimit) && configuredLimit > 0) return configuredLimit;
-    if (preset === "animal-round") return 3;
-    if (preset === "two-shoot-fftl" || preset === "two-shoot-ffta") return 2;
-    return 20;
+    return typeof configuredLimit === "number" && Number.isInteger(configuredLimit) && configuredLimit > 0
+      ? Math.min(presetLimit, configuredLimit)
+      : presetLimit;
+  }
+  function setComponentCount(index: number, requestedCount: number) {
+    const target = targets[index];
+    if (!target || !Number.isInteger(requestedCount)) return;
+    const count = Math.max(1, Math.min(getComponentLimit(), requestedCount));
+    const components = Array.from({ length: count }, (_, componentIndex) =>
+      target.components[componentIndex] ?? { name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }
+    );
+    updateTarget(index, { components });
   }
   function addComponent(index: number) {
     const target = targets[index];
     if (target.components.length >= getComponentLimit()) return;
-    updateTarget(index, { components: [...target.components, { name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }] });
+    setComponentCount(index, target.components.length + 1);
   }
   function updateComponent(targetIndex: number, componentIndex: number, patch: Partial<TrainingCourseTargetDraft["components"][number]>) {
     const components = targets[targetIndex].components.map((component, index) => index === componentIndex ? { ...component, ...patch } : component);
@@ -260,16 +274,17 @@ export default function ArcherTrainingCourseEditor({
           formData.set("course_order", String(appendCourse?.courseOrder ?? nextOrder));
           formData.set("configuration_snapshot", JSON.stringify(snapshot));
           formData.set("deleted_photo_paths", JSON.stringify(pendingPhotoDeletions));
-          if (appendCourse) {
-            formData.set("course_id", appendCourse.id);
-            await appendArcherTrainingOpenCourseTargetsAction(formData);
-          } else {
-            await saveArcherTrainingCourseAction(formData);
-          }
+          if (appendCourse) formData.set("course_id", appendCourse.id);
         } catch (reason) {
-          setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer ce parcours.");
+          setError(reason instanceof Error ? reason.message : "Impossible de préparer ce parcours.");
           setSaving(false);
+          return;
         }
+
+        // Server actions redirect after a successful save. Keep that redirect outside
+        // the local validation catch so Next.js can complete its navigation.
+        if (appendCourse) await appendArcherTrainingOpenCourseTargetsAction(formData);
+        else await saveArcherTrainingCourseAction(formData);
       }}
     >
       <div>
@@ -390,6 +405,10 @@ export default function ArcherTrainingCourseEditor({
             {target.kind === "composite" && (
               <div className="space-y-2 rounded-lg border border-slate-200 p-3">
                 <h5 className="text-sm font-semibold">Composants de la cible</h5>
+                <label className="block max-w-xs space-y-1 text-sm font-medium">Nombre de composants
+                  <input type="number" min={1} max={getComponentLimit()} step={1} required value={target.components.length} onChange={(event) => setComponentCount(index, Number(event.target.value))} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                  <span className="block text-xs font-normal text-slate-500">Maximum autorisé pour ce format : {getComponentLimit()}.</span>
+                </label>
                 {target.components.map((component, componentIndex) => (
                   <div key={componentIndex} className="grid items-center gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_minmax(12rem,0.8fr)]">
                     <span className="text-sm font-medium">N° {componentIndex + 1}</span>
@@ -426,6 +445,9 @@ export default function ArcherTrainingCourseEditor({
               </label>
               <label className="block space-y-1 text-sm">Distance en yards (facultative)
                 <input type="number" min="0.01" step="any" value={target.distanceYards ?? ""} onChange={(event) => updateTarget(index, { distanceYards: event.target.value ? Number(event.target.value) : undefined })} placeholder="Ex. 30" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                {target.distanceYards !== undefined && Number.isFinite(target.distanceYards) && target.distanceYards > 0
+                  ? <span className="block text-xs font-normal text-slate-600">Soit {(target.distanceYards * 0.9144).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} mètre(s).</span>
+                  : null}
               </label>
             </div>
             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
