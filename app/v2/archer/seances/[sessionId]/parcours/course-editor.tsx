@@ -103,7 +103,9 @@ export default function ArcherTrainingCourseEditor({
     setTargets((current) => current.map((target, targetIndex) => targetIndex === index ? { ...target, ...patch } : target));
   }
   function addTarget() {
-    setTargets((current) => [...current, { name: "", kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
+    const targetType = activeTemplateSnapshot?.configuration.targetTypes?.[0];
+    const targetConfiguration = activeTemplateSnapshot?.configuration.targetConfigurations?.find((item) => item.targetTypeId === targetType?.id);
+    setTargets((current) => [...current, { name: "", targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" }]);
   }
   async function removeTarget(index: number) {
     const target = targets[index];
@@ -149,6 +151,8 @@ export default function ArcherTrainingCourseEditor({
             ...(targetMode === "fixed" ? { targetCount: Number(targetCount) } : {}),
             regulation,
             rulePreset: preset,
+            ...(activeTemplateSnapshot ? { rulesetTemplateSnapshot: activeTemplateSnapshot } : {}),
+            ...(selectedFormatId ? { shootingFormatId: selectedFormatId } : {}),
             targets,
           });
           formData.set("session_id", sessionId);
