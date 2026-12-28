@@ -10,6 +10,9 @@ export type TrainingCourseComponentDraft = {
 };
 export type TrainingCourseTargetDraft = {
   name: string;
+  targetTypeId?: string;
+  targetConfigurationId?: string;
+  name: string;
   kind: "simple" | "composite";
   compositeType?: ActivityTargetCompositeType;
   positionCodes: string[];
@@ -22,6 +25,19 @@ export type TrainingCourseTargetDraft = {
   photoPath?: string;
 };
 export type TrainingCourseDraft = {
+  sessionId: string;
+  sessionDate: string;
+  courseId: string;
+  courseName: string;
+  courseOrder: number;
+  targetMode: "fixed" | "open";
+  targetCount?: number;
+  targetStartNumber?: number;
+  regulation: TrainingCourseRegulation;
+  rulePreset: TrainingCourseRulePreset;
+  rulesetTemplateSnapshot?: ActivityRulesetSnapshot;
+  shootingFormatId?: string;
+  targets: TrainingCourseTargetDraft[];
   sessionId: string;
   sessionDate: string;
   courseId: string;
