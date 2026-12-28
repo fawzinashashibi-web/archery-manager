@@ -278,49 +278,18 @@ export default function ArcherTrainingCourseEditor({
             {(regulation === "fed-fftl" || regulation === "amical") ? <option value="animal-round">Animal Round</option> : null}
             {(regulation === "fed-fftl" || regulation === "amical") ? <option value="two-shoot-fftl">FFTL 2-shoot</option> : null}
             {regulation === "amical" ? <option value="two-shoot-ffta">FFTA 2-shoot</option> : null}
-            {templates.filter((template) => template.regulation === regulation).map((template) => {
+            {templates.filter((template) => regulation === "amical" && template.regulation === "amical").map((template) => {
               const format = template.configuration_snapshot.configuration.shootingFormats?.[0];
-              return format ? <option key={template.id} value={"custom:" + template.id}>{format.name} · {template.template_name}</option> : null;
+              return format ? <option key={template.id} value={"custom:" + template.id}>Libre / Custom · {template.template_name}</option> : null;
             })}
           </select>
           <span className="block text-xs font-normal text-slate-500">{activeTemplateSnapshot ? "Format Free Format personnel : ses paramètres enregistrés sont repris comme base indépendante." : PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
-      {activeTemplateSnapshot?.configuration.categories && activeTemplateSnapshot.configuration.categories.length > 1 ? (
-        <label className="block min-w-0 space-y-1 text-sm font-medium">
-          Catégorie de calcul (facultative)
-          <select value={selectedCategoryId} onChange={(event) => setSelectedCategoryId(event.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
-            {activeTemplateSnapshot.configuration.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select>
-          <span className="text-xs font-normal text-slate-500">À renseigner uniquement si les points diffèrent selon la catégorie.</span>
-        </label>
-      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         {!appendCourse ? <button type="button" disabled={!regulation || !(activeTemplateSnapshot ? selectedFormatId : preset)} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
         {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
       </div>
-      {(activeTemplateSnapshot || preset) && rulesValidated && (
-        <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Barème du format sélectionné">
-          <h3 className="font-semibold">Barème du format sélectionné</h3>
-          <p className="text-xs text-slate-500">Barème de départ figé dans cet instantané. Les points affichés correspondent à la première flèche ; les éventuelles valeurs des flèches suivantes sont indiquées à part.</p>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {(activeTemplateSnapshot ? activeTemplateSnapshot.configuration.targetZones.map((zone) => ({
-              id: zone.id ?? zone.code,
-              name: zone.name,
-              code: zone.code,
-              isSpot: Boolean(zone.isSpot),
-              points: activeTemplateSnapshot.configuration.scoringRules.find((rule) => rule.targetZoneId === zone.id && (!activeTemplateSnapshot.configuration.categories?.[0]?.id || rule.categoryId === selectedCategoryId))?.points ?? 0,
-              arrowOverrides: (activeTemplateSnapshot.configuration.shootingFormats?.find((format) => format.id === selectedFormatId)?.arrowScoringOverrides ?? []).filter((item) => item.targetZoneId === zone.id),
-            })) : preset ? getTrainingPresetScoringZones(preset) : []).map((zone) => (
-              <div key={zone.id} className="rounded-md bg-slate-50 p-3 text-sm">
-                <div className="flex items-center justify-between gap-2"><strong>{zone.name}</strong><span className="font-semibold tabular-nums">{zone.isSpot ? "Spot" : `${zone.points} pts`}</span></div>
-                <span className="text-xs text-slate-500">{zone.code}</span>
-                {zone.arrowOverrides.length > 0 && <p className="mt-1 text-xs text-slate-600">{zone.arrowOverrides.map((item) => `Flèche ${item.shotNumber} : ${item.points} pts`).join(" · ")}</p>}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
