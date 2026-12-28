@@ -96,7 +96,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
   const normalizedTemplateName = templateName.trim();
   const duplicateTemplateName = templates.some((template) =>
     template.id !== templateId &&
-    template.template_name.trim().toLocaleLowerCase() === normalizedTemplateName.toLocaleLowerCase()
+    template.template_name.trim() === normalizedTemplateName
   );
   const templateLimitReached = templates.length >= 50;
   const canSaveTemplate = normalizedTemplateName.length > 0 &&
