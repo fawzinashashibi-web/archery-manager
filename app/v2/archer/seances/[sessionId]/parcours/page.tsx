@@ -44,7 +44,7 @@ export default async function ArcherTrainingCoursesPage({
         <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT PERSONNEL</p>
         <h1 id="training-courses-title">Parcours de la séance</h1>
         <p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(session.training_date + "T12:00:00Z"))}</p>
-        <p>Mode : {session.training_mode === "collective" ? "collectif — un parcours commun" : "individuel — plusieurs parcours possibles"}</p>
+        <p>Mode : {session.training_mode === "collective" ? "collectif — programme commun à tous les participants" : "individuel — plusieurs parcours possibles"}</p>
         {session.training_mode === "collective" ? <p><Link className="v2-org-edit-link" href={`/v2/archer/seances/${sessionId}/participants`}>Gérer les participants de cette séance →</Link></p> : null}
         <p>Chaque parcours est enregistré comme une configuration propre à cette séance. Une modification ultérieure d’un autre entraînement ne doit pas modifier cet instantané.</p>
         {query.enregistre === "1" ? <p className="v2-auth-success" role="status">Le parcours et sa configuration ont été enregistrés.</p> : null}
@@ -53,7 +53,7 @@ export default async function ArcherTrainingCoursesPage({
         {query.renomme === "1" ? <p className="v2-auth-success" role="status">Le nom du parcours a été mis à jour.</p> : null}
         {query.duplique === "1" ? <p className="v2-auth-success" role="status">Une copie indépendante du parcours a été créée. Les anciennes feuilles de marque et leurs résultats sont conservés.</p> : null}
         {query.ordre_modifie === "1" ? <p className="v2-auth-success" role="status">L’ordre des parcours a été mis à jour.</p> : null}
-        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que la séance est individuelle et que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
+        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
         <ArcherTrainingRuleTemplateLibrary
           sessionId={sessionId}
           templates={templates}
@@ -72,7 +72,7 @@ export default async function ArcherTrainingCoursesPage({
           deleted={query["modele-supprime"] === "1"}
           error={query.erreur === "bibliotheque"}
         />
-        {session.training_mode === "individual" || courses.length === 0 ? (
+        {true ? (
           <ArcherTrainingCourseEditor
             sessionId={sessionId}
             sessionDate={session.training_date}
@@ -80,7 +80,7 @@ export default async function ArcherTrainingCoursesPage({
             templates={templates}
           />
         ) : (
-          <p className="v2-org-empty">Cette séance collective utilise un parcours commun unique. Aucun second parcours ne peut être ajouté à cette séance.</p>
+          <p className="v2-org-empty"></p>
         )}
         {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
           const snapshot = course.configuration_snapshot;
