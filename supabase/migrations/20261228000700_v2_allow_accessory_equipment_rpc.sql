@@ -1,7 +1,7 @@
 -- Keep the private equipment RPC aligned with the accessory category added to the inventory table.
 begin;
 
-create function public.save_my_archer_equipment_item(
+create or replace function public.save_my_archer_equipment_item(
   p_item_type text, p_label text, p_details jsonb default '{}'::jsonb, p_item_id uuid default null
 )
 returns uuid language plpgsql security definer set search_path = ''
