@@ -15,7 +15,7 @@ select extensions.lives_ok(
  'an Archer can create a personal session'
 );
 select extensions.lives_ok(
- $$select public.set_my_archer_training_mode((select id from mode_session),'collective')$$,
+ $$$select public.set_my_archer_training_mode((select id from mode_session),'collective')$$$,
  'the owner can mark the session as collective'
 );
 create temporary table mode_course_one(id uuid);
@@ -25,15 +25,15 @@ select extensions.lives_ok(
  'a collective session can store its one common course'
 );
 select extensions.lives_ok(
- $$select public.save_my_archer_training_course((select id from mode_session),2,'Deuxième parcours','{"id":"mode-snap-2","activityId":"mode-activity","courseId":"mode-course-2","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","course":{"id":"mode-course-2","activityId":"mode-activity","name":"Deuxième parcours","order":2,"shootingFormatId":"format-1","scoringCategoryId":"cat-1"},"rulesetSnapshot":{"id":"rules-1","courseId":"mode-course-2","rulesetId":"ruleset-1","rulesetName":"Amical","rulesetVersion":"1","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","configuration":{"categories":[{"id":"cat-1"}],"shootingFormats":[{"id":"format-1"}]}},"targets":[{"target":{"id":"target-2","number":"1","kind":"simple"}}]}'::jsonb)$$,
+ $$$select public.save_my_archer_training_course((select id from mode_session),2,'Deuxième parcours','{"id":"mode-snap-2","activityId":"mode-activity","courseId":"mode-course-2","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","course":{"id":"mode-course-2","activityId":"mode-activity","name":"Deuxième parcours","order":2,"shootingFormatId":"format-1","scoringCategoryId":"cat-1"},"rulesetSnapshot":{"id":"rules-1","courseId":"mode-course-2","rulesetId":"ruleset-1","rulesetName":"Amical","rulesetVersion":"1","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","configuration":{"categories":[{"id":"cat-1"}],"shootingFormats":[{"id":"format-1"}]}},"targets":[{"target":{"id":"target-2","number":"1","kind":"simple"}}]}'::jsonb)$$$,
  'the collective programme accepts a second shared course'
 );
 select extensions.lives_ok(
- $$select public.set_my_archer_training_mode((select id from mode_session),'individual')$$,
+ $$$select public.set_my_archer_training_mode((select id from mode_session),'individual')$$$,
  'the owner can switch the session back to individual mode'
 );
 select extensions.lives_ok(
- $select public.set_my_archer_training_mode((select id from mode_session),'collective')$,
+ $$select public.set_my_archer_training_mode((select id from mode_session),'collective')$$,
  'a multi-course session can be collective and share its whole programme'
 );
 
@@ -41,7 +41,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69400000-0000-4000-8000-000000000002',true);
 select extensions.throws_ok(
- $$select public.set_my_archer_training_mode((select id from mode_session),'collective')$$,
+ $$$select public.set_my_archer_training_mode((select id from mode_session),'collective')$$$,
  '42501',null,'another Archer cannot change the owner session mode'
 );
 reset role;
