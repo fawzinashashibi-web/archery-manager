@@ -35,8 +35,8 @@ select extensions.lives_ok(
 );
 select extensions.is(
  jsonb_array_length(public.get_my_archer_training_participant_scorecards((select id from participant_session))),
- 1,
- 'adding a participant automatically creates one score sheet for the existing course'
+  2,
+ 'adding a participant automatically creates one score sheet for each of the two shared courses'
 );
 reset role;
 
