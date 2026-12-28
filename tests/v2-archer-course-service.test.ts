@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {isActivityCourseSnapshot} from "../lib/models/activity-course-snapshot-validation";
-import {appendMyArcherTrainingOpenCourseTargets,duplicateMyArcherTrainingCourse,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,reorderMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
+import {appendMyArcherTrainingOpenCourseTargets,duplicateMyArcherTrainingCourse,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,reorderMyArcherTrainingCourses,saveMyArcherTrainingCourse,saveMyArcherTrainingCourseEquipment,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot: any={
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
@@ -131,4 +131,20 @@ test("rejects invalid course duplication requests before calling the database",a
  await assert.rejects(duplicateMyArcherTrainingCourse(c.rpcClient,{courseId:"bad"}),ArcherTrainingCourseServiceError);
  await assert.rejects(duplicateMyArcherTrainingCourse(c.rpcClient,{courseId:courseRowId,courseName:"x".repeat(161)}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
+});
+
+test("confirms optional bow and sight characteristics on an individual course scorecard",async()=>{
+ const c=client("2026-12-28T18:00:00.000Z");
+ const confirmed=await saveMyArcherTrainingCourseEquipment(c.rpcClient,{courseId:courseRowId,bowType:"compound",sightUsed:false});
+ assert.equal(confirmed,"2026-12-28T18:00:00.000Z");
+ assert.deepEqual(c.calls[0],{name:"set_my_archer_training_course_equipment",args:{
+  p_course_id:courseRowId,p_bow_type:"compound",p_sight_used:false,
+ }});
+});
+test("allows intentionally blank individual training equipment and rejects invalid values",async()=>{
+ const c=client("2026-12-28T18:00:00.000Z");
+ await saveMyArcherTrainingCourseEquipment(c.rpcClient,{courseId:courseRowId,bowType:null,sightUsed:null});
+ assert.deepEqual(c.calls[0]?.args,{p_course_id:courseRowId,p_bow_type:null,p_sight_used:null});
+ await assert.rejects(saveMyArcherTrainingCourseEquipment(c.rpcClient,{courseId:courseRowId,bowType:"crossbow" as never,sightUsed:false}),ArcherTrainingCourseServiceError);
+ assert.equal(c.calls.length,1);
 });
