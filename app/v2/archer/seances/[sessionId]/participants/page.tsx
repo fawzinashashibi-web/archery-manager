@@ -5,13 +5,14 @@ import {connection} from "next/server";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {listMyArcherTrainingSessions} from "@/lib/v2/archer/training-service";
-import {listMyArcherTrainingParticipants} from "@/lib/v2/archer/training-participant-service";
+import {listMyArcherTrainingParticipants,ensureMyArcherTrainingSelfParticipant} from "@/lib/v2/archer/training-participant-service";
 import {searchMyArcherTrainingCandidates} from "@/lib/v2/archer/training-participant-service";
 import {addArcherTrainingParticipantByAccountAction,addArcherTrainingVisitorAction,removeArcherTrainingParticipantAction,updateArcherTrainingParticipantStatusAction} from "../../../training-participant-actions";
 type Query={archer_ajoute?:string;visiteur_ajoute?:string;supprime?:string;statut_enregistre?:string;erreur?:string;q?:string};
 async function Content({params,searchParams}:{params:Promise<{sessionId:string}>;searchParams:Promise<Query>}){
  await connection();await requireCurrentAccount();const {sessionId}=await params;const query=await searchParams;const supabase=await createClient();
  const sessions=await listMyArcherTrainingSessions(supabase);const session=sessions.find(item=>item.id===sessionId);if(!session)notFound();
+ if(session.training_mode==="individual") await ensureMyArcherTrainingSelfParticipant(supabase,sessionId);
  const [participants,candidates]=await Promise.all([listMyArcherTrainingParticipants(supabase,sessionId),session.training_mode==="collective"&&query.q&&query.q.trim().length>=2?searchMyArcherTrainingCandidates(supabase,{sessionId,query:query.q}):Promise.resolve([])]);
  return <section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}`}>← Retour à la gestion de l’entraînement</Link>
