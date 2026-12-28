@@ -12,7 +12,7 @@ export async function saveArcherEquipmentAction(formData: FormData): Promise<voi
  const brand = value(formData,"brand");
  const model = value(formData,"model");
  const notes = value(formData,"notes");
- if ((itemType !== "bow" && itemType !== "arrow_set") || !label || label.length > 120 ||
+ if ((itemType !== "bow" && itemType !== "arrow_set" && itemType !== "accessory") || !label || label.length > 120 ||
    brand.length > 100 || model.length > 100 || notes.length > 2000) redirect("/v2/archer/materiel?erreur=equipement");
  const supabase = await createClient();
  try {
