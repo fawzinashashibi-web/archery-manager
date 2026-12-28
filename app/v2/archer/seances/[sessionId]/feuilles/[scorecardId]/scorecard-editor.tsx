@@ -12,6 +12,7 @@ type Lane = {
   positionId: string;
   label: string;
   arrowsAllowed: number;
+  scoreAggregation: "sum" | "first_hit";
   isAnimalRound: boolean;
   isTwoShoot: boolean;
   zones: Array<{ id: string; code: string; name: string; isSpot: boolean; pointsByShot: number[] }>;
@@ -26,67 +27,107 @@ function labelForZone(zone: Lane["zones"][number]) {
   return zone.name;
 }
 
+function arrowPoints(lane: Lane, shotNumber: number) {
+  const arrow = lane.arrows.find((item) => item.shotNumber === shotNumber);
+  if (!arrow || arrow.result !== "hit" || !arrow.hitZoneId) return 0;
+  return lane.zones.find((zone) => zone.id === arrow.hitZoneId)?.pointsByShot[shotNumber - 1] ?? 0;
+}
+
 export default function ArcherTrainingParticipantScorecardEditor({
   sessionId, scorecardId, lanes,
 }: { sessionId: string; scorecardId: string; lanes: Lane[] }) {
+  const targetGroups = Array.from(lanes.reduce((groups, lane) => {
+    const group = groups.get(lane.targetId) ?? [];
+    group.push(lane);
+    groups.set(lane.targetId, group);
+    return groups;
+  }, new Map<string, Lane[]>()).entries());
+
+  let cumulativeScore = 0;
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-lg font-bold">Feuille de marque</h2>
-        <p className="text-sm text-slate-600">{[...new Set(lanes.map((lane) => lane.targetId))].length} cible(s) · Chaque modification est enregistrée automatiquement.</p>
+        <p className="text-sm text-slate-600">{targetGroups.length} cible(s) · Chaque modification est enregistrée automatiquement.</p>
       </div>
-      {lanes.map((lane) => (
-        <article key={`${lane.targetId}:${lane.componentId}:${lane.positionId}`} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <header className="border-b bg-slate-50 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cible {lane.targetNumber}</p>
-            <h3 className="font-bold">{lane.targetName}</h3>
-            {lane.label !== "Cible simple" ? <p className="text-sm text-slate-600">{lane.label}</p> : <p className="text-sm text-slate-600">Cible</p>}
-          </header>
-          {lane.photoUrl ? <div className="p-3"><Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain" /></div> : null}
-          <div className="divide-y">
-            {lane.arrows.map((arrow) => {
-              const selected = arrow.result === "miss" ? "miss" : arrow.hitZoneId;
-              const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
-              const maxPoints = Math.max(0, ...lane.zones.map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0));
-              const selectedPoints = selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
+      {targetGroups.map(([targetId, targetLanes]) => {
+        const firstHit = targetLanes.flatMap((lane) => lane.arrows.map((arrow) => ({
+          lane, arrow, points: arrowPoints(lane, arrow.shotNumber),
+        }))).find((entry) => entry.arrow.result === "hit" && entry.points > 0);
+        const scoreAggregation = targetLanes[0]?.scoreAggregation ?? "sum";
+        const targetScore = scoreAggregation === "first_hit"
+          ? firstHit?.points ?? 0
+          : targetLanes.reduce((sum, lane) => sum + lane.arrows.reduce((laneSum, arrow) => laneSum + arrowPoints(lane, arrow.shotNumber), 0), 0);
+        const spots = targetLanes.reduce((sum, lane) => sum + lane.arrows.filter((arrow) => arrow.isSpot).length, 0);
+        cumulativeScore += targetScore;
+        const targetCumulative = cumulativeScore;
+        return (
+          <article key={targetId} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <header className="border-b bg-slate-50 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cible {targetLanes[0].targetNumber}</p>
+              <h3 className="font-bold">{targetLanes[0].targetName}</h3>
+            </header>
+            {targetLanes.map((lane) => {
+              const laneFirstHit = firstHit?.lane === lane;
+              const laneSubtotal = scoreAggregation === "first_hit"
+                ? (laneFirstHit ? firstHit?.points ?? 0 : 0)
+                : lane.arrows.reduce((sum, arrow) => sum + arrowPoints(lane, arrow.shotNumber), 0);
               return (
-                <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="grid gap-3 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_minmax(100px,0.5fr)] lg:items-center">
-                  <input type="hidden" name="session_id" value={sessionId} />
-                  <input type="hidden" name="scorecard_id" value={scorecardId} />
-                  <input type="hidden" name="target_id" value={lane.targetId} />
-                  <input type="hidden" name="target_number" value={lane.targetNumber} />
-                  <input type="hidden" name="target_component_id" value={lane.componentId} />
-                  <input type="hidden" name="target_position_id" value={lane.positionId} />
-                  <input type="hidden" name="shot_number" value={arrow.shotNumber} />
-                  <input type="hidden" name="animal_round" value={lane.isAnimalRound && lane.arrowsAllowed === 3 ? "true" : "false"} />
-                  <div><h4 className="text-sm font-semibold">Flèche {arrow.shotNumber}</h4><p className="text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
-                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Score de la flèche ${arrow.shotNumber}`}>
-                    <label className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
-                      <input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
-                      Miss · 0
-                    </label>
-                    {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).map((zone) => (
-                      <label key={zone.id} className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
-                        <input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
-                        {labelForZone(zone)} · {zone.pointsByShot[arrow.shotNumber - 1]} pt
-                      </label>
-                    ))}
+                <section key={`${lane.componentId}:${lane.positionId}`} className="border-b last:border-b-0">
+                  {lane.photoUrl ? <div className="p-3"><Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain" /></div> : null}
+                  {lane.label !== "Cible simple" ? <h4 className="px-3 pt-3 text-sm font-semibold">{lane.label}</h4> : <h4 className="px-3 pt-3 text-sm font-semibold">Cible</h4>}
+                  <div className="divide-y">
+                    {lane.arrows.map((arrow) => {
+                      const selected = arrow.result === "miss" ? "miss" : arrow.hitZoneId;
+                      const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
+                      const maxPoints = Math.max(0, ...lane.zones.map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0));
+                      const selectedPoints = selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
+                      return (
+                        <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="grid gap-3 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_minmax(100px,0.5fr)] lg:items-center">
+                          <input type="hidden" name="session_id" value={sessionId} />
+                          <input type="hidden" name="scorecard_id" value={scorecardId} />
+                          <input type="hidden" name="target_id" value={lane.targetId} />
+                          <input type="hidden" name="target_number" value={lane.targetNumber} />
+                          <input type="hidden" name="target_component_id" value={lane.componentId} />
+                          <input type="hidden" name="target_position_id" value={lane.positionId} />
+                          <input type="hidden" name="shot_number" value={arrow.shotNumber} />
+                          <input type="hidden" name="animal_round" value={lane.isAnimalRound && lane.arrowsAllowed === 3 ? "true" : "false"} />
+                          <div><h5 className="text-sm font-semibold">Flèche {arrow.shotNumber}</h5><p className="text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
+                          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Score de la flèche ${arrow.shotNumber}`}>
+                            <label className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
+                              <input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
+                              Miss · 0
+                            </label>
+                            {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).map((zone) => (
+                              <label key={zone.id} className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
+                                <input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
+                                {labelForZone(zone)} · {zone.pointsByShot[arrow.shotNumber - 1]} pt
+                              </label>
+                            ))}
+                          </div>
+                          <div className="flex items-center gap-3 lg:justify-end">
+                            {(lane.isAnimalRound || lane.isTwoShoot) ? (
+                              <label className="inline-flex items-center gap-1 text-xs">
+                                <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
+                                Spot
+                              </label>
+                            ) : null}
+                            <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Enregistrer</button>
+                          </div>
+                        </form>
+                      );
+                    })}
                   </div>
-                  <div className="flex items-center gap-3 lg:justify-end">
-                    {(lane.isAnimalRound || lane.isTwoShoot) ? (
-                      <label className="inline-flex items-center gap-1 text-xs">
-                        <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
-                        Spot
-                      </label>
-                    ) : null}
-                    <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Enregistrer</button>
-                  </div>
-                </form>
+                  <div className="flex justify-end gap-2 bg-slate-50 px-3 py-2 text-sm"><span className="text-slate-500">Sous-total</span><strong>{laneSubtotal} pt</strong></div>
+                </section>
               );
             })}
-          </div>
-        </article>
-      ))}
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
+              <p className="text-sm font-semibold">Score cible : {targetScore} pt · Cumul : {targetCumulative} pt · {spots} spot(s)</p>
+            </footer>
+          </article>
+        );
+      })}
       {lanes.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-slate-600">Aucune voie de comptabilisation n’a été définie sur ce parcours.</p> : null}
     </section>
   );
