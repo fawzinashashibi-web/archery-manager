@@ -123,8 +123,17 @@ export default function ArcherTrainingCourseEditor({
     }
     setTargets((current) => current.filter((_, targetIndex) => targetIndex !== index));
   }
+  function getComponentLimit() {
+    const selectedFormat = activeTemplateSnapshot?.configuration.shootingFormats?.find((format) => format.id === selectedFormatId);
+    const configuredLimit = selectedFormat?.additionalRules?.maxComponents;
+    if (typeof configuredLimit === "number" && Number.isInteger(configuredLimit) && configuredLimit > 0) return configuredLimit;
+    if (preset === "animal-round") return 3;
+    if (preset === "two-shoot-fftl" || preset === "two-shoot-ffta") return 2;
+    return 20;
+  }
   function addComponent(index: number) {
     const target = targets[index];
+    if (target.components.length >= getComponentLimit()) return;
     updateTarget(index, { components: [...target.components, { name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }] });
   }
   function updateComponent(targetIndex: number, componentIndex: number, patch: Partial<TrainingCourseTargetDraft["components"][number]>) {
@@ -134,7 +143,7 @@ export default function ArcherTrainingCourseEditor({
 
   return (
     <form
-      className="space-y-5 rounded-xl border border-slate-200 bg-white p-5"
+      className="min-w-0 w-full max-w-full space-y-5 overflow-x-hidden rounded-xl border border-slate-200 bg-white p-3 sm:p-5"
       action={async (formData) => {
         setSaving(true);
         setError("");
@@ -382,7 +391,7 @@ export default function ArcherTrainingCourseEditor({
                     </label>
                   </div>
                 ))}
-                <button type="button" disabled={target.components.length >= 20} onClick={() => addComponent(index)} className="text-sm font-medium text-blue-700 underline disabled:opacity-50">Ajouter un composant</button>
+                <button type="button" disabled={target.components.length >= getComponentLimit()} onClick={() => addComponent(index)} className="text-sm font-medium text-blue-700 underline disabled:opacity-50">Ajouter un composant ({target.components.length}/{getComponentLimit()})</button>
               </div>
             )}
           </article>
