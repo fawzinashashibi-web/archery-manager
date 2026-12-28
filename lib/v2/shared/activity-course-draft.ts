@@ -11,6 +11,8 @@ export type TrainingCourseComponentDraft = {
 };
 export type TrainingCourseTargetDraft = {
   name: string;
+  /** Client-only confirmation state; the snapshot builder deliberately omits it. */
+  validated?: boolean;
   category?: string;
   distanceYards?: number;
   targetTypeId?: string;
