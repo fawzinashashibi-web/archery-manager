@@ -10,6 +10,9 @@ export interface ArcherTrainingCourse {
  created_at:string;
  validated_target_count:number|null;
  target_count_validated_at:string|null;
+ bow_type:"compound"|"recurve"|"longbow"|"historical_bow"|null;
+ sight_used:boolean|null;
+ equipment_confirmed_at:string|null;
 }
 export interface ArcherTrainingCourseRpcClient {
  rpc(name:string,args?:Record<string,unknown>):PromiseLike<{data:unknown;error:{message:string;code?:string}|null}>;
@@ -28,6 +31,9 @@ function parseCourse(value:unknown):ArcherTrainingCourse{
   typeof value.course_name!=="string"||typeof value.created_at!=="string"||
   (value.validated_target_count!==null&&value.validated_target_count!==undefined&&(!Number.isInteger(value.validated_target_count)||Number(value.validated_target_count)<1||Number(value.validated_target_count)>1000))||
   (value.target_count_validated_at!==null&&value.target_count_validated_at!==undefined&&typeof value.target_count_validated_at!=="string")||
+  !(value.bow_type===undefined||value.bow_type===null||["compound","recurve","longbow","historical_bow"].includes(String(value.bow_type)))||
+  !(value.sight_used===undefined||value.sight_used===null||typeof value.sight_used==="boolean")||
+  !(value.equipment_confirmed_at===undefined||value.equipment_confirmed_at===null||typeof value.equipment_confirmed_at==="string")||
   !isActivityCourseSnapshot(value.configuration_snapshot)){
   throw new ArcherTrainingCourseServiceError("The private course RPC returned an invalid course snapshot");
  }
@@ -125,6 +131,25 @@ export async function duplicateMyArcherTrainingCourse(
  if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
  if(typeof result.data!=="string"||!UUID.test(result.data)){
   throw new ArcherTrainingCourseServiceError("The duplicate course RPC did not return a valid course identifier");
+ }
+ return result.data;
+}
+
+export async function saveMyArcherTrainingCourseEquipment(
+ client:ArcherTrainingCourseRpcClient,
+ input:{courseId:string;bowType:"compound"|"recurve"|"longbow"|"historical_bow"|null;sightUsed:boolean|null}
+):Promise<string>{
+ if(!UUID.test(input.courseId)||
+  (input.bowType!==null&&!["compound","recurve","longbow","historical_bow"].includes(input.bowType))||
+  (input.sightUsed!==null&&typeof input.sightUsed!=="boolean")){
+  throw new ArcherTrainingCourseServiceError("Invalid training course equipment");
+ }
+ const result=await client.rpc("set_my_archer_training_course_equipment",{
+  p_course_id:input.courseId,p_bow_type:input.bowType,p_sight_used:input.sightUsed,
+ });
+ if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(typeof result.data!=="string"||!Number.isFinite(Date.parse(result.data))){
+  throw new ArcherTrainingCourseServiceError("The training equipment confirmation returned an invalid timestamp");
  }
  return result.data;
 }
