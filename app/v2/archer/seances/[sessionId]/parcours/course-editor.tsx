@@ -242,9 +242,9 @@ export default function ArcherTrainingCourseEditor({
           <select required disabled={!regulation} value={activeTemplateSnapshot ? selectedFormatId : preset} onChange={(event) => { if (activeTemplateSnapshot) setSelectedFormatId(event.target.value); else setPreset(event.target.value as TrainingCourseRulePreset | ""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un format…</option>
             {activeTemplateSnapshot ? activeTemplateSnapshot.configuration.shootingFormats?.map((format) => <option key={format.id} value={format.id}>{format.name}</option>) : null}
-            {!activeTemplateSnapshot && regulation === "fed-ffta" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
+            {!activeTemplateSnapshot && regulation === "fed-ffta" ? <option value="two-shoot-ffta">FFTA 2-shoot</option> : null}
             {!activeTemplateSnapshot && (regulation === "fed-fftl" || regulation === "amical") ? <option value="animal-round">Animal Round</option> : null}
-            {!activeTemplateSnapshot && (regulation === "fed-fftl" || regulation === "amical") ? <option value="two-shoot-fftl">Two-shoot FFTL</option> : null}
+            {!activeTemplateSnapshot && (regulation === "fed-fftl" || regulation === "amical") ? <option value="two-shoot-fftl">FFTL 2-shoot</option> : null}
             {!activeTemplateSnapshot && regulation === "amical" ? <option value="two-shoot-ffta">Two-shoot FFTA</option> : null}
           </select>
           <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
@@ -264,7 +264,7 @@ export default function ArcherTrainingCourseEditor({
         {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
       </div>
       {preset && rulesValidated && (
-        <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Zones de score du référentiel">
+        <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Barème du format sélectionné">
           <h3 className="font-semibold">Barème du format sélectionné</h3>
           <p className="text-xs text-slate-500">Barème de départ figé dans cet instantané. Les points affichés correspondent à la première flèche ; les éventuelles valeurs des flèches suivantes sont indiquées à part.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
