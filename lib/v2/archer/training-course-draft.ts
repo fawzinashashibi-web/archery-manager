@@ -126,13 +126,15 @@ function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string
     ? [
         { id: "seed-zone-animal-kill", targetTypeId: TARGET_TYPE_ID, code: "KILL", name: "Kill", order: 1 },
         { id: "seed-zone-animal-wound", targetTypeId: TARGET_TYPE_ID, code: "WOUND", name: "Wound", order: 2 },
-        { id: "seed-zone-spot", targetTypeId: TARGET_TYPE_ID, code: "SPOT", name: "Spot", order: 3, isSpot: true },
+        { id: "seed-zone-animal-miss", targetTypeId: TARGET_TYPE_ID, code: "MISS", name: "Miss", order: 3 },
+        { id: "seed-zone-spot", targetTypeId: TARGET_TYPE_ID, code: "SPOT", name: "Spot", order: 4, isSpot: true },
       ]
     : [
         { id: "seed-zone-two-vital-kill", targetTypeId: TARGET_TYPE_ID, code: "VITAL_KILL", name: "Vital Kill", order: 1 },
         { id: "seed-zone-two-kill", targetTypeId: TARGET_TYPE_ID, code: "TWO_KILL", name: "Kill", order: 2 },
-        { id: "seed-zone-two-wounded", targetTypeId: TARGET_TYPE_ID, code: "WOUNDED", name: "Wounded", order: 3 },
-        { id: "seed-zone-spot", targetTypeId: TARGET_TYPE_ID, code: "SPOT", name: "Spot", order: 4, isSpot: true },
+        { id: "seed-zone-two-wounded", targetTypeId: TARGET_TYPE_ID, code: "WOUND", name: "Wound", order: 3 },
+        { id: "seed-zone-two-miss", targetTypeId: TARGET_TYPE_ID, code: "MISS", name: "Miss", order: 4 },
+        { id: "seed-zone-spot", targetTypeId: TARGET_TYPE_ID, code: "SPOT", name: "Spot", order: 5, isSpot: true },
       ];
   const points = preset === "animal-round"
     ? [["seed-zone-animal-kill", 20], ["seed-zone-animal-wound", 18]]
