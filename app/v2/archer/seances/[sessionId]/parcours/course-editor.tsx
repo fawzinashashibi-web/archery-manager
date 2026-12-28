@@ -214,7 +214,7 @@ export default function ArcherTrainingCourseEditor({
           </select>
         </label>
         <label className="block space-y-1 text-sm font-medium">
-          Modèle personnel (facultatif)
+          Format personnel Free Format (facultatif)
           <select value={selectedTemplateId} onChange={(event) => {
             const id = event.target.value;
             setSelectedTemplateId(id);
@@ -250,12 +250,13 @@ export default function ArcherTrainingCourseEditor({
           <span className="block text-xs font-normal text-slate-500">{PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
-      {activeTemplateSnapshot?.configuration.categories?.length ? (
-        <label className="block space-y-1 text-sm font-medium">
-          Catégorie de score
-          <select value={selectedCategoryId} onChange={(event) => setSelectedCategoryId(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+      {activeTemplateSnapshot?.configuration.categories && activeTemplateSnapshot.configuration.categories.length > 1 ? (
+        <label className="block min-w-0 space-y-1 text-sm font-medium">
+          Catégorie de calcul (facultative)
+          <select value={selectedCategoryId} onChange={(event) => setSelectedCategoryId(event.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
             {activeTemplateSnapshot.configuration.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
+          <span className="text-xs font-normal text-slate-500">À renseigner uniquement si les points diffèrent selon la catégorie.</span>
         </label>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
@@ -264,7 +265,7 @@ export default function ArcherTrainingCourseEditor({
       </div>
       {preset && rulesValidated && (
         <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Zones de score du référentiel">
-          <h3 className="font-semibold">Zones de score du référentiel sélectionné</h3>
+          <h3 className="font-semibold">Barème du format sélectionné</h3>
           <p className="text-xs text-slate-500">Barème de départ figé dans cet instantané. Les points affichés correspondent à la première flèche ; les éventuelles valeurs des flèches suivantes sont indiquées à part.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {(activeTemplateSnapshot ? activeTemplateSnapshot.configuration.targetZones.map((zone) => ({
@@ -323,7 +324,6 @@ export default function ArcherTrainingCourseEditor({
                     <label className="block space-y-1 text-sm">Composant {componentIndex + 1}
                       <input required value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Ex. Tête, corps…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
                     </label>
-                    </label>
 
                     <div className="space-y-2 sm:col-span-2">
                       <span className="block text-sm font-medium">Photo du composant (facultative)</span>
@@ -335,9 +335,6 @@ export default function ArcherTrainingCourseEditor({
                         {component.photoPath ? <button type="button" onClick={() => void removePhoto(component.photoPath, index, componentIndex)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
                       </div>
                     </div>
-                    <label className="block space-y-1 text-sm">Flèches autorisées sur ce composant (facultatif)
-                      <input type="number" min={1} max={12} value={component.arrowsAllowed} onChange={(event) => updateComponent(index, componentIndex, { arrowsAllowed: event.target.value === "" ? "" : Number(event.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    </label>
                   </div>
                 ))}
                 <button type="button" disabled={target.components.length >= getComponentLimit()} onClick={() => addComponent(index)} className="text-sm font-medium text-blue-700 underline disabled:opacity-50">Ajouter un composant ({target.components.length}/{getComponentLimit()})</button>
@@ -347,7 +344,7 @@ export default function ArcherTrainingCourseEditor({
         ))}
       </div>
       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-        Ces trois référentiels sont des configurations de départ destinées à l'entraînement. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
+        Les règles et le barème sont figés dans le parcours enregistré. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
       <button type="submit" disabled={saving || !regulation || !preset || !rulesValidated || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length > Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
         {saving ? "Enregistrement…" : appendCourse ? "Ajouter ces cibles au parcours" : "Enregistrer ce parcours"}
