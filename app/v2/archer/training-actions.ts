@@ -31,8 +31,10 @@ export async function saveArcherTrainingSessionAction(formData:FormData):Promise
    redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement&etape=mode":"/v2/archer/activites/entrainements/creer?erreur=entrainement&etape=mode");
   }
  }else{
-  try{await ensureMyArcherTrainingSelfParticipant(supabase,savedSessionId);}
-  catch(error){
+  try{
+   await setMyArcherTrainingMode(supabase,savedSessionId,"individual");
+   await ensureMyArcherTrainingSelfParticipant(supabase,savedSessionId);
+  }catch(error){
    console.error("[Archery Manager] Échec de l’ajout de l’Archer créateur aux participants",error);
    redirect(`/v2/archer/seances/${encodeURIComponent(savedSessionId)}?erreur=participant`);
   }
