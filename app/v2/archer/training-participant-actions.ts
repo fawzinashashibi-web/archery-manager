@@ -2,7 +2,7 @@
 import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
-import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus} from "@/lib/v2/archer/training-participant-service";
+import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingParticipantByAccount,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus} from "@/lib/v2/archer/training-participant-service";
 import {saveMyArcherTrainingParticipantArrow} from "@/lib/v2/archer/training-participant-arrow-service";
 import {saveMyArcherTrainingParticipantScorecardEquipment,validateMyArcherTrainingParticipantScorecardTargetCount} from "@/lib/v2/archer/training-participant-scorecard-service";
 function field(data:FormData,key:string):string{return String(data.get(key)??"").trim();}
@@ -14,6 +14,15 @@ export async function addArcherTrainingParticipantAction(data:FormData):Promise<
  catch{back(sessionId,"erreur=archer");}
  back(sessionId,"archer_ajoute=1");
 }
+
+export async function addArcherTrainingParticipantByAccountAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();const sessionId=field(data,"session_id"),archerAccountId=field(data,"archer_account_id");
+ if(!sessionId||!archerAccountId)redirect("/v2/archer/activites/entrainements/journal?erreur=participant");
+ try{await addMyArcherTrainingParticipantByAccount(await createClient(),{sessionId,archerAccountId});}
+ catch{back(sessionId,"erreur=archer");}
+ back(sessionId,"archer_ajoute=1");
+}
+
 export async function addArcherTrainingVisitorAction(data:FormData):Promise<void>{
  await requireCurrentAccount();const sessionId=field(data,"session_id"),firstName=field(data,"first_name"),lastName=field(data,"last_name");
  if(!sessionId)redirect("/v2/archer/activites/entrainements/journal?erreur=participant");
