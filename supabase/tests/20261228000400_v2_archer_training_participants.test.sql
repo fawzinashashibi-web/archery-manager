@@ -43,15 +43,15 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69500000-0000-4000-8000-000000000002',true);
 select extensions.throws_ok(
- $$$select public.get_my_archer_training_participants((select id from participant_session))$$$,
+ $$select public.get_my_archer_training_participants((select id from participant_session))$$,
  '42501',null,'another Archer cannot read the session owner participant roster'
 );
 select extensions.throws_ok(
- $$$select public.remove_my_archer_training_participant((select id from participant_row))$$$,
+ $$select public.remove_my_archer_training_participant((select id from participant_row))$$,
  '42501',null,'another Archer cannot remove a participant from a foreign session'
 );
 select extensions.throws_ok(
- $$$select count(*) from public.archer_training_participants$$$,
+ $$select count(*) from public.archer_training_participants$$,
  '42501',null,'authenticated users cannot read the participant table directly'
 );
 reset role;
@@ -59,7 +59,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69500000-0000-4000-8000-000000000001',true);
 select extensions.lives_ok(
- $$$select public.remove_my_archer_training_participant((select id from participant_row))$$$,
+ $$select public.remove_my_archer_training_participant((select id from participant_row))$$,
  'the session owner can remove their temporary visitor'
 );
 select extensions.is(
