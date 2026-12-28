@@ -117,7 +117,7 @@ export default function ArcherTrainingCourseEditor({
       const insertionIndex = targetInsertAt.trim() && Number.isInteger(requestedRank)
         ? Math.max(0, Math.min(next.length, requestedRank - 1))
         : next.length;
-      next.splice(insertionIndex, 0, { name: "", category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: [], components: [], compositeType: "herd" });
+      next.splice(insertionIndex, 0, { name: "", category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" });
       setTargetInsertAt("");
       return next;
     });
