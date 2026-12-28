@@ -24,7 +24,7 @@ export default function ArcherTrainingCourseEditor({
   sessionDate: string;
   nextOrder: number;
   templates: ArcherTrainingRuleTemplate[];
-  appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
+  appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
 }) {
   const [courseId] = useState(() => appendCourse?.snapshotCourseId ?? crypto.randomUUID());
   const [selectedTemplateId, setSelectedTemplateId] = useState(appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
@@ -35,6 +35,7 @@ export default function ArcherTrainingCourseEditor({
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [pendingPhotoDeletions, setPendingPhotoDeletions] = useState<string[]>([]);
   const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
+  const [courseDescription, setCourseDescription] = useState(appendCourse?.courseDescription ?? "");
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(appendCourse?.regulation ?? "");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(appendCourse?.preset ?? "");
   const [rulesValidated, setRulesValidated] = useState(Boolean(appendCourse));
@@ -185,6 +186,7 @@ export default function ArcherTrainingCourseEditor({
             sessionDate,
             courseId,
             courseName,
+            courseDescription,
             courseOrder: appendCourse?.courseOrder ?? nextOrder,
             targetMode,
             ...(appendCourse ? { targetStartNumber: appendCourse.targetCount } : {}),
@@ -218,10 +220,16 @@ export default function ArcherTrainingCourseEditor({
         <p className="mt-1 text-sm text-slate-600">{appendCourse ? "Les nouvelles cibles sont ajoutées à la suite du parcours existant. Les cibles déjà configurées et les impacts enregistrés sont conservés." : "Chaque enregistrement crée un instantané indépendant. En individuel, vous pouvez créer plusieurs parcours ; en collectif, un parcours commun est partagé par tous les participants."}</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      <label className="block space-y-1 text-sm font-medium">
-        Nom du parcours
-        <input required maxLength={160} readOnly={Boolean(appendCourse)} value={courseName} onChange={(event) => setCourseName(event.target.value)} placeholder="Ex. Parcours du matin" className="w-full rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
-      </label>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <label className="block min-w-0 space-y-1 text-sm font-medium">
+          Nom du parcours
+          <input required maxLength={160} readOnly={Boolean(appendCourse)} value={courseName} onChange={(event) => setCourseName(event.target.value)} placeholder="Ex. Parcours du matin" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
+        </label>
+        <label className="block min-w-0 space-y-1 text-sm font-medium">
+          Description (facultative)
+          <input maxLength={4000} readOnly={Boolean(appendCourse)} value={courseDescription} onChange={(event) => setCourseDescription(event.target.value)} placeholder="Informations sur le parcours" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
+        </label>
+      </div>
       {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm font-medium">Mode du parcours
           <select value={targetMode} onChange={(event) => setTargetMode(event.target.value as "fixed" | "open")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
