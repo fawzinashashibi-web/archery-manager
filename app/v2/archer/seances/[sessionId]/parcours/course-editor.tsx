@@ -234,12 +234,12 @@ export default function ArcherTrainingCourseEditor({
         <label className="block space-y-1 text-sm font-medium">Mode du parcours
           <select value={targetMode} onChange={(event) => setTargetMode(event.target.value as "fixed" | "open")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="fixed">Nombre de cibles défini</option>
-            <option value="open">Entraînement libre (Open)</option>
+            <option value="open">Nombre de cibles non défini</option>
           </select>
         </label>
         {targetMode === "fixed" ? <label className="block space-y-1 text-sm font-medium">Nombre de cibles prévu
           <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
-        </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles effectivement tirées sera confirmé à la fin de la séance, comme dans le parcours Open de V1.</p>}
+        </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles réellement utilisé sera validé à la fin de l’activité.</p>}
       </section> : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Parcours Open · {appendCourse?.targetCount} cible(s) déjà configurée(s). Le règlement et le format validés restent inchangés.</p>}
       {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm font-medium">
@@ -325,7 +325,7 @@ export default function ArcherTrainingCourseEditor({
       )}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre libre"}</h3>
+          <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
           <button type="button" onClick={addTarget} disabled={!rulesValidated} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
         </div>
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
