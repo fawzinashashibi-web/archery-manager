@@ -1,4 +1,5 @@
 import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityRulesetSnapshot, ShootingFormatSnapshot, ActivityTargetCompositeType } from "@/lib/models";
+import { resolveMaximumShootingUnits, resolveMaximumTotalArrows } from "@/lib/data/shooting-configuration";
 
 export type TrainingCourseRulePreset = "animal-round" | "two-shoot-fftl" | "two-shoot-ffta";
 export type TrainingCourseRegulation = "amical" | "fed-fftl" | "fed-ffta";
@@ -187,6 +188,20 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   const format = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === draft.shootingFormatId)
     ?? rulesetSnapshot.configuration.shootingFormats?.[0];
   if (!format) throw new Error("Le format de tir du référentiel est absent.");
+  const maximumComponents = resolveMaximumShootingUnits(format);
+  const maximumArrows = resolveMaximumTotalArrows(format);
+  for (const [index, item] of draft.targets.entries()) {
+    const componentCount = item.kind === "composite" ? item.components.length : 1;
+    if (componentCount > maximumComponents) {
+      throw new Error(`La cible ${index + 1} dépasse la limite de ${maximumComponents} composant(s) autorisée par le format ${format.name}.`);
+    }
+    const configuredArrows = item.kind === "composite"
+      ? item.components.reduce((total, component) => total + (component.arrowsAllowed === "" ? 1 : component.arrowsAllowed), 0)
+      : (item.arrowsAllowed === "" ? format.arrowsPerShootingUnit : item.arrowsAllowed);
+    if (maximumArrows !== undefined && configuredArrows > maximumArrows) {
+      throw new Error(`La cible ${index + 1} dépasse la limite de ${maximumArrows} flèche(s) autorisée par le format ${format.name}.`);
+    }
+  }
   const defaultTargetType = rulesetSnapshot.configuration.targetTypes?.find((type) => rulesetSnapshot.configuration.targetConfigurations?.some((item) => item.targetTypeId === type.id));
   const defaultTargetConfiguration = rulesetSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === defaultTargetType?.id);
   if (!defaultTargetType || !defaultTargetConfiguration) throw new Error("Le référentiel doit contenir au moins un type et une configuration de cible.");
