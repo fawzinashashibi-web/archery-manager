@@ -68,3 +68,11 @@ export async function updateMyArcherTrainingParticipantStatus(
  });
  if(result.error)throw new ArcherTrainingParticipantServiceError(result.error.message,result.error.code);
 }
+
+export async function ensureMyArcherTrainingSelfParticipant(client:ArcherTrainingParticipantRpcClient,sessionId:string):Promise<string>{
+ if(!UUID.test(sessionId))throw new ArcherTrainingParticipantServiceError("Invalid training session identifier");
+ const result=await client.rpc("ensure_my_archer_training_self_participant",{p_session_id:sessionId});
+ if(result.error)throw new ArcherTrainingParticipantServiceError(result.error.message,result.error.code);
+ if(typeof result.data!=="string"||!UUID.test(result.data))throw new ArcherTrainingParticipantServiceError("The self participant RPC did not return a valid UUID");
+ return result.data;
+}
