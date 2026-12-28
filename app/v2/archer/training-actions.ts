@@ -19,8 +19,17 @@ export async function saveArcherTrainingSessionAction(formData:FormData):Promise
  let savedSessionId:string;
  try{
   savedSessionId=await saveMyArcherTrainingSession(supabase,{...(sessionId?{sessionId}:{}),trainingDate,startsAt,endsAt:endsAt||undefined,title,location,durationMinutes:duration,notes});
-  await setMyArcherTrainingMode(supabase,savedSessionId,trainingMode as "individual"|"collective");
- }catch{redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement":"/v2/archer/activites/entrainements/creer?erreur=entrainement");}
+ }catch(error){
+  console.error("[Archery Manager] Échec de l’enregistrement de la séance",error);
+  redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement&etape=enregistrement":"/v2/archer/activites/entrainements/creer?erreur=entrainement&etape=enregistrement");
+ }
+ if(trainingMode==="collective"){
+  try{await setMyArcherTrainingMode(supabase,savedSessionId,"collective");}
+  catch(error){
+   console.error("[Archery Manager] Échec du passage en entraînement collectif",error);
+   redirect(sessionId?"/v2/archer/activites/entrainements/journal?erreur=entrainement&etape=mode":"/v2/archer/activites/entrainements/creer?erreur=entrainement&etape=mode");
+  }
+ }
  if(sessionId)redirect("/v2/archer/activites/entrainements/journal?entrainement=1");
  redirect(`/v2/archer/seances/${encodeURIComponent(savedSessionId)}/parcours`);
 }
