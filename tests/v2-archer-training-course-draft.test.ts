@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildActivityCourseSnapshot, buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseTargetDraft } from "../lib/v2/archer/training-course-draft";
+import { buildActivityCourseSnapshot, type TrainingCourseTargetDraft } from "../lib/v2/shared/activity-course-draft";
+import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones } from "../lib/v2/archer/training-course-draft";
 
 const base = {
   sessionId: "11111111-1111-4111-8111-111111111111",
