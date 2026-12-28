@@ -160,6 +160,16 @@ export default function ArcherTrainingCourseEditor({
     const components = targets[targetIndex].components.map((component, index) => index === componentIndex ? { ...component, ...patch } : component);
     updateTarget(targetIndex, { components });
   }
+  function moveComponent(targetIndex: number, componentIndex: number, direction: -1 | 1) {
+    const components = [...targets[targetIndex].components];
+    const destination = componentIndex + direction;
+    if (destination < 0 || destination >= components.length) return;
+    [components[componentIndex], components[destination]] = [components[destination], components[componentIndex]];
+    updateTarget(targetIndex, { components });
+  }
+  function removeComponent(targetIndex: number, componentIndex: number) {
+    updateTarget(targetIndex, { components: targets[targetIndex].components.filter((_, index) => index !== componentIndex) });
+  }
 
   return (
     <form
@@ -346,9 +356,16 @@ export default function ArcherTrainingCourseEditor({
                 <h5 className="text-sm font-medium">Composants de la cible</h5>
                 {target.components.map((component, componentIndex) => (
                   <div key={componentIndex} className="grid gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-2">
-                    <label className="block space-y-1 text-sm">Composant {componentIndex + 1}
-                      <input required value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Ex. Tête, corps…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    </label>
+                    <div className="flex min-w-0 items-center justify-between gap-2 sm:col-span-2">
+                      <label className="min-w-0 flex-1 space-y-1 text-sm">Composant {componentIndex + 1}
+                        <input required value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Ex. Tête, corps…" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
+                      </label>
+                      <div className="flex shrink-0 gap-1 pt-5">
+                        <button type="button" disabled={componentIndex === 0} onClick={() => moveComponent(index, componentIndex, -1)} className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40" aria-label="Monter le composant">↑</button>
+                        <button type="button" disabled={componentIndex === target.components.length - 1} onClick={() => moveComponent(index, componentIndex, 1)} className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40" aria-label="Descendre le composant">↓</button>
+                        <button type="button" disabled={target.components.length <= 1} onClick={() => removeComponent(index, componentIndex)} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 disabled:opacity-40">Supprimer</button>
+                      </div>
+                    </div>
 
                     <div className="space-y-2 sm:col-span-2">
                       <span className="block text-sm font-medium">Photo du composant (facultative)</span>
