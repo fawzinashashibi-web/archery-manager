@@ -141,13 +141,23 @@ begin
    raise exception 'Unsupported target kind in Animal Round sequence' using errcode='22023';
   end if;
 
+  if v_is_spot and not (
+   coalesce((v_format->'spotCounting'->>'enabled')::boolean,false)
+   or exists(
+    select 1 from pg_catalog.jsonb_array_elements(v_target->'shootingConfigurations') sc
+    where sc->'configuration'->>'shootingFormatId'=v_format_id
+     and coalesce((sc->'configuration'->'spotCounting'->>'enabled')::boolean,false)
+   )
+  ) then
+   raise exception 'Spot counting is disabled for this Animal Round target' using errcode='22023';
+  end if;
+
   if v_result='hit' then
    select z into v_zone
    from pg_catalog.jsonb_array_elements(v_snapshot->'rulesetSnapshot'->'configuration'->'targetZones') z
    where z->>'id'=v_zone_id::text
     and z->>'code'=v_zone_code
     and z->>'targetTypeId'=v_target_type_id
-    and (coalesce((z->>'isSpot')='true',false) or pg_catalog.upper(z->>'code')='SPOT')=v_is_spot
    limit 1;
    if v_zone is null then
     raise exception 'Arrow zone does not match the saved Animal Round rules' using errcode='22023';
