@@ -112,12 +112,13 @@ test("enforces the component limits of the selected shooting format", () => {
   }), /dépasse la limite de 2 composant/);
 });
 
-test("rejects empty targets and unnamed composite components", () => {
+test("rejects empty targets but accepts composite components without names", () => {
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targets: [] }), /Ajoutez entre 1/);
-  assert.throws(() => buildTrainingCourseSnapshot({
+  const snapshot = buildTrainingCourseSnapshot({
     ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl",
     targets: [{ name: "Composée", kind: "composite", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", components: [{ name: "", positionCode: "A", arrowsAllowed: "" }] }],
-  }), /composants nommés/);
+  });
+  assert.equal(snapshot.targets[0]?.components[0]?.component.name, "");
   assert.throws(() => buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl", targets: [{ ...base.targets[0], positionCodes: [] }] }), /voies de comptabilisation/);
 });
 
