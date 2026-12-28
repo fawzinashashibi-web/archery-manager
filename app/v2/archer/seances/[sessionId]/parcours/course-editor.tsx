@@ -105,7 +105,28 @@ export default function ArcherTrainingCourseEditor({
   }
 
   function updateTarget(index: number, patch: Partial<TrainingCourseTargetDraft>) {
-    setTargets((current) => current.map((target, targetIndex) => targetIndex === index ? { ...target, ...patch } : target));
+    setTargets((current) => current.map((target, targetIndex) => targetIndex === index
+      ? { ...target, ...patch, ...(Object.prototype.hasOwnProperty.call(patch, "validated") ? {} : { validated: false }) }
+      : target));
+  }
+  function moveTargetToRank(index: number, rank: number) {
+    setTargets((current) => {
+      if (!Number.isInteger(rank) || rank < 1 || rank > current.length || index < 0 || index >= current.length) return current;
+      const next = [...current];
+      const [target] = next.splice(index, 1);
+      next.splice(rank - 1, 0, target);
+      return next;
+    });
+  }
+  function validateTarget(index: number) {
+    const target = targets[index];
+    if (!target) return;
+    if (target.kind === "composite" && (!target.components.length || target.components.some((component) => !component.name.trim()))) {
+      setError("Renseignez au moins un composant et le nom de chacun avant de valider cette cible.");
+      return;
+    }
+    updateTarget(index, { validated: true });
+    setError("");
   }
   function addTarget() {
     const targetType = activeTemplateSnapshot?.configuration.targetTypes?.find((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id));
@@ -117,7 +138,7 @@ export default function ArcherTrainingCourseEditor({
       const insertionIndex = targetInsertAt.trim() && Number.isInteger(requestedRank)
         ? Math.max(0, Math.min(next.length, requestedRank - 1))
         : next.length;
-      next.splice(insertionIndex, 0, { name: "", category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" });
+      next.splice(insertionIndex, 0, { name: "", validated: false, category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" });
       setTargetInsertAt("");
       return next;
     });
@@ -137,6 +158,7 @@ export default function ArcherTrainingCourseEditor({
     const duplicate: TrainingCourseTargetDraft = {
       ...target,
       name: target.name ? target.name + " (copie)" : "",
+      validated: false,
       photoPath: undefined,
       components: target.components.map((component) => ({ ...component, photoPath: undefined })),
     };
@@ -320,8 +342,22 @@ export default function ArcherTrainingCourseEditor({
         {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
+            <div className="grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_100px_minmax(170px,0.7fr)]">
+              <label className="block min-w-0 space-y-1 text-sm font-medium">Nom de la cible (facultatif)
+                <input value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
+              </label>
+              <label className="block space-y-1 text-sm font-medium">Rang
+                <input type="number" min="1" max={targets.length} value={(appendCourse?.targetCount ?? 0) + index + 1} onChange={(event) => moveTargetToRank(index, Number(event.target.value) - (appendCourse?.targetCount ?? 0))} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </label>
+              <label className="block min-w-0 space-y-1 text-sm font-medium">Structure
+                <select value={target.kind} onChange={(event) => updateTarget(index, { kind: event.target.value as "simple" | "composite", components: event.target.value === "composite" ? (target.components.length ? target.components : [{ name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }]) : [] })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                  <option value="simple">Cible simple</option>
+                  <option value="composite">Cible composée</option>
+                </select>
+              </label>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-medium">Cible {(appendCourse?.targetCount ?? 0) + index + 1} · {target.name || "Sans nom"}</h4><p className="text-xs text-slate-500">{[target.category, target.distanceYards !== undefined ? `${target.distanceYards} yd (${(target.distanceYards * 0.9144).toFixed(2)} m)` : ""].filter(Boolean).join(" · ") || "Aucun groupe ni distance renseigné"}</p>
+              <p className="text-xs text-slate-500">{[target.category, target.distanceYards !== undefined ? `${target.distanceYards} yd (${(target.distanceYards * 0.9144).toFixed(2)} m)` : ""].filter(Boolean).join(" · ") || "Aucun groupe ni distance renseigné"}</p>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" disabled={index === 0} onClick={() => moveTarget(index, -1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Monter la cible">↑</button>
                 <button type="button" disabled={index === targets.length - 1} onClick={() => moveTarget(index, 1)} className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40" aria-label="Descendre la cible">↓</button>
@@ -329,9 +365,6 @@ export default function ArcherTrainingCourseEditor({
                 <button type="button" onClick={() => removeTarget(index)} className="text-sm text-red-700 underline">Supprimer</button>
               </div>
             </div>
-            <label className="block space-y-1 text-sm">Nom ou repère (facultatif)
-              <input value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-            </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-sm">Groupe (facultatif)
                 <select value={target.category ?? ""} onChange={(event) => updateTarget(index, { category: event.target.value || undefined })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -358,12 +391,10 @@ export default function ArcherTrainingCourseEditor({
                 {target.photoPath ? <button type="button" onClick={() => void removePhoto(target.photoPath, index)} className="text-sm text-red-700 underline">Supprimer la photo</button> : null}
               </div>
             </div>
-            <label className="block space-y-1 text-sm">Structure
-              <select value={target.kind} onChange={(event) => updateTarget(index, { kind: event.target.value as "simple" | "composite", components: event.target.value === "composite" ? (target.components.length ? target.components : [{ name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }]) : [] })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                <option value="simple">Cible simple</option>
-                <option value="composite">Cible composée</option>
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => validateTarget(index)} disabled={Boolean(target.validated) || (target.kind === "composite" && (!target.components.length || target.components.some((component) => !component.name.trim())))} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{target.validated ? "Cible validée" : "Valider la cible"}</button>
+              {target.validated ? <span className="text-xs font-medium text-emerald-700" role="status">Cette cible est prête.</span> : <span className="text-xs text-slate-500">Validez cette cible après avoir terminé ses informations et sa photo.</span>}
+            </div>
             {target.kind === "composite" && (
               <div className="space-y-2 rounded-lg border border-slate-200 p-3">
                 <h5 className="text-sm font-medium">Composants de la cible</h5>
@@ -402,7 +433,7 @@ export default function ArcherTrainingCourseEditor({
       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
         Les règles et le barème sont figés dans le parcours enregistré. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
-      <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || !rulesValidated || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || !rulesValidated || !courseName.trim() || targets.length === 0 || targets.some((target) => !target.validated) || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
         {saving ? "Enregistrement…" : appendCourse ? "Ajouter ces cibles au parcours" : "Valider le parcours"}
       </button>
       </> : null}
