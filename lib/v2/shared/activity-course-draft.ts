@@ -238,7 +238,6 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
     if (item.arrowsAllowed !== "" && (!Number.isInteger(item.arrowsAllowed) || item.arrowsAllowed < 1 || item.arrowsAllowed > 12)) {
       throw new Error(`Le nombre de flèches autorisées sur la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
-    if (!item.name.trim()) throw new Error(`Le nom de la cible ${index + 1} est obligatoire.`);
     const isComposite = item.kind === "composite";
     if (isComposite && (!item.components.length || item.components.length > 20 || item.components.some((component) => !component.name.trim()))) {
       throw new Error(`La cible composée ${index + 1} doit avoir entre 1 et 20 composants nommés.`);
@@ -250,8 +249,8 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
       throw new Error(`Le nombre de flèches autorisées par composant de la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
     const target = isComposite
-      ? { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
-      : { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
+      ? { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
+      : { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
       return {
