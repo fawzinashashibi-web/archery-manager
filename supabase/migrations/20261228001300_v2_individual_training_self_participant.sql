@@ -13,7 +13,7 @@ begin
  end if;
  select pg_catalog.btrim(p.first_name),pg_catalog.btrim(p.last_name)
  into v_first,v_last from public.archer_profiles p where p.account_id=v_actor;
- if pg_catalog.coalesce(v_first,'')='' or pg_catalog.coalesce(v_last,'')='' then
+ if coalesce(v_first,'')='' or coalesce(v_last,'')='' then
   raise exception 'Complete the Archer profile name before creating the participant record' using errcode='23514';
  end if;
  insert into public.archer_training_participants(owner_account_id,session_id,archer_account_id,first_name,last_name,is_visitor)
