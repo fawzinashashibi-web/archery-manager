@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(16);
+select extensions.plan(18);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -50,14 +50,34 @@ select public.save_my_archer_training_rule_template('Mon règlement personnalis�
   'targetConfigurations',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','configuration-generic','targetTypeId','type-3d','code','GENERIC','name','Configuration générique')),
   'categories',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','category-all','name','Toutes catégories')),
   'targetZones',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','zone-kill','targetTypeId','type-3d','code','KILL','name','Kill')),
-  'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','points',20)),
-  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'scoreAggregation','sum'))
+  'scoringRules',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('categoryId','id','rule-kill','categoryId','category-all','targetTypeId','type-3d','targetZoneId','zone-kill','result','hit','points',20)),
+  'shootingFormats',pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('id','format-custom','code','CUSTOM','name','Format personnalisé','arrowsPerShootingUnit',2,'arrowsMode','fixed','stopAfterScoringHit',false,'scoreAggregation','sum','spotCounting',pg_catalog.jsonb_build_object('enabled',false)))
  )
 ),null);
 select extensions.is(
  pg_catalog.jsonb_array_length(public.list_my_archer_training_rule_templates()),
  1,
  'the owner can list the template they created'
+);
+select extensions.throws_ok(
+ $test$select public.save_my_archer_training_rule_template(
+  'Règle incohérente','amical',
+  pg_catalog.jsonb_set(
+   public.list_my_archer_training_rule_templates()->0->'configuration_snapshot',
+   '{configuration,scoringRules,0,targetTypeId}','"type-inexistant"'::jsonb
+  ),null
+ )$test$,
+ '22023', null, 'the database rejects scoring rules whose target type conflicts with their zone'
+);
+select extensions.throws_ok(
+ $test$select public.save_my_archer_training_rule_template(
+  'Format incomplet','amical',
+  pg_catalog.jsonb_set(
+   public.list_my_archer_training_rule_templates()->0->'configuration_snapshot',
+   '{configuration,shootingFormats,0,stopAfterScoringHit}','null'::jsonb
+  ),null
+ )$test$,
+ '22023', null, 'the database rejects shooting formats with missing required behavior flags'
 );
 select extensions.is(
  public.list_my_archer_training_rule_templates()->0->>'template_name',
