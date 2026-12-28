@@ -16,7 +16,7 @@ export default async function ArcherTrainingScorecardPage({
  params, searchParams,
 }: {
  params: Promise<{ sessionId: string }>;
- searchParams: Promise<{ courseId?: string; "nombre-final-valide"?: string; erreur?: string }>;
+ searchParams: Promise<{ courseId?: string; "nombre-final-valide"?: string; equipement_enregistre?: string; erreur?: string }>;
 }) {
  await requireCurrentAccount();
  const [{sessionId},query] = await Promise.all([params,searchParams]);
