@@ -10,6 +10,9 @@ type ActivityTargetBase = {
   number: string;
   // Nom ou identifiant libre affiché sur le parcours et la feuille de marque.
   name?: string;
+  // Informations de terrain conservées depuis le parcours V1.
+  category?: string;
+  distanceYards?: number;
 
   // Configuration générale facultative de la cible numérotée.
   targetConfigurationId?: string;
