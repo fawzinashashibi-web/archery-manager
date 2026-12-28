@@ -41,8 +41,16 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
           <ul className="v2-org-list">
             {trainingSessions.map((session)=>(
               <li className="v2-org-card" key={session.id}>
-                <h3>{session.title}</h3>
-                <p>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}{session.planned_start_at ? " · Début prévu à " + session.planned_start_at.slice(11,16) : ""}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3>{session.title}</h3>
+                    <p>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}{session.planned_start_at ? " · Début prévu à " + session.planned_start_at.slice(11,16) : ""}</p>
+                  </div>
+                  <form action={deleteArcherTrainingSessionAction} className="shrink-0">
+                    <input type="hidden" name="session_id" value={session.id}/>
+                    <button type="submit" className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Supprimer</button>
+                  </form>
+                </div>
                 {session.planned_end_at ? <p>Fin prévue : {session.planned_end_at.slice(11,16)}</p> : null}
                 {session.location ? <p>Lieu : {session.location}</p> : null}
                 {session.duration_minutes ? <p>Durée : {session.duration_minutes} min</p> : null}
@@ -90,10 +98,7 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
                     <input id={"training-arrows-"+session.id} name="arrows_shot" type="number" min={1} max={10000} defaultValue={session.arrows_shot??""}/>
                     <button type="submit">Enregistrer le résultat</button>
                   </form>
-                  <form action={deleteArcherTrainingSessionAction}>
-                    <input type="hidden" name="session_id" value={session.id}/>
-                    <button type="submit" className="v2-auth-secondary">Supprimer cette séance</button>
-                  </form>
+
                 </details>
               </li>
             ))}
