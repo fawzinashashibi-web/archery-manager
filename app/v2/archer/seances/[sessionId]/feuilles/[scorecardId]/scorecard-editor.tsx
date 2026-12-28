@@ -68,6 +68,12 @@ export default function ArcherTrainingParticipantScorecardEditor({
               <h3 className="font-bold">{targetLanes[0].targetName}</h3>
             </header>
             {targetLanes.map((lane) => {
+              const animalSequence = targetLanes.flatMap((sequenceLane) => sequenceLane.arrows.map((sequenceArrow) => ({
+                target_id: sequenceLane.targetId,
+                target_component_id: sequenceLane.componentId || null,
+                target_position_id: sequenceLane.positionId || null,
+                shot_number: sequenceArrow.shotNumber,
+              })));
               const laneFirstHit = firstHit?.lane === lane;
               const laneSubtotal = scoreAggregation === "first_hit"
                 ? (laneFirstHit ? firstHit?.points ?? 0 : 0)
@@ -91,7 +97,8 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <input type="hidden" name="target_component_id" value={lane.componentId} />
                           <input type="hidden" name="target_position_id" value={lane.positionId} />
                           <input type="hidden" name="shot_number" value={arrow.shotNumber} />
-                          <input type="hidden" name="animal_round" value={lane.isAnimalRound && lane.arrowsAllowed === 3 ? "true" : "false"} />
+                          <input type="hidden" name="animal_round" value={lane.isAnimalRound ? "true" : "false"} />
+                          {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence)} /> : null}
                           <div><h5 className="text-sm font-semibold">Flèche {arrow.shotNumber}</h5><p className="text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
                           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Score de la flèche ${arrow.shotNumber}`}>
                             <label className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
