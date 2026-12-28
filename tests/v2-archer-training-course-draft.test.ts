@@ -7,6 +7,7 @@ const base = {
   sessionDate: "2026-12-27",
   courseId: "22222222-2222-4222-8222-222222222222",
   courseName: "Parcours du matin",
+  courseDescription: "Parcours de test avec cibles variées.",
   courseOrder: 1,
   targetMode: "fixed" as const,
   targetCount: 1,
@@ -16,6 +17,7 @@ const base = {
 test("builds an immutable V1-shaped simple target snapshot with explicit FFTL format", () => {
   const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "two-shoot-fftl" });
   assert.equal(snapshot.course.targetCount, 1);
+  assert.equal(snapshot.course.description, "Parcours de test avec cibles variées.");
   assert.equal(snapshot.course.shootingFormatId, "seed-format-two-shoot");
   assert.equal(snapshot.rulesetSnapshot?.configuration.shootingFormats?.[0]?.scoreAggregation, "sum");
   assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.targetZoneId === "seed-zone-two-kill")?.points, 8);
