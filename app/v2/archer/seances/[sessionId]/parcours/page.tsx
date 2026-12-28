@@ -139,7 +139,7 @@ export default async function ArcherTrainingCoursesPage({
           <div className="v2-org-empty">
             <h2>Aucun parcours configuré</h2>
             <p>La séance existe, mais sa composition de cibles n’a pas encore été définie.</p>
-            <p>La prochaine étape de ce module est l’éditeur de parcours V1 adapté à V2 : nombre fixe ou parcours libre, cibles simples ou composées, composants et règles de tir figées pour cette séance.</p>
+            <p>Commencez par ajouter un parcours, choisissez son règlement et son format, puis renseignez chaque cible et ses éventuels composants.</p>
           </div>
         ) : (
           <div className="v2-org-list">
