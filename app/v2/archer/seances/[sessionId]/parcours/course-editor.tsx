@@ -138,7 +138,33 @@ export default function ArcherTrainingCourseEditor({
       const insertionIndex = targetInsertAt.trim() && Number.isInteger(requestedRank)
         ? Math.max(0, Math.min(next.length, requestedRank - 1))
         : next.length;
-      next.splice(insertionIndex, 0, { name: "", validated: false, category: undefined, distanceYards: undefined, targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id, kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "", components: [], compositeType: "herd" });
+      const previous = next[insertionIndex - 1] ?? next[next.length - 1];
+      const blankTarget: TrainingCourseTargetDraft = previous ? {
+        name: "",
+        validated: false,
+        category: undefined,
+        distanceYards: undefined,
+        targetTypeId: previous.targetTypeId ?? targetType?.id,
+        targetConfigurationId: previous.targetConfigurationId ?? targetConfiguration?.id,
+        kind: previous.kind,
+        compositeType: previous.compositeType ?? "herd",
+        positionCodes: [...previous.positionCodes],
+        arrowsAllowed: "",
+        stopAfterScoringHit: "",
+        scoreAggregation: "",
+        spotCountingEnabled: "",
+        maxSpotsPerComponent: "",
+        components: previous.kind === "composite"
+          ? previous.components.map((component) => ({ name: "", positionCode: component.positionCode, arrowsAllowed: "" }))
+          : [],
+      } : {
+        name: "", validated: false, category: undefined, distanceYards: undefined,
+        targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id,
+        kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "",
+        scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "",
+        components: [], compositeType: "herd",
+      };
+      next.splice(insertionIndex, 0, blankTarget);
       setTargetInsertAt("");
       return next;
     });
