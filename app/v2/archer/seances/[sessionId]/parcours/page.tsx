@@ -2,6 +2,7 @@ export const instant = false;
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
@@ -17,6 +18,7 @@ export default async function ArcherTrainingCoursesPage({
   params: Promise<{ sessionId: string }>;
   searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; erreur?: string }>;
 }) {
+  await connection();
   await requireCurrentAccount();
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
