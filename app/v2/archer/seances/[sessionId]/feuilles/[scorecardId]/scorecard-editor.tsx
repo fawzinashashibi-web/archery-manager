@@ -118,7 +118,6 @@ export default function ArcherTrainingParticipantScorecardEditor({
                                 Spot · {Math.max(0, ...lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0))} pt
                               </label>
                             ) : null}
-                            <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Enregistrer</button>
                           </div>
                         </form>
                       );
