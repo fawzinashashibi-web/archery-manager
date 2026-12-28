@@ -14,7 +14,7 @@ select extensions.lives_ok(
  'an Archer can create a session for a collective training'
 );
 select extensions.lives_ok(
- $select public.set_my_archer_training_mode((select id from participant_session),'collective')$$,
+ $$select public.set_my_archer_training_mode((select id from participant_session),'collective')$$,
  'the session can be marked collective before defining its shared programme'
 );
 create temporary table participant_course(id uuid);
@@ -24,7 +24,7 @@ select extensions.lives_ok(
  'the owner can save the common course before adding participants'
 );
 select extensions.lives_ok(
- $select public.save_my_archer_training_course((select id from participant_session),2,'Parcours complémentaire','{"id":"participant-snap-2","activityId":"participant-activity","courseId":"participant-course-2","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","course":{"id":"participant-course-2","activityId":"participant-activity","name":"Parcours complémentaire","order":2,"shootingFormatId":"format-1","scoringCategoryId":"cat-1"},"rulesetSnapshot":{"id":"rules-1","courseId":"participant-course-2","rulesetId":"ruleset-1","rulesetName":"Amical","rulesetVersion":"1","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","configuration":{"categories":[{"id":"cat-1"}],"shootingFormats":[{"id":"format-1","arrowsPerShootingUnit":1,"additionalRules":{}}]}},"targets":[{"target":{"id":"69500000-0000-4000-8000-000000000012","number":"1","kind":"simple"}}]}'::jsonb)$$,
+ $$select public.save_my_archer_training_course((select id from participant_session),2,'Parcours complémentaire','{"id":"participant-snap-2","activityId":"participant-activity","courseId":"participant-course-2","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","course":{"id":"participant-course-2","activityId":"participant-activity","name":"Parcours complémentaire","order":2,"shootingFormatId":"format-1","scoringCategoryId":"cat-1"},"rulesetSnapshot":{"id":"rules-1","courseId":"participant-course-2","rulesetId":"ruleset-1","rulesetName":"Amical","rulesetVersion":"1","capturedAt":"2026-12-28T09:00:00Z","createdAt":"2026-12-28T09:00:00Z","configuration":{"categories":[{"id":"cat-1"}],"shootingFormats":[{"id":"format-1","arrowsPerShootingUnit":1,"additionalRules":{}}]}},"targets":[{"target":{"id":"69500000-0000-4000-8000-000000000012","number":"1","kind":"simple"}}]}'::jsonb)$$,
  'a collective session can add a second course to its common programme'
 );
 create temporary table participant_row(id uuid);
@@ -46,11 +46,11 @@ from pg_catalog.jsonb_array_elements(public.get_my_archer_training_participant_s
 where sheet.value->>'course_order'='1'
 limit 1;
 select extensions.throws_ok(
- $$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,2,'miss',null,null,false)$$,
+ $$$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,2,'miss',null,null,false)$$,
  '22023',null,'an arrow beyond the frozen shooting-format quota is rejected'
 );
 select extensions.lives_ok(
- $$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,1,'miss',null,null,false)$$,
+ $$$select public.save_my_archer_training_participant_arrow((select id from participant_scorecard),1,'69500000-0000-4000-8000-000000000011',null,null,1,'miss',null,null,false)$$,
  'an arrow within the frozen shooting-format quota is accepted'
 );
 reset role;
@@ -58,15 +58,15 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69500000-0000-4000-8000-000000000002',true);
 select extensions.throws_ok(
- $select public.get_my_archer_training_participants((select id from participant_session))$$,
+ $$select public.get_my_archer_training_participants((select id from participant_session))$$,
  '42501',null,'another Archer cannot read the session owner participant roster'
 );
 select extensions.throws_ok(
- $select public.remove_my_archer_training_participant((select id from participant_row))$$,
+ $$select public.remove_my_archer_training_participant((select id from participant_row))$$,
  '42501',null,'another Archer cannot remove a participant from a foreign session'
 );
 select extensions.throws_ok(
- $select count(*) from public.archer_training_participants$$,
+ $$select count(*) from public.archer_training_participants$$,
  '42501',null,'authenticated users cannot read the participant table directly'
 );
 reset role;
@@ -74,7 +74,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','69500000-0000-4000-8000-000000000001',true);
 select extensions.lives_ok(
- $select public.remove_my_archer_training_participant((select id from participant_row))$$,
+ $$select public.remove_my_archer_training_participant((select id from participant_row))$$,
  'the session owner can remove their temporary visitor'
 );
 select extensions.is(
