@@ -10,6 +10,7 @@ import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
 import ArcherTrainingRuleTemplateLibrary from "./rule-template-library";
 import { listMyArcherTrainingRuleTemplates } from "@/lib/v2/archer/rule-template-service";
+import type { TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 import { validateArcherTrainingOpenCourseTargetCountAction, duplicateArcherTrainingCourseAction, renameArcherTrainingCourseAction, reorderArcherTrainingCoursesAction, deleteArcherTrainingCourseAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
@@ -163,7 +164,7 @@ export default async function ArcherTrainingCoursesPage({
                       rulesetTemplateSnapshot: editingSnapshot.rulesetSnapshot,
                       shootingFormatId: editingFormatId,
                       scoringCategoryId: editingSnapshot.course.scoringCategoryId,
-                      targets: editingTargets,
+                      targets: editingTargets as TrainingCourseTargetDraft[],
                     }}
                   />
                 </>
