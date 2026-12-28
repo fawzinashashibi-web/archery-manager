@@ -24,9 +24,9 @@ export type TrainingCourseTargetDraft = {
   components: TrainingCourseComponentDraft[];
   photoPath?: string;
 };
-export type TrainingCourseDraft = {
-  sessionId: string;
-  sessionDate: string;
+export type ActivityCourseDraft = {
+  activityId: string;
+  activityDate: string;
   courseId: string;
   courseName: string;
   courseDescription?: string;
@@ -40,6 +40,11 @@ export type TrainingCourseDraft = {
   shootingFormatId?: string;
   scoringCategoryId?: string;
   targets: TrainingCourseTargetDraft[];
+};
+
+export type TrainingCourseDraft = Omit<ActivityCourseDraft, "activityId" | "activityDate"> & {
+  sessionId: string;
+  sessionDate: string;
 };
 
 const CREATED_AT = "2026-01-01T00:00:00.000Z";
@@ -163,7 +168,7 @@ function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string
 }
 
 /** Builds an independent, V1-shaped activity snapshot from an explicitly selected training preset. */
-export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): ActivityCourseSnapshot {
+export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): ActivityCourseSnapshot {
   const name = draft.courseName.trim();
   const description = draft.courseDescription?.trim() ?? "";
   if (!name || name.length > 160) throw new Error("Le nom du parcours doit contenir entre 1 et 160 caractères.");
@@ -175,8 +180,8 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   if (draft.targetMode === "fixed" && draft.targets.length !== (draft.targetCount ?? 0)) throw new Error("Renseignez toutes les cibles prévues avant de valider le parcours.");
   if (draft.targetStartNumber !== undefined && (!Number.isInteger(draft.targetStartNumber) || draft.targetStartNumber < 0 || draft.targetStartNumber + draft.targets.length > 1000)) throw new Error("Le numéro de départ des nouvelles cibles est invalide.");
 
-  const sessionDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate) ? new Date(`${draft.sessionDate}T00:00:00.000Z`) : undefined;
-  if (!sessionDate || Number.isNaN(sessionDate.getTime()) || sessionDate.toISOString().slice(0, 10) !== draft.sessionDate) {
+  const sessionDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.activityDate) ? new Date(`${draft.activityDate}T00:00:00.000Z`) : undefined;
+  if (!sessionDate || Number.isNaN(sessionDate.getTime()) || sessionDate.toISOString().slice(0, 10) !== draft.activityDate) {
     throw new Error("La date de la séance est invalide.");
   }
   const createdAt = new Date().toISOString();
@@ -186,12 +191,12 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
         id: crypto.randomUUID(),
         courseId: draft.courseId,
         capturedAt: createdAt,
-        activityDate: draft.sessionDate,
+        activityDate: draft.activityDate,
         scoringRuleValidity: "complete",
         createdAt,
         configuration: draft.rulesetTemplateSnapshot.configuration,
       }
-    : buildRulesetSnapshot(draft.rulePreset!, draft.courseId, draft.sessionDate, draft.regulation);
+    : buildRulesetSnapshot(draft.rulePreset!, draft.courseId, draft.activityDate, draft.regulation);
   const format = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === draft.shootingFormatId)
     ?? rulesetSnapshot.configuration.shootingFormats?.[0];
   if (!format) throw new Error("Le format de tir du référentiel est absent.");
@@ -245,8 +250,8 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
       throw new Error(`Le nombre de flèches autorisées par composant de la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
     const target = isComposite
-      ? { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
-      : { id: targetId, activityId: draft.sessionId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
+      ? { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
+      : { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), name: item.name.trim(), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
       const componentId = crypto.randomUUID();
       return {
@@ -290,14 +295,21 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
     };
   });
   const course = {
-    id: draft.courseId, activityId: draft.sessionId, name, ...(description ? { description } : {}), order: draft.courseOrder, ...(draft.targetMode === "fixed" ? { targetsValidatedAt: createdAt } : {}),
+    id: draft.courseId, activityId: draft.activityId, name, ...(description ? { description } : {}), order: draft.courseOrder, ...(draft.targetMode === "fixed" ? { targetsValidatedAt: createdAt } : {}),
     targetMode: draft.targetMode, ...(draft.targetMode === "fixed" ? { targetCount: draft.targetCount } : {}),
     rulesetId: rulesetSnapshot.rulesetId, rulesetVersion: rulesetSnapshot.rulesetVersion, rulesetSnapshotId: rulesetSnapshot.id,
     configurationSnapshotId: undefined, shootingFormatId: format.id,
     scoringCategoryId: categoryId, createdAt, updatedAt: createdAt,
   };
   return {
-    id: crypto.randomUUID(), activityId: draft.sessionId, courseId: draft.courseId,
+    id: crypto.randomUUID(), activityId: draft.activityId, courseId: draft.courseId,
     capturedAt: createdAt, createdAt, course, rulesetSnapshot, targets,
   };
+}
+
+
+/** Compatibility adapter for the Archer training workflow. */
+export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): ActivityCourseSnapshot {
+  const { sessionId, sessionDate, ...courseDraft } = draft;
+  return buildActivityCourseSnapshot({ ...courseDraft, activityId: sessionId, activityDate: sessionDate });
 }
