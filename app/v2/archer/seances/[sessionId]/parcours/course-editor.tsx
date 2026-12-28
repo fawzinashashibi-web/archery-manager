@@ -4,6 +4,8 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { appendArcherTrainingOpenCourseTargetsAction, saveArcherTrainingCourseAction } from "./actions";
 import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
+import type { ArcherTrainingRuleTemplate } from "@/lib/v2/archer/rule-template-service";
+import type { ActivityRulesetSnapshot } from "@/lib/models";
 
 const PRESETS: Array<{ value: TrainingCourseRulePreset; regulation: Exclude<TrainingCourseRegulation, "amical">; label: string; note: string }> = [
   { value: "animal-round", regulation: "fed-fftl", label: "Animal Round", note: "Jusqu'à 3 flèches ; première flèche marquante." },
@@ -16,13 +18,19 @@ export default function ArcherTrainingCourseEditor({
   sessionDate,
   nextOrder,
   appendCourse,
+  templates,
 }: {
   sessionId: string;
   sessionDate: string;
   nextOrder: number;
-  appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset };
+  templates: ArcherTrainingRuleTemplate[];
+  appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string };
 }) {
   const [courseId] = useState(() => appendCourse?.snapshotCourseId ?? crypto.randomUUID());
+  const [selectedTemplateId, setSelectedTemplateId] = useState(appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
+  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
+  const activeTemplateSnapshot = appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
+  const [selectedFormatId, setSelectedFormatId] = useState(appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [pendingPhotoDeletions, setPendingPhotoDeletions] = useState<string[]>([]);
   const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
