@@ -93,6 +93,20 @@ export async function saveArcherTrainingParticipantArrowAction(data:FormData):Pr
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?enregistre=1`);
 }
 
+export async function validateArcherTrainingParticipantTargetAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=field(data,"session_id"),scorecardId=field(data,"scorecard_id");
+ const targetId=field(data,"target_id"),targetNumber=Number(field(data,"target_number"));
+ if(!sessionId||!scorecardId||!targetId||!Number.isInteger(targetNumber)||targetNumber<1){
+  redirect(`/v2/archer/activites/entrainements/journal?erreur=feuille`);
+ }
+ const result=await (await createClient()).rpc("set_my_archer_training_participant_target_validated",{
+  p_scorecard_id:scorecardId,p_target_id:targetId,p_target_number:targetNumber,p_validated:true,
+ });
+ if(result.error)redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=validation-cible`);
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?cible_validee=1`);
+}
+
 export async function updateArcherTrainingParticipantStatusAction(data:FormData):Promise<void>{
  await requireCurrentAccount();const sessionId=field(data,"session_id"),participantId=field(data,"participant_id"),status=field(data,"status");
  if(!sessionId)redirect("/v2/archer/activites/entrainements/journal?erreur=participant");
