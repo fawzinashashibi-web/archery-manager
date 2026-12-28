@@ -9,8 +9,8 @@ import type { ActivityRulesetSnapshot } from "@/lib/models";
 
 const PRESETS: Array<{ value: TrainingCourseRulePreset; regulation: Exclude<TrainingCourseRegulation, "amical">; label: string; note: string }> = [
   { value: "animal-round", regulation: "fed-fftl", label: "Animal Round", note: "Jusqu'à 3 flèches ; première flèche marquante." },
-  { value: "two-shoot-fftl", regulation: "fed-fftl", label: "Two-shoot FFTL", note: "2 flèches, scores additionnés." },
-  { value: "two-shoot-ffta", regulation: "fed-ffta", label: "Two-shoot FFTA", note: "2 flèches, barème différencié selon leur rang." },
+  { value: "two-shoot-fftl", regulation: "fed-fftl", label: "FFTL 2-shoot", note: "2 flèches, scores additionnés." },
+  { value: "two-shoot-ffta", regulation: "fed-ffta", label: "FFTA 2-shoot", note: "2 flèches, barème différencié selon leur rang." },
 ];
 
 export default function ArcherTrainingCourseEditor({
@@ -299,24 +299,6 @@ export default function ArcherTrainingCourseEditor({
             <label className="block space-y-1 text-sm">Nom ou repère
               <input required value={target.name} onChange={(event) => updateTarget(index, { name: event.target.value })} placeholder="Ex. Sanglier, cible 12…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
-            {activeTemplateSnapshot ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <label className="block space-y-1 text-sm">Type de cible
-                  <select value={target.targetTypeId ?? activeTemplateSnapshot.configuration.targetTypes?.[0]?.id ?? ""} onChange={(event) => updateTarget(index, {
-                    targetTypeId: event.target.value,
-                    targetConfigurationId: activeTemplateSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === event.target.value)?.id,
-                  })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                    {activeTemplateSnapshot.configuration.targetTypes?.filter((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id)).map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-                  </select>
-                </label>
-                <label className="block space-y-1 text-sm">Configuration de cible
-                  <select value={target.targetConfigurationId ?? activeTemplateSnapshot.configuration.targetConfigurations?.find((item) => item.targetTypeId === target.targetTypeId)?.id ?? ""} onChange={(event) => updateTarget(index, { targetConfigurationId: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                    {activeTemplateSnapshot.configuration.targetConfigurations?.filter((item) => item.targetTypeId === (target.targetTypeId ?? activeTemplateSnapshot.configuration.targetTypes?.[0]?.id)).map((configuration) => <option key={configuration.id} value={configuration.id}>{configuration.name}</option>)}
-                  </select>
-                </label>
-              </div>
-            ) : null}
-
             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
               <span className="block text-sm font-medium">Photo de la cible (facultative)</span>
               {target.photoPath && photoUrls[target.photoPath] ? <img src={photoUrls[target.photoPath]} alt={"Photo de la cible " + (index + 1)} className="h-32 w-full rounded-lg bg-slate-50 object-contain" /> : null}
@@ -333,47 +315,14 @@ export default function ArcherTrainingCourseEditor({
                 <option value="composite">Cible composée</option>
               </select>
             </label>
-            {target.kind === "composite" ? <label className="block space-y-1 text-sm">Type de cible composée<select value={target.compositeType ?? "herd"} onChange={(event) => updateTarget(index, { compositeType: event.target.value as "herd" | "field" | "hunter" | "other" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="herd">Troupeau 3D</option><option value="field">Field</option><option value="hunter">Hunter</option><option value="other">Autre</option></select></label> : null}
-            <div className="space-y-3 rounded-lg bg-slate-50 p-3">
-              <h5 className="text-sm font-medium">Voies de comptabilisation et comptage</h5>
-              <label className="block space-y-1 text-sm">Codes des voies (séparés par des virgules)
-                <input value={target.positionCodes.join(", ")} onChange={(event) => updateTarget(index, { positionCodes: event.target.value.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean) })} placeholder="A, B, C" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                <span className="text-xs text-slate-500">Une voie est une unité de comptabilisation, pas un pas de tir.</span>
-              </label>
-              <label className="block space-y-1 text-sm">Nombre de flèches autorisées sur cette cible (facultatif)
-                <input type="number" min={1} max={12} value={target.arrowsAllowed} onChange={(event) => updateTarget(index, { arrowsAllowed: event.target.value === "" ? "" : Number(event.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-              </label>
-              <label className="block space-y-1 text-sm">Arrêt après une flèche marquante
-                <select value={target.stopAfterScoringHit === "" ? "" : target.stopAfterScoringHit ? "yes" : "no"} onChange={(event) => updateTarget(index, { stopAfterScoringHit: event.target.value === "" ? "" : event.target.value === "yes" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                  <option value="">Règle du format de tir</option><option value="yes">Oui</option><option value="no">Non</option>
-                </select>
-              </label>
-              <label className="block space-y-1 text-sm">Comptabilisation du score de la cible
-                <select value={target.scoreAggregation} onChange={(event) => updateTarget(index, { scoreAggregation: event.target.value as "" | "sum" | "first_hit" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                  <option value="">Règle du format de tir</option><option value="sum">Additionner les scores</option><option value="first_hit">Première flèche marquante</option>
-                </select>
-              </label>
-              <label className="block space-y-1 text-sm">Comptage des spots
-                <select value={target.spotCountingEnabled === "" ? "" : target.spotCountingEnabled ? "yes" : "no"} onChange={(event) => updateTarget(index, { spotCountingEnabled: event.target.value === "" ? "" : event.target.value === "yes" })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                  <option value="">Règle du format de tir</option><option value="yes">Compter séparément</option><option value="no">Ne pas compter</option>
-                </select>
-              </label>
-              <label className="block space-y-1 text-sm">Nombre maximal de spots par composant (facultatif)
-                <input type="number" min={1} max={12} value={target.maxSpotsPerComponent} onChange={(event) => updateTarget(index, { maxSpotsPerComponent: event.target.value === "" ? "" : Number(event.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-              </label>
-            </div>
             {target.kind === "composite" && (
               <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-                <h5 className="text-sm font-medium">Composants physiques et voies associées</h5>
+                <h5 className="text-sm font-medium">Composants de la cible</h5>
                 {target.components.map((component, componentIndex) => (
                   <div key={componentIndex} className="grid gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-2">
                     <label className="block space-y-1 text-sm">Composant {componentIndex + 1}
                       <input required value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Ex. Tête, corps…" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
                     </label>
-                    <label className="block space-y-1 text-sm">Voie de comptabilisation
-                      <select value={component.positionCode} onChange={(event) => updateComponent(index, componentIndex, { positionCode: event.target.value })} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                        {target.positionCodes.map((code) => <option key={code} value={code}>{code}</option>)}
-                      </select>
                     </label>
 
                     <div className="space-y-2 sm:col-span-2">
