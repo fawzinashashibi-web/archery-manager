@@ -43,7 +43,7 @@ test("allows an intentionally blank equipment confirmation",async()=>{
  assert.deepEqual(c.calls[0].args,{p_scorecard_id:sheetId,p_bow_type:null,p_sight_used:null});
 });
 test("rejects unsupported equipment values before RPC",async()=>{
- const c=client();
+ const c=client(undefined);
  await assert.rejects(saveMyArcherTrainingParticipantScorecardEquipment(c.rpcClient,{scorecardId:sheetId,bowType:"crossbow" as never,sightUsed:false}),ArcherTrainingParticipantScorecardServiceError);
  assert.equal(c.calls.length,0);
 });
