@@ -87,6 +87,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                       const selected = arrow.result === "miss" ? "miss" : arrow.hitZoneId;
                       const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
                       const selectedPoints = selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
+                      const maxPoints = Math.max(0, ...lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0));
                       return (
                         <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="grid gap-3 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_minmax(100px,0.5fr)] lg:items-center">
                           <input type="hidden" name="session_id" value={sessionId} />
@@ -114,8 +115,8 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <div className="flex flex-wrap items-center gap-3 lg:justify-end">
                             {(lane.isAnimalRound || lane.isTwoShoot) ? (
                               <label className="inline-flex items-center gap-1 text-xs">
-                                <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || selectedPoints !== Math.max(0, ...lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0))} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
-                                Spot · {Math.max(0, ...lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0))} pt
+                                <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || maxPoints <= 0 || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
+                                Spot · {selectedZone ? selectedPoints : 0} pt
                               </label>
                             ) : null}
                           </div>
