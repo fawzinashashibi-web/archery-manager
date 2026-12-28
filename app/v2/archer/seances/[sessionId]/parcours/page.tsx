@@ -140,7 +140,7 @@ export default async function ArcherTrainingCoursesPage({
           </aside>
           <div className="min-w-0 space-y-4">
             <div id="nouveau-parcours">
-              {editingCourse && editingSnapshot ? (
+              {editingCourse && editingSnapshot?.rulesetSnapshot ? (
                 <>
                   <Link className="mb-3 inline-flex text-sm font-medium text-blue-700 underline" href={`/v2/archer/seances/${sessionId}/parcours`}>← Annuler la modification</Link>
                   <ArcherTrainingCourseEditor
@@ -160,7 +160,7 @@ export default async function ArcherTrainingCoursesPage({
                       targetCount: editingSnapshot.course.targetCount,
                       regulation: editingRegulation,
                       preset: editingPreset,
-                      rulesetTemplateSnapshot: editingSnapshot.rulesetSnapshot!,
+                      rulesetTemplateSnapshot: editingSnapshot.rulesetSnapshot,
                       shootingFormatId: editingFormatId,
                       scoringCategoryId: editingSnapshot.course.scoringCategoryId,
                       targets: editingTargets,
