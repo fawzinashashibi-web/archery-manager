@@ -110,6 +110,7 @@ export default async function ArcherTrainingCoursesPage({
                 preset,
                 rulesetTemplateSnapshot: snapshot.rulesetSnapshot,
                 shootingFormatId: formatId,
+                scoringCategoryId: snapshot.course.scoringCategoryId,
               }}
               templates={templates}
             />
