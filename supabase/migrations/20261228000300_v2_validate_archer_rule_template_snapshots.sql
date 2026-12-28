@@ -18,8 +18,8 @@ declare
   v_item jsonb;
   v_override jsonb;
 begin
-  if pg_catalog.jsonb_typeof(new.configuration_snapshot)<>'object'
-    or pg_catalog.jsonb_typeof(v_config)<>'object' then
+  if coalesce(pg_catalog.jsonb_typeof(new.configuration_snapshot),'')<>'object'
+    or coalesce(pg_catalog.jsonb_typeof(v_config),'')<>'object' then
     raise exception 'A rule template configuration is required' using errcode='22023';
   end if;
 
@@ -30,16 +30,16 @@ begin
   v_zones:=v_config->'targetZones';
   v_rules:=v_config->'scoringRules';
 
-  if pg_catalog.jsonb_typeof(v_formats)<>'array'
-    or pg_catalog.jsonb_array_length(v_formats)<1
-    or pg_catalog.jsonb_typeof(v_categories)<>'array'
-    or pg_catalog.jsonb_array_length(v_categories)<1
-    or pg_catalog.jsonb_typeof(v_types)<>'array'
-    or pg_catalog.jsonb_array_length(v_types)<1
-    or pg_catalog.jsonb_typeof(v_target_configs)<>'array'
-    or pg_catalog.jsonb_typeof(v_zones)<>'array'
-    or pg_catalog.jsonb_array_length(v_zones)<1
-    or pg_catalog.jsonb_typeof(v_rules)<>'array' then
+  if coalesce(pg_catalog.jsonb_typeof(v_formats),'')<>'array'
+    or coalesce(pg_catalog.jsonb_array_length(case when pg_catalog.jsonb_typeof(v_formats)='array' then v_formats else '[]'::jsonb end),0)<1
+    or coalesce(pg_catalog.jsonb_typeof(v_categories),'')<>'array'
+    or coalesce(pg_catalog.jsonb_array_length(case when pg_catalog.jsonb_typeof(v_categories)='array' then v_categories else '[]'::jsonb end),0)<1
+    or coalesce(pg_catalog.jsonb_typeof(v_types),'')<>'array'
+    or coalesce(pg_catalog.jsonb_array_length(case when pg_catalog.jsonb_typeof(v_types)='array' then v_types else '[]'::jsonb end),0)<1
+    or coalesce(pg_catalog.jsonb_typeof(v_target_configs),'')<>'array'
+    or coalesce(pg_catalog.jsonb_typeof(v_zones),'')<>'array'
+    or coalesce(pg_catalog.jsonb_array_length(case when pg_catalog.jsonb_typeof(v_zones)='array' then v_zones else '[]'::jsonb end),0)<1
+    or coalesce(pg_catalog.jsonb_typeof(v_rules),'')<>'array' then
     raise exception 'The rule template snapshot has invalid collections' using errcode='22023';
   end if;
 
@@ -80,7 +80,7 @@ begin
       or pg_catalog.btrim(coalesce(x->>'id',''))=''
       or pg_catalog.btrim(coalesce(x->>'code',''))=''
       or pg_catalog.btrim(coalesce(x->>'name',''))=''
-      or pg_catalog.jsonb_typeof(x->'isSpot')<>'boolean'
+      or coalesce(pg_catalog.jsonb_typeof(x->'isSpot'),'')<>'boolean'
       or not exists(select 1 from pg_catalog.jsonb_array_elements(v_types) t where t->>'id'=x->>'targetTypeId'))
     or exists(select 1 from pg_catalog.jsonb_array_elements(v_zones) x
       group by x->>'id' having pg_catalog.count(*)>1) then
@@ -95,7 +95,7 @@ begin
       or not exists(select 1 from pg_catalog.jsonb_array_elements(v_zones) z
         where z->>'id'=x->>'targetZoneId' and z->>'targetTypeId'=x->>'targetTypeId')
       or coalesce(x->>'result','') not in ('hit','miss')
-      or pg_catalog.jsonb_typeof(x->'points')<>'number'
+      or coalesce(pg_catalog.jsonb_typeof(x->'points'),'')<>'number'
       or (x->>'points')::numeric<0)
     or exists(select 1 from pg_catalog.jsonb_array_elements(v_rules) x
       group by x->>'id' having pg_catalog.count(*)>1) then
@@ -107,14 +107,14 @@ begin
       or pg_catalog.btrim(coalesce(x->>'id',''))=''
       or pg_catalog.btrim(coalesce(x->>'code',''))=''
       or pg_catalog.btrim(coalesce(x->>'name',''))=''
-      or pg_catalog.jsonb_typeof(x->'arrowsPerShootingUnit')<>'number'
+      or coalesce(pg_catalog.jsonb_typeof(x->'arrowsPerShootingUnit'),'')<>'number'
       or (x->>'arrowsPerShootingUnit')::numeric not between 1 and 12
       or (x->>'arrowsPerShootingUnit')::numeric<>pg_catalog.trunc((x->>'arrowsPerShootingUnit')::numeric)
       or coalesce(x->>'arrowsMode','') not in ('fixed','up_to')
-      or pg_catalog.jsonb_typeof(x->'stopAfterScoringHit')<>'boolean'
+      or coalesce(pg_catalog.jsonb_typeof(x->'stopAfterScoringHit'),'')<>'boolean'
       or coalesce(x->>'scoreAggregation','') not in ('sum','first_hit')
-      or pg_catalog.jsonb_typeof(x->'spotCounting')<>'object'
-      or pg_catalog.jsonb_typeof(x->'spotCounting'->'enabled')<>'boolean'
+      or coalesce(pg_catalog.jsonb_typeof(x->'spotCounting'),'')<>'object'
+      or coalesce(pg_catalog.jsonb_typeof(x->'spotCounting'->'enabled'),'')<>'boolean'
       or (x ? 'arrowScoringOverrides' and pg_catalog.jsonb_typeof(x->'arrowScoringOverrides')<>'array'))
     or exists(select 1 from pg_catalog.jsonb_array_elements(v_formats) x
       group by x->>'id' having pg_catalog.count(*)>1) then
@@ -127,11 +127,11 @@ begin
       select value from pg_catalog.jsonb_array_elements(coalesce(v_item->'arrowScoringOverrides','[]'::jsonb))
     loop
       if pg_catalog.jsonb_typeof(v_override)<>'object'
-        or pg_catalog.jsonb_typeof(v_override->'shotNumber')<>'number'
+        or coalesce(pg_catalog.jsonb_typeof(v_override->'shotNumber'),'')<>'number'
         or (v_override->>'shotNumber')::numeric not between 1 and 12
         or (v_override->>'shotNumber')::numeric<>pg_catalog.trunc((v_override->>'shotNumber')::numeric)
         or not exists(select 1 from pg_catalog.jsonb_array_elements(v_zones) z where z->>'id'=v_override->>'targetZoneId')
-        or pg_catalog.jsonb_typeof(v_override->'points')<>'number'
+        or coalesce(pg_catalog.jsonb_typeof(v_override->'points'),'')<>'number'
         or (v_override->>'points')::numeric<0 then
         raise exception 'An arrow scoring override in the rule template is invalid' using errcode='22023';
       end if;
