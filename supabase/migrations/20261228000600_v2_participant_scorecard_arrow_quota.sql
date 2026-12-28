@@ -14,6 +14,7 @@ declare
  v_unit_count integer;
  v_quota integer;
  v_candidate text;
+ v_distribution_quota integer;
 begin
  select c.configuration_snapshot into v_snapshot
  from public.archer_training_participant_scorecards sc
@@ -72,8 +73,37 @@ begin
  else
   v_distribution:=v_format->'additionalRules'->'shootingUnitArrowDistribution';
   v_candidate:=case when v_unit_count<=1 then v_distribution->>'singleUnit' else v_distribution->>'multipleUnits' end;
-  if v_candidate ~ '^[0-9]+$' and v_candidate::integer>0 then
-   v_quota:=v_candidate::integer;
+  if v_candidate ~ '^[0-9]+
+   v_quota:=case when v_unit_count<=1 then 3 else 1 end;
+  elsif v_format->>'code' in ('TWO_SHOOT','TWO_SHOOT_FFTL','TWO_SHOOT_FFTA')
+    or coalesce(v_format->>'name','') like 'Two-shoot%' then
+   v_quota:=case when v_unit_count<=1 then 2 else 1 end;
+  else
+   v_quota:=nullif(v_format->>'arrowsPerShootingUnit','')::integer;
+  end if;
+ end if;
+
+ if v_quota is null or v_quota<1 then
+  raise exception 'The frozen shooting format has no valid arrow quota for this scoring unit' using errcode='22023';
+ end if;
+ if new.shot_number>v_quota then
+  raise exception 'Arrow number % exceeds the quota of % for this scoring unit',new.shot_number,v_quota using errcode='22023';
+ end if;
+ return new;
+end;
+$$;
+
+revoke all on function app_private.enforce_participant_scorecard_arrow_quota() from public,anon,authenticated;
+create trigger archer_training_participant_shots_enforce_arrow_quota
+before insert or update on public.archer_training_participant_scorecard_shots
+for each row execute function app_private.enforce_participant_scorecard_arrow_quota();
+
+commit;
+ then
+   v_distribution_quota:=v_candidate::integer;
+  end if;
+  if coalesce(v_distribution_quota,0)>0 then
+   v_quota:=v_distribution_quota;
   elsif v_format->>'code'='IFAA_ANIMAL_ROUND' or v_format->>'name' in ('IFAA Animal Round','Animal Round') then
    v_quota:=case when v_unit_count<=1 then 3 else 1 end;
   elsif v_format->>'code' in ('TWO_SHOOT','TWO_SHOOT_FFTL','TWO_SHOOT_FFTA')
