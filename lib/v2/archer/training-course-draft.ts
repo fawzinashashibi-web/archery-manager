@@ -171,6 +171,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
   if (!draft.targets.length || draft.targets.length > 1000) throw new Error("Ajoutez entre 1 et 1 000 cibles au parcours.");
   if (draft.targetMode === "fixed" && (!Number.isInteger(draft.targetCount) || !draft.targetCount || draft.targetCount < 1 || draft.targetCount > 1000)) throw new Error("Indiquez un nombre de cibles prévu entre 1 et 1 000.");
   if (draft.targetMode === "fixed" && draft.targets.length > (draft.targetCount ?? 0)) throw new Error("Le nombre de cibles configurées dépasse le nombre prévu.");
+  if (draft.targetMode === "fixed" && draft.targets.length !== (draft.targetCount ?? 0)) throw new Error("Renseignez toutes les cibles prévues avant de valider le parcours.");
   if (draft.targetStartNumber !== undefined && (!Number.isInteger(draft.targetStartNumber) || draft.targetStartNumber < 0 || draft.targetStartNumber + draft.targets.length > 1000)) throw new Error("Le numéro de départ des nouvelles cibles est invalide.");
 
   const sessionDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.sessionDate) ? new Date(`${draft.sessionDate}T00:00:00.000Z`) : undefined;
@@ -288,7 +289,7 @@ export function buildTrainingCourseSnapshot(draft: TrainingCourseDraft): Activit
     };
   });
   const course = {
-    id: draft.courseId, activityId: draft.sessionId, name, ...(description ? { description } : {}), order: draft.courseOrder,
+    id: draft.courseId, activityId: draft.sessionId, name, ...(description ? { description } : {}), order: draft.courseOrder, ...(draft.targetMode === "fixed" ? { targetsValidatedAt: createdAt } : {}),
     targetMode: draft.targetMode, ...(draft.targetMode === "fixed" ? { targetCount: draft.targetCount } : {}),
     rulesetId: rulesetSnapshot.rulesetId, rulesetVersion: rulesetSnapshot.rulesetVersion, rulesetSnapshotId: rulesetSnapshot.id,
     configurationSnapshotId: undefined, shootingFormatId: format.id,
