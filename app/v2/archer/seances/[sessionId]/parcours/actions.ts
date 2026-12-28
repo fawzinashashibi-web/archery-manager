@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { appendMyArcherTrainingOpenCourseTargets, duplicateMyArcherTrainingCourse, renameMyArcherTrainingCourse, reorderMyArcherTrainingCourses, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
+import { appendMyArcherTrainingOpenCourseTargets, deleteMyArcherTrainingCourse, duplicateMyArcherTrainingCourse, renameMyArcherTrainingCourse, reorderMyArcherTrainingCourses, saveMyArcherTrainingCourse, validateMyArcherTrainingOpenCourseTargetCount } from "@/lib/v2/archer/course-service";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
 function formValue(formData: FormData, key: string): string {
@@ -131,6 +131,17 @@ export async function reorderArcherTrainingCoursesAction(formData:FormData):Prom
  try{await reorderMyArcherTrainingCourses(supabase,{sessionId,courseIds:courseIds as string[]});}
  catch{redirect(courseUrl(sessionId,"erreur=ordre"));}
  redirect(courseUrl(sessionId,"ordre-modifie=1"));
+}
+
+export async function deleteArcherTrainingCourseAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=formValue(formData,"session_id");
+ const courseId=formValue(formData,"course_id");
+ if(!sessionId||!courseId) redirect(courseUrl(sessionId,"erreur=suppression"));
+ const supabase=await createClient();
+ try{ await deleteMyArcherTrainingCourse(supabase,{courseId}); }
+ catch{ redirect(courseUrl(sessionId,"erreur=suppression-protegee")); }
+ redirect(courseUrl(sessionId,"supprime=1"));
 }
 
 export async function duplicateArcherTrainingCourseAction(formData:FormData):Promise<void>{
