@@ -279,6 +279,9 @@ test("builds a course from a private ruleset snapshot with the selected format, 
   assert.equal(snapshot.targets[0]?.target.targetConfigurationId, "custom-3d-config");
   assert.equal(snapshot.targets[0]?.targetType?.id, "type-custom-3d");
   assert.equal(snapshot.rulesetSnapshot?.configuration.scoringRules.find((rule) => rule.categoryId === "category-youth")?.points, 20);
+  assert.notEqual(snapshot.rulesetSnapshot?.configuration, template.configuration);
+  snapshot.rulesetSnapshot!.configuration.targetZones[0]!.name = "Zone modifiée dans le parcours";
+  assert.equal(template.configuration.targetZones[0]?.name, "Kill");
   assert.notEqual(snapshot.rulesetSnapshot?.id, template.id);
   assert.equal(snapshot.rulesetSnapshot?.courseId, base.courseId);
 });
