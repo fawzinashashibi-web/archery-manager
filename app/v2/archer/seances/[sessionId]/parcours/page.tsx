@@ -72,16 +72,12 @@ export default async function ArcherTrainingCoursesPage({
           deleted={query["modele-supprime"] === "1"}
           error={query.erreur === "bibliotheque"}
         />
-        {true ? (
-          <ArcherTrainingCourseEditor
-            sessionId={sessionId}
-            sessionDate={session.training_date}
-            nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
-            templates={templates}
-          />
-        ) : (
-          <p className="v2-org-empty"></p>
-        )}
+        <ArcherTrainingCourseEditor
+          sessionId={sessionId}
+          sessionDate={session.training_date}
+          nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
+          templates={templates}
+        />
         {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
           const snapshot = course.configuration_snapshot;
           const formatId = snapshot.course.shootingFormatId;
