@@ -76,3 +76,20 @@ export async function ensureMyArcherTrainingSelfParticipant(client:ArcherTrainin
  if(typeof result.data!=="string"||!UUID.test(result.data))throw new ArcherTrainingParticipantServiceError("The self participant RPC did not return a valid UUID");
  return result.data;
 }
+
+export interface ArcherTrainingCandidate {account_id:string;first_name:string;last_name:string;}
+export async function searchMyArcherTrainingCandidates(client:ArcherTrainingParticipantRpcClient,input:{sessionId:string;query:string}):Promise<ArcherTrainingCandidate[]>{
+ const query=input.query.trim();
+ if(!UUID.test(input.sessionId)||query.length<2||query.length>100)return [];
+ const result=await client.rpc("search_my_archer_training_candidates",{p_session_id:input.sessionId,p_query:query});
+ if(result.error)throw new ArcherTrainingParticipantServiceError(result.error.message,result.error.code);
+ if(!Array.isArray(result.data))throw new ArcherTrainingParticipantServiceError("The Archer search returned an invalid list");
+ return result.data.map((item)=>{if(!isRecord(item)||typeof item.account_id!=="string"||!UUID.test(item.account_id)||typeof item.first_name!=="string"||typeof item.last_name!=="string")throw new ArcherTrainingParticipantServiceError("The Archer search returned an invalid candidate");return item as unknown as ArcherTrainingCandidate;});
+}
+export async function addMyArcherTrainingParticipantByAccount(client:ArcherTrainingParticipantRpcClient,input:{sessionId:string;archerAccountId:string}):Promise<string>{
+ if(!UUID.test(input.sessionId)||!UUID.test(input.archerAccountId))throw new ArcherTrainingParticipantServiceError("Invalid Archer participant selection");
+ const result=await client.rpc("add_my_archer_training_participant_by_account",{p_session_id:input.sessionId,p_archer_account_id:input.archerAccountId});
+ if(result.error)throw new ArcherTrainingParticipantServiceError(result.error.message,result.error.code);
+ if(typeof result.data!=="string"||!UUID.test(result.data))throw new ArcherTrainingParticipantServiceError("The add Archer RPC did not return a valid UUID");
+ return result.data;
+}
