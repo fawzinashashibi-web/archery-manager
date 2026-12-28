@@ -4,7 +4,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isActivityCourseSnapshot(value:unknown):value is ActivityCourseSnapshot{
+export function isActivityCourseSnapshot(value:unknown):value is ActivityCourseSnapshot{
  if(!record(value)||typeof value.id!=="string"||typeof value.activityId!=="string"||
   typeof value.courseId!=="string"||!record(value.course)||!Array.isArray(value.targets)||
   value.targets.length<1||value.targets.length>1000||!record(value.rulesetSnapshot)||
