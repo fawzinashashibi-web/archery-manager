@@ -78,9 +78,11 @@ function isValidSnapshot(value: unknown): value is ActivityRulesetSnapshot {
     typeIds.add(item.id);
   }
 
+  const configurationIds = new Set<string>();
   for (const item of configurations) {
-    if (!isRecord(item) || !hasText(item.id) || !typeIds.has(String(item.targetTypeId)) ||
-      !hasText(item.code) || !hasText(item.name)) return false;
+    if (!isRecord(item) || !hasText(item.id) || configurationIds.has(item.id) ||
+      !typeIds.has(String(item.targetTypeId)) || !hasText(item.code) || !hasText(item.name)) return false;
+    configurationIds.add(item.id);
   }
 
   const zoneIds = new Set<string>();
@@ -91,21 +93,27 @@ function isValidSnapshot(value: unknown): value is ActivityRulesetSnapshot {
     zoneIds.add(item.id);
   }
 
+  const ruleIds = new Set<string>();
   for (const item of rules) {
-    if (!isRecord(item) || !hasText(item.id) || !categoryIds.has(String(item.categoryId)) ||
-      !zoneIds.has(String(item.targetZoneId)) || !typeIds.has(String(item.targetTypeId)) ||
-      !["hit", "miss"].includes(String(item.result)) || !isNonNegativeNumber(item.points)) return false;
+    if (!isRecord(item) || !hasText(item.id) || ruleIds.has(item.id) ||
+      !categoryIds.has(String(item.categoryId)) || !zoneIds.has(String(item.targetZoneId)) ||
+      !typeIds.has(String(item.targetTypeId)) || !["hit", "miss"].includes(String(item.result)) ||
+      !isNonNegativeNumber(item.points)) return false;
+    ruleIds.add(item.id);
     const zone = zones.find((candidate) => isRecord(candidate) && candidate.id === item.targetZoneId);
     if (!isRecord(zone) || zone.targetTypeId !== item.targetTypeId) return false;
   }
 
+  const formatIds = new Set<string>();
   for (const item of formats) {
-    if (!isRecord(item) || !hasText(item.id) || !hasText(item.code) || !hasText(item.name) ||
+    if (!isRecord(item) || !hasText(item.id) || formatIds.has(item.id) ||
+      !hasText(item.code) || !hasText(item.name) ||
       !Number.isInteger(item.arrowsPerShootingUnit) || Number(item.arrowsPerShootingUnit) < 1 ||
       Number(item.arrowsPerShootingUnit) > 12 || !["fixed", "up_to"].includes(String(item.arrowsMode)) ||
       typeof item.stopAfterScoringHit !== "boolean" || !["sum", "first_hit"].includes(String(item.scoreAggregation)) ||
       !isRecord(item.spotCounting) || typeof item.spotCounting.enabled !== "boolean" ||
       (item.arrowScoringOverrides !== undefined && !Array.isArray(item.arrowScoringOverrides))) return false;
+    formatIds.add(item.id);
     const overrides = (item.arrowScoringOverrides ?? []) as unknown[];
     for (const override of overrides) {
       if (!isRecord(override) || !Number.isInteger(override.shotNumber) ||
