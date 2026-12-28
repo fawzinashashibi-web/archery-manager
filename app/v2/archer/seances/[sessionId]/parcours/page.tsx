@@ -43,7 +43,7 @@ export default async function ArcherTrainingCoursesPage({
         <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements">← Retour aux entraînements</Link>
         <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT PERSONNEL</p>
         <h1 id="training-courses-title">Parcours de la séance</h1>
-        <p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(session.training_date + "T12:00:00Z"))}</p>
+        <p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(session.training_date + "T12:00:00Z"))}{session.planned_start_at ? " · " + session.planned_start_at.slice(11,16) : ""}{session.planned_end_at ? " – " + session.planned_end_at.slice(11,16) : ""}</p>
         <p>Mode : {session.training_mode === "collective" ? "collectif — programme commun à tous les participants" : "individuel — plusieurs parcours possibles"}</p>
         {session.training_mode === "collective" ? <p><Link className="v2-org-edit-link" href={`/v2/archer/seances/${sessionId}/participants`}>Gérer les participants de cette séance →</Link></p> : null}
         <p>Chaque parcours est enregistré comme une configuration propre à cette séance. Une modification ultérieure d’un autre entraînement ne doit pas modifier cet instantané.</p>

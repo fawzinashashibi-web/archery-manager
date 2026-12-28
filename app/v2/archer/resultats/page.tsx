@@ -42,7 +42,8 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
             {trainingSessions.map((session)=>(
               <li className="v2-org-card" key={session.id}>
                 <h3>{session.title}</h3>
-                <p>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}</p>
+                <p>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}{session.planned_start_at ? " · Début prévu à " + session.planned_start_at.slice(11,16) : ""}</p>
+                {session.planned_end_at ? <p>Fin prévue : {session.planned_end_at.slice(11,16)}</p> : null}
                 {session.location ? <p>Lieu : {session.location}</p> : null}
                 {session.duration_minutes ? <p>Durée : {session.duration_minutes} min</p> : null}
                 {session.notes ? <p>{session.notes}</p> : null}
@@ -62,8 +63,10 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
                     <input type="hidden" name="session_id" value={session.id}/>
                     <label htmlFor={"training-mode-"+session.id}>Type d’entraînement</label>
                     <select id={"training-mode-"+session.id} name="training_mode" defaultValue={session.training_mode}><option value="individual">Entraînement individuel</option><option value="collective">Entraînement collectif</option></select>
-                    <label htmlFor={"training-date-"+session.id}>Date</label>
-                    <input id={"training-date-"+session.id} name="training_date" type="date" defaultValue={session.training_date} required/>
+                    <label htmlFor={"training-start-"+session.id}>Date et heure de début</label>
+                    <input id={"training-start-"+session.id} name="starts_at" type="datetime-local" defaultValue={session.planned_start_at?.slice(0,16)??(session.training_date+"T00:00")} required/>
+                    <label htmlFor={"training-end-"+session.id}>Date et heure de fin prévue (facultatif)</label>
+                    <input id={"training-end-"+session.id} name="ends_at" type="datetime-local" defaultValue={session.planned_end_at?.slice(0,16)??""}/>
                     <label htmlFor={"training-title-"+session.id}>Intitulé</label>
                     <input id={"training-title-"+session.id} name="title" minLength={2} maxLength={160} defaultValue={session.title} required/>
                     <label htmlFor={"training-location-"+session.id}>Lieu</label>

@@ -16,7 +16,7 @@ async function Content({params,searchParams}:{params:Promise<{sessionId:string}>
  return <section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
   <p className="v2-eyebrow">ESPACE ARCHER · ENTRAÎNEMENT COLLECTIF</p>
-  <h1>Participants</h1><p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}</p>
+  <h1>Participants</h1><p className="v2-auth-intro">{session.title} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(session.training_date+"T12:00:00Z"))}{session.planned_start_at ? " · " + session.planned_start_at.slice(11,16) : ""}{session.planned_end_at ? " – " + session.planned_end_at.slice(11,16) : ""}</p>
   {query.archer_ajoute==="1"?<p className="v2-auth-success" role="status">L’archer a été ajouté à la séance.</p>:null}
   {query.visiteur_ajoute==="1"?<p className="v2-auth-success" role="status">Le visiteur a été ajouté à la séance.</p>:null}
   {query.supprime==="1"?<p className="v2-auth-success" role="status">Le participant a été retiré de la séance.</p>:null}
