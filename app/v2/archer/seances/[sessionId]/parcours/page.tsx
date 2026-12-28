@@ -120,6 +120,7 @@ export default async function ArcherTrainingCoursesPage({
                 id: course.id,
                 snapshotCourseId: snapshot.course.id,
                 courseName: course.course_name,
+                courseDescription: snapshot.course.description,
                 courseOrder: course.course_order,
                 targetCount: snapshot.targets.length,
                 regulation,
