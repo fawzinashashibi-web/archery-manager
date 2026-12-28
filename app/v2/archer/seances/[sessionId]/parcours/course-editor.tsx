@@ -426,7 +426,6 @@ export default function ArcherTrainingCourseEditor({
               </label>
               <label className="block space-y-1 text-sm">Distance en yards (facultative)
                 <input type="number" min="0.01" step="any" value={target.distanceYards ?? ""} onChange={(event) => updateTarget(index, { distanceYards: event.target.value ? Number(event.target.value) : undefined })} placeholder="Ex. 30" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                {target.distanceYards !== undefined && target.distanceYards > 0 ? <span className="block text-xs text-slate-500">Soit {(target.distanceYards * 0.9144).toFixed(2)} m</span> : null}
               </label>
             </div>
             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
