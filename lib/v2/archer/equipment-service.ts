@@ -1,4 +1,4 @@
-export type ArcherEquipmentType = "bow" | "arrow_set";
+export type ArcherEquipmentType = "bow" | "arrow_set" | "accessory";
 export interface ArcherEquipmentItem {
   id: string;
   item_type: ArcherEquipmentType;
