@@ -34,8 +34,8 @@ test("rejects invalid dates, duration, labels and IDs before RPC",async()=>{
  const c=client();
  await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{trainingDate:"2026-02-30",startsAt:"2026-02-30T09:00",title:"Séance"}),ArcherTrainingSessionServiceError);
  await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{trainingDate:"2026-12-20",startsAt:"2026-12-20T10:00",endsAt:"2026-12-20T09:00",title:"Séance"}),ArcherTrainingSessionServiceError);
- await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{trainingDate:"2026-12-20",title:"x",durationMinutes:0}),ArcherTrainingSessionServiceError);
- await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{sessionId:"bad",trainingDate:"2026-12-20",title:"Séance"}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{trainingDate:"2026-12-20",startsAt:"2026-12-20T09:00",title:"x",durationMinutes:0}),ArcherTrainingSessionServiceError);
+ await assert.rejects(saveMyArcherTrainingSession(c.rpcClient,{sessionId:"bad",trainingDate:"2026-12-20",startsAt:"2026-12-20T09:00",title:"Séance"}),ArcherTrainingSessionServiceError);
  await assert.rejects(deleteMyArcherTrainingSession(c.rpcClient,"bad"),ArcherTrainingSessionServiceError);
  assert.equal(c.calls.length,0);
 });
