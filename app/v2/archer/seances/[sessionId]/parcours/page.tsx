@@ -72,13 +72,33 @@ export default async function ArcherTrainingCoursesPage({
           deleted={query["modele-supprime"] === "1"}
           error={query.erreur === "bibliotheque"}
         />
-        <ArcherTrainingCourseEditor
-          sessionId={sessionId}
-          sessionDate={session.training_date}
-          nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
-          templates={templates}
-        />
-        {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(190px,0.3fr)_minmax(0,1fr)]">
+          <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Parcours ({courses.length})</h2>
+              <a href="#nouveau-parcours" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Ajouter</a>
+            </div>
+            {courses.length === 0 ? <p className="text-sm text-slate-500">Aucun parcours enregistré.</p> : (
+              <ol className="space-y-2">
+                {courses.map((course) => (
+                  <li key={course.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
+                    <a href={`#parcours-${course.id}`} className="block break-words text-sm font-semibold text-slate-900 hover:underline">{course.course_order}. {course.course_name}</a>
+                    <p className="mt-1 text-xs text-slate-500">{course.configuration_snapshot.targets.length} cible(s) · {course.configuration_snapshot.course.targetMode === "open" ? "nombre libre" : "nombre défini"}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </aside>
+          <div className="min-w-0 space-y-4">
+            <div id="nouveau-parcours">
+              <ArcherTrainingCourseEditor
+                sessionId={sessionId}
+                sessionDate={session.training_date}
+                nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
+                templates={templates}
+              />
+            </div>
+            {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
           const snapshot = course.configuration_snapshot;
           const formatId = snapshot.course.shootingFormatId;
           const selectedFormat = snapshot.rulesetSnapshot?.configuration.shootingFormats?.find((format) => format.id === formatId);
@@ -112,6 +132,8 @@ export default async function ArcherTrainingCoursesPage({
             />
           );
         })}
+          </div>
+        </div>
         {courses.length === 0 ? (
           <div className="v2-org-empty">
             <h2>Aucun parcours configuré</h2>
@@ -126,7 +148,7 @@ export default async function ArcherTrainingCoursesPage({
               const format = ruleset?.shootingFormats?.find((item) => item.id === snapshot.course.shootingFormatId);
               const categoryId = snapshot.course.scoringCategoryId;
               return (
-                <article className="v2-org-card" key={course.id}>
+                <article className="v2-org-card" id={`parcours-${course.id}`} key={course.id}>
                   <div className="mb-2 flex flex-wrap gap-2">
                     <form action={reorderArcherTrainingCoursesAction}>
                       <input type="hidden" name="session_id" value={sessionId}/>
