@@ -63,6 +63,24 @@ export async function saveMyArcherTrainingCourse(client:ArcherTrainingCourseRpcC
  return result.data;
 }
 
+export async function updateMyArcherTrainingCourse(client:ArcherTrainingCourseRpcClient,input:{
+ courseId:string;sessionId:string;courseOrder:number;courseName:string;configurationSnapshot:ActivityCourseSnapshot;
+}):Promise<string>{
+ const name=input.courseName.trim();
+ if(!UUID.test(input.courseId)||!UUID.test(input.sessionId)||!Number.isInteger(input.courseOrder)||input.courseOrder<1||input.courseOrder>100||
+  name.length<1||name.length>160||!isActivityCourseSnapshot(input.configurationSnapshot)||
+  input.configurationSnapshot.course.id!==input.configurationSnapshot.courseId){
+  throw new ArcherTrainingCourseServiceError("Invalid training course update snapshot");
+ }
+ const result=await client.rpc("update_my_archer_training_course",{
+  p_course_id:input.courseId,p_session_id:input.sessionId,p_course_order:input.courseOrder,
+  p_course_name:name,p_configuration_snapshot:input.configurationSnapshot,
+ });
+ if(result.error)throw new ArcherTrainingCourseServiceError(result.error.message,result.error.code);
+ if(result.data!==input.courseId)throw new ArcherTrainingCourseServiceError("The update course RPC returned an invalid course identifier");
+ return input.courseId;
+}
+
 export async function reorderMyArcherTrainingCourses(client:ArcherTrainingCourseRpcClient,input:{sessionId:string;courseIds:string[]}):Promise<number>{
  if(!UUID.test(input.sessionId)||!Array.isArray(input.courseIds)||input.courseIds.length<1||input.courseIds.length>100||input.courseIds.some(id=>!UUID.test(id))||new Set(input.courseIds).size!==input.courseIds.length){
   throw new ArcherTrainingCourseServiceError("Invalid course ordering request");
