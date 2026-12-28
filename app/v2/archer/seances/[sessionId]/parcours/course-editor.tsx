@@ -227,7 +227,7 @@ export default function ArcherTrainingCourseEditor({
         </label>
         <label className="block min-w-0 space-y-1 text-sm font-medium">
           Description (facultative)
-          <input maxLength={4000} readOnly={Boolean(appendCourse)} value={courseDescription} onChange={(event) => setCourseDescription(event.target.value)} placeholder="Informations sur le parcours" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
+          <textarea maxLength={4000} rows={2} readOnly={Boolean(appendCourse)} value={courseDescription} onChange={(event) => setCourseDescription(event.target.value)} placeholder="Informations sur le parcours" className="w-full min-w-0 resize-y rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
         </label>
       </div>
       {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
