@@ -43,19 +43,31 @@ export async function saveArcherTrainingParticipantArrowAction(data:FormData):Pr
  const sessionId=field(data,"session_id"),scorecardId=field(data,"scorecard_id"),targetId=field(data,"target_id");
  const targetNumber=Number(field(data,"target_number")),targetComponentId=field(data,"target_component_id");
  const targetPositionId=field(data,"target_position_id"),shotNumber=Number(field(data,"shot_number"));
- const result=field(data,"result"),zoneRaw=field(data,"hit_zone");
- if(!["hit","miss"].includes(result))redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);
- const [hitZoneId,zoneCode,spotRaw]=zoneRaw.split("|");
- const isSpot=spotRaw==="1";
+ const mark=field(data,"mark"),legacyResult=field(data,"result"),zoneRaw=field(data,"hit_zone");
+ let result:"hit"|"miss",hitZoneId:string|undefined,zoneCode:string|undefined;
+ if(mark==="miss"||legacyResult==="miss"){result="miss";}
+ else if(mark.startsWith("hit|")){
+  const parts=mark.split("|");result="hit";hitZoneId=parts[1];zoneCode=parts[2];
+ }else if(legacyResult==="hit"){
+  const [zoneId,code]=zoneRaw.split("|");result="hit";hitZoneId=zoneId;zoneCode=code;
+ }else redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);
+ const animalRound=field(data,"animal_round")==="true";
+ const isSpot=field(data,"is_spot")==="true";
  if(!sessionId||!scorecardId)redirect("/v2/archer/activites/entrainements/journal?erreur=feuille");
  try{
-  await saveMyArcherTrainingParticipantArrow(await createClient(),{
-   scorecardId,targetNumber,targetId,targetComponentId:targetComponentId||undefined,
-   targetPositionId:targetPositionId||undefined,shotNumber,
-   result:result as "hit"|"miss"|"not_shot",
-   hitZoneId:result==="hit"?hitZoneId:undefined,
-   zoneCode:result==="hit"?zoneCode:undefined,isSpot:result==="hit"&&isSpot,
-  });
+  const client=await createClient();
+  const arrowNumbers=animalRound?[1,2,3]:[shotNumber];
+  for(const currentShotNumber of arrowNumbers){
+   const selected=currentShotNumber===shotNumber;
+   await saveMyArcherTrainingParticipantArrow(client,{
+    scorecardId,targetNumber,targetId,targetComponentId:targetComponentId||undefined,
+    targetPositionId:targetPositionId||undefined,shotNumber:currentShotNumber,
+    result:selected?result:"miss",
+    hitZoneId:selected&&result==="hit"?hitZoneId:undefined,
+    zoneCode:selected&&result==="hit"?zoneCode:undefined,
+    isSpot:selected&&result==="hit"&&isSpot,
+   });
+  }
  }catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);}
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?enregistre=1`);
 }
