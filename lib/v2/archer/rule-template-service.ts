@@ -62,7 +62,7 @@ function isValidSnapshot(value: unknown): value is ActivityRulesetSnapshot {
   const zones = config.targetZones as unknown[];
   const rules = config.scoringRules as unknown[];
   const formats = config.shootingFormats as unknown[];
-  if (!categories.length || !targetTypes.length || !zones.length || !formats.length) return false;
+  if (!categories.length || !targetTypes.length || !configurations.length || !zones.length || !rules.length || !formats.length) return false;
 
   const categoryIds = new Set<string>();
   for (const item of categories) {
