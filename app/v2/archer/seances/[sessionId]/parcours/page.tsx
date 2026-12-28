@@ -16,7 +16,7 @@ export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; modifie?: string; modifier?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; erreur?: string }>;
 }) {
   await connection();
   await requireCurrentAccount();
@@ -39,6 +39,51 @@ export default async function ArcherTrainingCoursesPage({
     return [photoPath, data?.signedUrl ?? ""] as const;
   }));
   const photoUrls = Object.fromEntries(photoRows.filter(([, url]) => Boolean(url)));
+  const editingCourse = query.modifier ? courses.find((course) => course.id === query.modifier) : undefined;
+  const editingSnapshot = editingCourse?.configuration_snapshot;
+  const editingFormatId = editingSnapshot?.course.shootingFormatId ?? "";
+  const editingFormat = editingSnapshot?.rulesetSnapshot?.configuration.shootingFormats?.find((format) => format.id === editingFormatId);
+  const editingPreset = editingFormatId === "seed-format-ifaa-animal-round" ? "animal-round"
+    : editingFormatId === "seed-format-two-shoot-ffta" ? "two-shoot-ffta"
+    : editingFormatId === "seed-format-two-shoot" ? "two-shoot-fftl"
+    : editingSnapshot?.rulesetSnapshot?.federationId === "fed-ffta" ? "two-shoot-ffta"
+    : editingFormat?.scoreAggregation === "first_hit" ? "animal-round"
+    : editingFormat ? "two-shoot-fftl" : "";
+  const editingFederationId = editingSnapshot?.rulesetSnapshot?.federationId;
+  const editingRegulation = editingFederationId === "fed-ffta" ? "fed-ffta" : editingFederationId === "fed-fftl" ? "fed-fftl" : "amical";
+  const editingTargets = editingSnapshot?.targets.map((item) => {
+    const shooting = item.shootingConfigurations.find((entry) => entry.configuration.shootingFormatId === editingFormatId)?.configuration;
+    const positions = item.positions.slice().sort((a, b) => a.order - b.order);
+    const components = item.components.map((entry) => {
+      const link = item.componentPositions.find((candidate) => candidate.targetComponentId === entry.component.id);
+      const positionCode = positions.find((position) => position.id === link?.targetPositionId)?.code ?? positions[0]?.code ?? "A";
+      return {
+        name: entry.component.name ?? "",
+        positionCode,
+        arrowsAllowed: link?.arrowsAllowed ?? "",
+        photoPath: entry.component.photoPath,
+      };
+    });
+    const firstComponent = item.components[0]?.component;
+    return {
+      name: item.target.name ?? "",
+      validated: true,
+      category: item.target.category,
+      distanceYards: item.target.distanceYards,
+      targetTypeId: item.target.kind === "simple" ? item.target.targetTypeId : firstComponent?.targetTypeId,
+      targetConfigurationId: item.target.kind === "simple" ? item.target.targetConfigurationId : firstComponent?.targetConfigurationId,
+      kind: item.target.kind,
+      compositeType: item.target.compositeType ?? "herd",
+      positionCodes: positions.map((position) => position.code),
+      arrowsAllowed: shooting?.arrowsAllowed ?? "",
+      stopAfterScoringHit: shooting?.stopAfterScoringHit ?? "",
+      scoreAggregation: shooting?.scoreAggregation ?? "",
+      spotCountingEnabled: shooting?.spotCounting?.enabled ?? "",
+      maxSpotsPerComponent: shooting?.spotCounting?.maxPerComponent ?? "",
+      components,
+      photoPath: item.target.photoPath,
+    };
+  }) ?? [];
   return (
     <main className="v2-shell v2-auth-shell v2-training-course-shell">
       <section className="v2-auth-card v2-account-card v2-training-course-card" aria-labelledby="training-courses-title">
@@ -50,13 +95,14 @@ export default async function ArcherTrainingCoursesPage({
         {session.training_mode === "collective" ? <p><Link className="v2-org-edit-link" href={`/v2/archer/seances/${sessionId}/participants`}>Gérer les participants de cette séance →</Link></p> : null}
         <p>Chaque parcours est enregistré comme une configuration propre à cette séance. Une modification ultérieure d’un autre entraînement ne doit pas modifier cet instantané.</p>
         {query.enregistre === "1" ? <p className="v2-auth-success" role="status">Le parcours et sa configuration ont été enregistrés.</p> : null}
+        {query.modifie === "1" ? <p className="v2-auth-success" role="status">Le parcours a été modifié. Sa configuration mise à jour est enregistrée.</p> : null}
         {query["cibles-ajoutees"] === "1" ? <p className="v2-auth-success" role="status">Les nouvelles cibles ont été ajoutées au parcours existant.</p> : null}
         {query.nombre_final_valide === "1" ? <p className="v2-auth-success" role="status">Le nombre final de cibles du parcours a été validé.</p> : null}
         {query.renomme === "1" ? <p className="v2-auth-success" role="status">Le nom du parcours a été mis à jour.</p> : null}
         {query.duplique === "1" ? <p className="v2-auth-success" role="status">Une copie indépendante du parcours a été créée. Les anciennes feuilles de marque et leurs résultats sont conservés.</p> : null}
         {query.ordre_modifie === "1" ? <p className="v2-auth-success" role="status">L’ordre des parcours a été mis à jour.</p> : null}
         {query.supprime === "1" ? <p className="v2-auth-success" role="status">Le parcours a été supprimé. Les autres parcours et leurs feuilles de marque ont été conservés.</p> : null}
-        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : query.erreur === "suppression-protegee" ? "Suppression impossible : des impacts ou des feuilles de marque sont déjà associés à cette séance ou à ce parcours. Les données ont été conservées." : query.erreur === "suppression" ? "Le parcours n’a pas pu être supprimé." : "L’opération sur le parcours a échoué."}</p> : null}
+        {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : query.erreur === "modification" ? "Modification impossible : ce parcours possède déjà des impacts enregistrés, ou sa configuration n’est plus valide. Les données existantes ont été conservées." : query.erreur === "suppression-protegee" ? "Suppression impossible : des impacts ou des feuilles de marque sont déjà associés à cette séance ou à ce parcours. Les données ont été conservées." : query.erreur === "suppression" ? "Le parcours n’a pas pu être supprimé." : "L’opération sur le parcours a échoué."}</p> : null}
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
           <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -70,7 +116,7 @@ export default async function ArcherTrainingCoursesPage({
                     <a href={`#parcours-${course.id}`} className="block break-words text-sm font-semibold text-slate-900 hover:underline">{course.course_order}. {course.course_name}</a>
                     <p className="mt-1 text-xs text-slate-500">{course.configuration_snapshot.targets.length} cible(s) · {course.configuration_snapshot.course.targetMode === "open" ? "nombre libre" : "nombre défini"}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <a href={`#modifier-${course.id}`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Modifier</a>
+                      <a href={`/v2/archer/seances/${sessionId}/parcours?modifier=${course.id}#nouveau-parcours`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Modifier</a>
                       {session.training_mode === "individual" ? <form action={duplicateArcherTrainingCourseAction}>
                         <input type="hidden" name="session_id" value={sessionId}/>
                         <input type="hidden" name="course_id" value={course.id}/>
@@ -94,13 +140,43 @@ export default async function ArcherTrainingCoursesPage({
           </aside>
           <div className="min-w-0 space-y-4">
             <div id="nouveau-parcours">
-              <ArcherTrainingCourseEditor
-                sessionId={sessionId}
-                sessionDate={session.training_date}
-                nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
-                templates={templates}
-                clearDraft={query.enregistre === "1"}
-              />
+              {editingCourse && editingSnapshot ? (
+                <>
+                  <Link className="mb-3 inline-flex text-sm font-medium text-blue-700 underline" href={`/v2/archer/seances/${sessionId}/parcours`}>← Annuler la modification</Link>
+                  <ArcherTrainingCourseEditor
+                    key={"edit-" + editingCourse.id}
+                    sessionId={sessionId}
+                    sessionDate={session.training_date}
+                    nextOrder={editingCourse.course_order}
+                    templates={templates}
+                    initialPhotoUrls={photoUrls}
+                    editCourse={{
+                      id: editingCourse.id,
+                      snapshotCourseId: editingSnapshot.course.id,
+                      courseName: editingCourse.course_name,
+                      courseDescription: editingSnapshot.course.description,
+                      courseOrder: editingCourse.course_order,
+                      targetMode: editingSnapshot.course.targetMode,
+                      targetCount: editingSnapshot.course.targetCount,
+                      regulation: editingRegulation,
+                      preset: editingPreset,
+                      rulesetTemplateSnapshot: editingSnapshot.rulesetSnapshot!,
+                      shootingFormatId: editingFormatId,
+                      scoringCategoryId: editingSnapshot.course.scoringCategoryId,
+                      targets: editingTargets,
+                    }}
+                  />
+                </>
+              ) : (
+                <ArcherTrainingCourseEditor
+                  sessionId={sessionId}
+                  sessionDate={session.training_date}
+                  nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
+                  templates={templates}
+                  initialPhotoUrls={photoUrls}
+                  clearDraft={query.enregistre === "1"}
+                />
+              )}
             </div>
             <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
             {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
