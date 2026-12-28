@@ -179,7 +179,7 @@ export default function ArcherTrainingCourseEditor({
         setSaving(true);
         setError("");
         try {
-          if (!regulation || !preset) throw new Error("Choisissez un règlement puis un format de tir.");
+          if (!regulation || (!activeTemplateSnapshot && !preset)) throw new Error("Choisissez un règlement puis un format de tir.");
           if (regulation !== "amical" && !PRESETS.some((item) => item.value === preset && item.regulation === regulation)) throw new Error("Le format choisi ne correspond pas au règlement.");
           const snapshot = buildTrainingCourseSnapshot({
             sessionId,
@@ -192,7 +192,7 @@ export default function ArcherTrainingCourseEditor({
             ...(appendCourse ? { targetStartNumber: appendCourse.targetCount } : {}),
             ...(targetMode === "fixed" ? { targetCount: Number(targetCount) } : {}),
             regulation,
-            rulePreset: preset,
+            ...(preset ? { rulePreset: preset } : {}),
             ...(activeTemplateSnapshot ? { rulesetTemplateSnapshot: activeTemplateSnapshot } : {}),
             ...(selectedFormatId ? { shootingFormatId: selectedFormatId } : {}),
             ...(selectedCategoryId ? { scoringCategoryId: selectedCategoryId } : {}),
@@ -264,7 +264,7 @@ export default function ArcherTrainingCourseEditor({
               setRegulation(template.regulation);
               setSelectedFormatId(format?.id ?? "");
               setSelectedCategoryId(template.configuration_snapshot.configuration.categories?.[0]?.id ?? "");
-              setPreset(template.regulation === "fed-ffta" ? "two-shoot-ffta" : format?.scoreAggregation === "first_hit" ? "animal-round" : "two-shoot-fftl");
+              setPreset("");
             } else {
               setSelectedTemplateId("");
               setSelectedFormatId("");
@@ -299,7 +299,7 @@ export default function ArcherTrainingCourseEditor({
         {!appendCourse ? <button type="button" disabled={!regulation || !(activeTemplateSnapshot ? selectedFormatId : preset)} onClick={() => setRulesValidated(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
         {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
       </div>
-      {preset && rulesValidated && (
+      {(activeTemplateSnapshot || preset) && rulesValidated && (
         <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Barème du format sélectionné">
           <h3 className="font-semibold">Barème du format sélectionné</h3>
           <p className="text-xs text-slate-500">Barème de départ figé dans cet instantané. Les points affichés correspondent à la première flèche ; les éventuelles valeurs des flèches suivantes sont indiquées à part.</p>
@@ -394,7 +394,7 @@ export default function ArcherTrainingCourseEditor({
       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
         Les règles et le barème sont figés dans le parcours enregistré. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
-      <button type="submit" disabled={saving || !regulation || !preset || !rulesValidated || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || !rulesValidated || !courseName.trim() || targets.length === 0 || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
         {saving ? "Enregistrement…" : appendCourse ? "Ajouter ces cibles au parcours" : "Valider le parcours"}
       </button>
     </form>
