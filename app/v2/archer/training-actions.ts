@@ -3,7 +3,7 @@ import {redirect} from "next/navigation";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {deleteMyArcherTrainingScorecardShot,deleteMyArcherTrainingSession,listMyArcherTrainingScorecard,saveMyArcherTrainingArrow,saveMyArcherTrainingResult,saveMyArcherTrainingScorecardShot,saveMyArcherTrainingSession,setMyArcherTrainingMode} from "@/lib/v2/archer/training-service";
-import {listMyArcherTrainingCourses,validateMyArcherTrainingOpenCourseTargetCount} from "@/lib/v2/archer/course-service";
+import {listMyArcherTrainingCourses,saveMyArcherTrainingCourseEquipment,validateMyArcherTrainingOpenCourseTargetCount} from "@/lib/v2/archer/course-service";
 import {calculateArcherTrainingScorecard,type ArcherTrainingScorecardMark} from "@/lib/v2/archer/training-scorecard-calculation";
 import {buildTrainingScoringLanes} from "@/lib/data/training-score-calculation";
 function value(formData:FormData,key:string):string{return String(formData.get(key)??"").trim();}
@@ -156,4 +156,22 @@ export async function validateIndividualOpenCourseTargetCountAction(formData:For
  try{await validateMyArcherTrainingOpenCourseTargetCount(supabase,{courseId,targetCount});}
  catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?erreur=validation-open`);}
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?courseId=${encodeURIComponent(courseId)}&nombre-final-valide=1`);
+}
+
+export async function saveArcherTrainingCourseEquipmentAction(formData:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=value(formData,"session_id"),courseId=value(formData,"course_id");
+ const bowRaw=value(formData,"bow_type"),sightRaw=value(formData,"sight_used");
+ if(!sessionId||!courseId||!["","compound","recurve","longbow","historical_bow"].includes(bowRaw)||!["","true","false"].includes(sightRaw)){
+  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?courseId=${encodeURIComponent(courseId)}&erreur=equipement`);
+ }
+ try{
+  await saveMyArcherTrainingCourseEquipment(await createClient(),{
+   courseId,bowType:bowRaw===""?null:bowRaw as "compound"|"recurve"|"longbow"|"historical_bow",
+   sightUsed:sightRaw===""?null:sightRaw==="true",
+  });
+ }catch{
+  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?courseId=${encodeURIComponent(courseId)}&erreur=equipement`);
+ }
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuille?courseId=${encodeURIComponent(courseId)}&equipement_enregistre=1`);
 }
