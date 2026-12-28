@@ -243,8 +243,8 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
       throw new Error(`Le nombre de flèches autorisées sur la cible ${index + 1} doit être compris entre 1 et 12.`);
     }
     const isComposite = item.kind === "composite";
-    if (isComposite && (!item.components.length || item.components.length > 20 || item.components.some((component) => !component.name.trim()))) {
-      throw new Error(`La cible composée ${index + 1} doit avoir entre 1 et 20 composants nommés.`);
+    if (isComposite && (!item.components.length || item.components.length > 20)) {
+      throw new Error(`La cible composée ${index + 1} doit avoir entre 1 et 20 composants.`);
     }
     if (isComposite && item.components.some((component) => !positionIds.has(component.positionCode.trim().toUpperCase()))) {
       throw new Error(`Chaque composant de la cible composée ${index + 1} doit être associé à une voie existante.`);
