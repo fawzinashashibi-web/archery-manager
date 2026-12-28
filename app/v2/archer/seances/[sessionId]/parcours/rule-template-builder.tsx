@@ -58,18 +58,29 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     const snapshot = template.configuration_snapshot;
     setTemplateName(template.template_name);
     setRegulation(template.regulation);
-    setCategories((snapshot.configuration.categories ?? []).map((item) => ({ id: item.id, code: item.code ?? item.id, name: item.name })));
-    setTargetTypes((snapshot.configuration.targetTypes ?? []).map((item) => ({ id: item.id, code: item.code, name: item.name, category: item.category })));
-    setConfigurations((snapshot.configuration.targetConfigurations ?? []).map((item) => ({ id: item.id, targetTypeId: item.targetTypeId, code: item.code, name: item.name })));
-    setZones(snapshot.configuration.targetZones.map((item) => ({ id: item.id ?? item.code, targetTypeId: item.targetTypeId, code: item.code, name: item.name, isSpot: Boolean(item.isSpot) })));
-    setRules(snapshot.configuration.scoringRules.map((item, index) => ({ id: item.id ?? "rule-loaded-" + index, categoryId: item.categoryId, targetTypeId: item.targetTypeId, targetZoneId: item.targetZoneId ?? "", result: item.result, points: item.points })));
-    setFormats((snapshot.configuration.shootingFormats ?? []).map((item) => ({
+    const loadedCategories = (snapshot.configuration.categories ?? []).map((item) => ({ id: item.id, code: item.code ?? item.id, name: item.name }));
+    const loadedTypes = (snapshot.configuration.targetTypes ?? []).map((item) => ({ id: item.id, code: item.code, name: item.name, category: item.category }));
+    const safeCategories = loadedCategories.length ? loadedCategories : [INITIAL_CATEGORY];
+    const safeTypes = loadedTypes.length ? loadedTypes : [INITIAL_TYPE];
+    const loadedZones = snapshot.configuration.targetZones.map((item) => ({ id: item.id ?? item.code, targetTypeId: item.targetTypeId, code: item.code, name: item.name, isSpot: Boolean(item.isSpot) }));
+    const safeZones = loadedZones.length ? loadedZones : [{ ...INITIAL_ZONE, targetTypeId: safeTypes[0].id }];
+    const loadedConfigurations = (snapshot.configuration.targetConfigurations ?? []).map((item) => ({ id: item.id, targetTypeId: item.targetTypeId, code: item.code, name: item.name }));
+    const safeConfigurations = loadedConfigurations.length ? loadedConfigurations : [{ ...INITIAL_CONFIGURATION, targetTypeId: safeTypes[0].id }];
+    const loadedRules = snapshot.configuration.scoringRules.map((item, index) => ({ id: item.id ?? "rule-loaded-" + index, categoryId: item.categoryId, targetTypeId: item.targetTypeId, targetZoneId: item.targetZoneId ?? "", result: item.result, points: item.points }));
+    const safeRules = loadedRules.length ? loadedRules : [{ ...INITIAL_RULE, categoryId: safeCategories[0].id, targetTypeId: safeZones[0].targetTypeId, targetZoneId: safeZones[0].id }];
+    const loadedFormats = (snapshot.configuration.shootingFormats ?? []).map((item) => ({
       id: item.id, code: item.code ?? item.id, name: item.name,
       arrowsPerShootingUnit: item.arrowsPerShootingUnit, arrowsMode: item.arrowsMode ?? "fixed",
       stopAfterScoringHit: item.stopAfterScoringHit, scoreAggregation: item.scoreAggregation,
       spotCountingEnabled: item.spotCounting.enabled,
       overrides: (item.arrowScoringOverrides ?? []).map((override) => ({ shotNumber: override.shotNumber, targetZoneId: override.targetZoneId, points: override.points })),
-    })));
+    }));
+    setCategories(safeCategories);
+    setTargetTypes(safeTypes);
+    setConfigurations(safeConfigurations);
+    setZones(safeZones);
+    setRules(safeRules);
+    setFormats(loadedFormats.length ? loadedFormats : [INITIAL_FORMAT]);
   }
 
   const snapshotDate = new Date().toISOString();
@@ -102,7 +113,12 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
   function updateCategory(id: string, patch: Partial<CategoryDraft>) { setCategories((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
   function updateType(id: string, patch: Partial<TargetTypeDraft>) { setTargetTypes((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
   function updateConfiguration(id: string, patch: Partial<ConfigurationDraft>) { setConfigurations((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
-  function updateZone(id: string, patch: Partial<ZoneDraft>) { setZones((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
+  function updateZone(id: string, patch: Partial<ZoneDraft>) {
+    setZones((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item));
+    if (patch.targetTypeId) {
+      setRules((items) => items.map((rule) => rule.targetZoneId === id ? { ...rule, targetTypeId: patch.targetTypeId! } : rule));
+    }
+  }
   function updateRule(id: string, patch: Partial<RuleDraft>) { setRules((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)); }
 
   function removeCategory(id: string) {
@@ -123,7 +139,10 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     const remainingZones = zones.filter((item) => !removedZoneIds.has(item.id));
     const safeZones = remainingZones.length ? remainingZones : [{ ...INITIAL_ZONE, id: allocate("zone"), targetTypeId: remainingTypes[0].id }];
     setTargetTypes(remainingTypes);
-    setConfigurations((items) => items.filter((item) => item.targetTypeId !== id));
+    setConfigurations((items) => {
+      const kept = items.filter((item) => item.targetTypeId !== id);
+      return kept.length ? kept : [{ ...INITIAL_CONFIGURATION, id: allocate("configuration"), targetTypeId: remainingTypes[0].id }];
+    });
     setZones(safeZones);
     setRules((items) => {
       const kept = items.filter((item) => item.targetTypeId !== id && !removedZoneIds.has(item.targetZoneId));
