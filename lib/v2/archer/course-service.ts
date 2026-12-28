@@ -1,4 +1,5 @@
 import type { ActivityCourseSnapshot } from "@/lib/models";
+import { isActivityCourseSnapshot } from "@/lib/models/activity-course-snapshot-validation";
 
 export interface ArcherTrainingCourse {
  id:string;
@@ -19,61 +20,7 @@ export class ArcherTrainingCourseServiceError extends Error {
 }
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function record(value:unknown):value is Record<string,unknown>{return value!==null&&typeof value==="object"&&!Array.isArray(value);}
-function isCourseSnapshot(value:unknown):value is ActivityCourseSnapshot{
- if(!record(value)||typeof value.id!=="string"||typeof value.activityId!=="string"||
-  typeof value.courseId!=="string"||!record(value.course)||!Array.isArray(value.targets)||
-  value.targets.length<1||value.targets.length>1000||!record(value.rulesetSnapshot)||
-  !record(value.rulesetSnapshot.configuration))return false;
- const course=value.course,configuration=value.rulesetSnapshot.configuration;
- if(typeof course.id!=="string"||typeof course.name!=="string"||
-  typeof course.shootingFormatId!=="string"||
-  !Array.isArray(configuration.shootingFormats)||
-  !configuration.shootingFormats.some((format)=>record(format)&&format.id===course.shootingFormatId))return false;
- if(course.scoringCategoryId!==undefined&&(
-  !Array.isArray(configuration.categories)||
-  !configuration.categories.some((category)=>record(category)&&category.id===course.scoringCategoryId)
- ))return false;
- const ids=new Set<string>();
- for(const target of value.targets){
-  if(!record(target)||!record(target.target)||typeof target.target.id!=="string"||
-   typeof target.target.number!=="string"||!["simple","composite"].includes(String(target.target.kind))||
-   ids.has(target.target.id)||!Array.isArray(target.components)||!Array.isArray(target.positions)||
-   !Array.isArray(target.componentPositions)||!Array.isArray(target.shootingConfigurations))return false;
-  ids.add(target.target.id);
-  const componentIds=new Set<string>();
-  for(const entry of target.components){
-   if(!record(entry)||!record(entry.component)||typeof entry.component.id!=="string"||
-    componentIds.has(entry.component.id)||entry.component.activityTargetId!==target.target.id)return false;
-   componentIds.add(entry.component.id);
-  }
-  const positionIds=new Set<string>(),positionCodes=new Set<string>();
-  for(const position of target.positions){
-   if(!record(position)||typeof position.id!=="string"||positionIds.has(position.id)||
-    position.activityTargetId!==target.target.id||typeof position.code!=="string"||!position.code.trim()||
-    positionCodes.has(position.code.trim().toUpperCase()))return false;
-   positionIds.add(position.id);
-   positionCodes.add(position.code.trim().toUpperCase());
-  }
-  const associationIds=new Set<string>();
-  for(const association of target.componentPositions){
-   if(!record(association)||typeof association.id!=="string"||associationIds.has(association.id)||
-    typeof association.targetComponentId!=="string"||!componentIds.has(association.targetComponentId)||
-    typeof association.targetPositionId!=="string"||!positionIds.has(association.targetPositionId)||
-    !Number.isInteger(association.order)||Number(association.order)<1||
-    (association.arrowsAllowed!==undefined&&(!Number.isInteger(association.arrowsAllowed)||Number(association.arrowsAllowed)<1||Number(association.arrowsAllowed)>12)))return false;
-   associationIds.add(association.id);
-  }
-  for(const shooting of target.shootingConfigurations){
-   if(!record(shooting)||!record(shooting.configuration)||
-    shooting.configuration.activityTargetId!==target.target.id||
-    shooting.configuration.shootingFormatId!==course.shootingFormatId||
-    (shooting.configuration.arrowsAllowed!==undefined&&(!Number.isInteger(shooting.configuration.arrowsAllowed)||Number(shooting.configuration.arrowsAllowed)<1||Number(shooting.configuration.arrowsAllowed)>12))||
-    (shooting.configuration.stopAfterScoringHit!==undefined&&typeof shooting.configuration.stopAfterScoringHit!=="boolean")||
-    (shooting.configuration.scoreAggregation!==undefined&&!["sum","first_hit"].includes(String(shooting.configuration.scoreAggregation))))return false;
-  }
- }
- return true;
-}
+
 function parseCourse(value:unknown):ArcherTrainingCourse{
  if(!record(value)||typeof value.id!=="string"||!UUID.test(value.id)||
   typeof value.session_id!=="string"||!UUID.test(value.session_id)||
@@ -81,7 +28,7 @@ function parseCourse(value:unknown):ArcherTrainingCourse{
   typeof value.course_name!=="string"||typeof value.created_at!=="string"||
   (value.validated_target_count!==null&&value.validated_target_count!==undefined&&(!Number.isInteger(value.validated_target_count)||Number(value.validated_target_count)<1||Number(value.validated_target_count)>1000))||
   (value.target_count_validated_at!==null&&value.target_count_validated_at!==undefined&&typeof value.target_count_validated_at!=="string")||
-  !isCourseSnapshot(value.configuration_snapshot)){
+  !isActivityCourseSnapshot(value.configuration_snapshot)){
   throw new ArcherTrainingCourseServiceError("The private course RPC returned an invalid course snapshot");
  }
  return value as unknown as ArcherTrainingCourse;
@@ -98,7 +45,7 @@ export async function saveMyArcherTrainingCourse(client:ArcherTrainingCourseRpcC
 }):Promise<string>{
  const name=input.courseName.trim();
  if(!UUID.test(input.sessionId)||!Number.isInteger(input.courseOrder)||input.courseOrder<1||input.courseOrder>100||
-  name.length<1||name.length>160||!isCourseSnapshot(input.configurationSnapshot)){
+  name.length<1||name.length>160||!isActivityCourseSnapshot(input.configurationSnapshot)){
   throw new ArcherTrainingCourseServiceError("Invalid V1 course configuration snapshot");
  }
  const result=await client.rpc("save_my_archer_training_course",{
@@ -148,7 +95,7 @@ export async function appendMyArcherTrainingOpenCourseTargets(client:ArcherTrain
  courseId:string;configurationSnapshot:ActivityCourseSnapshot;
 }):Promise<{courseId:string;addedCount:number;totalCount:number}>{
  const snapshot=input.configurationSnapshot;
- if(!UUID.test(input.courseId)||!isCourseSnapshot(snapshot)||
+ if(!UUID.test(input.courseId)||!isActivityCourseSnapshot(snapshot)||
   snapshot.courseId!==snapshot.course.id||snapshot.course.targetMode!=="open"||
   snapshot.targets.some((target)=>target.target.courseId!==snapshot.course.id||target.target.activityId!==snapshot.activityId)){
   throw new ArcherTrainingCourseServiceError("Invalid Open course target append payload");
