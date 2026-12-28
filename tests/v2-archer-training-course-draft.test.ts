@@ -108,6 +108,16 @@ test("rejects impossible calendar dates instead of accepting date-shaped strings
   }
 });
 
+test("requires every planned target to be configured before course validation", () => {
+  assert.throws(() => buildTrainingCourseSnapshot({
+    ...base,
+    regulation: "fed-fftl",
+    rulePreset: "animal-round",
+    targetCount: 2,
+    targets: [base.targets[0]],
+  }), /Renseignez toutes les cibles prévues/);
+});
+
 test("preserves the V1 open-course mode without imposing a planned target count", () => {
   const snapshot = buildTrainingCourseSnapshot({ ...base, regulation: "fed-fftl", rulePreset: "animal-round", targetMode: "open" });
   assert.equal(snapshot.course.targetMode, "open");
