@@ -32,7 +32,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
   const zones=ruleset.targetZones.filter(zone=>zone.targetTypeId===lane.targetTypeId&&Boolean(zone.id)).map(zone=>{
    const rule=ruleset.scoringRules.find(item=>item.targetTypeId===lane.targetTypeId&&item.targetZoneId===zone.id&&(!snapshot.course.scoringCategoryId||item.categoryId===snapshot.course.scoringCategoryId));
    const override=format.arrowScoringOverrides?.find(item=>item.targetZoneId===zone.id&&item.shotNumber===1);
-   return{id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot),points:override?.points??rule?.points??0};
+   return{id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot)||zone.code.toUpperCase()==="SPOT",points:override?.points??rule?.points??0};
   });
   return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
    componentId:lane.componentId??"",positionId:lane.positionId??"",
