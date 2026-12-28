@@ -99,6 +99,7 @@ export default async function ArcherTrainingCoursesPage({
                 sessionDate={session.training_date}
                 nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
                 templates={templates}
+                clearDraft={query.enregistre === "1"}
               />
             </div>
             <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
