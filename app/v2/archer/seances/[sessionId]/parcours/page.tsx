@@ -54,24 +54,6 @@ export default async function ArcherTrainingCoursesPage({
         {query.duplique === "1" ? <p className="v2-auth-success" role="status">Une copie indépendante du parcours a été créée. Les anciennes feuilles de marque et leurs résultats sont conservés.</p> : null}
         {query.ordre_modifie === "1" ? <p className="v2-auth-success" role="status">L’ordre des parcours a été mis à jour.</p> : null}
         {query.erreur ? <p className="v2-auth-error" role="alert">{query.erreur === "validation-open" ? "Le nombre final n’a pas pu être validé. Vérifiez les impacts déjà saisis et le nombre de cibles." : query.erreur === "ajout-cibles" ? "Les nouvelles cibles n’ont pas pu être ajoutées. Vérifiez le parcours et réessayez." : query.erreur === "ordre" ? "L’ordre des parcours n’a pas pu être modifié." : query.erreur === "renommage" ? "Le nom du parcours n’a pas pu être modifié." : query.erreur === "duplication" ? "La copie du parcours n’a pas pu être créée. Vérifiez que le nombre maximal de parcours n’est pas atteint." : query.erreur === "configuration" ? "La configuration du parcours est invalide ou trop volumineuse." : query.erreur === "enregistrement" ? "Le parcours n’a pas pu être enregistré. Vérifiez les informations et réessayez." : "L’opération sur le parcours a échoué."}</p> : null}
-        <ArcherTrainingRuleTemplateLibrary
-          sessionId={sessionId}
-          templates={templates}
-          sources={courses.flatMap((course) => {
-            const snapshot = course.configuration_snapshot.rulesetSnapshot;
-            if (!snapshot) return [];
-            const federationId = snapshot.federationId;
-            return [{
-              courseId: course.id,
-              courseName: course.course_name,
-              snapshot,
-              regulation: federationId === "fed-ffta" ? "fed-ffta" as const : federationId === "fed-fftl" ? "fed-fftl" as const : "amical" as const,
-            }];
-          })}
-          saved={query["modele-enregistre"] === "1"}
-          deleted={query["modele-supprime"] === "1"}
-          error={query.erreur === "bibliotheque"}
-        />
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(190px,0.3fr)_minmax(0,1fr)]">
           <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -88,6 +70,9 @@ export default async function ArcherTrainingCoursesPage({
                 ))}
               </ol>
             )}
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
+            </div>
           </aside>
           <div className="min-w-0 space-y-4">
             <div id="nouveau-parcours">
