@@ -60,7 +60,7 @@ export default async function ArcherTrainingCoursesPage({
       return {
         name: entry.component.name ?? "",
         positionCode,
-        arrowsAllowed: link?.arrowsAllowed ?? "",
+        arrowsAllowed: typeof link?.arrowsAllowed === "number" ? link.arrowsAllowed : "",
         photoPath: entry.component.photoPath,
       };
     });
@@ -156,7 +156,7 @@ export default async function ArcherTrainingCoursesPage({
                       courseName: editingCourse.course_name,
                       courseDescription: editingSnapshot.course.description,
                       courseOrder: editingCourse.course_order,
-                      targetMode: editingSnapshot.course.targetMode,
+                      targetMode: editingSnapshot.course.targetMode ?? "fixed",
                       targetCount: editingSnapshot.course.targetCount,
                       regulation: editingRegulation,
                       preset: editingPreset,
