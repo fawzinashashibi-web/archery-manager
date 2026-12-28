@@ -73,7 +73,8 @@ export default async function ArcherTrainingCoursesPage({
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs leading-5 text-slate-500">Sélectionnez un parcours pour consulter sa configuration et ses cibles dans la zone principale.</p>
             </div>
-
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              </div>
           </aside>
           <div className="min-w-0 space-y-4">
             <div id="nouveau-parcours">
