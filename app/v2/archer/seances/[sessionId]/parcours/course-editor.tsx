@@ -18,6 +18,7 @@ export default function ArcherTrainingCourseEditor({
   sessionDate,
   nextOrder,
   appendCourse,
+  editCourse,
   templates,
   clearDraft = false,
 }: {
@@ -27,34 +28,35 @@ export default function ArcherTrainingCourseEditor({
   templates: ArcherTrainingRuleTemplate[];
   clearDraft?: boolean;
   appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
+  editCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetMode: "fixed" | "open"; targetCount?: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset | ""; rulesetTemplateSnapshot: ActivityRulesetSnapshot; shootingFormatId: string; scoringCategoryId?: string; targets: TrainingCourseTargetDraft[] };
 }) {
-  const [courseId] = useState(() => appendCourse?.snapshotCourseId ?? crypto.randomUUID());
-  const [selectedTemplateId, setSelectedTemplateId] = useState(appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
+  const [courseId] = useState(() => editCourse?.snapshotCourseId ?? appendCourse?.snapshotCourseId ?? crypto.randomUUID());
+  const [selectedTemplateId, setSelectedTemplateId] = useState(editCourse ? "__edit__" : appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
-  const activeTemplateSnapshot = appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
-  const [selectedFormatId, setSelectedFormatId] = useState(appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
-  const [selectedCategoryId, setSelectedCategoryId] = useState(appendCourse?.scoringCategoryId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.categories?.[0]?.id ?? "");
+  const activeTemplateSnapshot = editCourse?.rulesetTemplateSnapshot ?? appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
+  const [selectedFormatId, setSelectedFormatId] = useState(editCourse?.shootingFormatId ?? appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
+  const [selectedCategoryId, setSelectedCategoryId] = useState(editCourse?.scoringCategoryId ?? appendCourse?.scoringCategoryId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.categories?.[0]?.id ?? "");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [selectedPhotoNames, setSelectedPhotoNames] = useState<Record<string, string>>({});
   const [pendingPhotoDeletions, setPendingPhotoDeletions] = useState<string[]>([]);
-  const [courseName, setCourseName] = useState(appendCourse?.courseName ?? "");
-  const [courseDescription, setCourseDescription] = useState(appendCourse?.courseDescription ?? "");
-  const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(appendCourse?.regulation ?? "");
-  const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(appendCourse?.preset ?? "");
-  const [rulesValidated, setRulesValidated] = useState(Boolean(appendCourse));
+  const [courseName, setCourseName] = useState(editCourse?.courseName ?? appendCourse?.courseName ?? "");
+  const [courseDescription, setCourseDescription] = useState(editCourse?.courseDescription ?? appendCourse?.courseDescription ?? "");
+  const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(editCourse?.regulation ?? appendCourse?.regulation ?? "");
+  const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(editCourse?.preset ?? appendCourse?.preset ?? "");
+  const [rulesValidated, setRulesValidated] = useState(Boolean(editCourse || appendCourse));
   const rulesReady = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
-  const [courseStarted, setCourseStarted] = useState(Boolean(appendCourse));
-  const [targetMode, setTargetMode] = useState<"fixed" | "open">(appendCourse ? "open" : "fixed");
-  const [targetCount, setTargetCount] = useState("");
+  const [courseStarted, setCourseStarted] = useState(Boolean(editCourse || appendCourse));
+  const [targetMode, setTargetMode] = useState<"fixed" | "open">(editCourse?.targetMode ?? (appendCourse ? "open" : "fixed"));
+  const [targetCount, setTargetCount] = useState(editCourse?.targetCount ? String(editCourse.targetCount) : "");
   const [targetInsertAt, setTargetInsertAt] = useState("");
-  const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>([]);
+  const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>(editCourse?.targets ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const draftKey = "archery-manager:training-course-draft:" + sessionId;
 
   useEffect(() => {
-    if (appendCourse) {
+    if (appendCourse || editCourse) {
       setDraftReady(true);
       return;
     }
@@ -86,10 +88,10 @@ export default function ArcherTrainingCourseEditor({
       window.localStorage.removeItem(draftKey);
     }
     setDraftReady(true);
-  }, [appendCourse, clearDraft, draftKey]);
+  }, [appendCourse, editCourse, clearDraft, draftKey]);
 
   useEffect(() => {
-    if (!draftReady || appendCourse || clearDraft) return;
+    if (!draftReady || appendCourse || editCourse || clearDraft) return;
     try {
       window.localStorage.setItem(draftKey, JSON.stringify({
         courseName, courseDescription, regulation, preset, selectedTemplateId,
@@ -100,7 +102,7 @@ export default function ArcherTrainingCourseEditor({
     } catch {
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
-  }, [draftReady, appendCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
+  }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
 
   async function uploadPhoto(file: File | undefined, targetIndex: number, componentIndex?: number) {
     if (!file) return;
@@ -311,7 +313,7 @@ export default function ArcherTrainingCourseEditor({
             courseId,
             courseName,
             courseDescription,
-            courseOrder: appendCourse?.courseOrder ?? nextOrder,
+            courseOrder: editCourse?.courseOrder ?? appendCourse?.courseOrder ?? nextOrder,
             targetMode,
             ...(appendCourse ? { targetStartNumber: appendCourse.targetCount } : {}),
             ...(targetMode === "fixed" ? { targetCount: Number(targetCount) } : {}),
@@ -328,6 +330,7 @@ export default function ArcherTrainingCourseEditor({
           formData.set("configuration_snapshot", JSON.stringify(snapshot));
           formData.set("deleted_photo_paths", JSON.stringify(pendingPhotoDeletions));
           if (appendCourse) formData.set("course_id", appendCourse.id);
+          if (editCourse) formData.set("edit_course_id", editCourse.id);
         } catch (reason) {
           setError(reason instanceof Error ? reason.message : "Impossible de préparer ce parcours.");
           setSaving(false);
@@ -341,8 +344,8 @@ export default function ArcherTrainingCourseEditor({
       }}
     >
       <div>
-        <h2 className="text-xl font-semibold">{appendCourse ? "Ajouter des cibles au parcours Open" : "Créer un parcours pour cette séance"}</h2>
-        <p className="mt-1 text-sm text-slate-600">{appendCourse ? "Les nouvelles cibles sont ajoutées à la suite du parcours existant. Les cibles déjà configurées et les impacts enregistrés sont conservés." : "Chaque enregistrement crée un instantané indépendant. En individuel, vous pouvez créer plusieurs parcours ; en collectif, un parcours commun est partagé par tous les participants."}</p>
+        <h2 className="text-xl font-semibold">{editCourse ? "Modifier le parcours" : appendCourse ? "Ajouter des cibles au parcours Open" : "Créer un parcours pour cette séance"}</h2>
+        <p className="mt-1 text-sm text-slate-600">{editCourse ? "Vous pouvez modifier cette configuration tant qu’aucun impact n’a été enregistré. Les parcours avec des impacts restent protégés." : appendCourse ? "Les nouvelles cibles sont ajoutées à la suite du parcours existant. Les cibles déjà configurées et les impacts enregistrés sont conservés." : "Chaque enregistrement crée un instantané indépendant. En individuel, vous pouvez créer plusieurs parcours ; en collectif, un parcours commun est partagé par tous les participants."}</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
