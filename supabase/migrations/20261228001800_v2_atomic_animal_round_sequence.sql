@@ -180,6 +180,9 @@ begin
    result=excluded.result,hit_zone_id=excluded.hit_zone_id,zone_code=excluded.zone_code,
    is_spot=excluded.is_spot,updated_at=pg_catalog.clock_timestamp();
 
+  delete from public.archer_training_participant_scorecard_targets
+  where scorecard_id=p_scorecard_id and target_id=v_target_id;
+
   v_saved:=v_saved+1;
  end loop;
 
