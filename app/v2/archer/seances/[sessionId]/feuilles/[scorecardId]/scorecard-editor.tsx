@@ -112,13 +112,13 @@ export default function ArcherTrainingParticipantScorecardEditor({
                               </label>
                             ))}
                           </div>
-                          <div className="flex items-center gap-3 lg:justify-end">
-                            {(lane.isAnimalRound || lane.isTwoShoot) ? (
-                              <label className="inline-flex items-center gap-1 text-xs">
-                                <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
-                                Spot
+                          <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+                            {lane.zones.filter((zone) => zone.isSpot).map((zone) => (
+                              <label key={zone.id} className="inline-flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
+                                <input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}|spot`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
+                                Spot · {zone.pointsByShot[arrow.shotNumber - 1] ?? 0} pt
                               </label>
-                            ) : null}
+                            ))}
                             <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Enregistrer</button>
                           </div>
                         </form>
