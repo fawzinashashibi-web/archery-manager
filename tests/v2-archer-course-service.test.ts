@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {isActivityCourseSnapshot} from "../lib/models/activity-course-snapshot-validation";
 import {appendMyArcherTrainingOpenCourseTargets,duplicateMyArcherTrainingCourse,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,reorderMyArcherTrainingCourses,saveMyArcherTrainingCourse,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot: any={
@@ -15,6 +16,13 @@ function client(data:unknown,error:{message:string;code?:string}|null=null){
  const rpcClient:ArcherTrainingCourseRpcClient={rpc:async(name,args)=>{calls.push({name,args});return{data,error};}};
  return{rpcClient,calls};
 }
+test("shared activity course validation accepts reusable V1-shaped snapshots",()=>{
+ assert.equal(isActivityCourseSnapshot(snapshot),true);
+ assert.equal(isActivityCourseSnapshot({...snapshot,targets:[]}),false);
+ assert.equal(isActivityCourseSnapshot({...snapshot,rulesetSnapshot:undefined}),false);
+ assert.equal(isActivityCourseSnapshot({...snapshot,targets:[{...snapshot.targets[0],components:[{component:{id:"component-1",activityTargetId:"other-target",order:1}}]}]}),false);
+});
+
 test("lists and parses activity-specific course snapshots",async()=>{
  const c=client([{id:courseRowId,session_id:sessionId,course_order:1,course_name:"Parcours matin",configuration_snapshot:snapshot,created_at:"2026-12-27T08:00:00Z"}]);
  const rows=await listMyArcherTrainingCourses(c.rpcClient,sessionId);
