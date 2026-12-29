@@ -67,7 +67,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       const template = templates.find((item) => item.id === sourceId);
       return template ? structuredClone(template.configuration_snapshot) : null;
     }
-    return createNewFormatBase(maximumArrows, scoreAggregation, spotCountingEnabled);
+    return createNewFormatBase(maximumArrows, scoreAggregation, false);
   }, [sourceKind, sourceId, templates, maximumArrows, scoreAggregation, spotCountingEnabled]);
 
   const sourceFormat = baseSnapshot?.configuration.shootingFormats?.[0];
@@ -142,6 +142,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       name: normalizedName,
       description: sourceKind === "new" ? "Format personnel défini librement." : "Format personnel dérivé d'un modèle existant.",
       arrowScoringOverrides: nextOverrides,
+      ...(sourceKind === "new" ? { spotCounting: { enabled: spotCountingEnabled } } : {}),
     };
     return {
       ...structuredClone(baseSnapshot),
