@@ -138,6 +138,9 @@ export default async function ArcherTrainingCoursesPage({
             </div>
             <div className="mt-4 border-t border-slate-200 pt-4">
               </div>
+          <div className="mt-4 border-t border-slate-200 pt-4">
+              <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
+            </div>
           </aside>
           <div className="min-w-0 space-y-4">
             <div id="nouveau-parcours">
@@ -179,7 +182,6 @@ export default async function ArcherTrainingCoursesPage({
                 />
               )}
             </div>
-            <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
             {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
           const snapshot = course.configuration_snapshot;
           const formatId = snapshot.course.shootingFormatId;
@@ -217,143 +219,6 @@ export default async function ArcherTrainingCoursesPage({
         })}
           </div>
         </div>
-        {courses.length === 0 ? (
-          <div className="v2-org-empty">
-            <h2>Aucun parcours configuré</h2>
-            <p>La séance existe, mais sa composition de cibles n’a pas encore été définie.</p>
-            <p>Commencez par ajouter un parcours, choisissez son règlement et son format, puis renseignez chaque cible et ses éventuels composants.</p>
-          </div>
-        ) : (
-          <div className="v2-org-list">
-            {courses.map((course, index) => {
-              const snapshot = course.configuration_snapshot;
-              const ruleset = snapshot.rulesetSnapshot?.configuration;
-              const format = ruleset?.shootingFormats?.find((item) => item.id === snapshot.course.shootingFormatId);
-              const categoryId = snapshot.course.scoringCategoryId;
-              return (
-                <article className="v2-org-card" id={`parcours-${course.id}`} key={course.id}>
-                  <div className="mb-2 flex flex-wrap gap-2">
-                    <form action={reorderArcherTrainingCoursesAction}>
-                      <input type="hidden" name="session_id" value={sessionId}/>
-                      <input type="hidden" name="course_ids" value={JSON.stringify(courses.map((item) => item.id).map((id, position, ids) => position === index && index > 0 ? ids[index - 1] : position === index - 1 ? ids[index] : id))}/>
-                      <button type="submit" disabled={index === 0} className="rounded-lg border border-slate-300 px-3 py-1 text-sm disabled:opacity-40" aria-label="Monter le parcours">↑ Monter</button>
-                    </form>
-                    <form action={reorderArcherTrainingCoursesAction}>
-                      <input type="hidden" name="session_id" value={sessionId}/>
-                      <input type="hidden" name="course_ids" value={JSON.stringify(courses.map((item) => item.id).map((id, position, ids) => position === index && index < ids.length - 1 ? ids[index + 1] : position === index + 1 ? ids[index] : id))}/>
-                      <button type="submit" disabled={index === courses.length - 1} className="rounded-lg border border-slate-300 px-3 py-1 text-sm disabled:opacity-40" aria-label="Descendre le parcours">↓ Descendre</button>
-                    </form>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2>{course.course_order}. {course.course_name}</h2>
-
-                  </div>
-                  <p>{snapshot.targets.length} cible(s) configurée(s) · {snapshot.course.targetMode === "open" ? "parcours libre (Open)" : `${snapshot.course.targetCount ?? snapshot.targets.length} cible(s) prévues`}</p>
-                  {snapshot.course.description ? <p className="mt-1 text-sm text-slate-600">{snapshot.course.description}</p> : null}
-                  {session.training_mode === "individual" ? (
-                    <form action={duplicateArcherTrainingCourseAction} className="mt-2 flex flex-wrap items-end gap-2">
-                      <input type="hidden" name="session_id" value={sessionId}/>
-                      <input type="hidden" name="course_id" value={course.id}/>
-                      <button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Dupliquer ce parcours</button>
-                    </form>
-                  ) : null}
-                  <form id={`modifier-${course.id}`} action={renameArcherTrainingCourseAction} className="mt-2 flex flex-wrap items-end gap-2">
-                    <input type="hidden" name="session_id" value={sessionId}/>
-                    <input type="hidden" name="course_id" value={course.id}/>
-                    <label className="min-w-0 flex-1 space-y-1 text-xs font-medium text-slate-600">
-                      Renommer ce parcours
-                      <input name="course_name" type="text" required minLength={1} maxLength={160} defaultValue={course.course_name} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"/>
-                    </label>
-                    <button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Enregistrer le nom</button>
-                  </form>
-                  {snapshot.course.targetMode === "open" ? (
-                    course.validated_target_count ? (
-                      <p className="mt-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
-                        Nombre final validé : <strong>{course.validated_target_count} cible(s)</strong>
-                        {course.target_count_validated_at ? ` · validé le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(course.target_count_validated_at))}` : ""}
-                      </p>
-                    ) : (
-                      <form action={validateArcherTrainingOpenCourseTargetCountAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                        <input type="hidden" name="session_id" value={sessionId}/>
-                        <input type="hidden" name="course_id" value={course.id}/>
-                        <label className="min-w-0 flex-1 space-y-1 text-sm font-medium">
-                          Nombre final de cibles effectivement tirées
-                          <input name="target_count" type="number" min={1} max={snapshot.targets.length} required className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2" placeholder="Nombre final"/>
-                        </label>
-                        <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider le nombre final</button>
-                      </form>
-                    )
-                  ) : null}
-                  <ol className="space-y-3">
-                    {snapshot.targets.map((item) => {
-                      const targetTypeIds = new Set(item.target.kind === "simple"
-                        ? [item.target.targetTypeId]
-                        : item.components.map((component) => component.component.targetTypeId));
-                      const scoringZones = ruleset?.targetZones.filter((zone) =>
-                        targetTypeIds.has(zone.targetTypeId)
-                      ) ?? [];
-                      const shooting = item.shootingConfigurations.find((entry) => entry.configuration.shootingFormatId === snapshot.course.shootingFormatId)?.configuration;
-                      return (
-                        <li key={item.target.id} className="rounded-lg border border-slate-200 p-3">
-                          <strong>Cible {item.target.number} — {item.target.name || (item.target.kind === "composite" ? "Cible composée" : "Cible simple")}</strong>
-                          {item.target.photoPath && photoUrls[item.target.photoPath] ? <img src={photoUrls[item.target.photoPath]} alt={"Photo de la cible " + item.target.number} className="mt-2 h-36 w-full rounded-lg bg-slate-50 object-contain" /> : null}
-                          {item.positions.length > 0 ? <p className="mt-1 text-sm">Voies : {item.positions.sort((a, b) => a.order - b.order).map((position) => position.code).join(" · ")}</p> : null}
-                          {item.components.length > 0 ? (
-                            <ul className="mt-2 space-y-1 text-sm">
-                              {item.components.map((component) => {
-                                const links = item.componentPositions.filter((link) => link.targetComponentId === component.component.id);
-                                return (
-                                  <li key={component.component.id}>
-                                    {component.component.name || `Composant ${component.component.order}`}
-                                    {component.component.photoPath && photoUrls[component.component.photoPath] ? <img src={photoUrls[component.component.photoPath]} alt={"Photo du composant " + component.component.order} className="mt-1 h-24 w-full rounded bg-slate-50 object-contain" /> : null}
-                                    {links.length > 0 ? ` — ${links.map((link) => {
-                                      const position = item.positions.find((entry) => entry.id === link.targetPositionId);
-                                      return `${position?.code ?? "Voie inconnue"}${link.arrowsAllowed ? ` · ${link.arrowsAllowed} flèche(s)` : ""}`;
-                                    }).join(", ")}` : ""}
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          ) : null}
-                          {shooting ? (
-                            <p className="mt-2 text-xs text-slate-600">
-                              {shooting.arrowsAllowed ? `${shooting.arrowsAllowed} flèche(s) par unité · ` : ""}
-                              {shooting.stopAfterScoringHit === undefined ? "Arrêt selon le format" : shooting.stopAfterScoringHit ? "Arrêt après impact marquant" : "Pas d’arrêt après impact marquant"}
-                              {" · "}{shooting.scoreAggregation ?? format?.scoreAggregation ?? "Calcul selon le format"}
-                              {shooting.spotCounting?.enabled !== undefined ? ` · Spots ${shooting.spotCounting.enabled ? "comptés" : "non comptés"}` : ""}
-                              {shooting.spotCounting?.maxPerComponent ? ` · Maximum ${shooting.spotCounting.maxPerComponent} par composant` : ""}
-                            </p>
-                          ) : null}
-                          {scoringZones.length > 0 ? (
-                            <div className="mt-3 border-t border-slate-100 pt-2">
-                              <p className="text-xs font-semibold text-slate-700">Zones et points du référentiel</p>
-                              <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                                {scoringZones.map((zone) => {
-                                  const rule = ruleset?.scoringRules.find((entry) =>
-                                    entry.targetZoneId === zone.id && (!categoryId || entry.categoryId === categoryId)
-                                  );
-                                  const overrides = (format?.arrowScoringOverrides ?? []).filter((entry) => entry.targetZoneId === zone.id);
-                                  return (
-                                    <li key={zone.id ?? zone.code}>
-                                      {zone.name} : {zone.isSpot ? "spot compté séparément" : rule ? `${rule.points} pts` : "non scorée"}
-                                      {overrides.length > 0 ? ` · ${overrides.map((entry) => `flèche ${entry.shotNumber} : ${entry.points} pts`).join(", ")}` : ""}
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </div>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <p className="mt-3">Règlement : {snapshot.rulesetSnapshot?.rulesetName ?? "non renseigné"} · Format : {format?.name ?? "non renseigné"}</p>
-                  <p className="text-sm">Instantané créé le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(course.created_at))}.</p>
-                </article>
-              );
-            })}
-          </div>
-        )}
       </section>
     </main>
   );
