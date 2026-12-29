@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { markNotificationReadAction } from "./actions";
+import { markNotificationReadAction,acceptTrainingScorecardShareAction,declineTrainingScorecardShareAction } from "./actions";
 
 type Notification = {
   notification_id: string;
@@ -24,7 +24,7 @@ function dateLabel(value: string): string {
   }).format(new Date(value));
 }
 
-async function NotificationsContent({ searchParams }: { searchParams: Promise<{ erreur?: string; lu?: string }> }) {
+async function NotificationsContent({ searchParams }: { searchParams: Promise<{ erreur?: string; lu?: string; partage_refuse?: string }> }) {
   await requireCurrentAccount();
   const query = await searchParams;
   const supabase = await createClient();
@@ -40,6 +40,8 @@ async function NotificationsContent({ searchParams }: { searchParams: Promise<{ 
       <h1>Mes notifications</h1>
       {query.lu === "1" ? <p className="v2-auth-success" role="status">La notification a été marquée comme lue.</p> : null}
       {query.erreur === "lecture" ? <p className="v2-auth-error" role="alert">La notification n’a pas pu être marquée comme lue. Actualisez la page et réessayez.</p> : null}
+      {query.erreur === "partage" ? <p className="v2-auth-error" role="alert">Cette opération sur la fiche partagée n’a pas abouti. Actualisez la page et réessayez.</p> : null}
+      {query.partage_refuse === "1" ? <p className="v2-auth-success" role="status">La proposition de fiche a été refusée.</p> : null}
       <p className="v2-auth-intro">
         Les notifications sont personnelles. Seul votre compte peut les consulter et marquer leur lecture.
         {unreadCount ? ` ${unreadCount} notification(s) non lue(s).` : " Aucune notification non lue."}
@@ -74,6 +76,22 @@ async function NotificationsContent({ searchParams }: { searchParams: Promise<{ 
                 /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.metadata.organization_id) ? (
                   <Link className="v2-org-edit-link" href={`/v2/organisations/${item.metadata.organization_id}/changement-bureau`}>Consulter la procédure de changement de bureau →</Link>
                 ) : null}
+              {item.notification_type === "training.scorecard_share_offered" &&
+                item.resource_type === "archer_training_scorecard_share_offer" &&
+                typeof item.resource_id === "string" &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.resource_id) ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Link className="v2-org-edit-link" href={"/v2/archer/activites/entrainements/partagees/" + item.resource_id}>Consulter, télécharger ou imprimer la fiche →</Link>
+                    <form action={acceptTrainingScorecardShareAction}>
+                      <input type="hidden" name="offer_id" value={item.resource_id}/>
+                      <button className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white" type="submit">Ajouter à mes Activités</button>
+                    </form>
+                    <form action={declineTrainingScorecardShareAction}>
+                      <input type="hidden" name="offer_id" value={item.resource_id}/>
+                      <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium" type="submit">Refuser</button>
+                    </form>
+                  </div>
+                ) : null}
               {!item.read_at ? (
                 <form action={markNotificationReadAction} className="v2-auth-form">
                   <input type="hidden" name="notification_id" value={item.notification_id} />
@@ -89,7 +107,7 @@ async function NotificationsContent({ searchParams }: { searchParams: Promise<{ 
   );
 }
 
-export default function NotificationsPage({ searchParams }: { searchParams: Promise<{ erreur?: string; lu?: string }> }) {
+export default function NotificationsPage({ searchParams }: { searchParams: Promise<{ erreur?: string; lu?: string; partage_refuse?: string }> }) {
   return (
     <main className="v2-shell v2-auth-shell">
       <Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement des notifications…</section>}>
