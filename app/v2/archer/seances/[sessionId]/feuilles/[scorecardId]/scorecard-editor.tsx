@@ -46,7 +46,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
   let cumulativeScore = 0;
   let cumulativeSpotCount = 0;
   return (
-    <section className="space-y-4">
+    <section className="scorecard-digital-sheet space-y-4">
       <div>
         <h2 className="text-lg font-bold">Feuille de marque</h2>
         <p className="text-sm text-slate-600">{targetGroups.length} cible(s) · Chaque modification est enregistrée automatiquement.</p>
