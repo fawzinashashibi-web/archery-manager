@@ -253,7 +253,7 @@ $$;
 
 create function public.get_my_archer_activity_scorecard_copy(p_copy_id uuid)
 returns jsonb language plpgsql stable security definer set search_path=''
-as $
+as $$
 declare v_actor uuid:=auth.uid();v_copy public.archer_activity_scorecard_copies%rowtype;
 begin
   if v_actor is null or not exists(select 1 from public.user_accounts u where u.id=v_actor and u.status='active') then
@@ -268,7 +268,7 @@ $$;
 
 create function public.delete_my_archer_activity_scorecard_copy(p_copy_id uuid)
 returns void language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_actor uuid:=auth.uid();v_deleted integer;
 begin
   if v_actor is null or not exists(select 1 from public.user_accounts u where u.id=v_actor and u.status='active') then
