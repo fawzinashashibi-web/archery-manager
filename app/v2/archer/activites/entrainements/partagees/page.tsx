@@ -1,5 +1,8 @@
+export const instant = false;
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,6 +16,7 @@ type CopySummary = {
 };
 
 export default async function SharedScorecardsPage() {
+  await connection();
   await requireCurrentAccount();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_archer_activity_scorecard_copies");
