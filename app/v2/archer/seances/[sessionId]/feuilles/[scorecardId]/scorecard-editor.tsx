@@ -181,7 +181,9 @@ export default function ArcherTrainingParticipantScorecardEditor({
       <div className="scorecard-final-score scorecard-print-total">
         <span>Score final</span>
         <strong>{cumulativeScore} pt</strong>
+        <span className="scorecard-final-spots">Nombre de spots : <strong>{cumulativeSpotCount}</strong></span>
       </div>
+      <p className="scorecard-print-only scorecard-marker-line">Marqueur : <span>{markerName || "____________________________"}</span></p>
       {lanes.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-slate-600">Aucune voie de comptabilisation n’a été définie sur ce parcours.</p> : null}
     </section>
   );
