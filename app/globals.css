@@ -26,6 +26,96 @@ body {
 }
 
 
+/* Digital scorecard: same compact grid as the paper A5 sheet, with inline marking controls. */
+.scorecard-digital-sheet {
+  width: 148mm;
+  max-width: 100%;
+  margin-inline: auto;
+}
+:root[data-scorecard-orientation="landscape"] .scorecard-digital-sheet { width: 210mm; }
+.scorecard-digital-table {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+}
+.scorecard-digital-grid {
+  display: grid;
+  min-width: max-content;
+  align-items: stretch;
+  gap: 1px;
+  background: #cbd5e1;
+}
+.scorecard-digital-grid > * {
+  min-width: 0;
+  padding: 4px 2px;
+  background: #fff;
+  text-align: center;
+  font-size: 11px;
+}
+.scorecard-digital-header > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  background: #f1f5f9;
+  font-size: 10px;
+  font-weight: 800;
+}
+.scorecard-digital-options > * {
+  min-height: 24px;
+  color: #64748b;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.scorecard-digital-row { min-height: 58px; }
+.scorecard-digital-row > :first-child {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 6px;
+  font-size: 12px;
+}
+.scorecard-digital-arrow {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 2px;
+}
+.scorecard-digital-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.scorecard-digital-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.scorecard-digital-choices input,
+.scorecard-digital-spot input { width: 12px; height: 12px; margin: 0; }
+.scorecard-digital-spot {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #247a67;
+  font-size: 10px;
+  font-weight: 700;
+}
+.scorecard-legacy-lanes { display: none !important; }
+
 /* Scorecard print layout: A5, two-sided, selectable orientation. */
 .scorecard-print-only { display: none; }
 .shared-scorecard-line { align-items: center; gap: 3mm; }
@@ -90,7 +180,7 @@ body {
     visibility: visible !important;
   }
   .scorecard-print-root * { visibility: visible !important; box-shadow: none !important; }
-  .scorecard-print-actions, .scorecard-screen-only, .scorecard-arrow-entry,
+  .scorecard-digital-table, .scorecard-legacy-lanes, .scorecard-print-actions, .scorecard-screen-only, .scorecard-arrow-entry,
   .scorecard-photo, .scorecard-back-link, button, form { display: none !important; }
   .scorecard-print-only { display: block !important; }
   .scorecard-print-root > .v2-auth-card > header {
