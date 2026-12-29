@@ -275,10 +275,13 @@ export default function ArcherTrainingCourseEditor({
     const target = targets[index];
     if (!target || !Number.isInteger(requestedCount)) return;
     const count = Math.max(1, Math.min(getComponentLimit(), requestedCount));
-    const components = Array.from({ length: count }, (_, componentIndex) =>
-      target.components[componentIndex] ?? { name: "", positionCode: target.positionCodes[0] ?? "A", arrowsAllowed: "" }
-    );
-    updateTarget(index, { components });
+    setTargets((current) => current.map((item, targetIndex) => {
+      if (targetIndex !== index) return item;
+      const components = Array.from({ length: count }, (_, componentIndex) =>
+        item.components[componentIndex] ?? { name: "", positionCode: item.positionCodes[0] ?? "A", arrowsAllowed: "" }
+      );
+      return { ...item, components, validated: false };
+    }));
   }
   function addComponent(index: number) {
     const target = targets[index];
@@ -466,7 +469,7 @@ export default function ArcherTrainingCourseEditor({
                 <h5 className="text-sm font-semibold">Composants de la cible</h5>
                 <label className="block max-w-xs space-y-1 text-sm font-medium">Nombre de composants
                   <input type="number" min={1} max={getComponentLimit()} step={1} required value={target.components.length} onChange={(event) => setComponentCount(index, Number(event.target.value))} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-                  <span className="block text-xs font-normal text-slate-500">Maximum autorisé pour ce format : {getComponentLimit()}.</span>
+                  <span className="block text-xs font-normal text-slate-600">{target.components.length} composant(s) configuré(s) · maximum autorisé : {getComponentLimit()}.</span>
                 </label>
                 {target.components.map((component, componentIndex) => (
                   <div key={componentIndex} className="grid items-center gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_minmax(12rem,0.8fr)]">
