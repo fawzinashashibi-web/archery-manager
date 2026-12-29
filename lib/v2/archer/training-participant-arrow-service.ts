@@ -20,7 +20,7 @@ function parseArrow(value:unknown):ArcherTrainingParticipantArrow{
   !(value.target_position_id===null||(typeof value.target_position_id==="string"&&UUID.test(value.target_position_id)))||
   !Number.isInteger(value.shot_number)||Number(value.shot_number)<1||Number(value.shot_number)>20||
   !["hit","miss","not_shot"].includes(String(value.result))||
-  !(value.hit_zone_id===null||(typeof value.hit_zone_id==="string"&&UUID.test(value.hit_zone_id)))||
+  !(value.hit_zone_id===null||(typeof value.hit_zone_id==="string"))||
   !(value.zone_code===null||typeof value.zone_code==="string")||typeof value.is_spot!=="boolean"||
   typeof value.created_at!=="string"||typeof value.updated_at!=="string"){
   throw new ArcherTrainingParticipantArrowServiceError("The participant arrow RPC returned an invalid mark");
@@ -45,7 +45,7 @@ export async function saveMyArcherTrainingParticipantArrow(client:ArcherTraining
   !Number.isInteger(input.targetNumber)||input.targetNumber<1||input.targetNumber>1000||
   !Number.isInteger(input.shotNumber)||input.shotNumber<1||input.shotNumber>20||
   !["hit","miss","not_shot"].includes(input.result)||
-  (input.result==="hit"&&(!hitZoneId||!UUID.test(hitZoneId)||!zoneCode))||
+  (input.result==="hit"&&(!hitZoneId||!zoneCode))||
   (input.result!=="hit"&&(hitZoneId!==null||zoneCode!==null||isSpot))){
   throw new ArcherTrainingParticipantArrowServiceError("Invalid participant arrow impact");
  }
