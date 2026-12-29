@@ -100,7 +100,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
           lanes: componentLanes,
         }));
         return (
-          <article key={targetId} className={`scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white ${targetIndex === Math.ceil(targetGroups.length / 2) ? "scorecard-compact-page-two" : ""}`}>
+          <article key={targetId} className="scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div className="scorecard-digital-table">
               {printRows.map((printRow, rowIndex) => {
                 const rowSpots = printRow.lanes.reduce((sum, lane) => sum + lane.arrows.filter((arrow) => arrow.isSpot).length, 0);
@@ -212,7 +212,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 </section>
               );
             })}
-            {targetIndex === 0 || targetIndex === Math.ceil(targetGroups.length / 2) ? (
+            {targetIndex === 0 ? (
               <div className="scorecard-print-only scorecard-compact-table-header">
                 <div className="scorecard-compact-grid-row" style={{ gridTemplateColumns: printGrid }}>
                   <strong>N° cible / composant</strong>
