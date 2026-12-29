@@ -75,9 +75,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     !zone.isSpot && zone.code.trim().toUpperCase() !== "MISS" && typeof zone.id === "string"
   );
   const arrowsForPoints = sourceKind === "new" ? maximumArrows : Math.max(1, sourceFormat?.arrowsPerShootingUnit ?? 1);
-  const regulation = sourceKind === "standard"
-    ? sourceId === "two-shoot-ffta" ? "fed-ffta" : "fed-fftl"
-    : "amical";
+  const regulation = "amical";
 
   useEffect(() => {
     if (!baseSnapshot || !sourceFormat) {
