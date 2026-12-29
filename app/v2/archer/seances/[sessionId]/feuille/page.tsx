@@ -67,7 +67,6 @@ export default async function ArcherTrainingScorecardPage({
   const targetLanes=buildTrainingScoringLanes(target,format);
   return targetLanes.map((lane)=>{
    const component=target.components.find((item)=>item.component.id===lane.componentId);
-   const position=target.positions.find((item)=>item.id===lane.positionId);
    const zones=ruleset.targetZones.filter((zone)=>zone.targetTypeId===lane.targetTypeId&&Boolean(zone.id)).map((zone)=>{
     const rule=ruleset.scoringRules.find((item)=>item.targetTypeId===lane.targetTypeId&&item.targetZoneId===zone.id&&(!snapshot.course.scoringCategoryId||item.categoryId===snapshot.course.scoringCategoryId));
     const override=format.arrowScoringOverrides?.find((item)=>item.targetZoneId===zone.id&&item.shotNumber===1);
@@ -77,7 +76,7 @@ export default async function ArcherTrainingScorecardPage({
     targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
     componentId:lane.componentId??"",componentName:component?.component.name??"",
     positionId:lane.positionId??"",positionCode:position?.code??"",
-    label:[component?.component.name,position?.code? `Voie ${position.code}`:null].filter(Boolean).join(" · ")||"Cible simple",
+    label:component?.component.name??"Cible simple",
     arrowsAllowed:lane.arrowsAllowed,zones,
     arrows:Array.from({length:lane.arrowsAllowed},(_,index)=>{
      const shotNumber=index+1;
@@ -95,7 +94,7 @@ export default async function ArcherTrainingScorecardPage({
    {selected.equipment_confirmed_at ? <p className="scorecard-print-only text-xs">Type d’arc : {selected.bow_type ?? "Non renseigné"} · Viseur : {selected.sight_used === null ? "Non renseigné" : selected.sight_used ? "Avec viseur" : "Sans viseur"}</p> : null}
    {query["nombre-final-valide"]==="1" ? <p role="status" className="my-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Le nombre final de cibles de ce parcours a été validé.</p> : null}
    {query.erreur ? <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Impossible de valider ce nombre final. Vérifiez les impacts enregistrés et le nombre de cibles.</p> : null}
-   <p className="text-sm text-slate-600">Chaque flèche est associée à une cible, un composant physique éventuel, une voie et une zone d’impact. Les points sont calculés automatiquement avec le moteur de score V1 et le barème figé dans le parcours.</p>
+   <p className="text-sm text-slate-600">Chaque flèche est associée à une cible, à un composant physique éventuel et à une zone d’impact. Les points sont calculés automatiquement avec le moteur de score V1 et le barème figé dans le parcours.</p>
    {query.equipement_enregistre==="1" ? <p role="status" className="my-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Les caractéristiques du tir ont été enregistrées.</p> : null}
    {query.erreur==="equipement" ? <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Les caractéristiques n’ont pas pu être enregistrées. Elles sont verrouillées dès le premier impact.</p> : null}
    <section className="my-4 rounded-xl border border-slate-200 p-4 scorecard-screen-only">
