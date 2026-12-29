@@ -23,7 +23,7 @@ for each row execute function app_private.set_updated_at();
 create table public.archer_activity_scorecard_copies (
   id uuid primary key default pg_catalog.gen_random_uuid(),
   owner_account_id uuid not null references public.user_accounts(id) on delete restrict,
-  source_offer_id uuid not null unique references public.archer_training_scorecard_share_offers(id) on delete restrict,
+  source_offer_id uuid not null unique,
   payload jsonb not null check (pg_catalog.jsonb_typeof(payload) = 'object'
     and pg_catalog.octet_length(payload::text) <= 1048576),
   created_at timestamptz not null default pg_catalog.clock_timestamp()
@@ -63,7 +63,8 @@ begin
   select * into v_participant from public.archer_training_participants
   where id=v_scorecard.participant_id and owner_account_id=v_actor;
   if not found or v_participant.archer_account_id is null or v_participant.archer_account_id=v_actor
-     or v_participant.status='withdrawn' then
+     or v_participant.status='withdrawn'
+     or not exists(select 1 from public.user_accounts recipient where recipient.id=v_participant.archer_account_id and recipient.status='active') then
     raise exception 'This participant cannot receive this score sheet' using errcode='42501';
   end if;
   select * into v_course from public.archer_training_courses
