@@ -12,15 +12,26 @@ type Lane = {
 };
 
 export default function ArcherTrainingScorecardEditor({sessionId,courseId,lanes}:{sessionId:string;courseId:string;lanes:Lane[]}){
+ const componentNumbers = new Map<string,string>();
+ const nextComponentByTarget = new Map<number,number>();
+ for (const lane of lanes) {
+  if (!lane.componentId) continue;
+  const key = lane.targetId + ":" + lane.componentId;
+  if (!componentNumbers.has(key)) {
+   const next = (nextComponentByTarget.get(lane.targetNumber) ?? 0) + 1;
+   nextComponentByTarget.set(lane.targetNumber,next);
+   componentNumbers.set(key, lane.targetNumber + "." + next);
+  }
+ }
  return <div className="space-y-5">
   {lanes.map((lane)=><section key={`${lane.targetId}:${lane.componentId}:${lane.positionId}`} className="scorecard-print-target space-y-3 rounded-xl border border-slate-200 p-4">
    <div className="flex flex-wrap items-baseline justify-between gap-2 scorecard-screen-only">
-    <div><h2 className="font-semibold">{lane.targetName}</h2><p className="text-sm text-slate-600">{lane.label}</p></div>
+    <div><h2 className="font-semibold">Cible {lane.targetNumber}</h2>{lane.componentId ? <p className="text-sm text-slate-600">Composant {componentNumbers.get(lane.targetId + ":" + lane.componentId)}</p> : null}</div>
     <span className="text-xs text-slate-500">{lane.arrowsAllowed} flèche(s) autorisée(s)</span>
    </div>
    {lane.photoUrl?<Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain scorecard-photo"/>:null}
    <div className="scorecard-print-only scorecard-print-line">
-    <span>{lane.targetName} · {lane.label}</span>
+    <span>{lane.componentId ? "Composant " + componentNumbers.get(lane.targetId + ":" + lane.componentId) : "Cible " + lane.targetNumber}</span>
     <strong>{lane.arrows.map((arrow) => {
       const zone = lane.zones.find((item) => item.id === arrow.hitZoneId);
       const points = arrow.result === "miss" ? 0 : zone?.points ?? 0;
