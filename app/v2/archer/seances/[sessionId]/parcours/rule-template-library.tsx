@@ -19,8 +19,8 @@ export default function ArcherTrainingRuleTemplateLibrary({ sessionId, templates
       <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50">Créer un format de parcours {open ? "−" : "+"}</button>
       {open ? <div className="min-w-0 w-full max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
       <div>
-        <h2 id="rule-template-library-title" className="text-lg font-semibold">Ma bibliothèque de règlements</h2>
-        <p className="mt-1 text-sm text-slate-600">Conservez vos configurations de tir pour les réutiliser. Chaque parcours et chaque ancienne feuille de marque gardent leur propre instantané, même si vous modifiez ou supprimez un modèle ici.</p>
+        <h2 id="rule-template-library-title" className="text-lg font-semibold">Ma bibliothèque de formats</h2>
+        <p className="mt-1 text-sm text-slate-600">Conservez vos formats personnalisés pour les réutiliser. Chaque parcours et chaque ancienne feuille de marque gardent leur propre instantané, même si vous modifiez ou supprimez un modèle ici.</p>
       </div>
       {saved ? <p role="status" className="text-sm text-emerald-700">Le modèle a été enregistré dans votre bibliothèque.</p> : null}
       {deleted ? <p role="status" className="text-sm text-emerald-700">Le modèle a été supprimé. Les parcours déjà créés restent inchangés.</p> : null}
@@ -30,7 +30,7 @@ export default function ArcherTrainingRuleTemplateLibrary({ sessionId, templates
         <ArcherTrainingRuleTemplateBuilder sessionId={sessionId} templates={templates}/>
       </div>
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Modèles enregistrés · {templates.length}/50</h3>
+        <h3 className="text-sm font-semibold">Formats enregistrés · {templates.length}/50</h3>
         {templates.length === 0 ? <p className="text-sm text-slate-500">Votre bibliothèque est vide.</p> : templates.map((template) => (
           <article key={template.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
             <div className="min-w-0">
