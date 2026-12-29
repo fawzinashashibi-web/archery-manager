@@ -36,7 +36,7 @@ export default async function ArcherTrainingOverviewPage({params,searchParams}:{
   <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements/journal">← Retour au journal des entraînements</Link>
   <p className="v2-eyebrow">ESPACE ARCHER · GESTION DE L’ENTRAÎNEMENT</p>
   <section className="v2-org-empty" aria-labelledby="training-info-title">
-   <h1 id="training-info-title">Informations</h1>
+   <h1 id="training-info-title">Informations &amp; Gestion</h1>
    <div className="v2-org-card">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm font-semibold text-slate-600">{session.training_mode==="collective"?"Entraînement collectif":"Entraînement individuel"}</p><h2 className="mt-1 text-xl font-semibold">{session.title}</h2></div><span className="v2-org-status is-verified">{status}</span></div>
     <p className="mt-3">{dateFormat.format(new Date(session.training_date+"T12:00:00Z"))}</p>
