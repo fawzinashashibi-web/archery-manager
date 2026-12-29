@@ -89,7 +89,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                       const selectedPoints = selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
                       const maxPoints = Math.max(0, ...lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0));
                       return (
-                        <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="scorecard-arrow-entry grid grid-cols-[minmax(74px,auto)_minmax(0,1fr)] items-center gap-2 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_minmax(100px,0.5fr)]">
+                        <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="scorecard-arrow-entry grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_auto]">
                           <input type="hidden" name="session_id" value={sessionId} />
                           <input type="hidden" name="scorecard_id" value={scorecardId} />
                           <input type="hidden" name="target_id" value={lane.targetId} />
@@ -99,7 +99,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <input type="hidden" name="shot_number" value={arrow.shotNumber} />
                           <input type="hidden" name="animal_round" value={lane.isAnimalRound ? "true" : "false"} />
                           {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence)} /> : null}
-                          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2"><h5 className="whitespace-nowrap text-sm font-semibold">Flèche {arrow.sequenceNumber}</h5><p className="whitespace-nowrap text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
+                          <div className="flex flex-row flex-wrap items-center gap-2"><h5 className="whitespace-nowrap text-sm font-semibold">Flèche {arrow.sequenceNumber}</h5><p className="whitespace-nowrap text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
                           <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label={`Score de la flèche ${arrow.sequenceNumber}`}>
                             <label className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border bg-white px-2 py-1.5 text-xs">
                               <input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
@@ -112,7 +112,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                               </label>
                             ))}
                           </div>
-                          <div className="col-span-2 flex items-center justify-end gap-3 lg:col-span-1 lg:justify-end">
+                          <div className="flex items-center justify-end gap-3">
                             {(lane.isAnimalRound || lane.isTwoShoot) ? (
                               <label className="inline-flex items-center gap-1 text-xs">
                                 <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || maxPoints <= 0 || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
