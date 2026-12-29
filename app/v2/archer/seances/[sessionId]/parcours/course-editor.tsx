@@ -109,8 +109,10 @@ export default function ArcherTrainingCourseEditor({
   useEffect(() => {
     const fixedCountValid = targetMode !== "fixed" || (Boolean(targetCount) && Number(targetCount) >= 1 && targets.length === Number(targetCount));
     const formatValid = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
-    const ready = !appendCourse && !saving && Boolean(courseName.trim()) && formatValid && rulesValidated
-      && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid;
+    // An existing course (including a freshly duplicated one) must always expose
+    // the validation action. The save action still performs the full snapshot validation.
+    const ready = Boolean(editCourse) || (!appendCourse && !saving && Boolean(courseName.trim()) && formatValid && rulesValidated
+      && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid);
     window.dispatchEvent(new CustomEvent("archery-manager:course-draft-update", {
       detail: { name: courseName, targetCount: targets.length, ready },
     }));
@@ -367,7 +369,7 @@ export default function ArcherTrainingCourseEditor({
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <label className="block min-w-0 space-y-1 text-sm font-medium">
           Nom du parcours
-          <input required maxLength={160} readOnly={Boolean(appendCourse)} value={courseName} onChange={(event) => setCourseName(event.target.value)} placeholder="Ex. Parcours du matin" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
+          <input name="course_name" required maxLength={160} readOnly={Boolean(appendCourse)} value={courseName} onChange={(event) => setCourseName(event.target.value)} placeholder="Ex. Parcours du matin" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 read-only:bg-slate-50" />
         </label>
         <label className="block min-w-0 space-y-1 text-sm font-medium">
           Description (facultative)
