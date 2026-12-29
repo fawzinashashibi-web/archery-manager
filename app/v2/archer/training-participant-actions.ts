@@ -82,6 +82,8 @@ export async function saveArcherTrainingParticipantArrowAction(data:FormData):Pr
    if(!selectedFound)throw new Error("Selected arrow is not part of the Animal Round sequence");
    const saved=await client.rpc("save_my_archer_training_animal_round_sequence",{p_scorecard_id:scorecardId,p_marks:marks});
    if(saved.error)throw new Error(saved.error.message);
+   const trimmed=await client.rpc("trim_my_archer_training_animal_round_sequence",{p_scorecard_id:scorecardId,p_target_id:targetId,p_marks:marks});
+   if(trimmed.error)throw new Error(trimmed.error.message);
   }else{
    await saveMyArcherTrainingParticipantArrow(client,{
     scorecardId,targetNumber,targetId,targetComponentId:targetComponentId||undefined,
