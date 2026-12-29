@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
+import ArcherTrainingCourseDraftSidebar from "./course-draft-sidebar";
+import AddTrainingCourseButton from "./add-course-button";
 import ArcherTrainingRuleTemplateLibrary from "./rule-template-library";
 import ArcherTrainingRuleTemplateBuilder from "./rule-template-builder";
 import { listMyArcherTrainingRuleTemplates } from "@/lib/v2/archer/rule-template-service";
@@ -18,7 +20,7 @@ export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; modifie?: string; modifier?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; ajouter_cibles?: string; creer_format?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; modifie?: string; modifier?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; ajouter_cibles?: string; creer_format?: string; nouveau?: string; erreur?: string }>;
 }) {
   await connection();
   await requireCurrentAccount();
@@ -109,7 +111,7 @@ export default async function ArcherTrainingCoursesPage({
           <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="font-semibold">Parcours ({courses.length})</h2>
-              <a href={`/v2/archer/seances/${sessionId}/parcours#nouveau-parcours`} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Ajouter</a>
+              <AddTrainingCourseButton sessionId={sessionId}/>
             </div>
             {courses.length === 0 ? <p className="text-sm text-slate-500">Aucun parcours enregistré.</p> : (
               <ol className="space-y-2">
@@ -117,20 +119,20 @@ export default async function ArcherTrainingCoursesPage({
                   <li key={course.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
                     <span className="block break-words text-sm font-semibold text-slate-900">{course.course_order}. {course.course_name}</span>
                     <p className="mt-1 text-xs text-slate-500">{course.configuration_snapshot.targets.length} cible(s) · {course.configuration_snapshot.course.targetMode === "open" ? "nombre libre" : "nombre défini"}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null ? <a href={`/v2/archer/seances/${sessionId}/parcours?ajouter_cibles=${course.id}#nouveau-parcours`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Ajouter des cibles</a> : null}
-                      <a href={`/v2/archer/seances/${sessionId}/parcours?modifier=${course.id}#nouveau-parcours`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Modifier</a>
-                      {session.training_mode === "individual" ? <form action={duplicateArcherTrainingCourseAction}>
+                    <div className="mt-2 grid grid-cols-3 gap-1">
+                      <a href={`/v2/archer/seances/${sessionId}/parcours?modifier=${course.id}#nouveau-parcours`} className="inline-flex min-w-0 items-center justify-center rounded border border-slate-300 px-1 py-2 text-xs font-medium">Modifier</a>
+                      <form action={duplicateArcherTrainingCourseAction} className="min-w-0">
                         <input type="hidden" name="session_id" value={sessionId}/>
                         <input type="hidden" name="course_id" value={course.id}/>
-                        <button type="submit" className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Dupliquer</button>
-                      </form> : null}
-                      <form action={deleteArcherTrainingCourseAction}>
+                        <button type="submit" className="w-full rounded border border-slate-300 px-1 py-2 text-xs font-medium">Dupliquer</button>
+                      </form>
+                      <form action={deleteArcherTrainingCourseAction} className="min-w-0">
                         <input type="hidden" name="session_id" value={sessionId}/>
                         <input type="hidden" name="course_id" value={course.id}/>
-                        <button type="submit" className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700">Supprimer</button>
+                        <button type="submit" className="w-full rounded border border-red-200 px-1 py-2 text-xs font-medium text-red-700">Supprimer</button>
                       </form>
                     </div>
+                    {course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null ? <a href={`/v2/archer/seances/${sessionId}/parcours?ajouter_cibles=${course.id}#nouveau-parcours`} className="mt-2 inline-flex text-xs font-medium text-blue-700 underline">Ajouter des cibles à ce parcours Open</a> : null}
                   </li>
                 ))}
               </ol>
@@ -138,6 +140,9 @@ export default async function ArcherTrainingCoursesPage({
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs leading-5 text-slate-500">Sélectionnez un parcours pour consulter sa configuration et ses cibles dans la zone principale.</p>
             </div>
+            {!query.ajouter_cibles && query.creer_format !== "1" ? (
+              <ArcherTrainingCourseDraftSidebar initialName={editingCourse?.course_name ?? ""} initialTargetCount={editingTargets?.length ?? 0}/>
+            ) : null}
           <div className="mt-4 border-t border-slate-200 pt-4">
               <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
             </div>
@@ -180,12 +185,13 @@ export default async function ArcherTrainingCoursesPage({
                 </>
               ) : !query.ajouter_cibles ? (
                 <ArcherTrainingCourseEditor
+                  key={`new-${query.nouveau ?? "default"}`}
                   sessionId={sessionId}
                   sessionDate={session.training_date}
                   nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
                   templates={templates}
                   initialPhotoUrls={photoUrls}
-                  clearDraft={query.enregistre === "1"}
+                  clearDraft={query.enregistre === "1" || Boolean(query.nouveau)}
                 />
               ) : null}
             </div>
