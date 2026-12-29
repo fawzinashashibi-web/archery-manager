@@ -253,7 +253,7 @@ $$;
 
 create function public.get_my_archer_activity_scorecard_copy(p_copy_id uuid)
 returns jsonb language plpgsql stable security definer set search_path=''
-as $$
+as $
 declare v_actor uuid:=auth.uid();v_copy public.archer_activity_scorecard_copies%rowtype;
 begin
   if v_actor is null or not exists(select 1 from public.user_accounts u where u.id=v_actor and u.status='active') then
@@ -264,7 +264,22 @@ begin
   if not found then raise exception 'Activity score sheet not found' using errcode='42501'; end if;
   return pg_catalog.jsonb_build_object('id',v_copy.id,'payload',v_copy.payload,'created_at',v_copy.created_at);
 end;
-$$;
+$;
+
+create function public.delete_my_archer_activity_scorecard_copy(p_copy_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $
+declare v_actor uuid:=auth.uid();v_deleted integer;
+begin
+  if v_actor is null or not exists(select 1 from public.user_accounts u where u.id=v_actor and u.status='active') then
+    raise exception 'An active personal account is required' using errcode='42501';
+  end if;
+  delete from public.archer_activity_scorecard_copies
+  where id=p_copy_id and owner_account_id=v_actor;
+  get diagnostics v_deleted=row_count;
+  if v_deleted=0 then raise exception 'Activity score sheet not found' using errcode='42501'; end if;
+end;
+$;
 
 revoke all on function public.offer_my_archer_training_participant_scorecard(uuid) from public,anon,authenticated,service_role;
 revoke all on function public.get_my_archer_training_scorecard_share_offers(uuid) from public,anon,authenticated,service_role;
@@ -273,6 +288,7 @@ revoke all on function public.accept_my_archer_training_scorecard_share_offer(uu
 revoke all on function public.decline_my_archer_training_scorecard_share_offer(uuid) from public,anon,authenticated,service_role;
 revoke all on function public.get_my_archer_activity_scorecard_copies() from public,anon,authenticated,service_role;
 revoke all on function public.get_my_archer_activity_scorecard_copy(uuid) from public,anon,authenticated,service_role;
+revoke all on function public.delete_my_archer_activity_scorecard_copy(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.offer_my_archer_training_participant_scorecard(uuid) to authenticated;
 grant execute on function public.get_my_archer_training_scorecard_share_offers(uuid) to authenticated;
 grant execute on function public.get_my_archer_training_scorecard_share_offer(uuid) to authenticated;
@@ -280,6 +296,7 @@ grant execute on function public.accept_my_archer_training_scorecard_share_offer
 grant execute on function public.decline_my_archer_training_scorecard_share_offer(uuid) to authenticated;
 grant execute on function public.get_my_archer_activity_scorecard_copies() to authenticated;
 grant execute on function public.get_my_archer_activity_scorecard_copy(uuid) to authenticated;
+grant execute on function public.delete_my_archer_activity_scorecard_copy(uuid) to authenticated;
 
 comment on table public.archer_training_scorecard_share_offers is
   'Private offers of completed collective-training participant scorecards. Only the session owner and intended Archer recipient can access them through controlled RPCs.';
