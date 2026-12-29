@@ -114,7 +114,7 @@ export default async function ArcherTrainingCoursesPage({
               <ol className="space-y-2">
                 {courses.map((course) => (
                   <li key={course.id} className="min-w-0 rounded-lg border border-slate-200 p-3">
-                    <a href={`#parcours-${course.id}`} className="block break-words text-sm font-semibold text-slate-900 hover:underline">{course.course_order}. {course.course_name}</a>
+                    <span className="block break-words text-sm font-semibold text-slate-900">{course.course_order}. {course.course_name}</span>
                     <p className="mt-1 text-xs text-slate-500">{course.configuration_snapshot.targets.length} cible(s) · {course.configuration_snapshot.course.targetMode === "open" ? "nombre libre" : "nombre défini"}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null ? <a href={`/v2/archer/seances/${sessionId}/parcours?ajouter_cibles=${course.id}#nouveau-parcours`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Ajouter des cibles</a> : null}
