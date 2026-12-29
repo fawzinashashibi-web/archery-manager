@@ -151,3 +151,36 @@ test("shared activity scorecard calculation accepts the same frozen course and m
   });
   assert.deepEqual(result, { scoreTotal: 36, spotCount: 0, targetsShot: 1, arrowsShot: 2 });
 });
+
+
+test("counts only arrows actually shot in Animal Round", () => {
+  const animalSnapshot = structuredClone(snapshot);
+  const animalFormat = animalSnapshot.rulesetSnapshot!.configuration.shootingFormats[0];
+  animalFormat.arrowsPerShootingUnit = 3;
+  animalFormat.stopAfterScoringHit = true;
+  animalFormat.scoreAggregation = "first_hit";
+
+  const firstArrowHit = calculateArcherTrainingScorecard({
+    sessionId: "session-1",
+    snapshot: animalSnapshot,
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+    marks: [
+      { id: "animal-shot-1", targetId: "target-1", shotNumber: 1, result: "hit", hitZoneId: "kill", createdAt: "2026-12-29T10:01:00.000Z" },
+    ],
+  });
+  assert.equal(firstArrowHit.arrowsShot, 1);
+
+  const thirdArrowHit = calculateArcherTrainingScorecard({
+    sessionId: "session-1",
+    snapshot: animalSnapshot,
+    shootingFormatId: "format-1",
+    scoringCategoryId: "category-1",
+    marks: [
+      { id: "animal-shot-1", targetId: "target-1", shotNumber: 1, result: "miss", createdAt: "2026-12-29T10:01:00.000Z" },
+      { id: "animal-shot-2", targetId: "target-1", shotNumber: 2, result: "miss", createdAt: "2026-12-29T10:02:00.000Z" },
+      { id: "animal-shot-3", targetId: "target-1", shotNumber: 3, result: "hit", hitZoneId: "kill", createdAt: "2026-12-29T10:03:00.000Z" },
+    ],
+  });
+  assert.equal(thirdArrowHit.arrowsShot, 3);
+});
