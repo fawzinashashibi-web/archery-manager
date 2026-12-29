@@ -238,7 +238,6 @@ body {
     border-radius: 0 !important;
     break-inside: auto;
   }
-  .scorecard-compact-page-two { break-before: page; }
   .scorecard-compact-table-header {
     display: block !important;
     border-top: 1px solid #475569;
