@@ -55,19 +55,27 @@ export default async function SharedScorecardPage({
     marks, validatedTargetCount: payload.scorecard.validated_target_count ?? undefined,
   });
 
-  const targetGroups = payload.arrows.reduce<Array<{ key: string; targetNumber: number; label: string; marks: SharedPayload["arrows"] }>>((groups, arrow) => {
-    const key = [arrow.target_number, arrow.target_id, arrow.target_component_id ?? "", arrow.target_position_id ?? ""].join(":");
+  const targetGroups = payload.arrows.reduce<Array<{ key: string; targetId: string; targetNumber: number; label: string; marks: SharedPayload["arrows"] }>>((groups, arrow) => {
+    const key = [arrow.target_number, arrow.target_id].join(":");
     let group = groups.find((item) => item.key === key);
     if (!group) {
       const target = snapshot.targets.find((item) => item.target.id === arrow.target_id);
-      const component = target?.components.find((item) => item.component.id === arrow.target_component_id)?.component.name;
-      const position = target?.positions.find((item) => item.id === arrow.target_position_id)?.code;
-      group = { key, targetNumber: arrow.target_number, label: [target?.target.name ?? "Cible", component, position ? "Voie " + position : null].filter(Boolean).join(" · "), marks: [] };
+      group = { key, targetId: arrow.target_id, targetNumber: arrow.target_number, label: target?.target.name ?? "Cible", marks: [] };
       groups.push(group);
     }
     group.marks.push(arrow);
     return groups;
-  }, []);
+  }, []).map((group) => ({
+    ...group,
+    score: calculateArcherTrainingScorecard({
+      sessionId: payload.scorecard.id,
+      snapshot,
+      shootingFormatId,
+      scoringCategoryId: snapshot.course.scoringCategoryId ?? undefined,
+      marks: marks.filter((mark) => mark.targetId === group.targetId),
+      validatedTargetCount: payload.scorecard.validated_target_count ?? undefined,
+    }).scoreTotal,
+  }));
 
   return (
     <main className="v2-shell v2-auth-shell scorecard-print-root">
@@ -92,12 +100,16 @@ export default async function SharedScorecardPage({
             <article className="scorecard-print-target rounded-lg border border-slate-200 p-3" key={group.key}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong>{group.targetNumber}. {group.label}</strong>
-                <span className="text-sm font-semibold">{group.marks.reduce((sum, mark) => sum + (mark.result === "miss" ? 0 : 1), 0)} flèche(s) enregistrée(s)</span>
+                <span className="text-sm font-semibold">Score cible : {group.score} pt</span>
               </div>
               <div className="shared-scorecard-line mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                {group.marks.map((mark) => (
-                  <span key={mark.id}>F{mark.shot_number} : {mark.result === "miss" ? "Manqué" : mark.result === "not_shot" ? "Non tirée" : mark.zone_code ?? "Touché"}{mark.is_spot ? " · Spot" : ""}</span>
-                ))}
+                {group.marks.map((mark) => {
+                  const target = snapshot.targets.find((item) => item.target.id === mark.target_id);
+                  const component = target?.components.find((item) => item.component.id === mark.target_component_id)?.component.name;
+                  const position = target?.positions.find((item) => item.id === mark.target_position_id)?.code;
+                  const detail = [component, position ? "Voie " + position : null].filter(Boolean).join(" · ");
+                  return <span key={mark.id}>F{mark.shot_number} : {mark.result === "miss" ? "Manqué" : mark.result === "not_shot" ? "Non tirée" : mark.zone_code ?? "Touché"}{detail ? " · " + detail : ""}{mark.is_spot ? " · Spot" : ""}</span>;
+                })}
               </div>
             </article>
           ))}
