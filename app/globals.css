@@ -26,146 +26,176 @@ body {
 }
 
 
-/* Compact scorecard output for browser PDF export and paper printing. */
+/* Scorecard print layout: A5, two-sided, selectable orientation. */
 .scorecard-print-only { display: none; }
 .shared-scorecard-line { align-items: center; gap: 3mm; }
-.scorecard-final-score { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1.5rem; padding: 1rem; border: 2px solid #243b5a; border-radius: .75rem; color: #243b5a; font-weight: 700; }
-.scorecard-final-score strong { font-size: 1.75rem; font-weight: 800; }
-@media print {
-  @page { size: A4 portrait; margin: 10mm; }
-  html, body { background: #fff !important; color: #111827 !important; }
-  body { font-size: 9pt; }
-  .scorecard-print-actions, .scorecard-screen-only, .scorecard-arrow-entry,
-  .scorecard-photo, .scorecard-back-link, button, form { display: none !important; }
-  .scorecard-print-root, .scorecard-print-root main, .scorecard-print-root section,
-  .scorecard-print-root article { box-shadow: none !important; }
-  .scorecard-print-root { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
-  .scorecard-print-root .v2-auth-card { border: 0 !important; padding: 0 !important; }
-  .scorecard-print-root .v2-org-card { margin: 0 0 5mm !important; padding: 3mm !important; break-inside: avoid; }
-  .scorecard-print-root header { break-inside: avoid; }
-  .scorecard-print-target { margin: 0 0 2mm !important; border: 1px solid #cbd5e1 !important; border-radius: 2mm !important; break-inside: avoid; }
-  .scorecard-print-target > header { padding: 1.5mm 2mm !important; background: #f1f5f9 !important; }
-  .scorecard-print-target > header p { font-size: 7pt !important; }
-  .scorecard-print-target > header h3 { font-size: 9pt !important; margin: 0 !important; }
-  .scorecard-print-only { display: flex !important; }
-  .shared-scorecard-line { gap: 3mm; padding: 1.5mm 2mm; font-size: 8pt; }
-  .scorecard-print-line { align-items: center; justify-content: space-between; gap: 3mm; padding: 1.5mm 2mm; font-size: 8pt; }
-  .scorecard-print-total { display: flex !important; justify-content: flex-end; align-items: center; gap: 4mm; margin-top: 5mm; padding: 4mm 3mm; border: 2px solid #243b5a; color: #243b5a !important; break-inside: avoid; }
-  .scorecard-print-total strong { font-size: 18pt; font-weight: 800; }
-  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+.scorecard-final-score {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2mm 5mm;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 2px solid #243b5a;
+  border-radius: .75rem;
+  color: #243b5a;
+  font-weight: 700;
 }
+.scorecard-final-score > strong { font-size: 1.75rem; font-weight: 800; }
+.scorecard-final-spots { color: #247a67; font-weight: 700; }
+.scorecard-final-spots strong { font-size: 1.35rem; }
+.scorecard-marker-line { margin-top: 2mm; font-size: 8pt; font-weight: 700; }
+.scorecard-marker-line span { font-weight: 400; }
 
-
-/* Compact score rows for Animal Round and Two-shoot print/PDF layouts. */
-.scorecard-compact-row { display: none; }
-@media print {
-  @page { size: A4 landscape; margin: 8mm; }
-  .scorecard-compact-row {
-    display: grid !important;
-    grid-template-columns: minmax(22mm, 1.2fr) minmax(0, 5fr) 15mm 15mm 13mm;
-    align-items: center;
-    gap: 2mm;
-    width: 100%;
-    padding: 1.4mm 1mm;
-    border-bottom: 1px solid #d7dee8;
-    font-size: 7.5pt;
-    break-inside: avoid;
-  }
-  .scorecard-compact-target { font-size: 8pt; overflow-wrap: anywhere; }
-  .scorecard-compact-arrows { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm 3mm; min-width: 0; }
-  .scorecard-compact-arrow { display: inline-flex; align-items: center; gap: 1mm; white-space: nowrap; }
-  .scorecard-compact-arrow small { color: #64748b; font-size: 6.5pt; }
-  .scorecard-choice { display: inline-block; padding: 0 .7mm; color: #64748b; border-right: 1px solid #cbd5e1; }
-  .scorecard-choice:last-child { border-right: 0; }
-  .scorecard-choice.is-selected { color: #172554; font-weight: 800; text-decoration: underline; }
-  .scorecard-compact-arrow em { color: #334155; font-size: 6.5pt; font-style: normal; }
-  .scorecard-compact-total { text-align: right; white-space: nowrap; color: #243b5a; }
-  .scorecard-compact-spot { text-align: right; white-space: nowrap; font-size: 7pt; }
-  .scorecard-print-target > header { display: none !important; }
-  .scorecard-print-target { border: 0 !important; border-bottom: 1px solid #94a3b8 !important; border-radius: 0 !important; }
-}
+@page scorecard-portrait { size: A5 portrait; margin: 4mm; }
+@page scorecard-landscape { size: A5 landscape; margin: 4mm; }
 
 @media print {
+  @page { size: A5 portrait; margin: 4mm; }
   html, body {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
+    background: #fff !important;
+    color: #111827 !important;
   }
-  body { display: block !important; }
+  body { display: block !important; font-size: 7pt; }
   .scorecard-print-root {
+    page: scorecard-portrait;
     display: block !important;
     position: static !important;
     width: 100% !important;
+    max-width: none !important;
     height: auto !important;
     min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
     visibility: visible !important;
   }
+  html[data-scorecard-orientation="landscape"] .scorecard-print-root { page: scorecard-landscape; }
   .scorecard-print-root > .v2-auth-card {
     display: block !important;
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     overflow: visible !important;
     visibility: visible !important;
   }
-  .scorecard-print-root * { visibility: visible !important; }
-  .scorecard-screen-only,
-  .scorecard-print-actions,
-  .scorecard-back-link { display: none !important; }
+  .scorecard-print-root * { visibility: visible !important; box-shadow: none !important; }
+  .scorecard-print-actions, .scorecard-screen-only, .scorecard-arrow-entry,
+  .scorecard-photo, .scorecard-back-link, button, form { display: none !important; }
   .scorecard-print-only { display: block !important; }
-  .scorecard-compact-row { display: grid !important; }
-  .scorecard-compact-arrow {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    justify-content: flex-start !important;
-    gap: .6mm !important;
-    min-width: 0 !important;
-    white-space: normal !important;
+  .scorecard-print-root > .v2-auth-card > header {
+    display: block !important;
+    margin: 0 0 2mm !important;
+    padding: 2mm !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 1mm !important;
+    background: #fff !important;
     break-inside: avoid;
   }
-  .scorecard-compact-arrow-result {
-    display: block;
-    color: #172554;
-    font-size: 7pt;
-    white-space: nowrap;
+  .scorecard-print-root > .v2-auth-card > header > p { font-size: 6pt !important; }
+  .scorecard-print-root > .v2-auth-card > header h1 {
+    margin: 0.5mm 0 1mm !important;
+    font-size: 11pt !important;
+    line-height: 1.15 !important;
   }
-  .scorecard-compact-component {
-    display: block;
-    color: #64748b;
-    font-size: 6pt;
-  }
-  .scorecard-compact-subscores {
+  .scorecard-print-root > .v2-auth-card > header dl {
     display: flex !important;
     flex-wrap: wrap !important;
+    gap: 1mm 4mm !important;
+    margin: 1mm 0 0 !important;
+    font-size: 6pt !important;
+  }
+  .scorecard-print-root > .v2-auth-card > header dt { display: inline !important; }
+  .scorecard-print-root > .v2-auth-card > header dd { display: inline !important; margin-left: 1mm !important; }
+  .scorecard-print-target {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    break-inside: auto;
+  }
+  .scorecard-compact-page-two { break-before: page; }
+  .scorecard-compact-table-header {
+    display: block !important;
+    border-top: 1px solid #475569;
+    border-bottom: 1px solid #475569;
+    break-after: avoid;
+  }
+  .scorecard-compact-grid-row, .scorecard-compact-row {
+    display: grid !important;
     align-items: center;
-    gap: .4mm 1mm;
     width: 100%;
+    gap: .5mm;
+    padding: 1mm .5mm;
     font-size: 6.3pt;
-    line-height: 1.2;
-  }
-  .scorecard-compact-subscores .scorecard-choice {
-    white-space: nowrap;
-    border: 0;
-    padding: 0 .4mm;
-  }
-}
-
-@media print {
-  .scorecard-compact-target small,
-  .scorecard-compact-total small,
-  .scorecard-compact-spot small,
-  .scorecard-compact-heading {
-    display: block;
-    margin-bottom: .5mm;
-    color: #64748b;
-    font-size: 5.8pt;
-    font-weight: 500;
     line-height: 1.1;
   }
-  .scorecard-compact-heading { flex-basis: 100%; }
-  .scorecard-compact-target { display: flex; flex-direction: column; gap: .5mm; }
-  .scorecard-compact-total { display: flex; flex-direction: column; align-items: flex-end; gap: .5mm; }
-  .scorecard-compact-spot { display: flex; flex-direction: column; align-items: flex-end; gap: .5mm; }
+  .scorecard-compact-grid-row {
+    min-height: 5mm;
+    font-weight: 800;
+    text-align: center;
+  }
+  .scorecard-compact-grid-row > :first-child { text-align: left; }
+  .scorecard-compact-options {
+    min-height: 4mm;
+    padding-top: 0;
+    color: #64748b;
+    font-size: 5.5pt;
+    font-weight: 500;
+  }
+  .scorecard-compact-row {
+    min-height: 6mm;
+    border-bottom: .25mm solid #cbd5e1;
+    break-inside: avoid;
+  }
+  .scorecard-compact-target { text-align: left; font-size: 7pt; }
+  .scorecard-compact-arrow-cell { text-align: center; white-space: nowrap; }
+  .scorecard-compact-total {
+    color: #243b5a !important;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 7pt;
+    font-weight: 800;
+  }
+  .scorecard-compact-spot {
+    color: #247a67 !important;
+    text-align: center;
+    white-space: nowrap;
+    font-weight: 800;
+  }
+  .scorecard-print-total {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 3mm;
+    margin: 3mm 0 0 !important;
+    padding: 2mm !important;
+    border: 1mm solid #7b263a !important;
+    border-radius: 1mm !important;
+    color: #7b263a !important;
+    break-inside: avoid;
+  }
+  .scorecard-print-total > strong { color: #7b263a !important; font-size: 14pt !important; }
+  .scorecard-print-total .scorecard-final-spots {
+    margin-left: auto;
+    color: #247a67 !important;
+    font-size: 7pt;
+  }
+  .scorecard-print-total .scorecard-final-spots strong { color: #247a67 !important; font-size: 11pt; }
+  .scorecard-marker-line { display: block !important; margin: 2mm 0 0 !important; break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+
+@media print and (orientation: landscape) {
+  .scorecard-compact-row { min-height: 4.5mm; padding-top: .6mm; padding-bottom: .6mm; }
+  .scorecard-compact-grid-row { min-height: 4mm; padding-top: .5mm; padding-bottom: .5mm; }
 }
