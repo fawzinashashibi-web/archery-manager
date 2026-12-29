@@ -86,21 +86,23 @@ body {
   padding-left: 6px;
   font-size: 12px;
 }
-.scorecard-digital-arrow {
+ .scorecard-digital-arrow {
   display: flex;
   min-width: 0;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 4px;
   padding: 4px 2px;
 }
-.scorecard-digital-choices {
+ .scorecard-digital-choices {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  white-space: nowrap;
 }
 .scorecard-digital-choices label {
   display: inline-flex;
@@ -117,6 +119,7 @@ body {
 .scorecard-digital-spot input { width: 12px; height: 12px; margin: 0; }
 .scorecard-digital-spot {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 3px;
   color: #247a67;
@@ -188,6 +191,7 @@ body {
     overflow: visible !important;
     visibility: visible !important;
   }
+  body:has(.scorecard-print-root) .scorecard-print-navigation { display: none !important; }
   .scorecard-print-root * { visibility: visible !important; box-shadow: none !important; }
   .scorecard-print-navigation,
   .scorecard-digital-table, .scorecard-legacy-lanes, .scorecard-print-actions, .scorecard-screen-only, .scorecard-arrow-entry,
