@@ -28,6 +28,7 @@ body {
 
 /* Compact scorecard output for browser PDF export and paper printing. */
 .scorecard-print-only { display: none; }
+.shared-scorecard-line { align-items: center; gap: 3mm; }
 .scorecard-final-score { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1.5rem; padding: 1rem; border: 2px solid #243b5a; border-radius: .75rem; color: #243b5a; font-weight: 700; }
 .scorecard-final-score strong { font-size: 1.75rem; font-weight: 800; }
 @media print {
@@ -47,6 +48,7 @@ body {
   .scorecard-print-target > header p { font-size: 7pt !important; }
   .scorecard-print-target > header h3 { font-size: 9pt !important; margin: 0 !important; }
   .scorecard-print-only { display: flex !important; }
+  .shared-scorecard-line { gap: 3mm; padding: 1.5mm 2mm; font-size: 8pt; }
   .scorecard-print-line { align-items: center; justify-content: space-between; gap: 3mm; padding: 1.5mm 2mm; font-size: 8pt; }
   .scorecard-print-total { display: flex !important; justify-content: flex-end; align-items: center; gap: 4mm; margin-top: 5mm; padding: 4mm 3mm; border: 2px solid #243b5a; color: #243b5a !important; break-inside: avoid; }
   .scorecard-print-total strong { font-size: 18pt; font-weight: 800; }
