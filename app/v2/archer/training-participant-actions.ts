@@ -89,7 +89,7 @@ export async function saveArcherTrainingParticipantArrowAction(data:FormData):Pr
     isSpot:result==="hit"&&isSpot,
    });
   }
- }catch{redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);}
+ }catch(reason){console.error("[archer-training-scorecard-impact-save]", reason);redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?erreur=enregistrement`);}
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles/${encodeURIComponent(scorecardId)}?enregistre=1`);
 }
 
