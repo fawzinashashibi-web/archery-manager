@@ -7,13 +7,24 @@ type Orientation = "portrait" | "landscape";
 export default function ScorecardPrintActions() {
   const [orientation, setOrientation] = useState<Orientation>("portrait");
 
+  function applyPageOrientation(value: Orientation) {
+    document.documentElement.dataset.scorecardOrientation = value;
+    let style = document.getElementById("scorecard-print-page-rule") as HTMLStyleElement | null;
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "scorecard-print-page-rule";
+      document.head.appendChild(style);
+    }
+    style.textContent = `@page { size: A5 ${value}; margin: 4mm; }`;
+  }
+
   function chooseOrientation(value: Orientation) {
     setOrientation(value);
-    document.documentElement.dataset.scorecardOrientation = value;
+    applyPageOrientation(value);
   }
 
   function openPrintDialog() {
-    document.documentElement.dataset.scorecardOrientation = orientation;
+    applyPageOrientation(orientation);
     window.focus();
     window.print();
   }
