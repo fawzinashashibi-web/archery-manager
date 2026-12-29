@@ -59,7 +59,6 @@ export default async function SharedScorecardPage({
     const key = [arrow.target_number, arrow.target_id].join(":");
     let group = groups.find((item) => item.key === key);
     if (!group) {
-      const target = snapshot.targets.find((item) => item.target.id === arrow.target_id);
       group = { key, targetId: arrow.target_id, targetNumber: arrow.target_number, marks: [] };
       groups.push(group);
     }
