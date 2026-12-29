@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(22);
+select extensions.plan(24);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -175,6 +175,21 @@ select extensions.is(
 select extensions.is(
  (select pg_catalog.jsonb_array_length(public.get_my_archer_training_participant_scorecard_shots((sc->>'id')::uuid)) from pg_catalog.jsonb_array_elements(public.get_my_archer_training_participant_scorecards((select id from copy_session))) sc where sc->>'course_id'=(select id::text from copied_course)),
  0,'the new score sheet starts without copied arrow marks'
+);
+
+select public.set_my_archer_training_mode((select id from copy_session),'collective');
+create temporary table collective_copy(id uuid);
+grant select,insert on collective_copy to authenticated;
+insert into collective_copy
+select public.duplicate_my_archer_training_course((select id from original_course),'Copie collective');
+
+select extensions.is(
+ pg_catalog.jsonb_array_length(public.get_my_archer_training_courses((select id from copy_session))),
+ 3,'collective sessions can duplicate a course as another shared programme course'
+);
+select extensions.is(
+ (select item->'configuration_snapshot'->'course'->>'name' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from collective_copy)),
+ 'Copie collective','collective course duplication keeps its requested independent name'
 );
 select extensions.throws_ok(
  $$select public.duplicate_my_archer_training_course((select id from original_course),'   ')$$,
