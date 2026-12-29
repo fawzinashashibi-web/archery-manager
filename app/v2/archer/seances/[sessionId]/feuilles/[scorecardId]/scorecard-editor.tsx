@@ -128,7 +128,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <input type="hidden" name="target_position_id" value={lane.positionId} />
                           <input type="hidden" name="shot_number" value={arrow.shotNumber} />
                           <input type="hidden" name="animal_round" value={lane.isAnimalRound ? "true" : "false"} />
-                          {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence)} /> : null}
+                          {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence.slice(0, animalSequence.findIndex((item) => item.target_id === lane.targetId && (item.target_component_id ?? "") === (lane.componentId || "") && (item.target_position_id ?? "") === (lane.positionId || "") && item.shot_number === arrow.shotNumber) + 1))} /> : null}
                           <div className="scorecard-digital-choices">
                             {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).sort((a, b) => (b.pointsByShot[arrow.shotNumber - 1] ?? 0) - (a.pointsByShot[arrow.shotNumber - 1] ?? 0)).map((zone) => (
                               <label key={zone.id} title={labelForZone(zone)}><input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} /> {zone.pointsByShot[arrow.shotNumber - 1]}</label>
@@ -182,7 +182,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <input type="hidden" name="target_position_id" value={lane.positionId} />
                           <input type="hidden" name="shot_number" value={arrow.shotNumber} />
                           <input type="hidden" name="animal_round" value={lane.isAnimalRound ? "true" : "false"} />
-                          {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence)} /> : null}
+                          {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence.slice(0, animalSequence.findIndex((item) => item.target_id === lane.targetId && (item.target_component_id ?? "") === (lane.componentId || "") && (item.target_position_id ?? "") === (lane.positionId || "") && item.shot_number === arrow.shotNumber) + 1))} /> : null}
                           <div className="flex flex-row flex-wrap items-center gap-2"><h5 className="whitespace-nowrap text-sm font-semibold">Flèche {arrow.sequenceNumber}</h5><p className="whitespace-nowrap text-xs text-slate-500">{selected === "miss" ? "Miss · 0 pt" : selectedZone ? `${selectedPoints} pt` : "—"}</p></div>
                           <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label={`Score de la flèche ${arrow.sequenceNumber}`}>
                             <label className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border bg-white px-2 py-1.5 text-xs">
