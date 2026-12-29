@@ -79,8 +79,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
         return (
           <article key={targetId} className={`scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white ${targetIndex === Math.ceil(targetGroups.length / 2) ? "scorecard-compact-page-two" : ""}`}>
             <header className="border-b bg-slate-50 p-3 scorecard-screen-only">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cible {targetLanes[0].targetNumber}</p>
-              <h3 className="font-bold">{targetLanes[0].targetName}</h3>
+              <p className="text-sm font-semibold">Cible {targetLanes[0].targetNumber}</p>
             </header>
             {targetLanes.map((lane) => {
               const animalSequence = targetLanes.flatMap((sequenceLane) => sequenceLane.arrows.map((sequenceArrow) => ({
@@ -96,7 +95,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
               return (
                 <section key={`${lane.componentId}:${lane.positionId}`} className="border-b last:border-b-0">
                   {lane.photoUrl ? <div className="p-3 scorecard-photo"><Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain" /></div> : null}
-                  {lane.label !== "Cible simple" ? <h4 className="px-3 pt-3 text-sm font-semibold">{lane.label}</h4> : <h4 className="px-3 pt-3 text-sm font-semibold">Cible</h4>}
+                  {lane.componentId ? <h4 className="px-3 pt-3 text-sm font-semibold">Composant {targetLanes[0].targetNumber}.{componentGroups.findIndex(([id]) => id === lane.componentId) + 1}</h4> : null}
                   <div className="divide-y">
                     {lane.arrows.map((arrow) => {
                       const selected = arrow.result === "miss" ? "miss" : arrow.hitZoneId;
