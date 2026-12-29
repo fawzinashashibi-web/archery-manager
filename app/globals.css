@@ -116,6 +116,16 @@ body {
   }
   .scorecard-print-root > .v2-auth-card > header dt { display: inline !important; }
   .scorecard-print-root > .v2-auth-card > header dd { display: inline !important; margin-left: 1mm !important; }
+  .scorecard-print-line {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2mm;
+    padding: 1mm 0;
+    font-size: 6.5pt;
+    break-inside: avoid;
+  }
+  .shared-scorecard-line { display: flex !important; flex-wrap: wrap; gap: 1mm 3mm; padding: 1mm 0; font-size: 6.5pt; }
   .scorecard-print-target {
     margin: 0 !important;
     padding: 0 !important;
