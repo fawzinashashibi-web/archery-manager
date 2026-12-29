@@ -55,12 +55,12 @@ export default async function SharedScorecardPage({
     marks, validatedTargetCount: payload.scorecard.validated_target_count ?? undefined,
   });
 
-  const targetGroups = payload.arrows.reduce<Array<{ key: string; targetId: string; targetNumber: number; label: string; marks: SharedPayload["arrows"] }>>((groups, arrow) => {
+  const targetGroups = payload.arrows.reduce<Array<{ key: string; targetId: string; targetNumber: number; marks: SharedPayload["arrows"] }>>((groups, arrow) => {
     const key = [arrow.target_number, arrow.target_id].join(":");
     let group = groups.find((item) => item.key === key);
     if (!group) {
       const target = snapshot.targets.find((item) => item.target.id === arrow.target_id);
-      group = { key, targetId: arrow.target_id, targetNumber: arrow.target_number, label: target?.target.name ?? "Cible", marks: [] };
+      group = { key, targetId: arrow.target_id, targetNumber: arrow.target_number, marks: [] };
       groups.push(group);
     }
     group.marks.push(arrow);
@@ -100,16 +100,15 @@ export default async function SharedScorecardPage({
           {targetGroups.map((group) => (
             <article className="scorecard-print-target rounded-lg border border-slate-200 p-3" key={group.key}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong>{group.targetNumber}. {group.label}</strong>
+                <strong>Cible {group.targetNumber}</strong>
                 <span className="text-sm font-semibold">Score cible : {group.score} pt</span>
               </div>
               <div className="shared-scorecard-line mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
                 {group.marks.map((mark) => {
                   const target = snapshot.targets.find((item) => item.target.id === mark.target_id);
-                  const component = target?.components.find((item) => item.component.id === mark.target_component_id)?.component.name;
-                  const position = target?.positions.find((item) => item.id === mark.target_position_id)?.code;
-                  const detail = component ?? "";
-                  return <span key={mark.id}>F{mark.shot_number} : {mark.result === "miss" ? "Manqué" : mark.result === "not_shot" ? "Non tirée" : mark.zone_code ?? "Touché"}{detail ? " · " + detail : ""}{mark.is_spot ? " · Spot" : ""}</span>;
+                  const componentIndex = target?.components.findIndex((item) => item.component.id === mark.target_component_id) ?? -1;
+                  const componentLabel = componentIndex >= 0 ? ` · Composant ${group.targetNumber}.${componentIndex + 1}` : "";
+                  return <span key={mark.id}>F{mark.shot_number} : {mark.result === "miss" ? "Manqué" : mark.result === "not_shot" ? "Non tirée" : mark.zone_code ?? "Touché"}{componentLabel}{mark.is_spot ? " · Spot" : ""}</span>;
                 })}
               </div>
             </article>
@@ -118,6 +117,7 @@ export default async function SharedScorecardPage({
         <div className="scorecard-final-score scorecard-print-total">
           <span>Score final</span>
           <strong>{summary.scoreTotal} pt</strong>
+          <span className="scorecard-final-spots">Nombre de spots : <strong>{summary.spotCount}</strong></span>
         </div>
         {query.copie !== "1" ? <p className="scorecard-screen-only mt-3 text-sm text-slate-600">Cette fiche est proposée en consultation. Pour la conserver dans vos Activités, revenez à la notification et choisissez « Ajouter à mes Activités ».</p> : <p className="scorecard-screen-only mt-3 text-sm text-slate-600">Copie personnelle enregistrée dans vos Activités. La fiche originale du marqueur reste indépendante.</p>}
       </section>
