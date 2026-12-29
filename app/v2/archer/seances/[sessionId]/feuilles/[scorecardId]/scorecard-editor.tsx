@@ -62,8 +62,8 @@ export default function ArcherTrainingParticipantScorecardEditor({
         cumulativeScore += targetScore;
         const targetCumulative = cumulativeScore;
         return (
-          <article key={targetId} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <header className="border-b bg-slate-50 p-3">
+          <article key={targetId} className="scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <header className="border-b bg-slate-50 p-3 scorecard-screen-only">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cible {targetLanes[0].targetNumber}</p>
               <h3 className="font-bold">{targetLanes[0].targetName}</h3>
             </header>
@@ -80,7 +80,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 : lane.arrows.reduce((sum, arrow) => sum + arrowPoints(lane, arrow.shotNumber), 0);
               return (
                 <section key={`${lane.componentId}:${lane.positionId}`} className="border-b last:border-b-0">
-                  {lane.photoUrl ? <div className="p-3"><Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain" /></div> : null}
+                  {lane.photoUrl ? <div className="p-3 scorecard-photo"><Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain" /></div> : null}
                   {lane.label !== "Cible simple" ? <h4 className="px-3 pt-3 text-sm font-semibold">{lane.label}</h4> : <h4 className="px-3 pt-3 text-sm font-semibold">Cible</h4>}
                   <div className="divide-y">
                     {lane.arrows.map((arrow) => {
@@ -89,7 +89,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                       const selectedPoints = selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
                       const maxPoints = Math.max(0, ...lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0));
                       return (
-                        <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="grid gap-3 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_minmax(100px,0.5fr)] lg:items-center">
+                        <form key={arrow.shotNumber} action={saveArcherTrainingParticipantArrowAction} className="scorecard-arrow-entry grid gap-3 p-3 lg:grid-cols-[minmax(100px,0.65fr)_minmax(0,3fr)_minmax(100px,0.5fr)] lg:items-center">
                           <input type="hidden" name="session_id" value={sessionId} />
                           <input type="hidden" name="scorecard_id" value={scorecardId} />
                           <input type="hidden" name="target_id" value={lane.targetId} />
@@ -128,6 +128,15 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 </section>
               );
             })}
+            <div className="scorecard-print-only scorecard-print-line">
+              <span>Cible {targetLanes[0].targetNumber}</span>
+              <strong>{targetLanes.map((lane) => {
+                const laneScore = scoreAggregation === "first_hit"
+                  ? (firstHit?.lane === lane ? firstHit.points : 0)
+                  : lane.arrows.reduce((sum, arrow) => sum + arrowPoints(lane, arrow.shotNumber), 0);
+                return (lane.label === "Cible simple" ? "Total" : lane.label) + ": " + laneScore + " pt";
+              }).join(" · ")}</strong>
+            </div>
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
               <p className="text-sm font-semibold">Score cible : {targetScore} pt · Cumul : {targetCumulative} pt · {spots} spot(s)</p>
               {validatedTargetIds.includes(targetId) ? (
@@ -145,6 +154,10 @@ export default function ArcherTrainingParticipantScorecardEditor({
           </article>
         );
       })}
+      <div className="scorecard-print-only scorecard-print-total">
+        <span>Score final</span>
+        <strong>{cumulativeScore} pt</strong>
+      </div>
       {lanes.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-slate-600">Aucune voie de comptabilisation n’a été définie sur ce parcours.</p> : null}
     </section>
   );
