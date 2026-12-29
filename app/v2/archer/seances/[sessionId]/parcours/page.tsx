@@ -9,6 +9,7 @@ import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
 import ArcherTrainingRuleTemplateLibrary from "./rule-template-library";
+import ArcherTrainingRuleTemplateBuilder from "./rule-template-builder";
 import { listMyArcherTrainingRuleTemplates } from "@/lib/v2/archer/rule-template-service";
 import type { TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 import { duplicateArcherTrainingCourseAction, deleteArcherTrainingCourseAction } from "./actions";
@@ -17,7 +18,7 @@ export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; modifie?: string; modifier?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; ajouter_cibles?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; modifie?: string; modifier?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; ajouter_cibles?: string; creer_format?: string; erreur?: string }>;
 }) {
   await connection();
   await requireCurrentAccount();
@@ -141,7 +142,14 @@ export default async function ArcherTrainingCoursesPage({
               <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
             </div>
           </aside>
-          <div className="min-w-0 space-y-4">
+          <div id="zone-principale" className="min-w-0 space-y-4">
+            {query.creer_format === "1" ? (
+              <section id="nouveau-parcours" className="min-w-0 space-y-4">
+                <Link className="inline-flex text-sm font-medium text-blue-700 underline" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
+                <ArcherTrainingRuleTemplateBuilder sessionId={sessionId} templates={templates}/>
+              </section>
+            ) : (
+              <>
             <div id="nouveau-parcours">
               {editingCourse && editingSnapshot?.rulesetSnapshot ? (
                 <>
@@ -219,6 +227,8 @@ export default async function ArcherTrainingCoursesPage({
             </>
           );
         })}
+              </>
+            )}
           </div>
         </div>
       </section>
