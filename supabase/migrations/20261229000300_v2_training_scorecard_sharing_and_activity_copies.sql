@@ -72,6 +72,9 @@ begin
   select * into v_session from public.archer_training_sessions
   where id=v_scorecard.session_id and account_id=v_actor;
   if not found or v_course.id is null then raise exception 'Training course not found' using errcode='42501'; end if;
+  if v_session.training_mode<>'collective' then
+    raise exception 'Only collective-training score sheets can be offered to another Archer' using errcode='22023';
+  end if;
 
   select pg_catalog.jsonb_build_object(
     'session',pg_catalog.jsonb_build_object(
