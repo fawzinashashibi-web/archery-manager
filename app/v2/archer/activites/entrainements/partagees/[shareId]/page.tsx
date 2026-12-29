@@ -108,7 +108,7 @@ export default async function SharedScorecardPage({
                   const target = snapshot.targets.find((item) => item.target.id === mark.target_id);
                   const component = target?.components.find((item) => item.component.id === mark.target_component_id)?.component.name;
                   const position = target?.positions.find((item) => item.id === mark.target_position_id)?.code;
-                  const detail = [component, position ? "Voie " + position : null].filter(Boolean).join(" · ");
+                  const detail = component ?? "";
                   return <span key={mark.id}>F{mark.shot_number} : {mark.result === "miss" ? "Manqué" : mark.result === "not_shot" ? "Non tirée" : mark.zone_code ?? "Touché"}{detail ? " · " + detail : ""}{mark.is_spot ? " · Spot" : ""}</span>;
                 })}
               </div>
