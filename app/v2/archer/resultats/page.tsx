@@ -61,9 +61,9 @@ async function ArcherResultsContent({ searchParams }: { searchParams: Promise<{ 
                   {session.arrows_shot!==null ? ` · ${session.arrows_shot} flèche(s)` : ""}
                 </p> : <p className="text-sm">Aucun résultat chiffré pour cette séance.</p>}
                 <div className="v2-org-card">
-                  <h4>Parcours et cibles</h4>
-                  <p>La composition des parcours est propre à cette séance et sera figée dans son instantané.</p>
-                  <Link className="v2-org-edit-link" href={`/v2/archer/seances/${session.id}/parcours`}>Consulter les parcours de cette séance <span aria-hidden="true">→</span></Link>
+                  <h4>Informations &amp; Gestion</h4>
+                  <p>Consultez les informations de la séance et gérez ses participants, parcours, cibles et feuilles de marque.</p>
+                  <Link className="v2-org-edit-link" href={`/v2/archer/seances/${session.id}`}>Consulter les informations &amp; gérer cette séance <span aria-hidden="true">→</span></Link>
                 </div>
                     </li>
             ))}
