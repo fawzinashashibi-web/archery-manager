@@ -93,7 +93,7 @@ export default function ArcherTrainingCourseEditor({
   }, [appendCourse, editCourse, clearDraft, draftKey]);
 
   useEffect(() => {
-    if (!draftReady || appendCourse || editCourse || clearDraft) return;
+    if (!draftReady || appendCourse || editCourse) return;
     try {
       window.localStorage.setItem(draftKey, JSON.stringify({
         courseName, courseDescription, regulation, preset, selectedTemplateId,
@@ -105,6 +105,16 @@ export default function ArcherTrainingCourseEditor({
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
   }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
+
+  useEffect(() => {
+    const fixedCountValid = targetMode !== "fixed" || (Boolean(targetCount) && Number(targetCount) >= 1 && targets.length === Number(targetCount));
+    const formatValid = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
+    const ready = !appendCourse && !saving && Boolean(courseName.trim()) && formatValid && rulesValidated
+      && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid;
+    window.dispatchEvent(new CustomEvent("archery-manager:course-draft-update", {
+      detail: { name: courseName, targetCount: targets.length, ready },
+    }));
+  }, [courseName, targets, regulation, activeTemplateSnapshot, selectedFormatId, preset, rulesValidated, targetMode, targetCount, saving, appendCourse]);
 
   async function uploadPhoto(file: File | undefined, targetIndex: number, componentIndex?: number) {
     if (!file) return;
@@ -305,6 +315,7 @@ export default function ArcherTrainingCourseEditor({
 
   return (
     <form
+      id="training-course-editor-form"
       className="min-w-0 w-full max-w-full space-y-5 overflow-x-hidden rounded-xl border border-slate-200 bg-white p-3 sm:p-5"
       action={async (formData) => {
         setSaving(true);
@@ -473,7 +484,7 @@ export default function ArcherTrainingCourseEditor({
                 </label>
                 {target.components.map((component, componentIndex) => (
                   <div key={componentIndex} className="grid items-center gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[3.5rem_minmax(0,1fr)_minmax(12rem,0.8fr)]">
-                    <span className="text-sm font-medium">N° {componentIndex + 1}</span>
+                    <span className="text-sm font-medium">{(appendCourse?.targetCount ?? 0) + index + 1}.{componentIndex + 1}</span>
                     <label className="min-w-0 space-y-1 text-sm">Nom du composant (facultatif)
                       <input value={component.name} onChange={(event) => updateComponent(index, componentIndex, { name: event.target.value })} placeholder="Nom du composant" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" />
                     </label>
@@ -533,9 +544,13 @@ export default function ArcherTrainingCourseEditor({
       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
         Les règles et le barème sont figés dans le parcours enregistré. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
-      <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || !rulesValidated || !courseName.trim() || targets.length === 0 || targets.some((target) => !target.validated) || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1 || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-        {saving ? "Enregistrement…" : appendCourse ? "Ajouter ces cibles au parcours" : "Valider le parcours"}
-      </button>
+      {appendCourse ? (
+        <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || !rulesValidated || targets.length === 0 || targets.some((target) => !target.validated)} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+          {saving ? "Enregistrement…" : "Ajouter ces cibles au parcours"}
+        </button>
+      ) : (
+        <p className="text-sm text-slate-600">Lorsque toutes les cibles seront validées, utilisez le bouton « Valider le parcours » dans la colonne de gauche.</p>
+      )}
       </> : null}
     </form>
   );
