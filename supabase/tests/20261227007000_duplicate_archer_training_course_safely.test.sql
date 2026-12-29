@@ -75,6 +75,10 @@ select pg_catalog.jsonb_build_object(
   ))
  ))
 );
+-- Simulate a stale trailing target row: the declared fixed count remains one.
+update original_snapshot
+set payload=pg_catalog.jsonb_set(payload,'{targets}',payload->'targets'||payload->'targets');
+
 insert into original_course
 select public.save_my_archer_training_course(
  (select id from copy_session),1,'Parcours original',(select payload from original_snapshot)
