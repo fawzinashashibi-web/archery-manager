@@ -11,13 +11,13 @@ import ArcherTrainingCourseEditor from "./course-editor";
 import ArcherTrainingRuleTemplateLibrary from "./rule-template-library";
 import { listMyArcherTrainingRuleTemplates } from "@/lib/v2/archer/rule-template-service";
 import type { TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
-import { validateArcherTrainingOpenCourseTargetCountAction, duplicateArcherTrainingCourseAction, renameArcherTrainingCourseAction, reorderArcherTrainingCoursesAction, deleteArcherTrainingCourseAction } from "./actions";
+import { duplicateArcherTrainingCourseAction, deleteArcherTrainingCourseAction } from "./actions";
 
 export default async function ArcherTrainingCoursesPage({
   params, searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; modifie?: string; modifier?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; erreur?: string }>;
+  searchParams: Promise<{ nombre_final_valide?: string; ordre_modifie?: string; renomme?: string; duplique?: string; supprime?: string; enregistre?: string; modifie?: string; modifier?: string; "cibles-ajoutees"?: string; "modele-enregistre"?: string; "modele-supprime"?: string; ajouter_cibles?: string; erreur?: string }>;
 }) {
   await connection();
   await requireCurrentAccount();
@@ -117,6 +117,7 @@ export default async function ArcherTrainingCoursesPage({
                     <a href={`#parcours-${course.id}`} className="block break-words text-sm font-semibold text-slate-900 hover:underline">{course.course_order}. {course.course_name}</a>
                     <p className="mt-1 text-xs text-slate-500">{course.configuration_snapshot.targets.length} cible(s) · {course.configuration_snapshot.course.targetMode === "open" ? "nombre libre" : "nombre défini"}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
+                      {course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null ? <a href={`/v2/archer/seances/${sessionId}/parcours?ajouter_cibles=${course.id}#nouveau-parcours`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Ajouter des cibles</a> : null}
                       <a href={`/v2/archer/seances/${sessionId}/parcours?modifier=${course.id}#nouveau-parcours`} className="rounded border border-slate-300 px-2 py-1 text-xs font-medium">Modifier</a>
                       {session.training_mode === "individual" ? <form action={duplicateArcherTrainingCourseAction}>
                         <input type="hidden" name="session_id" value={sessionId}/>
@@ -171,7 +172,7 @@ export default async function ArcherTrainingCoursesPage({
                     }}
                   />
                 </>
-              ) : (
+              ) : !query.ajouter_cibles ? (
                 <ArcherTrainingCourseEditor
                   sessionId={sessionId}
                   sessionDate={session.training_date}
@@ -180,9 +181,9 @@ export default async function ArcherTrainingCoursesPage({
                   initialPhotoUrls={photoUrls}
                   clearDraft={query.enregistre === "1"}
                 />
-              )}
+              ) : null}
             </div>
-            {courses.filter((course) => course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
+            {courses.filter((course) => course.id === query.ajouter_cibles && course.configuration_snapshot.course.targetMode === "open" && course.validated_target_count === null).map((course) => {
           const snapshot = course.configuration_snapshot;
           const formatId = snapshot.course.shootingFormatId;
           const selectedFormat = snapshot.rulesetSnapshot?.configuration.shootingFormats?.find((format) => format.id === formatId);
@@ -195,6 +196,8 @@ export default async function ArcherTrainingCoursesPage({
           const regulation = federationId === "fed-ffta" ? "fed-ffta" : federationId === "fed-fftl" ? "fed-fftl" : "amical";
           if (!snapshot.rulesetSnapshot || !preset) return null;
           return (
+            <>
+            <Link className="mb-3 inline-flex text-sm font-medium text-blue-700 underline" href={`/v2/archer/seances/${sessionId}/parcours`}>← Annuler l’ajout de cibles</Link>
             <ArcherTrainingCourseEditor
               key={"append-" + course.id}
               sessionId={sessionId}
@@ -215,6 +218,7 @@ export default async function ArcherTrainingCoursesPage({
               }}
               templates={templates}
             />
+            </>
           );
         })}
           </div>
