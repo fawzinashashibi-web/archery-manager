@@ -130,10 +130,10 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <input type="hidden" name="animal_round" value={lane.isAnimalRound ? "true" : "false"} />
                           {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence)} /> : null}
                           <div className="scorecard-digital-choices">
-                            <label><input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} /> 0</label>
                             {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).sort((a, b) => (b.pointsByShot[arrow.shotNumber - 1] ?? 0) - (a.pointsByShot[arrow.shotNumber - 1] ?? 0)).map((zone) => (
                               <label key={zone.id} title={labelForZone(zone)}><input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} /> {zone.pointsByShot[arrow.shotNumber - 1]}</label>
                             ))}
+                            <label><input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} /> 0</label>
                           </div>
                           {(lane.isAnimalRound || lane.isTwoShoot) ? (
                             <label className="scorecard-digital-spot" title="Spot">
