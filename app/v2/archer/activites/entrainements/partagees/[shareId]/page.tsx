@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { calculateArcherTrainingScorecard, type ArcherTrainingScorecardMark } from "@/lib/v2/archer/training-scorecard-calculation";
-import { TrainingScorecardHeader } from "@/lib/v2/shared/training-scorecard-header";
+import TrainingScorecardHeader from "@/lib/v2/shared/training-scorecard-header";
 import ScorecardPrintActions from "@/app/v2/archer/seances/[sessionId]/feuilles/[scorecardId]/scorecard-print-actions";
 import type { ActivityCourseSnapshot } from "@/lib/models";
 
