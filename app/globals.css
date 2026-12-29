@@ -48,9 +48,6 @@ body {
 .scorecard-marker-line { margin-top: 2mm; font-size: 8pt; font-weight: 700; }
 .scorecard-marker-line span { font-weight: 400; }
 
-@page scorecard-portrait { size: A5 portrait; margin: 4mm; }
-@page scorecard-landscape { size: A5 landscape; margin: 4mm; }
-
 @media print {
   @page { size: A5 portrait; margin: 4mm; }
   html, body {
@@ -61,8 +58,16 @@ body {
     color: #111827 !important;
   }
   body { display: block !important; font-size: 7pt; }
-  .scorecard-print-root {
-    page: scorecard-portrait;
+  .scorecard-print-root.v2-shell {
+    display: block !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     display: block !important;
     position: static !important;
     width: 100% !important;
@@ -74,7 +79,6 @@ body {
     overflow: visible !important;
     visibility: visible !important;
   }
-  html[data-scorecard-orientation="landscape"] .scorecard-print-root { page: scorecard-landscape; }
   .scorecard-print-root > .v2-auth-card {
     display: block !important;
     width: 100% !important;
