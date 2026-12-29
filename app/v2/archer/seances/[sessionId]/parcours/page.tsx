@@ -108,7 +108,7 @@ export default async function ArcherTrainingCoursesPage({
           <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="font-semibold">Parcours ({courses.length})</h2>
-              <a href="#nouveau-parcours" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Ajouter</a>
+              <a href={`/v2/archer/seances/${sessionId}/parcours#nouveau-parcours`} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-medium text-white">Ajouter</a>
             </div>
             {courses.length === 0 ? <p className="text-sm text-slate-500">Aucun parcours enregistré.</p> : (
               <ol className="space-y-2">
