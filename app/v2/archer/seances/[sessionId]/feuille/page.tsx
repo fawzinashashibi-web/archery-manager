@@ -92,6 +92,7 @@ export default async function ArcherTrainingScorecardPage({
    <Link className="v2-auth-brand scorecard-back-link" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
    <ScorecardPrintActions/>
    <TrainingScorecardHeader sessionTitle={session.title} trainingDate={session.training_date} plannedStartAt={session.planned_start_at} plannedEndAt={session.planned_end_at} location={session.location} courseName={selected.course_name}/>
+   {selected.equipment_confirmed_at ? <p className="scorecard-print-only text-xs">Type d’arc : {selected.bow_type ?? "Non renseigné"} · Viseur : {selected.sight_used === null ? "Non renseigné" : selected.sight_used ? "Avec viseur" : "Sans viseur"}</p> : null}
    {query["nombre-final-valide"]==="1" ? <p role="status" className="my-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Le nombre final de cibles de ce parcours a été validé.</p> : null}
    {query.erreur ? <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Impossible de valider ce nombre final. Vérifiez les impacts enregistrés et le nombre de cibles.</p> : null}
    <p className="text-sm text-slate-600">Chaque flèche est associée à une cible, un composant physique éventuel, une voie et une zone d’impact. Les points sont calculés automatiquement avec le moteur de score V1 et le barème figé dans le parcours.</p>
