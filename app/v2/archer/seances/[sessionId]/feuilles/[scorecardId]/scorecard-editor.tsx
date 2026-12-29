@@ -106,7 +106,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                               Miss · 0
                             </label>
                             {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).map((zone) => (
-                              <label key={zone.id} className="flex cursor-pointer items-center gap-1 rounded border bg-white px-2 py-1.5 text-xs">
+                              <label key={zone.id} className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border bg-white px-2 py-1.5 text-xs">
                                 <input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
                                 {labelForZone(zone)} · {zone.pointsByShot[arrow.shotNumber - 1]} pt
                               </label>
