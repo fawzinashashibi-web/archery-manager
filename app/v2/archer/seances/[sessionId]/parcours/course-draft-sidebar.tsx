@@ -11,14 +11,16 @@ type DraftState = {
 export default function ArcherTrainingCourseDraftSidebar({
   initialName = "",
   initialTargetCount = 0,
+  initialReady = false,
 }: {
   initialName?: string;
   initialTargetCount?: number;
+  initialReady?: boolean;
 }) {
   const [draft, setDraft] = useState<DraftState>({
     name: initialName,
     targetCount: initialTargetCount,
-    ready: false,
+    ready: initialReady,
   });
 
   useEffect(() => {
