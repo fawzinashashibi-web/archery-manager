@@ -109,7 +109,7 @@ $$;
 
 
 revoke all on function public.save_my_archer_training_participant_arrow(uuid,integer,uuid,uuid,uuid,integer,text,text,text,boolean) from public,anon,authenticated,service_role;
-grant execute on function public.save_my_archer_training_participant_arrow(uuid,integer,uuid,uuid,uuid,integer,text,uuid,text,boolean) to authenticated;
+grant execute on function public.save_my_archer_training_participant_arrow(uuid,integer,uuid,uuid,uuid,integer,text,text,text,boolean) to authenticated;
 
 
 
@@ -125,7 +125,7 @@ returns integer
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare
  v_actor uuid:=auth.uid();
  v_snapshot jsonb;
@@ -242,10 +242,16 @@ begin
      select 1 from pg_catalog.jsonb_array_elements(v_target->'components') c
      where c->'component'->>'id'=v_component_id::text
     )
-    or not exists(
-     select 1 from pg_catalog.jsonb_array_elements(v_target->'componentPositions') cp
-     where cp->>'targetComponentId'=v_component_id::text
-      and cp->>'targetPositionId'=v_position_id::text
+    or (
+     (v_position_id is not null and not exists(
+      select 1 from pg_catalog.jsonb_array_elements(v_target->'componentPositions') cp
+      where cp->>'targetComponentId'=v_component_id::text
+       and cp->>'targetPositionId'=v_position_id::text
+     ))
+     or (v_position_id is null and exists(
+      select 1 from pg_catalog.jsonb_array_elements(v_target->'componentPositions') cp
+      where cp->>'targetComponentId'=v_component_id::text
+     ))
     ) then
     raise exception 'Invalid composite-target lane in Animal Round sequence' using errcode='22023';
    end if;
@@ -304,11 +310,8 @@ begin
 
  return v_saved;
 end;
-$;
+$$;
 
 
-revoke all on function public.save_my_archer_training_animal_round_sequence(uuid,jsonb) from public,anon,authenticated,service_role;
-grant execute on function public.save_my_archer_training_animal_round_sequence(uuid,jsonb) to authenticated;
 
-
-commit;
+commit;commit;
