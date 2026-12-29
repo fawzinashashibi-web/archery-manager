@@ -24,3 +24,29 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+
+/* Compact scorecard output for browser PDF export and paper printing. */
+.scorecard-print-only { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  html, body { background: #fff !important; color: #111827 !important; }
+  body { font-size: 9pt; }
+  .scorecard-print-actions, .scorecard-screen-only, .scorecard-arrow-entry,
+  .scorecard-photo, .scorecard-back-link, button, form { display: none !important; }
+  .scorecard-print-root, .scorecard-print-root main, .scorecard-print-root section,
+  .scorecard-print-root article { box-shadow: none !important; }
+  .scorecard-print-root { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .scorecard-print-root .v2-auth-card { border: 0 !important; padding: 0 !important; }
+  .scorecard-print-root .v2-org-card { margin: 0 0 5mm !important; padding: 3mm !important; break-inside: avoid; }
+  .scorecard-print-root header { break-inside: avoid; }
+  .scorecard-print-target { margin: 0 0 2mm !important; border: 1px solid #cbd5e1 !important; border-radius: 2mm !important; break-inside: avoid; }
+  .scorecard-print-target > header { padding: 1.5mm 2mm !important; background: #f1f5f9 !important; }
+  .scorecard-print-target > header p { font-size: 7pt !important; }
+  .scorecard-print-target > header h3 { font-size: 9pt !important; margin: 0 !important; }
+  .scorecard-print-only { display: flex !important; }
+  .scorecard-print-line { align-items: center; justify-content: space-between; gap: 3mm; padding: 1.5mm 2mm; font-size: 8pt; }
+  .scorecard-print-total { display: flex !important; justify-content: flex-end; align-items: center; gap: 4mm; margin-top: 5mm; padding: 4mm 3mm; border: 2px solid #243b5a; color: #243b5a !important; break-inside: avoid; }
+  .scorecard-print-total strong { font-size: 18pt; font-weight: 800; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
