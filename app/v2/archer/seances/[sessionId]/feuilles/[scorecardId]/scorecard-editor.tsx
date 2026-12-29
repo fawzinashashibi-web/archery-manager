@@ -129,7 +129,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
               );
             })}
             <div className="scorecard-print-only scorecard-print-line">
-              <span>Cible {targetLanes[0].targetNumber}</span>
+              <span>Cible {targetLanes[0].targetNumber} · {targetLanes[0].targetName}</span>
               <strong>{targetLanes.map((lane) => {
                 const laneScore = scoreAggregation === "first_hit"
                   ? (firstHit?.lane === lane ? firstHit.points : 0)
@@ -137,7 +137,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 return (lane.label === "Cible simple" ? "Total" : lane.label) + ": " + laneScore + " pt";
               }).join(" · ")}</strong>
             </div>
-            <footer className="flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
+            <footer className="scorecard-screen-only flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
               <p className="text-sm font-semibold">Score cible : {targetScore} pt · Cumul : {targetCumulative} pt · {spots} spot(s)</p>
               {validatedTargetIds.includes(targetId) ? (
                 <span className="rounded bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">✓ Validée</span>
@@ -154,7 +154,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
           </article>
         );
       })}
-      <div className="scorecard-print-only scorecard-print-total">
+      <div className="scorecard-final-score scorecard-print-total">
         <span>Score final</span>
         <strong>{cumulativeScore} pt</strong>
       </div>
