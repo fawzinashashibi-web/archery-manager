@@ -128,14 +128,30 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 </section>
               );
             })}
-            <div className="scorecard-print-only scorecard-print-line">
-              <span>Cible {targetLanes[0].targetNumber} · {targetLanes[0].targetName}</span>
-              <strong>{targetLanes.map((lane) => {
-                const laneScore = scoreAggregation === "first_hit"
-                  ? (firstHit?.lane === lane ? firstHit.points : 0)
-                  : lane.arrows.reduce((sum, arrow) => sum + arrowPoints(lane, arrow.shotNumber), 0);
-                return (lane.label === "Cible simple" ? "Total" : lane.label) + ": " + laneScore + " pt";
-              }).join(" · ")}</strong>
+            <div className="scorecard-print-only scorecard-compact-row">
+              <strong className="scorecard-compact-target">{targetLanes[0].targetNumber}</strong>
+              <div className="scorecard-compact-arrows">
+                {targetLanes.flatMap((lane) => lane.arrows.map((arrow) => {
+                  const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
+                  const selectedValue = arrow.result === "miss" ? 0 : selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
+                  const selectedLabel = arrow.result === "miss" ? "M" : selectedZone ? labelForZone(selectedZone) : "—";
+                  const choices = [
+                    ...lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0)
+                      .map((zone) => ({ label: labelForZone(zone), points: zone.pointsByShot[arrow.shotNumber - 1] ?? 0, selected: zone.id === arrow.hitZoneId })),
+                    { label: "M", points: 0, selected: arrow.result === "miss" },
+                  ];
+                  return (
+                    <span className="scorecard-compact-arrow" key={lane.componentId + ":" + lane.positionId + ":" + arrow.shotNumber}>
+                      <small>F{arrow.sequenceNumber}</small>
+                      <span>{choices.map((choice, index) => <span key={choice.label + index} className={choice.selected ? "scorecard-choice is-selected" : "scorecard-choice"}>{choice.points}</span>)}</span>
+                      <em>{selectedLabel} {selectedValue}</em>
+                    </span>
+                  );
+                }))}
+              </div>
+              <strong className="scorecard-compact-total">{targetScore} pt</strong>
+              <strong className="scorecard-compact-total">{targetCumulative} pt</strong>
+              <span className="scorecard-compact-spot">{spots > 0 ? "☑ Spot" : "□ Spot"}</span>
             </div>
             <footer className="scorecard-screen-only flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
               <p className="text-sm font-semibold">Score cible : {targetScore} pt · Cumul : {targetCumulative} pt · {spots} spot(s)</p>
