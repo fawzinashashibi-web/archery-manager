@@ -54,3 +54,33 @@ body {
   .scorecard-print-total strong { font-size: 18pt; font-weight: 800; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
+
+
+/* Compact score rows for Animal Round and Two-shoot print/PDF layouts. */
+.scorecard-compact-row { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  .scorecard-compact-row {
+    display: grid !important;
+    grid-template-columns: 9mm minmax(0, 1fr) 15mm 15mm 13mm;
+    align-items: center;
+    gap: 2mm;
+    width: 100%;
+    padding: 1.4mm 1mm;
+    border-bottom: 1px solid #d7dee8;
+    font-size: 7.5pt;
+    break-inside: avoid;
+  }
+  .scorecard-compact-target { font-size: 9pt; }
+  .scorecard-compact-arrows { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm 3mm; min-width: 0; }
+  .scorecard-compact-arrow { display: inline-flex; align-items: center; gap: 1mm; white-space: nowrap; }
+  .scorecard-compact-arrow small { color: #64748b; font-size: 6.5pt; }
+  .scorecard-choice { display: inline-block; padding: 0 .7mm; color: #64748b; border-right: 1px solid #cbd5e1; }
+  .scorecard-choice:last-child { border-right: 0; }
+  .scorecard-choice.is-selected { color: #172554; font-weight: 800; text-decoration: underline; }
+  .scorecard-compact-arrow em { color: #334155; font-size: 6.5pt; font-style: normal; }
+  .scorecard-compact-total { text-align: right; white-space: nowrap; color: #243b5a; }
+  .scorecard-compact-spot { text-align: right; white-space: nowrap; font-size: 7pt; }
+  .scorecard-print-target > header { display: none !important; }
+  .scorecard-print-target { border: 0 !important; border-bottom: 1px solid #94a3b8 !important; border-radius: 0 !important; }
+}
