@@ -4,19 +4,19 @@ import { useEffect, useState } from "react";
 
 type Orientation = "portrait" | "landscape";
 
+function applyPageOrientation(value: Orientation) {
+  document.documentElement.dataset.scorecardOrientation = value;
+  let style = document.getElementById("scorecard-print-page-rule") as HTMLStyleElement | null;
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "scorecard-print-page-rule";
+    document.head.appendChild(style);
+  }
+  style.textContent = `@page { size: A5 ${value}; margin: 4mm; }`;
+}
+
 export default function ScorecardPrintActions() {
   const [orientation, setOrientation] = useState<Orientation>("portrait");
-
-  function applyPageOrientation(value: Orientation) {
-    document.documentElement.dataset.scorecardOrientation = value;
-    let style = document.getElementById("scorecard-print-page-rule") as HTMLStyleElement | null;
-    if (!style) {
-      style = document.createElement("style");
-      style.id = "scorecard-print-page-rule";
-      document.head.appendChild(style);
-    }
-    style.textContent = `@page { size: A5 ${value}; margin: 4mm; }`;
-  }
 
   useEffect(() => {
     applyPageOrientation("portrait");
