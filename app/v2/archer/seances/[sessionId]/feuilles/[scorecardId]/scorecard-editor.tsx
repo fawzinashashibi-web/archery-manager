@@ -66,7 +66,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
         const printArrows = targetLanes.flatMap((lane) => lane.arrows.map((arrow) => ({ lane, arrow })));
         const printGrid = `13mm repeat(${printArrows.length}, minmax(0, 1fr)) 13mm 13mm 10mm`;
         return (
-          <article key={targetId} className="scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <article key={targetId} className={`scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white ${targetIndex === Math.ceil(targetGroups.length / 2) ? "scorecard-compact-page-two" : ""}`}>
             <header className="border-b bg-slate-50 p-3 scorecard-screen-only">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cible {targetLanes[0].targetNumber}</p>
               <h3 className="font-bold">{targetLanes[0].targetName}</h3>
@@ -149,7 +149,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 </div>
               </div>
             ) : null}
-            <div className={targetIndex === Math.ceil(targetGroups.length / 2) ? "scorecard-print-only scorecard-compact-row scorecard-compact-page-two" : "scorecard-print-only scorecard-compact-row"} style={{ gridTemplateColumns: printGrid }}>
+            <div className="scorecard-print-only scorecard-compact-row" style={{ gridTemplateColumns: printGrid }}>
               <strong className="scorecard-compact-target">{targetLanes[0].targetNumber}</strong>
               {printArrows.map(({ lane, arrow }) => {
                 const zone = lane.zones.find((item) => item.id === arrow.hitZoneId);
