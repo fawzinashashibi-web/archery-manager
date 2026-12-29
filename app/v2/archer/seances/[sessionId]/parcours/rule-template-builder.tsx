@@ -188,7 +188,8 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
           <option value="new">Nouveau Format</option>
         </select>
       </label>
-      <label className="block min-w-0 space-y-1 text-sm font-medium">Modèle / format de départ
+      <label className="block min-w-0 space-y-1 text-sm font-medium">Nom du format
+        <span className="block text-xs font-normal text-slate-500">Choisissez le modèle source à reprendre.</span>
         <select size={sourceKind === "existing" ? 4 : 1} value={String(sourceId)} onChange={(event) => { setSourceId(event.target.value); setFormatName(""); }} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
           {sourceKind === "standard" ? STANDARD_MODELS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>) : null}
           {sourceKind === "existing" ? templates.map((item) => <option key={item.id} value={item.id}>{item.template_name}</option>) : null}
