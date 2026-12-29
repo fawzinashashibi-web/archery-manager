@@ -58,26 +58,23 @@ body {
     color: #111827 !important;
   }
   body { display: block !important; font-size: 7pt; }
-  .scorecard-print-root.v2-shell {
-    display: block !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-height: 0 !important;
-    height: auto !important;
+  html, body {
     margin: 0 !important;
     padding: 0 !important;
+  }
+  .scorecard-print-root.v2-shell {
     display: block !important;
     position: static !important;
     width: 100% !important;
     max-width: none !important;
-    height: auto !important;
     min-height: 0 !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
     visibility: visible !important;
+    break-before: auto !important;
+    page-break-before: auto !important;
   }
   .scorecard-print-root > .v2-auth-card {
     display: block !important;
