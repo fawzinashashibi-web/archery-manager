@@ -264,7 +264,7 @@ begin
   if not found then raise exception 'Activity score sheet not found' using errcode='42501'; end if;
   return pg_catalog.jsonb_build_object('id',v_copy.id,'payload',v_copy.payload,'created_at',v_copy.created_at);
 end;
-$;
+$$;
 
 create function public.delete_my_archer_activity_scorecard_copy(p_copy_id uuid)
 returns void language plpgsql security definer set search_path=''
@@ -279,7 +279,7 @@ begin
   get diagnostics v_deleted=row_count;
   if v_deleted=0 then raise exception 'Activity score sheet not found' using errcode='42501'; end if;
 end;
-$;
+$$;
 
 revoke all on function public.offer_my_archer_training_participant_scorecard(uuid) from public,anon,authenticated,service_role;
 revoke all on function public.get_my_archer_training_scorecard_share_offers(uuid) from public,anon,authenticated,service_role;
