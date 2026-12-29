@@ -122,7 +122,7 @@ export default async function ArcherTrainingScorecardPage({
    {snapshot.course.targetMode==="open" && selected.validated_target_count===null ? <form action={validateIndividualOpenCourseTargetCountAction} className="my-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-3"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={selected.id}/><label className="min-w-0 flex-1 space-y-1 text-sm">Nombre final de cibles effectivement tirées<input name="target_count" type="number" min={1} max={snapshot.targets.length} required className="w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Nombre final"/></label><button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider le nombre final</button></form> : null}
    {selected.validated_target_count!==null ? <p className="my-3 text-sm font-medium">Nombre final validé : {selected.validated_target_count} cible(s).</p> : null}
    <ArcherTrainingScorecardEditor sessionId={sessionId} courseId={selected.id} lanes={lanes}/>
-   <div className="scorecard-final-score scorecard-print-total"><span>Score final</span><strong>{total} pt</strong></div>
+   <div className="scorecard-final-score scorecard-print-total"><span>Score final</span><strong>{total} pt</strong><span className="scorecard-final-spots">Nombre de spots : <strong>{spots}</strong></span></div>
    <p className="mt-5 text-xs text-slate-500 scorecard-screen-only">Le résultat est privé et rattaché à votre séance personnelle. Les responsables de votre organisation ne peuvent pas consulter cette feuille d’entraînement.</p>
   </section>
  </main>;
