@@ -62,7 +62,7 @@ body {
   @page { size: A4 landscape; margin: 8mm; }
   .scorecard-compact-row {
     display: grid !important;
-    grid-template-columns: 9mm minmax(0, 1fr) 15mm 15mm 13mm;
+    grid-template-columns: minmax(22mm, 1.2fr) minmax(0, 5fr) 15mm 15mm 13mm;
     align-items: center;
     gap: 2mm;
     width: 100%;
@@ -71,7 +71,7 @@ body {
     font-size: 7.5pt;
     break-inside: avoid;
   }
-  .scorecard-compact-target { font-size: 9pt; }
+  .scorecard-compact-target { font-size: 8pt; overflow-wrap: anywhere; }
   .scorecard-compact-arrows { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm 3mm; min-width: 0; }
   .scorecard-compact-arrow { display: inline-flex; align-items: center; gap: 1mm; white-space: nowrap; }
   .scorecard-compact-arrow small { color: #64748b; font-size: 6.5pt; }
