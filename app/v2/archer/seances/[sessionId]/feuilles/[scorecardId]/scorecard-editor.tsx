@@ -132,7 +132,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 </section>
               );
             })}
-            {targetIndex === 0 ? (
+            {targetIndex === 0 || targetIndex === Math.ceil(targetGroups.length / 2) ? (
               <div className="scorecard-print-only scorecard-compact-table-header">
                 <div className="scorecard-compact-grid-row" style={{ gridTemplateColumns: printGrid }}>
                   <strong>N° cible</strong>
