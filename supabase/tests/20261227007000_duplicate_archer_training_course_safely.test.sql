@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(24);
+select extensions.plan(26);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -42,7 +42,7 @@ select pg_catalog.jsonb_build_object(
  'course',pg_catalog.jsonb_build_object(
   'id','69700000-0000-4000-8000-000000000011',
   'activityId',(select id::text from copy_session),
-  'name','Parcours original','order',1,'shootingFormatId','format-copy','scoringCategoryId','category-copy'
+  'name','Parcours original','order',1,'targetMode','fixed','targetCount',1,'shootingFormatId','format-copy','scoringCategoryId','category-copy'
  ),
  'rulesetSnapshot',pg_catalog.jsonb_build_object(
   'id','69700000-0000-4000-8000-000000000012',
@@ -118,6 +118,14 @@ select extensions.is(
 select extensions.is(
  (select item->'configuration_snapshot'->'course'->>'order' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
  '2','the copy is placed after existing courses'
+);
+select extensions.is(
+ pg_catalog.jsonb_array_length((select item->'configuration_snapshot'->'targets' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course))),
+ 1,'a fixed-count duplicate contains exactly the declared number of targets'
+);
+select extensions.is(
+ (select item->'configuration_snapshot'->'course'->>'targetCount' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
+ '1','the copied course retains its declared fixed target count'
 );
 select extensions.is(
  (select item->'configuration_snapshot'->'targets'->0->'target'->>'courseId' from pg_catalog.jsonb_array_elements(public.get_my_archer_training_courses((select id from copy_session))) item where item->>'id'=(select id::text from copied_course)),
