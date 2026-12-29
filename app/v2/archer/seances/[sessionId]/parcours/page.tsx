@@ -141,7 +141,7 @@ export default async function ArcherTrainingCoursesPage({
               <p className="text-xs leading-5 text-slate-500">Sélectionnez un parcours pour consulter sa configuration et ses cibles dans la zone principale.</p>
             </div>
             {!query.ajouter_cibles && query.creer_format !== "1" ? (
-              <ArcherTrainingCourseDraftSidebar initialName={editingCourse?.course_name ?? ""} initialTargetCount={editingTargets?.length ?? 0}/>
+              <ArcherTrainingCourseDraftSidebar initialName={editingCourse?.course_name ?? ""} initialTargetCount={editingTargets?.length ?? 0} initialReady={Boolean(editingCourse && editingTargets?.length && (editingSnapshot?.course.targetMode !== "fixed" || editingTargets.length === editingSnapshot.course.targetCount))}/>
             ) : null}
           <div className="mt-4 border-t border-slate-200 pt-4">
               <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
