@@ -55,7 +55,7 @@ export default async function ArcherTrainingCoursesPage({
     : editingFormat ? "two-shoot-fftl" : "";
   const editingFederationId = editingSnapshot?.rulesetSnapshot?.federationId;
   const editingRegulation = editingFederationId === "fed-ffta" ? "fed-ffta" : editingFederationId === "fed-fftl" ? "fed-fftl" : "amical";
-  const editingTargets = editingSnapshot?.targets.map((item) => {
+  const editingTargetsRaw = editingSnapshot?.targets.map((item) => {
     const shooting = item.shootingConfigurations.find((entry) => entry.configuration.shootingFormatId === editingFormatId)?.configuration;
     const positions = item.positions.slice().sort((a, b) => a.order - b.order);
     const components = item.components.map((entry) => {
@@ -88,6 +88,12 @@ export default async function ArcherTrainingCoursesPage({
       photoPath: item.target.photoPath,
     };
   }) ?? [];
+  // For a fixed course, the declared target count is authoritative. Ignore any
+  // stale trailing target rows that may have entered an older duplicated snapshot.
+  const editingTargets = editingSnapshot?.course.targetMode === "fixed"
+    && typeof editingSnapshot.course.targetCount === "number"
+    ? editingTargetsRaw.slice(0, editingSnapshot.course.targetCount)
+    : editingTargetsRaw;
   return (
     <main className="v2-shell v2-auth-shell v2-training-course-shell">
       <section className="v2-auth-card v2-account-card v2-training-course-card" aria-labelledby="training-courses-title">
