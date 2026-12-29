@@ -137,8 +137,6 @@ export default async function ArcherTrainingCoursesPage({
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs leading-5 text-slate-500">Sélectionnez un parcours pour consulter sa configuration et ses cibles dans la zone principale.</p>
             </div>
-            <div className="mt-4 border-t border-slate-200 pt-4">
-              </div>
           <div className="mt-4 border-t border-slate-200 pt-4">
               <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
             </div>
