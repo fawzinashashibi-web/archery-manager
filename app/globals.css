@@ -84,3 +84,21 @@ body {
   .scorecard-print-target > header { display: none !important; }
   .scorecard-print-target { border: 0 !important; border-bottom: 1px solid #94a3b8 !important; border-radius: 0 !important; }
 }
+
+@media print {
+  .scorecard-compact-target small,
+  .scorecard-compact-total small,
+  .scorecard-compact-spot small,
+  .scorecard-compact-heading {
+    display: block;
+    margin-bottom: .5mm;
+    color: #64748b;
+    font-size: 5.8pt;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .scorecard-compact-heading { flex-basis: 100%; }
+  .scorecard-compact-target { display: flex; flex-direction: column; gap: .5mm; }
+  .scorecard-compact-total { display: flex; flex-direction: column; align-items: flex-end; gap: .5mm; }
+  .scorecard-compact-spot { display: flex; flex-direction: column; align-items: flex-end; gap: .5mm; }
+}
