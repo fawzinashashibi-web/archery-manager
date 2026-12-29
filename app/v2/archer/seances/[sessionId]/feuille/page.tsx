@@ -10,6 +10,7 @@ import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingScorecard, listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingScorecardEditor from "./scorecard-editor";
 import TrainingScorecardHeader from "@/lib/v2/shared/training-scorecard-header";
+import ScorecardPrintActions from "../feuilles/[scorecardId]/scorecard-print-actions";
 import {saveArcherTrainingCourseEquipmentAction,validateIndividualOpenCourseTargetCountAction} from "@/app/v2/archer/training-actions";
 
 export default async function ArcherTrainingScorecardPage({
@@ -30,8 +31,9 @@ export default async function ArcherTrainingScorecardPage({
  const session=sessions.find((item)=>item.id===sessionId);
  if(!session)notFound();
  if(courses.length===0){
-  return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
-   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
+  return <main className="v2-shell v2-auth-shell scorecard-print-root"><section className="v2-auth-card v2-account-card">
+   <Link className="v2-auth-brand scorecard-back-link" href={`/v2/archer/seances/${sessionId}/parcours`}>← Retour aux parcours</Link>
+   <ScorecardPrintActions/>
    <h1>Feuille de marque</h1><p>Créez d’abord au moins un parcours et sa composition de cibles.</p>
   </section></main>;
  }
@@ -94,7 +96,7 @@ export default async function ArcherTrainingScorecardPage({
    <p className="text-sm text-slate-600">Chaque flèche est associée à une cible, un composant physique éventuel, une voie et une zone d’impact. Les points sont calculés automatiquement avec le moteur de score V1 et le barème figé dans le parcours.</p>
    {query.equipement_enregistre==="1" ? <p role="status" className="my-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">Les caractéristiques du tir ont été enregistrées.</p> : null}
    {query.erreur==="equipement" ? <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Les caractéristiques n’ont pas pu être enregistrées. Elles sont verrouillées dès le premier impact.</p> : null}
-   <section className="my-4 rounded-xl border border-slate-200 p-4">
+   <section className="my-4 rounded-xl border border-slate-200 p-4 scorecard-screen-only">
     <h2 className="font-semibold">Caractéristiques du tir</h2>
     {selected.equipment_confirmed_at ? <p className="mt-2 text-sm">Type d’arc : <strong>{selected.bow_type==="compound"?"Compound":selected.bow_type==="recurve"?"Recurve":selected.bow_type==="longbow"?"Longbow":selected.bow_type==="historical_bow"?"Historical Bow":"Non renseigné"}</strong> · Viseur : <strong>{selected.sight_used===null?"Non renseigné":selected.sight_used?"Avec viseur":"Sans viseur"}</strong></p>
     : storedMarks.some(mark=>Boolean(mark.target_id)&&snapshot.targets.some(target=>target.target.id===mark.target_id)) ? <p className="mt-2 text-sm text-slate-600">Les caractéristiques n’ont pas été confirmées avant la saisie des impacts. Elles ne peuvent plus être modifiées sur cette fiche.</p>
@@ -106,10 +108,10 @@ export default async function ArcherTrainingScorecardPage({
       <button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white sm:col-span-2">Valider les caractéristiques</button>
      </form>}
    </section>
-   <div className="my-4 flex flex-wrap gap-2">
+   <div className="my-4 flex flex-wrap gap-2 scorecard-screen-only">
     {courses.map((course)=><Link key={course.id} className={course.id===selected.id?"rounded-lg bg-blue-700 px-3 py-2 text-sm text-white":"rounded-lg border border-slate-300 px-3 py-2 text-sm"} href={`/v2/archer/seances/${sessionId}/feuille?courseId=${course.id}`}>{course.course_name}</Link>)}
    </div>
-   {hasMarks&&<section className="mb-5 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-4" aria-label="Résultats calculés">
+   {hasMarks&&<section className="mb-5 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-4 scorecard-screen-only" aria-label="Résultats calculés">
     <div><strong className="block text-2xl tabular-nums">{total}</strong><span className="text-xs text-slate-600">Points cumulés</span></div>
     <div><strong className="block text-2xl tabular-nums">{spots}</strong><span className="text-xs text-slate-600">Spots comptés</span></div>
     <div><strong className="block text-2xl tabular-nums">{targetsCount}</strong><span className="text-xs text-slate-600">Cibles configurées</span></div>
@@ -118,7 +120,8 @@ export default async function ArcherTrainingScorecardPage({
    {snapshot.course.targetMode==="open" && selected.validated_target_count===null ? <form action={validateIndividualOpenCourseTargetCountAction} className="my-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-3"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={selected.id}/><label className="min-w-0 flex-1 space-y-1 text-sm">Nombre final de cibles effectivement tirées<input name="target_count" type="number" min={1} max={snapshot.targets.length} required className="w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Nombre final"/></label><button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Valider le nombre final</button></form> : null}
    {selected.validated_target_count!==null ? <p className="my-3 text-sm font-medium">Nombre final validé : {selected.validated_target_count} cible(s).</p> : null}
    <ArcherTrainingScorecardEditor sessionId={sessionId} courseId={selected.id} lanes={lanes}/>
-   <p className="mt-5 text-xs text-slate-500">Le résultat est privé et rattaché à votre séance personnelle. Les responsables de votre organisation ne peuvent pas consulter cette feuille d’entraînement.</p>
+   <div className="scorecard-final-score scorecard-print-total"><span>Score final</span><strong>{total} pt</strong></div>
+   <p className="mt-5 text-xs text-slate-500 scorecard-screen-only">Le résultat est privé et rattaché à votre séance personnelle. Les responsables de votre organisation ne peuvent pas consulter cette feuille d’entraînement.</p>
   </section>
  </main>;
 }
