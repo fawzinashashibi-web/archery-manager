@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Orientation = "portrait" | "landscape";
 
@@ -17,6 +17,10 @@ export default function ScorecardPrintActions() {
     }
     style.textContent = `@page { size: A5 ${value}; margin: 4mm; }`;
   }
+
+  useEffect(() => {
+    applyPageOrientation("portrait");
+  }, []);
 
   function chooseOrientation(value: Orientation) {
     setOrientation(value);
