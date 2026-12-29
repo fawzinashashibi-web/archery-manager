@@ -1,7 +1,7 @@
 -- pgTAP checks for private completed-training scorecard sharing.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(9);
+select extensions.plan(10);
 
 select extensions.ok(
   exists(select 1 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace
@@ -71,6 +71,12 @@ select extensions.ok(
     where n.nspname='public' and t.relname='archer_training_scorecard_share_offers'
       and c.contype='c' and pg_catalog.pg_get_constraintdef(c.oid) like '%pending%accepted%declined%'),
   'share lifecycle is limited to pending, accepted or declined'
+);
+
+select extensions.ok(
+  pg_catalog.has_function_privilege('authenticated','public.delete_my_archer_activity_scorecard_copy(uuid)','EXECUTE')
+  and not pg_catalog.has_function_privilege('anon','public.delete_my_archer_activity_scorecard_copy(uuid)','EXECUTE'),
+  'an Archer can delete only their own shared activity copy through the scoped RPC'
 );
 
 select * from extensions.finish();
