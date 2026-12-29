@@ -4,6 +4,7 @@ import type { ActivityCourseSnapshot } from "@/lib/models";
 export {
   buildActivityCourseSnapshot,
   getTrainingPresetScoringZones,
+  createTrainingPresetRulesetSnapshot,
 } from "@/lib/v2/shared/activity-course-draft";
 export type {
   ActivityCourseDraft,
