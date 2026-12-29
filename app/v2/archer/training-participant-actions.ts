@@ -1,5 +1,6 @@
 "use server";
 import {redirect} from "next/navigation";
+import {revalidatePath} from "next/cache";
 import {requireCurrentAccount} from "@/lib/supabase/auth";
 import {createClient} from "@/lib/supabase/server";
 import {addMyArcherTrainingParticipantByEmail,addMyArcherTrainingParticipantByAccount,addMyArcherTrainingVisitor,removeMyArcherTrainingParticipant,updateMyArcherTrainingParticipantStatus} from "@/lib/v2/archer/training-participant-service";
@@ -158,4 +159,14 @@ export async function validateArcherTrainingPendingScorecardsAction(data:FormDat
  const result=await (await createClient()).rpc("validate_my_archer_training_pending_scorecards",{p_session_id:sessionId,p_course_id:courseId||null});
  if(result.error)redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles-de-marque?erreur=validation`);
  redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles-de-marque?fiches_validees=${Number(result.data)||0}`);
+}
+
+export async function offerArcherTrainingParticipantScorecardAction(data:FormData):Promise<void>{
+ await requireCurrentAccount();
+ const sessionId=field(data,"session_id"),scorecardId=field(data,"scorecard_id");
+ if(!sessionId||!scorecardId)redirect("/v2/archer/activites/entrainements/journal?erreur=partage");
+ const result=await (await createClient()).rpc("offer_my_archer_training_participant_scorecard",{p_scorecard_id:scorecardId});
+ if(result.error)redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles-de-marque?erreur=partage`);
+ revalidatePath(`/v2/archer/seances/${sessionId}/feuilles-de-marque`);
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/feuilles-de-marque?partage=1`);
 }
