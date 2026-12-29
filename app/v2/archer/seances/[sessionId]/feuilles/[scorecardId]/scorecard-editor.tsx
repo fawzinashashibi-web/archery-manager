@@ -129,8 +129,8 @@ export default function ArcherTrainingParticipantScorecardEditor({
               );
             })}
             <div className="scorecard-print-only scorecard-compact-row">
-              <strong className="scorecard-compact-target">{targetLanes[0].targetNumber}</strong>
-              <div className="scorecard-compact-arrows">
+              <strong className="scorecard-compact-target"><small>Cible</small>{targetLanes[0].targetNumber}</strong>
+              <div className="scorecard-compact-arrows"><small className="scorecard-compact-heading">Flèches · valeurs possibles / choix</small>
                 {targetLanes.flatMap((lane) => lane.arrows.map((arrow) => {
                   const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
                   const selectedValue = arrow.result === "miss" ? 0 : selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
@@ -149,9 +149,9 @@ export default function ArcherTrainingParticipantScorecardEditor({
                   );
                 }))}
               </div>
-              <strong className="scorecard-compact-total">{targetScore} pt</strong>
-              <strong className="scorecard-compact-total">{targetCumulative} pt</strong>
-              <span className="scorecard-compact-spot">{spots > 0 ? "☑ Spot" : "□ Spot"}</span>
+              <strong className="scorecard-compact-total"><small>Score cible</small>{targetScore} pt</strong>
+              <strong className="scorecard-compact-total"><small>Cumul</small>{targetCumulative} pt</strong>
+              <span className="scorecard-compact-spot"><small>Spot</small>{spots > 0 ? "☑" : "□"}</span>
             </div>
             <footer className="scorecard-screen-only flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
               <p className="text-sm font-semibold">Score cible : {targetScore} pt · Cumul : {targetCumulative} pt · {spots} spot(s)</p>
