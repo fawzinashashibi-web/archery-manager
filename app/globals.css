@@ -180,6 +180,7 @@ body {
     visibility: visible !important;
   }
   .scorecard-print-root * { visibility: visible !important; box-shadow: none !important; }
+  .scorecard-print-navigation,
   .scorecard-digital-table, .scorecard-legacy-lanes, .scorecard-print-actions, .scorecard-screen-only, .scorecard-arrow-entry,
   .scorecard-photo, .scorecard-back-link, button, form { display: none !important; }
   .scorecard-print-only { display: block !important; }
