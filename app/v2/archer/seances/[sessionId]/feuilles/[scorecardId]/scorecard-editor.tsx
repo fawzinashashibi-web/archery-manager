@@ -44,13 +44,14 @@ export default function ArcherTrainingParticipantScorecardEditor({
   }, new Map<string, Lane[]>()).entries());
 
   let cumulativeScore = 0;
+  let cumulativeSpotCount = 0;
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-lg font-bold">Feuille de marque</h2>
         <p className="text-sm text-slate-600">{targetGroups.length} cible(s) · Chaque modification est enregistrée automatiquement.</p>
       </div>
-      {targetGroups.map(([targetId, targetLanes]) => {
+      {targetGroups.map(([targetId, targetLanes], targetIndex) => {
         const firstHit = targetLanes.flatMap((lane) => lane.arrows.map((arrow) => ({
           lane, arrow, points: arrowPoints(lane, arrow.shotNumber),
         }))).find((entry) => entry.arrow.result === "hit" && entry.points > 0);
@@ -61,6 +62,9 @@ export default function ArcherTrainingParticipantScorecardEditor({
         const spots = targetLanes.reduce((sum, lane) => sum + lane.arrows.filter((arrow) => arrow.isSpot).length, 0);
         cumulativeScore += targetScore;
         const targetCumulative = cumulativeScore;
+        cumulativeSpotCount += spots;
+        const printArrows = targetLanes.flatMap((lane) => lane.arrows.map((arrow) => ({ lane, arrow })));
+        const printGrid = `13mm repeat(${printArrows.length}, minmax(0, 1fr)) 13mm 13mm 10mm`;
         return (
           <article key={targetId} className="scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white">
             <header className="border-b bg-slate-50 p-3 scorecard-screen-only">
@@ -128,30 +132,34 @@ export default function ArcherTrainingParticipantScorecardEditor({
                 </section>
               );
             })}
-            <div className="scorecard-print-only scorecard-compact-row">
-              <strong className="scorecard-compact-target"><small>Cible</small>{targetLanes[0].targetNumber} · {targetLanes[0].targetName}</strong>
-              <div className="scorecard-compact-arrows"><small className="scorecard-compact-heading">Flèches · valeurs possibles / choix</small>
-                {targetLanes.flatMap((lane) => lane.arrows.map((arrow) => {
-                  const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
-                  const selectedValue = arrow.result === "miss" ? 0 : selectedZone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
-                  const selectedLabel = arrow.result === "miss" ? "M" : selectedZone ? labelForZone(selectedZone) : "—";
-                  const choices = [
-                    ...lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0)
-                      .map((zone) => ({ label: labelForZone(zone), points: zone.pointsByShot[arrow.shotNumber - 1] ?? 0, selected: zone.id === arrow.hitZoneId })),
-                    { label: "M", points: 0, selected: arrow.result === "miss" },
-                  ];
-                  return (
-                    <span className="scorecard-compact-arrow" key={lane.componentId + ":" + lane.positionId + ":" + arrow.shotNumber}>
-                      <strong className="scorecard-compact-arrow-result">Flèche {arrow.sequenceNumber} · {selectedLabel} {selectedValue} pt</strong>
-                      {lane.label !== "Cible simple" ? <small className="scorecard-compact-component">{lane.label}</small> : null}
-                      <span className="scorecard-compact-subscores">{choices.map((choice, index) => <span key={choice.label + index} className={choice.selected ? "scorecard-choice is-selected" : "scorecard-choice"}>{choice.label} · {choice.points} pt</span>)}</span>
-                    </span>
-                  );
-                }))}
+            {targetIndex === 0 ? (
+              <div className="scorecard-print-only scorecard-compact-table-header">
+                <div className="scorecard-compact-grid-row" style={{ gridTemplateColumns: printGrid }}>
+                  <strong>N° cible</strong>
+                  {printArrows.map(({ arrow }) => <strong key={arrow.sequenceNumber}>Flèche {arrow.sequenceNumber}</strong>)}
+                  <strong>Sous-total</strong><strong>Cumul</strong><strong>Spot</strong>
+                </div>
+                <div className="scorecard-compact-grid-row scorecard-compact-options" style={{ gridTemplateColumns: printGrid }}>
+                  <span />
+                  {printArrows.map(({ lane, arrow }) => {
+                    const values = [...new Set(lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0).filter((value) => value > 0))].sort((a, b) => b - a);
+                    return <span key={arrow.sequenceNumber}>{[...values, 0].join(" / ")}</span>;
+                  })}
+                  <span /><span /><span />
+                </div>
               </div>
-              <strong className="scorecard-compact-total"><small>Score cible</small>{targetScore} pt</strong>
-              <strong className="scorecard-compact-total"><small>Cumul</small>{targetCumulative} pt</strong>
-              <span className="scorecard-compact-spot"><small>Spot</small>{spots > 0 ? "☑" : "□"}</span>
+            ) : null}
+            <div className={targetIndex === Math.ceil(targetGroups.length / 2) ? "scorecard-print-only scorecard-compact-row scorecard-compact-page-two" : "scorecard-print-only scorecard-compact-row"} style={{ gridTemplateColumns: printGrid }}>
+              <strong className="scorecard-compact-target">{targetLanes[0].targetNumber}</strong>
+              {printArrows.map(({ lane, arrow }) => {
+                const zone = lane.zones.find((item) => item.id === arrow.hitZoneId);
+                const points = arrow.result === "miss" ? 0 : zone?.pointsByShot[arrow.shotNumber - 1] ?? 0;
+                const value = arrow.result === "miss" ? "0" : zone ? String(points) : "—";
+                return <span className="scorecard-compact-arrow-cell" key={lane.componentId + ":" + lane.positionId + ":" + arrow.shotNumber}>{value}</span>;
+              })}
+              <strong className="scorecard-compact-total">{targetScore}</strong>
+              <strong className="scorecard-compact-total">{targetCumulative}</strong>
+              <span className="scorecard-compact-spot">{spots}</span>
             </div>
             <footer className="scorecard-screen-only flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 p-3">
               <p className="text-sm font-semibold">Score cible : {targetScore} pt · Cumul : {targetCumulative} pt · {spots} spot(s)</p>
