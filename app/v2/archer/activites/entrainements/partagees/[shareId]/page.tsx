@@ -91,6 +91,7 @@ export default async function SharedScorecardPage({
           courseName={payload.course.name}
           participantName={payload.participant.first_name + " " + payload.participant.last_name}
         />
+        <p className="scorecard-print-only text-xs">Type d’arc : {payload.equipment.bow_type ?? "Non renseigné"} · Viseur : {payload.equipment.sight_used === null ? "Non renseigné" : payload.equipment.sight_used ? "Avec viseur" : "Sans viseur"}</p>
         <section className="v2-org-card scorecard-screen-only">
           <h2>Caractéristiques du tir</h2>
           <p>Type d’arc : {payload.equipment.bow_type ?? "Non renseigné"} · Viseur : {payload.equipment.sight_used === null ? "Non renseigné" : payload.equipment.sight_used ? "Avec viseur" : "Sans viseur"}</p>
