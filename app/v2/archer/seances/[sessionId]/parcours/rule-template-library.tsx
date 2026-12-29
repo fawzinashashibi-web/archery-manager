@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteArcherTrainingRuleTemplateAction, saveArcherTrainingRuleTemplateAction } from "./rule-template-actions";
+import { deleteArcherTrainingRuleTemplateAction } from "./rule-template-actions";
 import type { ArcherTrainingRuleTemplate } from "@/lib/v2/archer/rule-template-service";
 
 
@@ -14,7 +14,7 @@ export default function ArcherTrainingRuleTemplateLibrary({ sessionId, templates
   return (
     <section className="min-w-0 w-full max-w-full space-y-3" aria-labelledby="rule-template-library-title">
       <a href={`/v2/archer/seances/${sessionId}/parcours?creer_format=1#zone-principale`} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50">Créer un format de parcours +</a>
-      {open ? <div className="min-w-0 w-full max-w-full space-y-3">
+      <div className="min-w-0 w-full max-w-full space-y-3">
       <div>
         <h2 id="rule-template-library-title" className="text-lg font-semibold">Ma bibliothèque de formats</h2>
         <p className="mt-1 text-sm text-slate-600">Conservez vos formats personnalisés pour les réutiliser. Chaque parcours et chaque ancienne feuille de marque gardent leur propre instantané, même si vous modifiez ou supprimez un modèle ici.</p>
