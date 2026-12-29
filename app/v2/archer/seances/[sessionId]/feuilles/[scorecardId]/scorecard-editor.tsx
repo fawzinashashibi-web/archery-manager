@@ -65,7 +65,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
         cumulativeSpotCount += spots;
         const printArrows = targetLanes.flatMap((lane) => lane.arrows.map((arrow) => ({ lane, arrow })));
         const printGrid = `13mm repeat(${printArrows.length}, minmax(0, 1fr)) 13mm 13mm 10mm`;
-        const screenGrid = `minmax(30px,.55fr) repeat(${printArrows.length}, minmax(52px,1fr)) minmax(58px,.8fr) minmax(58px,.8fr) minmax(38px,.5fr)`;
+        const screenGrid = `minmax(34px,.45fr) repeat(${printArrows.length}, minmax(92px,1fr)) minmax(64px,.7fr) minmax(64px,.7fr) minmax(44px,.45fr)`;
         const animalSequence = targetLanes.flatMap((sequenceLane) => sequenceLane.arrows.map((sequenceArrow) => ({
           target_id: sequenceLane.targetId,
           target_component_id: sequenceLane.componentId || null,
@@ -138,7 +138,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           {(lane.isAnimalRound || lane.isTwoShoot) ? (
                             <label className="scorecard-digital-spot" title="Spot">
                               <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || maxPoints <= 0 || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
-                              S
+                              Spot
                             </label>
                           ) : null}
                         </form>

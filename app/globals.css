@@ -28,11 +28,20 @@ body {
 
 /* Digital scorecard: same compact grid as the paper A5 sheet, with inline marking controls. */
 .scorecard-digital-sheet {
-  width: 148mm;
-  max-width: 100%;
+  width: 100%;
+  max-width: none;
   margin-inline: auto;
 }
-:root[data-scorecard-orientation="landscape"] .scorecard-digital-sheet { width: 210mm; }
+.scorecard-print-root.v2-auth-shell {
+  display: block;
+  padding: 24px clamp(12px, 2.5vw, 40px);
+}
+.scorecard-print-root > .v2-auth-card {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(12px, 2vw, 28px);
+}
 .scorecard-digital-table {
   width: 100%;
   overflow-x: auto;
