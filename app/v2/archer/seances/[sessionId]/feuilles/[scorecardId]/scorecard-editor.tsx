@@ -129,7 +129,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
               );
             })}
             <div className="scorecard-print-only scorecard-compact-row">
-              <strong className="scorecard-compact-target"><small>Cible</small>{targetLanes[0].targetNumber}</strong>
+              <strong className="scorecard-compact-target"><small>Cible</small>{targetLanes[0].targetNumber} · {targetLanes[0].targetName}</strong>
               <div className="scorecard-compact-arrows"><small className="scorecard-compact-heading">Flèches · valeurs possibles / choix</small>
                 {targetLanes.flatMap((lane) => lane.arrows.map((arrow) => {
                   const selectedZone = lane.zones.find((zone) => zone.id === arrow.hitZoneId);
@@ -143,6 +143,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                   return (
                     <span className="scorecard-compact-arrow" key={lane.componentId + ":" + lane.positionId + ":" + arrow.shotNumber}>
                       <small>F{arrow.sequenceNumber}</small>
+                      {lane.label !== "Cible simple" ? <small>{lane.label}</small> : null}
                       <span>{choices.map((choice, index) => <span key={choice.label + index} className={choice.selected ? "scorecard-choice is-selected" : "scorecard-choice"}>{choice.label} {choice.points}</span>)}</span>
                       <em>{selectedLabel} {selectedValue}</em>
                     </span>
