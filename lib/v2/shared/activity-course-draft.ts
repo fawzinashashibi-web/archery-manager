@@ -112,6 +112,15 @@ function makeFormat(preset: TrainingCourseRulePreset): ShootingFormatSnapshot {
   };
 }
 
+export function createTrainingPresetRulesetSnapshot(
+  preset: TrainingCourseRulePreset,
+  courseId = "personal-format-library",
+  activityDate = new Date().toISOString().slice(0, 10),
+  regulation: TrainingCourseRegulation = preset === "two-shoot-ffta" ? "fed-ffta" : "fed-fftl",
+): ActivityRulesetSnapshot {
+  return buildRulesetSnapshot(preset, courseId, activityDate, regulation);
+}
+
 export function getTrainingPresetScoringZones(preset: TrainingCourseRulePreset) {
   const regulation: TrainingCourseRegulation = preset === "two-shoot-ffta" ? "fed-ffta" : "fed-fftl";
   const snapshot = buildRulesetSnapshot(preset, "preview-course", "2026-01-01", regulation);
