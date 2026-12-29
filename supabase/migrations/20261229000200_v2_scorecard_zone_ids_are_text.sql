@@ -237,7 +237,7 @@ begin
    end if;
    v_target_type_id:=v_target->'target'->>'targetTypeId';
   elsif v_target_kind='composite' then
-   if v_component_id is null or v_position_id is null
+   if v_component_id is null
     or not exists(
      select 1 from pg_catalog.jsonb_array_elements(v_target->'components') c
      where c->'component'->>'id'=v_component_id::text
