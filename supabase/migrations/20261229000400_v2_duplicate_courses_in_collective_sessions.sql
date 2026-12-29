@@ -1,37 +1,6 @@
 -- Duplicate an immutable course snapshot in individual or collective training sessions.
 begin;
 
-create function app_private.remap_training_course_snapshot_ids(p_value jsonb,p_id_map jsonb)
-returns jsonb language plpgsql immutable set search_path=''
-as $$
-declare
- v_result jsonb;
- v_key text;
- v_value jsonb;
- v_index bigint;
-begin
- if pg_catalog.jsonb_typeof(p_value)='object' then
-  v_result:='{}'::jsonb;
-  for v_key,v_value in select key,value from pg_catalog.jsonb_each(p_value) loop
-   v_result:=pg_catalog.jsonb_set(v_result,array[v_key],
-    app_private.remap_training_course_snapshot_ids(v_value,p_id_map),true);
-  end loop;
-  return v_result;
- elsif pg_catalog.jsonb_typeof(p_value)='array' then
-  v_result:='[]'::jsonb;
-  for v_value,v_index in select value,ordinality-1 from pg_catalog.jsonb_array_elements(p_value) with ordinality loop
-   v_result:=pg_catalog.jsonb_set(v_result,array[v_index::text],
-    app_private.remap_training_course_snapshot_ids(v_value,p_id_map),true);
-  end loop;
-  return v_result;
- elsif pg_catalog.jsonb_typeof(p_value)='string' and p_id_map ? (p_value #>> '{}') then
-  return p_id_map->(p_value #>> '{}');
- end if;
- return p_value;
-end;
-$$;
-revoke all on function app_private.remap_training_course_snapshot_ids(jsonb,jsonb) from public,anon,authenticated,service_role;
-
 create or replace function public.duplicate_my_archer_training_course(p_course_id uuid,p_course_name text default null)
 returns uuid language plpgsql security definer set search_path=''
 as $$
