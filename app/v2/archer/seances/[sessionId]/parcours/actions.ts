@@ -164,10 +164,11 @@ export async function duplicateArcherTrainingCourseAction(formData:FormData):Pro
  const courseName=formValue(formData,"course_name");
  if(!sessionId||!courseId||(courseName&&courseName.length>160)) redirect(courseUrl(sessionId,"erreur=duplication"));
  const supabase=await createClient();
+ let duplicatedCourseId:string;
  try{
-  await duplicateMyArcherTrainingCourse(supabase,{courseId,courseName:courseName||undefined});
+  duplicatedCourseId=await duplicateMyArcherTrainingCourse(supabase,{courseId,courseName:courseName||undefined});
  }catch{
   redirect(courseUrl(sessionId,"erreur=duplication"));
  }
- redirect(courseUrl(sessionId,"duplique=1"));
+ redirect(`/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?modifier=${encodeURIComponent(duplicatedCourseId)}&duplique=1#nouveau-parcours`);
 }
