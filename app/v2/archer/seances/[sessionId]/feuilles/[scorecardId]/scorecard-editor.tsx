@@ -43,6 +43,8 @@ export default function ArcherTrainingParticipantScorecardEditor({
     return groups;
   }, new Map<string, Lane[]>()).entries());
 
+  const headerArrows = (targetGroups[0]?.[1] ?? []).flatMap((lane) => lane.arrows.map((arrow) => ({ lane, arrow })));
+  const screenGrid = `minmax(76px,.55fr) repeat(${headerArrows.length}, minmax(132px,1fr)) minmax(72px,.7fr) minmax(72px,.7fr) minmax(56px,.45fr)`;
   let cumulativeScore = 0;
   let cumulativeSpotCount = 0;
   return (
@@ -50,6 +52,21 @@ export default function ArcherTrainingParticipantScorecardEditor({
       <div>
         <h2 className="text-lg font-bold">Feuille de marque</h2>
         <p className="text-sm text-slate-600">{targetGroups.length} cible(s) · Chaque modification est enregistrée automatiquement.</p>
+      </div>
+      <div className="scorecard-digital-table">
+        <div className="scorecard-digital-grid scorecard-digital-header" style={{ gridTemplateColumns: screenGrid }}>
+          <strong>Cible</strong>
+          {headerArrows.map(({ arrow }, index) => <strong key={index}>Flèche {arrow.sequenceNumber}</strong>)}
+          <strong>Sous-total</strong><strong>Cumul</strong><strong>Spots</strong>
+        </div>
+        <div className="scorecard-digital-grid scorecard-digital-options" style={{ gridTemplateColumns: screenGrid }}>
+          <span />
+          {headerArrows.map(({ lane, arrow }, index) => {
+            const values = [...new Set(lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0).filter((value) => value > 0))].sort((a, b) => b - a);
+            return <span key={index}>{[...values, 0].join(" / ")}</span>;
+          })}
+          <span /><span /><span />
+        </div>
       </div>
       {targetGroups.map(([targetId, targetLanes], targetIndex) => {
         const firstHit = targetLanes.flatMap((lane) => lane.arrows.map((arrow) => ({
@@ -65,7 +82,6 @@ export default function ArcherTrainingParticipantScorecardEditor({
         cumulativeSpotCount += spots;
         const printArrows = targetLanes.flatMap((lane) => lane.arrows.map((arrow) => ({ lane, arrow })));
         const printGrid = `13mm repeat(${printArrows.length}, minmax(0, 1fr)) 13mm 13mm 10mm`;
-        const screenGrid = `minmax(34px,.45fr) repeat(${printArrows.length}, minmax(92px,1fr)) minmax(64px,.7fr) minmax(64px,.7fr) minmax(44px,.45fr)`;
         const animalSequence = targetLanes.flatMap((sequenceLane) => sequenceLane.arrows.map((sequenceArrow) => ({
           target_id: sequenceLane.targetId,
           target_component_id: sequenceLane.componentId || null,
@@ -85,23 +101,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
         }));
         return (
           <article key={targetId} className={`scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white ${targetIndex === Math.ceil(targetGroups.length / 2) ? "scorecard-compact-page-two" : ""}`}>
-            <header className="border-b bg-slate-50 p-3 scorecard-screen-only">
-              <p className="text-sm font-semibold">Cible {targetLanes[0].targetNumber}</p>
-            </header>
             <div className="scorecard-digital-table">
-              <div className="scorecard-digital-grid scorecard-digital-header" style={{ gridTemplateColumns: screenGrid }}>
-                <strong>N°</strong>
-                {printArrows.map(({ arrow }, index) => <strong key={index}>Flèche {arrow.sequenceNumber}</strong>)}
-                <strong>Sous-total</strong><strong>Cumul</strong><strong>Spot</strong>
-              </div>
-              <div className="scorecard-digital-grid scorecard-digital-options" style={{ gridTemplateColumns: screenGrid }}>
-                <span />
-                {printArrows.map(({ lane, arrow }, index) => {
-                  const values = [...new Set(lane.zones.filter((zone) => !zone.isSpot).map((zone) => zone.pointsByShot[arrow.shotNumber - 1] ?? 0).filter((value) => value > 0))].sort((a, b) => b - a);
-                  return <span key={index}>{[...values, 0].join(" / ")}</span>;
-                })}
-                <span /><span /><span />
-              </div>
               {printRows.map((printRow, rowIndex) => {
                 const rowSpots = printRow.lanes.reduce((sum, lane) => sum + lane.arrows.filter((arrow) => arrow.isSpot).length, 0);
                 const rowScore = scoreAggregation === "first_hit"
@@ -109,7 +109,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                   : printRow.lanes.reduce((sum, lane) => sum + lane.arrows.reduce((laneSum, arrow) => laneSum + arrowPoints(lane, arrow.shotNumber), 0), 0);
                 return (
                   <div key={printRow.number} className="scorecard-digital-grid scorecard-digital-row" style={{ gridTemplateColumns: screenGrid }}>
-                    <strong>{printRow.number}</strong>
+                    <strong>Cible {printRow.number}</strong>
                     {printArrows.map(({ lane: columnLane, arrow: columnArrow }, columnIndex) => {
                       const lane = printRow.lanes.find((item) => item.componentId === columnLane.componentId && item.positionId === columnLane.positionId);
                       const arrow = lane?.arrows.find((item) => item.shotNumber === columnArrow.shotNumber);
@@ -131,7 +131,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           {lane.isAnimalRound ? <input type="hidden" name="animal_sequence" value={JSON.stringify(animalSequence)} /> : null}
                           <div className="scorecard-digital-choices">
                             <label><input type="radio" name="mark" value="miss" defaultChecked={selected === "miss"} onChange={(event) => event.currentTarget.form?.requestSubmit()} /> 0</label>
-                            {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).map((zone) => (
+                            {lane.zones.filter((zone) => !zone.isSpot && (zone.pointsByShot[arrow.shotNumber - 1] ?? 0) > 0).sort((a, b) => (b.pointsByShot[arrow.shotNumber - 1] ?? 0) - (a.pointsByShot[arrow.shotNumber - 1] ?? 0)).map((zone) => (
                               <label key={zone.id} title={labelForZone(zone)}><input type="radio" name="mark" value={`hit|${zone.id}|${zone.code}`} defaultChecked={selected === zone.id} onChange={(event) => event.currentTarget.form?.requestSubmit()} /> {zone.pointsByShot[arrow.shotNumber - 1]}</label>
                             ))}
                           </div>
