@@ -2,10 +2,8 @@
 
 export default function ScorecardPrintActions() {
   function openPrintDialog() {
-    window.requestAnimationFrame(() => {
-      window.focus();
-      window.print();
-    });
+    window.focus();
+    window.print();
   }
 
   return (
