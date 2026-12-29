@@ -142,10 +142,9 @@ export default function ArcherTrainingParticipantScorecardEditor({
                   ];
                   return (
                     <span className="scorecard-compact-arrow" key={lane.componentId + ":" + lane.positionId + ":" + arrow.shotNumber}>
-                      <small>F{arrow.sequenceNumber}</small>
-                      {lane.label !== "Cible simple" ? <small>{lane.label}</small> : null}
-                      <span>{choices.map((choice, index) => <span key={choice.label + index} className={choice.selected ? "scorecard-choice is-selected" : "scorecard-choice"}>{choice.label} {choice.points}</span>)}</span>
-                      <em>{selectedLabel} {selectedValue}</em>
+                      <strong className="scorecard-compact-arrow-result">Flèche {arrow.sequenceNumber} · {selectedLabel} {selectedValue} pt</strong>
+                      {lane.label !== "Cible simple" ? <small className="scorecard-compact-component">{lane.label}</small> : null}
+                      <span className="scorecard-compact-subscores">{choices.map((choice, index) => <span key={choice.label + index} className={choice.selected ? "scorecard-choice is-selected" : "scorecard-choice"}>{choice.label} · {choice.points} pt</span>)}</span>
                     </span>
                   );
                 }))}
