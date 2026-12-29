@@ -34,8 +34,8 @@ function arrowPoints(lane: Lane, shotNumber: number) {
 }
 
 export default function ArcherTrainingParticipantScorecardEditor({
-  sessionId, scorecardId, lanes, validatedTargetIds,
-}: { sessionId: string; scorecardId: string; lanes: Lane[]; validatedTargetIds: string[] }) {
+  sessionId, scorecardId, lanes, validatedTargetIds, markerName,
+}: { sessionId: string; scorecardId: string; lanes: Lane[]; validatedTargetIds: string[]; markerName?: string }) {
   const targetGroups = Array.from(lanes.reduce((groups, lane) => {
     const group = groups.get(lane.targetId) ?? [];
     group.push(lane);
