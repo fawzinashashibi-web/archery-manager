@@ -13,12 +13,21 @@ type Lane = {
 
 export default function ArcherTrainingScorecardEditor({sessionId,courseId,lanes}:{sessionId:string;courseId:string;lanes:Lane[]}){
  return <div className="space-y-5">
-  {lanes.map((lane)=><section key={`${lane.targetId}:${lane.componentId}:${lane.positionId}`} className="space-y-3 rounded-xl border border-slate-200 p-4">
-   <div className="flex flex-wrap items-baseline justify-between gap-2">
+  {lanes.map((lane)=><section key={`${lane.targetId}:${lane.componentId}:${lane.positionId}`} className="scorecard-print-target space-y-3 rounded-xl border border-slate-200 p-4">
+   <div className="flex flex-wrap items-baseline justify-between gap-2 scorecard-screen-only">
     <div><h2 className="font-semibold">{lane.targetName}</h2><p className="text-sm text-slate-600">{lane.label}</p></div>
     <span className="text-xs text-slate-500">{lane.arrowsAllowed} flèche(s) autorisée(s)</span>
    </div>
-   {lane.photoUrl?<Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain"/>:null}
+   {lane.photoUrl?<Image src={lane.photoUrl} alt={lane.targetName} width={1200} height={800} unoptimized className="max-h-64 w-full rounded-lg object-contain scorecard-photo"/>:null}
+   <div className="scorecard-print-only scorecard-print-line">
+    <span>{lane.targetName} · {lane.label}</span>
+    <strong>{lane.arrows.map((arrow) => {
+      const zone = lane.zones.find((item) => item.id === arrow.hitZoneId);
+      const points = arrow.result === "miss" ? 0 : zone?.points ?? 0;
+      const label = arrow.result === "miss" ? "M" : zone?.name ?? "—";
+      return "F" + arrow.shotNumber + " " + label + " (" + points + ")";
+    }).join(" · ")}</strong>
+   </div>
    {lane.arrows.map((arrow)=><form key={arrow.shotNumber} action={saveArcherTrainingArrowAction} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
     <div className="text-sm font-semibold">Flèche {arrow.shotNumber}</div>
     <input type="hidden" name="session_id" value={sessionId}/>
