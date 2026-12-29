@@ -86,6 +86,73 @@ body {
 }
 
 @media print {
+  html, body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body { display: block !important; }
+  .scorecard-print-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+  }
+  .scorecard-print-root > .v2-auth-card {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+  }
+  .scorecard-print-root * { visibility: visible !important; }
+  .scorecard-screen-only,
+  .scorecard-print-actions,
+  .scorecard-back-link { display: none !important; }
+  .scorecard-print-only { display: block !important; }
+  .scorecard-compact-row { display: grid !important; }
+  .scorecard-compact-arrow {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: .6mm !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    break-inside: avoid;
+  }
+  .scorecard-compact-arrow-result {
+    display: block;
+    color: #172554;
+    font-size: 7pt;
+    white-space: nowrap;
+  }
+  .scorecard-compact-component {
+    display: block;
+    color: #64748b;
+    font-size: 6pt;
+  }
+  .scorecard-compact-subscores {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    gap: .4mm 1mm;
+    width: 100%;
+    font-size: 6.3pt;
+    line-height: 1.2;
+  }
+  .scorecard-compact-subscores .scorecard-choice {
+    white-space: nowrap;
+    border: 0;
+    padding: 0 .4mm;
+  }
+}
+
+@media print {
   .scorecard-compact-target small,
   .scorecard-compact-total small,
   .scorecard-compact-spot small,
