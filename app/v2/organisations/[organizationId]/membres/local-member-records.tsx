@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
-import { listLocalOrganizationMemberRecords } from "@/lib/v2/organizations/local-member-record-service";
-import { createLocalOrganizationMemberRecordAction, updateLocalOrganizationMemberRecordAction } from "./local-member-actions";
+import { listLocalOrganizationFormerMembers, listLocalOrganizationMemberRecords } from "@/lib/v2/organizations/local-member-record-service";
+import { createLocalOrganizationMemberRecordAction, transitionLocalOrganizationMemberPeriodAction, updateLocalOrganizationMemberRecordAction } from "./local-member-actions";
 
 export async function LocalOrganizationMemberRecords({
   organizationId,
@@ -12,9 +12,13 @@ export async function LocalOrganizationMemberRecords({
 }) {
   const supabase = await createClient();
   let records: Awaited<ReturnType<typeof listLocalOrganizationMemberRecords>> = [];
+  let formerMembers: Awaited<ReturnType<typeof listLocalOrganizationFormerMembers>> = [];
   let loadError = false;
   try {
-    records = await listLocalOrganizationMemberRecords(supabase, organizationId);
+    [records, formerMembers] = await Promise.all([
+      listLocalOrganizationMemberRecords(supabase, organizationId),
+      listLocalOrganizationFormerMembers(supabase, organizationId),
+    ]);
   } catch {
     loadError = true;
   }
@@ -27,17 +31,13 @@ export async function LocalOrganizationMemberRecords({
         Ces fiches appartiennent à l’Organisation. Leur création n’ouvre pas de compte personnel Archer ;
         un compte pourra être associé ultérieurement si la personne en possède un.
       </p>
-      {notice === "cree" ? (
-        <p className="v2-auth-success" role="status">La fiche locale a été créée. Aucun compte Archer n’a été créé.</p>
-      ) : null}
-      {notice === "modifie" ? (
-        <p className="v2-auth-success" role="status">La fiche locale a été mise à jour.</p>
-      ) : null}
-      {notice === "erreur-modification" ? (
-        <p className="v2-auth-error" role="alert">La modification a été refusée. Vérifiez les informations et vos droits d’accès.</p>
-      ) : null}\n      {notice === "erreur" ? (
-        <p className="v2-auth-error" role="alert">La fiche n’a pas pu être créée. Vérifiez les informations et vos droits d’accès.</p>
-      ) : null}
+      {notice === "cree" ? <p className="v2-auth-success" role="status">La fiche locale a été créée. Aucun compte Archer n’a été créé.</p> : null}
+      {notice === "modifie" ? <p className="v2-auth-success" role="status">La fiche locale a été mise à jour.</p> : null}
+      {notice === "erreur-modification" ? <p className="v2-auth-error" role="alert">La modification a été refusée. Vérifiez les informations et vos droits d’accès.</p> : null}
+      {notice === "periode-cloturee" ? <p className="v2-auth-success" role="status">La période d’adhésion a été clôturée. La fiche et son historique sont conservés.</p> : null}
+      {notice === "periode-renouvelee" ? <p className="v2-auth-success" role="status">La nouvelle période d’adhésion a été enregistrée sur la même fiche.</p> : null}
+      {notice === "erreur-periode" ? <p className="v2-auth-error" role="alert">L’opération sur la période a été refusée. Vérifiez la date, l’ordre des périodes et vos droits.</p> : null}
+      {notice === "erreur" ? <p className="v2-auth-error" role="alert">La fiche n’a pas pu être créée. Vérifiez les informations et vos droits d’accès.</p> : null}
 
       <form action={createLocalOrganizationMemberRecordAction} className="v2-auth-form">
         <input type="hidden" name="organization_id" value={organizationId} />
@@ -55,11 +55,11 @@ export async function LocalOrganizationMemberRecords({
         <button type="submit" className="v2-auth-secondary">Créer la fiche locale</button>
       </form>
 
-      <h3>Fiches locales enregistrées ({records.length})</h3>
+      <h3>Adhérents actifs ou à venir ({records.length})</h3>
       {loadError ? (
         <p className="v2-auth-error" role="alert">Impossible de charger les fiches locales pour le moment.</p>
       ) : records.length === 0 ? (
-        <p className="v2-auth-legal">Aucune fiche locale sans compte Archer n’est enregistrée.</p>
+        <p className="v2-auth-legal">Aucune fiche locale sans compte Archer n’est actuellement active ou prévue.</p>
       ) : (
         <div className="v2-org-list">
           {records.map((record) => (
@@ -79,17 +79,52 @@ export async function LocalOrganizationMemberRecords({
                 <form action={updateLocalOrganizationMemberRecordAction} className="v2-auth-form">
                   <input type="hidden" name="organization_id" value={organizationId} />
                   <input type="hidden" name="record_id" value={record.recordId} />
-                  <label htmlFor={`local-first-${record.recordId}`}>Prénom</label>
-                  <input id={`local-first-${record.recordId}`} name="first_name" type="text" maxLength={120} defaultValue={record.firstName} required />
-                  <label htmlFor={`local-last-${record.recordId}`}>Nom</label>
-                  <input id={`local-last-${record.recordId}`} name="last_name" type="text" maxLength={120} defaultValue={record.lastName} required />
-                  <label htmlFor={`local-email-${record.recordId}`}>E-mail (facultatif)</label>
-                  <input id={`local-email-${record.recordId}`} name="email" type="email" maxLength={320} defaultValue={record.email ?? ""} />
-                  <label htmlFor={`local-phone-${record.recordId}`}>Téléphone (facultatif)</label>
-                  <input id={`local-phone-${record.recordId}`} name="phone" type="tel" maxLength={40} defaultValue={record.phone ?? ""} />
+                  <label htmlFor={"local-first-" + record.recordId}>Prénom</label>
+                  <input id={"local-first-" + record.recordId} name="first_name" type="text" maxLength={120} defaultValue={record.firstName} required />
+                  <label htmlFor={"local-last-" + record.recordId}>Nom</label>
+                  <input id={"local-last-" + record.recordId} name="last_name" type="text" maxLength={120} defaultValue={record.lastName} required />
+                  <label htmlFor={"local-email-" + record.recordId}>E-mail (facultatif)</label>
+                  <input id={"local-email-" + record.recordId} name="email" type="email" maxLength={320} defaultValue={record.email ?? ""} />
+                  <label htmlFor={"local-phone-" + record.recordId}>Téléphone (facultatif)</label>
+                  <input id={"local-phone-" + record.recordId} name="phone" type="tel" maxLength={40} defaultValue={record.phone ?? ""} />
                   <button type="submit" className="v2-auth-secondary">Enregistrer les modifications</button>
                 </form>
               </details>
+              {record.isEffective ? (
+                <form action={transitionLocalOrganizationMemberPeriodAction} className="v2-auth-form">
+                  <input type="hidden" name="organization_id" value={organizationId} />
+                  <input type="hidden" name="record_id" value={record.recordId} />
+                  <input type="hidden" name="period_action" value="end" />
+                  <label htmlFor={"local-end-" + record.recordId}>Date d’effet de fin d’adhésion</label>
+                  <input id={"local-end-" + record.recordId} name="effective_on" type="date" min={record.joinedOn} max={getParisDateInputValue()} defaultValue={getParisDateInputValue()} required />
+                  <button type="submit" className="v2-auth-secondary">Clôturer cette période</button>
+                </form>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      )}
+      <h3>Anciens adhérents locaux ({formerMembers.length})</h3>
+      {loadError ? (
+        <p className="v2-auth-error" role="alert">Impossible de charger l’historique des fiches locales.</p>
+      ) : formerMembers.length === 0 ? (
+        <p className="v2-auth-legal">Aucune ancienne période locale clôturée.</p>
+      ) : (
+        <div className="v2-org-list">
+          {formerMembers.map((member) => (
+            <article className="v2-org-empty" key={member.recordId}>
+              <h4>{member.firstName} {member.lastName}</h4>
+              <p>Dernière période : du {new Date(member.lastJoinedOn + "T00:00:00").toLocaleDateString("fr-FR")} au {new Date(member.lastEndedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
+              {member.email ? <p>E-mail : {member.email}</p> : null}
+              {member.phone ? <p>Téléphone : {member.phone}</p> : null}
+              <form action={transitionLocalOrganizationMemberPeriodAction} className="v2-auth-form">
+                <input type="hidden" name="organization_id" value={organizationId} />
+                <input type="hidden" name="record_id" value={member.recordId} />
+                <input type="hidden" name="period_action" value="renew" />
+                <label htmlFor={"local-rejoin-" + member.recordId}>Date d’effet de la nouvelle adhésion</label>
+                <input id={"local-rejoin-" + member.recordId} name="effective_on" type="date" min={member.lastEndedOn} defaultValue={getParisDateInputValue()} required />
+                <button type="submit" className="v2-auth-secondary">Réadhésion sur cette fiche</button>
+              </form>
             </article>
           ))}
         </div>
