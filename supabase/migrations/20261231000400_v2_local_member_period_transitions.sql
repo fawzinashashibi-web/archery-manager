@@ -53,6 +53,50 @@ begin
 end;
 $$;
 
+create or replace function public.list_organization_local_member_period_history(
+  p_organization_id uuid
+)
+returns table (
+  record_id uuid,
+  first_name text,
+  last_name text,
+  joined_on date,
+  ended_on date,
+  period_status text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null or not exists (
+    select 1 from public.user_accounts u
+    where u.id = v_actor and u.status = 'active'
+  ) then
+    raise exception 'An active personal account is required' using errcode = '42501';
+  end if;
+  if not app_private.has_organization_member_space_access(p_organization_id, v_actor)
+    or not (
+      app_private.organization_actor_has_presidential_authority(p_organization_id)
+      or app_private.has_secretary_membership_admin_authority(p_organization_id, v_actor)
+    ) then
+    raise exception 'Only an authorized President or Secretary may consult local membership period history'
+      using errcode = '42501';
+  end if;
+
+  return query
+    select r.id, r.first_name, r.last_name, p.joined_on, p.ended_on, p.status
+    from public.organization_member_records r
+    join public.organization_member_periods p on p.member_record_id = r.id
+    where r.organization_id = p_organization_id
+      and r.linked_account_id is null
+    order by p.joined_on desc, p.created_at desc;
+end;
+$;
+
 create or replace function public.transition_organization_local_member_period(
   p_organization_id uuid,
   p_record_id uuid,
@@ -168,16 +212,16 @@ $$;
 
 revoke all on function public.list_organization_local_member_record_history(uuid)
   from public, anon, authenticated, service_role;
-revoke all on function public.transition_organization_local_member_period(uuid,uuid,text,date)
+revoke all on function public.list_organization_local_member_period_history(uuid)\n  from public, anon, authenticated, service_role;\nrevoke all on function public.transition_organization_local_member_period(uuid,uuid,text,date)
   from public, anon, authenticated, service_role;
 grant execute on function public.list_organization_local_member_record_history(uuid)
   to authenticated;
-grant execute on function public.transition_organization_local_member_period(uuid,uuid,text,date)
+grant execute on function public.list_organization_local_member_period_history(uuid)\n  to authenticated;\ngrant execute on function public.transition_organization_local_member_period(uuid,uuid,text,date)
   to authenticated;
 
 comment on function public.list_organization_local_member_record_history(uuid) is
   'Lists former local members by their latest ended period, without exposing personal Archer accounts.';
-comment on function public.transition_organization_local_member_period(uuid,uuid,text,date) is
+comment on function public.list_organization_local_member_period_history(uuid) is\n  'Returns every preserved local membership period to authorized membership administrators.';\ncomment on function public.transition_organization_local_member_period(uuid,uuid,text,date) is
   'Ends an open local membership period or starts a later period on the same stable local member record. Gaps are preserved and periods cannot overlap.';
 
 commit;
