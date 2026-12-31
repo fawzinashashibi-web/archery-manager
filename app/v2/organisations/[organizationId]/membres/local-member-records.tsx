@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
 import { listLocalOrganizationMemberRecords } from "@/lib/v2/organizations/local-member-record-service";
-import { createLocalOrganizationMemberRecordAction } from "./local-member-actions";
+import { createLocalOrganizationMemberRecordAction, updateLocalOrganizationMemberRecordAction } from "./local-member-actions";
 
 export async function LocalOrganizationMemberRecords({
   organizationId,
@@ -30,7 +30,7 @@ export async function LocalOrganizationMemberRecords({
       {notice === "cree" ? (
         <p className="v2-auth-success" role="status">La fiche locale a été créée. Aucun compte Archer n’a été créé.</p>
       ) : null}
-      {notice === "erreur" ? (
+      {notice === "modifie" ? (\n        <p className="v2-auth-success" role="status">La fiche locale a été mise à jour.</p>\n      ) : null}\n      {notice === "erreur-modification" ? (\n        <p className="v2-auth-error" role="alert">La modification a été refusée. Vérifiez les informations et vos droits d’accès.</p>\n      ) : null}\n      {notice === "erreur" ? (
         <p className="v2-auth-error" role="alert">La fiche n’a pas pu être créée. Vérifiez les informations et vos droits d’accès.</p>
       ) : null}
 
@@ -69,6 +69,22 @@ export async function LocalOrganizationMemberRecords({
                 <span className="v2-org-status">{record.isEffective ? "Adhésion effective" : "Prise d’effet à venir"}</span>
               </div>
               <p className="v2-auth-legal">Fiche locale indépendante · Aucun compte Archer associé</p>
+              <details className="v2-auth-form">
+                <summary>Modifier l’identité et les coordonnées</summary>
+                <form action={updateLocalOrganizationMemberRecordAction} className="v2-auth-form">
+                  <input type="hidden" name="organization_id" value={organizationId} />
+                  <input type="hidden" name="record_id" value={record.recordId} />
+                  <label htmlFor={`local-first-${record.recordId}`}>Prénom</label>
+                  <input id={`local-first-${record.recordId}`} name="first_name" type="text" maxLength={120} defaultValue={record.firstName} required />
+                  <label htmlFor={`local-last-${record.recordId}`}>Nom</label>
+                  <input id={`local-last-${record.recordId}`} name="last_name" type="text" maxLength={120} defaultValue={record.lastName} required />
+                  <label htmlFor={`local-email-${record.recordId}`}>E-mail (facultatif)</label>
+                  <input id={`local-email-${record.recordId}`} name="email" type="email" maxLength={320} defaultValue={record.email ?? ""} />
+                  <label htmlFor={`local-phone-${record.recordId}`}>Téléphone (facultatif)</label>
+                  <input id={`local-phone-${record.recordId}`} name="phone" type="tel" maxLength={40} defaultValue={record.phone ?? ""} />
+                  <button type="submit" className="v2-auth-secondary">Enregistrer les modifications</button>
+                </form>
+              </details>
             </article>
           ))}
         </div>
