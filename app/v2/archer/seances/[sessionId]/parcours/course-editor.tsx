@@ -238,9 +238,12 @@ export default function ArcherTrainingCourseEditor({
         setError("Indiquez un nombre de cibles prévu compris entre 1 et 1 000.");
         return;
       }
+      if (targets.length > count) {
+        setError("Supprimez d'abord les cibles que vous ne souhaitez plus conserver, puis mettez à jour le parcours.");
+        return;
+      }
       setTargets((current) => {
-        if (current.length === count) return current;
-        if (current.length > count) return current.slice(0, count);
+        if (current.length >= count) return current;
         const next = [...current];
         while (next.length < count) next.push(createBlankTarget(next[next.length - 1]));
         return next;
