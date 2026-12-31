@@ -155,7 +155,7 @@ test("shared activity scorecard calculation accepts the same frozen course and m
 
 test("counts only arrows actually shot in Animal Round", () => {
   const animalSnapshot = structuredClone(snapshot);
-  const animalFormat = animalSnapshot.rulesetSnapshot!.configuration!.shootingFormats[0]!;
+  const animalFormat = animalSnapshot.rulesetSnapshot!.configuration.shootingFormats![0]!;
   animalFormat.arrowsPerShootingUnit = 3;
   animalFormat.stopAfterScoringHit = true;
   animalFormat.scoreAggregation = "first_hit";
