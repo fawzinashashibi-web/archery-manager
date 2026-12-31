@@ -201,7 +201,7 @@ export async function transitionLocalOrganizationMemberPeriod(
   if (input.action !== "end" && input.action !== "renew") {
     throw new LocalOrganizationMemberRecordError("Opération sur la période d’adhésion invalide.");
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(input.effectiveOn)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveOn)) {
     throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
   }
   const [year, month, day] = input.effectiveOn.split("-").map(Number);
