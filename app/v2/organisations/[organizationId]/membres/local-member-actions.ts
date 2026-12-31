@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { createLocalOrganizationMemberRecord } from "@/lib/v2/organizations/local-member-record-service";
+import { createLocalOrganizationMemberRecord, transitionLocalOrganizationMemberPeriod, updateLocalOrganizationMemberRecord } from "@/lib/v2/organizations/local-member-record-service";
 
 export async function createLocalOrganizationMemberRecordAction(formData: FormData): Promise<void> {
   const organizationId = String(formData.get("organization_id") ?? "");
@@ -41,7 +41,6 @@ export async function updateLocalOrganizationMemberRecordAction(formData: FormDa
 
   try {
     const supabase = await createClient();
-    const { updateLocalOrganizationMemberRecord } = await import("@/lib/v2/organizations/local-member-record-service");
     await updateLocalOrganizationMemberRecord(supabase, {
       organizationId,
       recordId,
@@ -56,4 +55,28 @@ export async function updateLocalOrganizationMemberRecordAction(formData: FormDa
 
   revalidatePath(`/v2/organisations/${organizationId}/membres`);
   redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/membres?local=modifie`);
+}
+
+
+export async function transitionLocalOrganizationMemberPeriodAction(formData: FormData): Promise<void> {
+  const organizationId = String(formData.get("organization_id") ?? "");
+  const recordId = String(formData.get("record_id") ?? "");
+  const action = String(formData.get("period_action") ?? "");
+  const effectiveOn = String(formData.get("effective_on") ?? "");
+
+  try {
+    if (action !== "end" && action !== "renew") throw new Error("Invalid period action");
+    const supabase = await createClient();
+    await transitionLocalOrganizationMemberPeriod(supabase, {
+      organizationId,
+      recordId,
+      action,
+      effectiveOn,
+    });
+  } catch {
+    redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/membres?local=erreur-periode`);
+  }
+
+  revalidatePath(`/v2/organisations/${organizationId}/membres`);
+  redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/membres?local=${action === "end" ? "periode-cloturee" : "periode-renouvelee"}`);
 }
