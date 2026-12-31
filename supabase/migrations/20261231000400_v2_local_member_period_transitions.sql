@@ -212,16 +212,22 @@ $$;
 
 revoke all on function public.list_organization_local_member_record_history(uuid)
   from public, anon, authenticated, service_role;
-revoke all on function public.list_organization_local_member_period_history(uuid)\n  from public, anon, authenticated, service_role;\nrevoke all on function public.transition_organization_local_member_period(uuid,uuid,text,date)
+revoke all on function public.list_organization_local_member_period_history(uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function public.transition_organization_local_member_period(uuid,uuid,text,date)
   from public, anon, authenticated, service_role;
 grant execute on function public.list_organization_local_member_record_history(uuid)
   to authenticated;
-grant execute on function public.list_organization_local_member_period_history(uuid)\n  to authenticated;\ngrant execute on function public.transition_organization_local_member_period(uuid,uuid,text,date)
+grant execute on function public.list_organization_local_member_period_history(uuid)
+  to authenticated;
+grant execute on function public.transition_organization_local_member_period(uuid,uuid,text,date)
   to authenticated;
 
 comment on function public.list_organization_local_member_record_history(uuid) is
   'Lists former local members by their latest ended period, without exposing personal Archer accounts.';
-comment on function public.list_organization_local_member_period_history(uuid) is\n  'Returns every preserved local membership period to authorized membership administrators.';\ncomment on function public.transition_organization_local_member_period(uuid,uuid,text,date) is
+comment on function public.list_organization_local_member_period_history(uuid) is
+  'Returns every preserved local membership period to authorized membership administrators.';
+comment on function public.transition_organization_local_member_period(uuid,uuid,text,date) is
   'Ends an open local membership period or starts a later period on the same stable local member record. Gaps are preserved and periods cannot overlap.';
 
 commit;
