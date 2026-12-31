@@ -30,7 +30,12 @@ export async function LocalOrganizationMemberRecords({
       {notice === "cree" ? (
         <p className="v2-auth-success" role="status">La fiche locale a été créée. Aucun compte Archer n’a été créé.</p>
       ) : null}
-      {notice === "modifie" ? (\n        <p className="v2-auth-success" role="status">La fiche locale a été mise à jour.</p>\n      ) : null}\n      {notice === "erreur-modification" ? (\n        <p className="v2-auth-error" role="alert">La modification a été refusée. Vérifiez les informations et vos droits d’accès.</p>\n      ) : null}\n      {notice === "erreur" ? (
+      {notice === "modifie" ? (
+        <p className="v2-auth-success" role="status">La fiche locale a été mise à jour.</p>
+      ) : null}
+      {notice === "erreur-modification" ? (
+        <p className="v2-auth-error" role="alert">La modification a été refusée. Vérifiez les informations et vos droits d’accès.</p>
+      ) : null}\n      {notice === "erreur" ? (
         <p className="v2-auth-error" role="alert">La fiche n’a pas pu être créée. Vérifiez les informations et vos droits d’accès.</p>
       ) : null}
 
