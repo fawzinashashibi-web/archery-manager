@@ -1,0 +1,114 @@
+type RpcClient = {
+  rpc(name: string, args?: Record<string, unknown>): Promise<{
+    data: unknown;
+    error: { message: string; code?: string } | null;
+  }>;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export interface LocalOrganizationMemberRecord {
+  recordId: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  joinedOn: string;
+  linkedAccountId: string | null;
+  isEffective: boolean;
+}
+
+export class LocalOrganizationMemberRecordError extends Error {
+  readonly code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = "LocalOrganizationMemberRecordError";
+    this.code = code;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+async function call(client: RpcClient, name: string, args: Record<string, unknown>): Promise<unknown> {
+  const result = await client.rpc(name, args);
+  if (result.error) throw new LocalOrganizationMemberRecordError(result.error.message, result.error.code);
+  return result.data;
+}
+
+export async function listLocalOrganizationMemberRecords(
+  client: RpcClient,
+  organizationId: string,
+): Promise<LocalOrganizationMemberRecord[]> {
+  if (!UUID.test(organizationId)) throw new LocalOrganizationMemberRecordError("Identifiant d’Organisation invalide.");
+  const result = await call(client, "list_organization_local_member_records", {
+    p_organization_id: organizationId,
+  });
+  if (!Array.isArray(result)) throw new LocalOrganizationMemberRecordError("La liste des fiches locales est invalide.");
+  return result.map((item): LocalOrganizationMemberRecord => {
+    if (!isRecord(item) ||
+      typeof item.record_id !== "string" || !UUID.test(item.record_id) ||
+      typeof item.first_name !== "string" || typeof item.last_name !== "string" ||
+      !(item.email === null || typeof item.email === "string") ||
+      !(item.phone === null || typeof item.phone === "string") ||
+      typeof item.joined_on !== "string" ||
+      !(item.linked_account_id === null || (typeof item.linked_account_id === "string" && UUID.test(item.linked_account_id))) ||
+      typeof item.is_effective !== "boolean") {
+      throw new LocalOrganizationMemberRecordError("Une fiche locale contient des données invalides.");
+    }
+    return {
+      recordId: item.record_id,
+      firstName: item.first_name,
+      lastName: item.last_name,
+      email: item.email,
+      phone: item.phone,
+      joinedOn: item.joined_on,
+      linkedAccountId: item.linked_account_id,
+      isEffective: item.is_effective,
+    };
+  });
+}
+
+export async function createLocalOrganizationMemberRecord(
+  client: RpcClient,
+  input: {
+    organizationId: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+    joinedOn: string;
+  },
+): Promise<string> {
+  if (!UUID.test(input.organizationId)) throw new LocalOrganizationMemberRecordError("Identifiant d’Organisation invalide.");
+  const firstName = input.firstName.trim();
+  const lastName = input.lastName.trim();
+  const email = input.email?.trim() || null;
+  const phone = input.phone?.trim() || null;
+  if (!firstName || firstName.length > 120 || !lastName || lastName.length > 120) {
+    throw new LocalOrganizationMemberRecordError("Les prénom et nom sont obligatoires (120 caractères maximum).");
+  }
+  if (email && email.length > 320) throw new LocalOrganizationMemberRecordError("L’adresse e-mail est trop longue.");
+  if (phone && phone.length > 40) throw new LocalOrganizationMemberRecordError("Le numéro de téléphone est trop long.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.joinedOn)) {
+    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  }
+  const [year, month, day] = input.joinedOn.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  }
+  const result = await call(client, "create_organization_local_member_record", {
+    p_organization_id: input.organizationId,
+    p_first_name: firstName,
+    p_last_name: lastName,
+    p_email: email,
+    p_phone: phone,
+    p_joined_on: input.joinedOn,
+  });
+  if (typeof result !== "string" || !UUID.test(result)) {
+    throw new LocalOrganizationMemberRecordError("La création de la fiche locale n’a pas retourné d’identifiant valide.");
+  }
+  return result;
+}
