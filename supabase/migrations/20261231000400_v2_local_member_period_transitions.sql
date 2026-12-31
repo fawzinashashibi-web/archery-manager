@@ -84,7 +84,7 @@ begin
     raise exception 'Only an authorized President or Secretary may manage local membership periods'
       using errcode = '42501';
   end if;
-  if p_action not in ('end', 'renew') or p_effective_on is null then
+  if p_action is null or p_action not in ('end', 'renew') or p_effective_on is null then
     raise exception 'A valid period action and effective date are required' using errcode = '22023';
   end if;
 
