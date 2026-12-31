@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
-import { listLocalOrganizationFormerMembers, listLocalOrganizationMemberRecords } from "@/lib/v2/organizations/local-member-record-service";
+import { listLocalOrganizationFormerMembers, listLocalOrganizationMemberPeriodHistory, listLocalOrganizationMemberRecords } from "@/lib/v2/organizations/local-member-record-service";
 import { createLocalOrganizationMemberRecordAction, transitionLocalOrganizationMemberPeriodAction, updateLocalOrganizationMemberRecordAction } from "./local-member-actions";
 
 export async function LocalOrganizationMemberRecords({
@@ -13,11 +13,13 @@ export async function LocalOrganizationMemberRecords({
   const supabase = await createClient();
   let records: Awaited<ReturnType<typeof listLocalOrganizationMemberRecords>> = [];
   let formerMembers: Awaited<ReturnType<typeof listLocalOrganizationFormerMembers>> = [];
+  let periodHistory: Awaited<ReturnType<typeof listLocalOrganizationMemberPeriodHistory>> = [];
   let loadError = false;
   try {
-    [records, formerMembers] = await Promise.all([
+    [records, formerMembers, periodHistory] = await Promise.all([
       listLocalOrganizationMemberRecords(supabase, organizationId),
       listLocalOrganizationFormerMembers(supabase, organizationId),
+      listLocalOrganizationMemberPeriodHistory(supabase, organizationId),
     ]);
   } catch {
     loadError = true;
@@ -125,6 +127,22 @@ export async function LocalOrganizationMemberRecords({
                 <input id={"local-rejoin-" + member.recordId} name="effective_on" type="date" min={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} defaultValue={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} required />
                 <button type="submit" className="v2-auth-secondary">Réadhésion sur cette fiche</button>
               </form>
+            </article>
+          ))}
+        </div>
+      )}
+      <h3>Historique complet des périodes d’adhésion locales</h3>
+      {loadError ? (
+        <p className="v2-auth-error" role="alert">Impossible de charger l’historique complet des périodes.</p>
+      ) : periodHistory.length === 0 ? (
+        <p className="v2-auth-legal">Aucune période enregistrée.</p>
+      ) : (
+        <div className="v2-org-list">
+          {periodHistory.map((period, index) => (
+            <article className="v2-org-empty" key={period.recordId + "-" + period.joinedOn + "-" + index}>
+              <h4>{period.firstName} {period.lastName}</h4>
+              <p>Du {new Date(period.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}{period.endedOn ? " au " + new Date(period.endedOn + "T00:00:00").toLocaleDateString("fr-FR") : " · sans date de fin enregistrée"}</p>
+              <span className="v2-org-status">{period.status === "active" ? "Période active ou à venir" : "Période clôturée"}</span>
             </article>
           ))}
         </div>
