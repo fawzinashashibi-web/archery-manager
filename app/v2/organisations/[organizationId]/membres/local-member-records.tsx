@@ -122,7 +122,7 @@ export async function LocalOrganizationMemberRecords({
                 <input type="hidden" name="record_id" value={member.recordId} />
                 <input type="hidden" name="period_action" value="renew" />
                 <label htmlFor={"local-rejoin-" + member.recordId}>Date d’effet de la nouvelle adhésion</label>
-                <input id={"local-rejoin-" + member.recordId} name="effective_on" type="date" min={new Date(new Date(member.lastEndedOn + "T00:00:00").getTime() + 86400000).toISOString().slice(0, 10)} defaultValue={getParisDateInputValue()} required />
+                <input id={"local-rejoin-" + member.recordId} name="effective_on" type="date" min={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} defaultValue={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} required />
                 <button type="submit" className="v2-auth-secondary">Réadhésion sur cette fiche</button>
               </form>
             </article>
