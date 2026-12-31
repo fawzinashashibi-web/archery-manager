@@ -453,13 +453,10 @@ export default function ArcherTrainingCourseEditor({
         </label>
       </section> : null}
       {!appendCourse ? <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={startOrUpdateCourse} disabled={!courseName.trim() || !regulation || !(activeTemplateSnapshot ? selectedFormatId : preset) || (targetMode === "fixed" && (!targetCount || !Number.isInteger(Number(targetCount)) || Number(targetCount) < 1 || Number(targetCount) > 1000))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">{courseStarted ? "Ajouter/Modifier le parcours" : "Ajouter/Modifier le parcours"}</button>
+        <button type="button" onClick={startOrUpdateCourse} disabled={!courseName.trim() || !regulation || !(activeTemplateSnapshot ? selectedFormatId : preset) || (targetMode === "fixed" && (!targetCount || !Number.isInteger(Number(targetCount)) || Number(targetCount) < 1 || Number(targetCount) > 1000))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter/Modifier le parcours</button>
       </div> : null}
       {courseStarted ? <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-sm font-medium text-emerald-700">Configuration du parcours enregistrée dans le brouillon. Vous pouvez encore la modifier.</p>
-        {!appendCourse ? <button type="button" onClick={startOrUpdateCourse} className="rounded-lg border border-blue-700 px-3 py-2 text-sm font-medium text-blue-700">Mettre à jour la configuration</button> : null}
-      </div>
+      <p role="status" className="text-sm font-medium text-emerald-700">Configuration du parcours enregistrée dans le brouillon. Vous pouvez encore la modifier avec « Ajouter/Modifier le parcours ».</p>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
