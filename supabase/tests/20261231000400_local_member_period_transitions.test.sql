@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(7);
+select extensions.plan(8);
 
 select extensions.ok(
   pg_catalog.to_regprocedure('public.list_organization_local_member_record_history(uuid)') is not null,
@@ -34,5 +34,11 @@ select extensions.ok(
   'local membership periods enforce row-level security'
 );
 
+select extensions.ok(
+  pg_catalog.to_regprocedure('public.list_organization_local_member_period_history(uuid)') is not null
+  and pg_catalog.has_function_privilege('authenticated','public.list_organization_local_member_period_history(uuid)','EXECUTE')
+  and not pg_catalog.has_function_privilege('anon','public.list_organization_local_member_period_history(uuid)','EXECUTE'),
+  'the full local period history is available only through the guarded authenticated RPC'
+);
 select * from extensions.finish();
 rollback;
