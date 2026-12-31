@@ -138,7 +138,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
         </section>
 
         <section className="v2-workspace-section" aria-labelledby="current-actions-title">
-          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">GESTION DISPONIBLE</p><h2 id="current-actions-title">Fonctions déjà accessibles</h2></div><p>Cette zone regroupe les écrans déjà raccordés à l'application.</p></div>
+          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">GESTION DISPONIBLE</p><h2 id="current-actions-title">Fonctions déjà accessibles</h2></div><p>Cette zone regroupe les écrans déjà raccordés à l’application.</p></div>
           <div className="v2-workspace-action-grid">
             {(isPresident || isVicePresident || isSecretary || canManageMembershipApplications) ? (
               <article className="v2-org-card"><h3>Membres et adhésions</h3><p>Consulter les membres et suivre les demandes d’adhésion.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/membres`}>Consulter les membres →</Link>{canManageMembershipApplications ? <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adhesions`}>Traiter les demandes →</Link> : null}</article>
