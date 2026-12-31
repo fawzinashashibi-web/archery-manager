@@ -7,12 +7,19 @@ import { listOrganizationMembershipHistory } from "@/lib/v2/organizations/member
 import { getOrganizationMemberPrivateProfile } from "@/lib/v2/organizations/member-private-profile-service";
 import { endOrganizationMembershipByPresidentAction, resignFromOrganizationAction } from "./actions";
 import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
-async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string }> }) {
+async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; q?: string; depuis?: string; jusqua?: string }> }) {
   await requireCurrentAccount();
   const { organizationId } = await params;
-  const { erreur, retire } = await searchParams;
+  const { erreur, retire, q = "", depuis = "", jusqua = "" } = await searchParams;
   const supabase = await createClient();
   const members = await listOrganizationMembersForPresident(supabase, organizationId);
+  const normalizedQuery = q.trim().toLocaleLowerCase("fr-FR");
+  const filteredMembers = members.filter((member) => {
+    const searchable = (member.email ?? member.accountId).toLocaleLowerCase("fr-FR");
+    return (!normalizedQuery || searchable.includes(normalizedQuery)) &&
+      (!depuis || member.joinedOn >= depuis) &&
+      (!jusqua || member.joinedOn <= jusqua);
+  });
   const memberProfiles = await Promise.all(members.map(async (member) => {
     const profile = await getOrganizationMemberPrivateProfile(supabase, organizationId, member.accountId);
     const { data: signedPhoto } = profile.profilePhotoPath
@@ -48,8 +55,21 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
         <button type="submit" className="v2-auth-secondary">Confirmer ma démission</button>
       </form>
     </article> : null}
-    {members.length === 0 ? <div className="v2-org-empty"><h2>Aucun membre actif</h2></div> : <div className="v2-org-list">
-      {members.map((member) => <article className="v2-org-card" key={member.membershipId}>
+    <form method="get" className="v2-members-filters" role="search">
+      <label htmlFor="members-search">Rechercher un adhérent</label>
+      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="Adresse e-mail ou identifiant"/>
+      <label htmlFor="members-from">Adhésion depuis</label>
+      <input id="members-from" name="depuis" type="date" defaultValue={depuis}/>
+      <label htmlFor="members-to">Adhésion jusqu’au</label>
+      <input id="members-to" name="jusqua" type="date" defaultValue={jusqua}/>
+      <div className="v2-members-filter-actions">
+        <button type="submit" className="v2-org-edit-link">Filtrer</button>
+        <Link className="v2-auth-brand" href={`/v2/organisations/${organizationId}/membres`}>Réinitialiser</Link>
+      </div>
+    </form>
+    <p className="v2-members-count" aria-live="polite">{filteredMembers.length} adhérent(s) affiché(s) sur {members.length} adhérent(s) actif(s).</p>
+    {filteredMembers.length === 0 ? <div className="v2-org-empty"><h2>{members.length === 0 ? "Aucun membre actif" : "Aucun résultat"}</h2><p>{members.length === 0 ? "Les adhérents actifs apparaîtront ici." : "Aucun adhérent ne correspond à ces critères."}</p></div> : <div className="v2-org-list">
+      {filteredMembers.map((member) => <article className="v2-org-card" key={member.membershipId}>
         <div className="v2-org-card-top"><div><p className="v2-eyebrow">MEMBRE ACTIF</p><h2>{member.email ?? member.accountId}</h2><p>Adhérent depuis le {new Date(member.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
           {(() => {
             const profile = profileByMembership.get(member.membershipId);
@@ -119,6 +139,6 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
   </section>;
 }
-export default function OrganizationMembersPage({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string }> }) {
+export default function OrganizationMembersPage({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; q?: string; depuis?: string; jusqua?: string }> }) {
   return <main className="v2-shell v2-auth-shell"><Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement des membres…</section>}><MembersContent params={params} searchParams={searchParams}/></Suspense></main>;
 }
