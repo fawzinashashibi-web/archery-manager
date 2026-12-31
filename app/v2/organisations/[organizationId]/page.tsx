@@ -14,7 +14,7 @@ const organizationNavigation = [
   { id: "tableau-de-bord", label: "Tableau de bord", icon: "⌂", items: [] },
   { id: "identite-histoire", label: "Identité & Histoire", icon: "◇", items: [
     ["Identité légale", "identite-legale"], ["Paramètres et visibilité", "parametres-visibilite"],
-    ["Organisation", "organisation-interne"], ["Histoire de l'organisation", "histoire-organisation"],
+    ["Organisation", "organisation-interne"], ["Histoire de l’organisation", "histoire-organisation"],
     ["Histoire des locaux et lieux de pratique", "histoire-lieux"],
   ] },
   { id: "administration", label: "Administration", icon: "▤", items: [
@@ -33,15 +33,15 @@ const organizationNavigation = [
   { id: "formation", label: "Formation", icon: "◎", items: [
     ["Accueil et présentation", "formation-accueil"], ["Progression et grades", "progression-grades"],
     ["Formateurs de la saison", "formateurs"], ["Calendrier de la formation", "calendrier-formation"],
-    ["Passages d'archers", "passages-archers"], ["Attribution du matériel", "attribution-materiel"],
+    ["Passages d’archers", "passages-archers"], ["Attribution du matériel", "attribution-materiel"],
   ] },
 ] as const;
 
 const workspaceSections = [
-  { id: "identite-histoire", title: "Identité & Histoire", description: "Identité de l'organisation, paramètres de visibilité, présentation de son fonctionnement et mémoire de ses lieux.", links: [["Identité légale", "identite-legale"], ["Paramètres et visibilité", "parametres-visibilite"], ["Organisation", "organisation-interne"], ["Histoire de l'organisation", "histoire-organisation"], ["Histoire des locaux et lieux de pratique", "histoire-lieux"]] },
+  { id: "identite-histoire", title: "Identité & Histoire", description: "Identité de l’organisation, paramètres de visibilité, présentation de son fonctionnement et mémoire de ses lieux.", links: [["Identité légale", "identite-legale"], ["Paramètres et visibilité", "parametres-visibilite"], ["Organisation", "organisation-interne"], ["Histoire de l’organisation", "histoire-organisation"], ["Histoire des locaux et lieux de pratique", "histoire-lieux"]] },
   { id: "administration", title: "Administration", description: "Adhésions, finances, responsables, permissions, communication, documents et inventaires.", links: [["Gestion des adhésions", "gestion-adhesions"], ["Finances", "finances"], ["Bureau", "bureau"], ["Comité directeur", "comite-directeur"], ["Responsabilités fonctionnelles", "responsabilites-fonctionnelles"], ["Délégations et continuité", "delegations-continuite"], ["Permissions", "permissions"], ["Communication", "communication"], ["Documents", "documents"], ["Matériel archerie", "inventaire-archerie"], ["Matériel atelier et travaux", "inventaire-atelier"], ["Cibles et supports", "inventaire-cibles"]] },
   { id: "evenements", title: "Événements", description: "Activités internes, événements externes et gestion complète des concours et compétitions.", links: [["Événements internes", "evenements-internes"], ["Événements externes", "evenements-externes"], ["Organisation des concours", "organisation-concours"], ["Mandats", "mandats"], ["Inscriptions", "inscriptions"], ["Résultats", "resultats"]] },
-  { id: "formation", title: "Formation", description: "Accueil, progression des archers, formateurs, calendriers, passages et attribution du matériel.", links: [["Accueil et présentation", "formation-accueil"], ["Progression et grades", "progression-grades"], ["Formateurs de la saison", "formateurs"], ["Calendrier de la formation", "calendrier-formation"], ["Passages d'archers", "passages-archers"], ["Attribution du matériel", "attribution-materiel"]] },
+  { id: "formation", title: "Formation", description: "Accueil, progression des archers, formateurs, calendriers, passages et attribution du matériel.", links: [["Accueil et présentation", "formation-accueil"], ["Progression et grades", "progression-grades"], ["Formateurs de la saison", "formateurs"], ["Calendrier de la formation", "calendrier-formation"], ["Passages d’archers", "passages-archers"], ["Attribution du matériel", "attribution-materiel"]] },
 ] as const;
 
 function OrganizationNavigation() {
@@ -99,7 +99,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
           </div>
           <div className="v2-workspace-header-actions">
             <span className={organization.verificationStatus === "verified" ? "v2-org-status is-verified" : "v2-org-status"}>{verificationLabels[organization.verificationStatus]}</span>
-            <Link href="/v2/organisations">Changer d'organisation</Link>
+            <Link href="/v2/organisations">Changer d’organisation</Link>
           </div>
         </header>
 
@@ -115,7 +115,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
         {organization.isProvisional ? <p className="v2-auth-success" role="status">Espace provisoire : la fiche n’a pas encore été vérifiée. Certaines fonctions ne sont pas encore disponibles.</p> : null}
 
         <section className="v2-workspace-section" aria-labelledby="quick-access-title">
-          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">ACCÈS RAPIDES</p><h2 id="quick-access-title">Activité de l'organisation</h2></div><Link href={`/v2/organisations/${organizationId}/activites`}>Calendrier et activités →</Link></div>
+          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">ACCÈS RAPIDES</p><h2 id="quick-access-title">Activité de l’organisation</h2></div><Link href={`/v2/organisations/${organizationId}/activites`}>Calendrier et activités →</Link></div>
           <div className="v2-workspace-quick-grid">
             <Link href={`/v2/organisations/${organizationId}/membres`}><span>01</span><strong>Adhérents</strong><small>Fiches et adhésions</small></Link>
             <Link href={`/v2/organisations/${organizationId}/activites`}><span>02</span><strong>Événements</strong><small>Calendrier et activités</small></Link>
@@ -125,7 +125,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
         </section>
 
         <section className="v2-workspace-section" aria-labelledby="workspace-map-title">
-          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">VOTRE ORGANISATION</p><h2 id="workspace-map-title">Rubriques de l'espace</h2></div><p>Structure de navigation initiale. Les écrans seront raccordés progressivement ; les accès dépendront des permissions attribuées.</p></div>
+          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">VOTRE ORGANISATION</p><h2 id="workspace-map-title">Rubriques de l’espace</h2></div><p>Structure de navigation initiale. Les écrans seront raccordés progressivement ; les accès dépendront des permissions attribuées.</p></div>
           <div className="v2-workspace-module-grid">
             {workspaceSections.map((section, index) => (
               <article className="v2-workspace-module" id={section.id} key={section.id}>
@@ -141,7 +141,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
           <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">GESTION DISPONIBLE</p><h2 id="current-actions-title">Fonctions déjà accessibles</h2></div><p>Cette zone regroupe les écrans déjà raccordés à l'application.</p></div>
           <div className="v2-workspace-action-grid">
             {(isPresident || isVicePresident || isSecretary || canManageMembershipApplications) ? (
-              <article className="v2-org-card"><h3>Membres et adhésions</h3><p>Consulter les membres et suivre les demandes d'adhésion.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/membres`}>Consulter les membres →</Link>{canManageMembershipApplications ? <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adhesions`}>Traiter les demandes →</Link> : null}</article>
+              <article className="v2-org-card"><h3>Membres et adhésions</h3><p>Consulter les membres et suivre les demandes d’adhésion.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/membres`}>Consulter les membres →</Link>{canManageMembershipApplications ? <Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adhesions`}>Traiter les demandes →</Link> : null}</article>
             ) : null}
             {(isPresident || isVicePresident) ? (
               <article className="v2-org-card"><h3>Inscriptions et cotisations</h3><p>Définir les formules et les tarifs proposés aux candidats.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/offres-adhesion`}>Gérer les formules →</Link></article>
@@ -156,7 +156,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
               <article className="v2-org-card"><h3>Adjoints du Secrétaire et du Trésorier</h3><p>Gérer les adjoints et leur activation temporaire.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adjoints`}>Gérer les adjoints →</Link></article>
             ) : null}
             {(isPresident || isVicePresident || isItManager) ? (
-              <article className="v2-org-card"><h3>Accès à l'espace</h3><p>Administrer les accès techniques selon les autorisations accordées.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/acces`}>Administrer les accès →</Link></article>
+              <article className="v2-org-card"><h3>Accès à l’espace</h3><p>Administrer les accès techniques selon les autorisations accordées.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/acces`}>Administrer les accès →</Link></article>
             ) : null}
             {(isPresident || isVicePresident) ? (
               <article className="v2-org-card"><h3>Identité et visibilité publique</h3><p>Gérer les informations publiques et leur visibilité.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/profil-public`}>Modifier le profil public →</Link></article>
