@@ -219,3 +219,42 @@ export async function transitionLocalOrganizationMemberPeriod(
     throw new LocalOrganizationMemberRecordError("La période d’adhésion n’a pas été enregistrée.");
   }
 }
+
+
+export interface LocalOrganizationMemberPeriodHistoryItem {
+  recordId: string;
+  firstName: string;
+  lastName: string;
+  joinedOn: string;
+  endedOn: string | null;
+  status: "active" | "ended";
+}
+
+export async function listLocalOrganizationMemberPeriodHistory(
+  client: RpcClient,
+  organizationId: string,
+): Promise<LocalOrganizationMemberPeriodHistoryItem[]> {
+  if (!UUID.test(organizationId)) throw new LocalOrganizationMemberRecordError("Identifiant d’Organisation invalide.");
+  const result = await call(client, "list_organization_local_member_period_history", {
+    p_organization_id: organizationId,
+  });
+  if (!Array.isArray(result)) throw new LocalOrganizationMemberRecordError("L’historique des périodes locales est invalide.");
+  return result.map((item): LocalOrganizationMemberPeriodHistoryItem => {
+    if (!isRecord(item) ||
+      typeof item.record_id !== "string" || !UUID.test(item.record_id) ||
+      typeof item.first_name !== "string" || typeof item.last_name !== "string" ||
+      typeof item.joined_on !== "string" ||
+      !(item.ended_on === null || typeof item.ended_on === "string") ||
+      (item.period_status !== "active" && item.period_status !== "ended")) {
+      throw new LocalOrganizationMemberRecordError("L’historique des périodes contient des données invalides.");
+    }
+    return {
+      recordId: item.record_id,
+      firstName: item.first_name,
+      lastName: item.last_name,
+      joinedOn: item.joined_on,
+      endedOn: item.ended_on,
+      status: item.period_status,
+    };
+  });
+}
