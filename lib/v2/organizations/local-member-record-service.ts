@@ -149,3 +149,73 @@ export async function updateLocalOrganizationMemberRecord(
     throw new LocalOrganizationMemberRecordError("La modification de la fiche locale n’a pas été confirmée.");
   }
 }
+
+
+export interface LocalOrganizationFormerMember {
+  recordId: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  lastJoinedOn: string;
+  lastEndedOn: string;
+}
+
+export async function listLocalOrganizationFormerMembers(
+  client: RpcClient,
+  organizationId: string,
+): Promise<LocalOrganizationFormerMember[]> {
+  if (!UUID.test(organizationId)) throw new LocalOrganizationMemberRecordError("Identifiant d’Organisation invalide.");
+  const result = await call(client, "list_organization_local_member_record_history", {
+    p_organization_id: organizationId,
+  });
+  if (!Array.isArray(result)) throw new LocalOrganizationMemberRecordError("L’historique des fiches locales est invalide.");
+  return result.map((item): LocalOrganizationFormerMember => {
+    if (!isRecord(item) ||
+      typeof item.record_id !== "string" || !UUID.test(item.record_id) ||
+      typeof item.first_name !== "string" || typeof item.last_name !== "string" ||
+      !(item.email === null || typeof item.email === "string") ||
+      !(item.phone === null || typeof item.phone === "string") ||
+      typeof item.last_joined_on !== "string" || typeof item.last_ended_on !== "string") {
+      throw new LocalOrganizationMemberRecordError("L’historique contient des données invalides.");
+    }
+    return {
+      recordId: item.record_id,
+      firstName: item.first_name,
+      lastName: item.last_name,
+      email: item.email,
+      phone: item.phone,
+      lastJoinedOn: item.last_joined_on,
+      lastEndedOn: item.last_ended_on,
+    };
+  });
+}
+
+export async function transitionLocalOrganizationMemberPeriod(
+  client: RpcClient,
+  input: { organizationId: string; recordId: string; action: "end" | "renew"; effectiveOn: string },
+): Promise<void> {
+  if (!UUID.test(input.organizationId) || !UUID.test(input.recordId)) {
+    throw new LocalOrganizationMemberRecordError("Identifiant de fiche locale invalide.");
+  }
+  if (input.action !== "end" && input.action !== "renew") {
+    throw new LocalOrganizationMemberRecordError("Opération sur la période d’adhésion invalide.");
+  }
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(input.effectiveOn)) {
+    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  }
+  const [year, month, day] = input.effectiveOn.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  }
+  const result = await call(client, "transition_organization_local_member_period", {
+    p_organization_id: input.organizationId,
+    p_record_id: input.recordId,
+    p_action: input.action,
+    p_effective_on: input.effectiveOn,
+  });
+  if (typeof result !== "string" || !UUID.test(result)) {
+    throw new LocalOrganizationMemberRecordError("La période d’adhésion n’a pas été enregistrée.");
+  }
+}
