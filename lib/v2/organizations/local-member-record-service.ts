@@ -1,5 +1,5 @@
 type RpcClient = {
-  rpc(name: string, args?: Record<string, unknown>): Promise<{
+  rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
     data: unknown;
     error: { message: string; code?: string } | null;
   }>;
