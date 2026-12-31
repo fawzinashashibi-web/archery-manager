@@ -7,10 +7,11 @@ import { listOrganizationMembershipHistory } from "@/lib/v2/organizations/member
 import { getOrganizationMemberPrivateProfile } from "@/lib/v2/organizations/member-private-profile-service";
 import { endOrganizationMembershipByPresidentAction, resignFromOrganizationAction } from "./actions";
 import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
-async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; q?: string; depuis?: string; jusqua?: string }> }) {
+import { LocalOrganizationMemberRecords } from "./local-member-records";
+async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; local?: string; q?: string; depuis?: string; jusqua?: string }> }) {
   await requireCurrentAccount();
   const { organizationId } = await params;
-  const { erreur, retire, q = "", depuis = "", jusqua = "" } = await searchParams;
+  const { erreur, retire, local, q = "", depuis = "", jusqua = "" } = await searchParams;
   const supabase = await createClient();
   const members = await listOrganizationMembersForPresident(supabase, organizationId);
   const normalizedQuery = q.trim().toLocaleLowerCase("fr-FR");
@@ -40,6 +41,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p><h1>Membres de l’Organisation</h1>
     <p className="v2-auth-intro">Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Le Secrétaire et le Secrétaire adjoint lorsque sa délégation est activée disposent d’un accès en consultation à cette liste, sans pouvoir de révocation. La clôture administrative ne remplace pas la démission personnelle.</p>
     {retire === "1" ? <p className="v2-auth-success" role="status">L’adhésion a été clôturée et son historique conservé.</p> : null}
+    <LocalOrganizationMemberRecords organizationId={organizationId} notice={local} />
     {erreur ? <p className="v2-auth-error" role="alert">{erreur === "demission" ? "La démission n’a pas pu être enregistrée. Vérifiez la date et vos responsabilités en cours." : "La clôture a été refusée. Vérifiez le motif, vos droits et le maintien de deux responsables distincts pour une Organisation vérifiée."}</p> : null}
     {currentMembership ? <article className="v2-org-card">
       <h2>Quitter cette Organisation</h2>
@@ -139,6 +141,6 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
   </section>;
 }
-export default function OrganizationMembersPage({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; q?: string; depuis?: string; jusqua?: string }> }) {
+export default function OrganizationMembersPage({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; local?: string; q?: string; depuis?: string; jusqua?: string }> }) {
   return <main className="v2-shell v2-auth-shell"><Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement des membres…</section>}><MembersContent params={params} searchParams={searchParams}/></Suspense></main>;
 }
