@@ -112,3 +112,40 @@ export async function createLocalOrganizationMemberRecord(
   }
   return result;
 }
+
+
+export async function updateLocalOrganizationMemberRecord(
+  client: RpcClient,
+  input: {
+    organizationId: string;
+    recordId: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+  },
+): Promise<void> {
+  if (!UUID.test(input.organizationId) || !UUID.test(input.recordId)) {
+    throw new LocalOrganizationMemberRecordError("Identifiant de fiche locale invalide.");
+  }
+  const firstName = input.firstName.trim();
+  const lastName = input.lastName.trim();
+  const email = input.email?.trim() || null;
+  const phone = input.phone?.trim() || null;
+  if (!firstName || firstName.length > 120 || !lastName || lastName.length > 120) {
+    throw new LocalOrganizationMemberRecordError("Les prénom et nom sont obligatoires (120 caractères maximum).");
+  }
+  if (email && email.length > 320) throw new LocalOrganizationMemberRecordError("L’adresse e-mail est trop longue.");
+  if (phone && phone.length > 40) throw new LocalOrganizationMemberRecordError("Le numéro de téléphone est trop long.");
+  const result = await call(client, "update_organization_local_member_record", {
+    p_organization_id: input.organizationId,
+    p_record_id: input.recordId,
+    p_first_name: firstName,
+    p_last_name: lastName,
+    p_email: email,
+    p_phone: phone,
+  });
+  if (result !== true) {
+    throw new LocalOrganizationMemberRecordError("La modification de la fiche locale n’a pas été confirmée.");
+  }
+}
