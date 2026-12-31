@@ -38,10 +38,10 @@ const organizationNavigation = [
 ] as const;
 
 const workspaceSections = [
-  { id: "identite-histoire", title: "Identité & Histoire", description: "Identité de l'organisation, paramètres de visibilité, présentation de son fonctionnement et mémoire de ses lieux.", links: ["Identité légale", "Paramètres et visibilité", "Organisation", "Histoire de l'organisation", "Histoire des locaux et lieux de pratique"] },
-  { id: "administration", title: "Administration", description: "Adhésions, finances, responsables, permissions, communication, documents et inventaires.", links: ["Gestion des adhésions", "Finances", "Responsables et collaborateurs", "Communication", "Documents", "Inventaire"] },
-  { id: "evenements", title: "Événements", description: "Activités internes, événements externes et gestion complète des concours et compétitions.", links: ["Événements internes", "Événements externes", "Concours et compétitions", "Mandats", "Inscriptions", "Résultats"] },
-  { id: "formation", title: "Formation", description: "Accueil, progression des archers, formateurs, calendriers, passages et attribution du matériel.", links: ["Accueil et présentation", "Progression et grades", "Formateurs de la saison", "Calendrier de la formation", "Passages d'archers", "Attribution du matériel"] },
+  { id: "identite-histoire", title: "Identité & Histoire", description: "Identité de l'organisation, paramètres de visibilité, présentation de son fonctionnement et mémoire de ses lieux.", links: [["Identité légale", "identite-legale"], ["Paramètres et visibilité", "parametres-visibilite"], ["Organisation", "organisation-interne"], ["Histoire de l'organisation", "histoire-organisation"], ["Histoire des locaux et lieux de pratique", "histoire-lieux"]] },
+  { id: "administration", title: "Administration", description: "Adhésions, finances, responsables, permissions, communication, documents et inventaires.", links: [["Gestion des adhésions", "gestion-adhesions"], ["Finances", "finances"], ["Bureau", "bureau"], ["Comité directeur", "comite-directeur"], ["Responsabilités fonctionnelles", "responsabilites-fonctionnelles"], ["Délégations et continuité", "delegations-continuite"], ["Permissions", "permissions"], ["Communication", "communication"], ["Documents", "documents"], ["Matériel archerie", "inventaire-archerie"], ["Matériel atelier et travaux", "inventaire-atelier"], ["Cibles et supports", "inventaire-cibles"]] },
+  { id: "evenements", title: "Événements", description: "Activités internes, événements externes et gestion complète des concours et compétitions.", links: [["Événements internes", "evenements-internes"], ["Événements externes", "evenements-externes"], ["Organisation des concours", "organisation-concours"], ["Mandats", "mandats"], ["Inscriptions", "inscriptions"], ["Résultats", "resultats"]] },
+  { id: "formation", title: "Formation", description: "Accueil, progression des archers, formateurs, calendriers, passages et attribution du matériel.", links: [["Accueil et présentation", "formation-accueil"], ["Progression et grades", "progression-grades"], ["Formateurs de la saison", "formateurs"], ["Calendrier de la formation", "calendrier-formation"], ["Passages d'archers", "passages-archers"], ["Attribution du matériel", "attribution-materiel"]] },
 ] as const;
 
 function OrganizationNavigation() {
@@ -125,13 +125,13 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
         </section>
 
         <section className="v2-workspace-section" aria-labelledby="workspace-map-title">
-          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">VOTRE ORGANISATION</p><h2 id="workspace-map-title">Rubriques de l'espace</h2></div><p>Les accès et les actions disponibles dépendent des permissions attribuées à vos responsabilités.</p></div>
+          <div className="v2-workspace-section-heading"><div><p className="v2-eyebrow">VOTRE ORGANISATION</p><h2 id="workspace-map-title">Rubriques de l'espace</h2></div><p>Structure de navigation initiale. Les écrans seront raccordés progressivement ; les accès dépendront des permissions attribuées.</p></div>
           <div className="v2-workspace-module-grid">
             {workspaceSections.map((section, index) => (
               <article className="v2-workspace-module" id={section.id} key={section.id}>
                 <span className="v2-workspace-module-number">0{index + 1}</span>
                 <h3>{section.title}</h3><p>{section.description}</p>
-                <ul>{section.links.map((label) => <li key={label}><a href={`#${section.id}`}>{label}</a></li>)}</ul>
+                <ul>{section.links.map(([label, anchor]) => <li id={anchor} key={anchor}><a href={`#${anchor}`}>{label}</a></li>)}</ul>
               </article>
             ))}
           </div>
