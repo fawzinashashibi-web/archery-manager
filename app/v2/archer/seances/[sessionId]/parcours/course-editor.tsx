@@ -464,10 +464,10 @@ export default function ArcherTrainingCourseEditor({
             <label className="block space-y-1 text-xs font-medium text-slate-600">Insérer au rang
               <input type="number" min="1" max={targets.length + 1} value={targetInsertAt} onChange={(event) => setTargetInsertAt(event.target.value)} placeholder={String(targets.length + 1)} className="w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm" />
             </label>
-            <button type="button" onClick={addTarget} disabled={!rulesReady || (targetMode === "fixed" && targets.length >= Number(targetCount))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
+            <button type="button" onClick={addTarget} disabled={!rulesReady || targetMode === "fixed"} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Ajouter une cible</button>
           </div>
         </div>
-        {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
+        {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">{targetMode === "fixed" ? "Les cibles seront créées automatiquement lorsque vous ajouterez le parcours." : "Ajoutez les cibles une par une. Vous pourrez valider le parcours dès que les cibles souhaitées seront renseignées et validées."}</p>}
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
             <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-2 sm:px-3">
