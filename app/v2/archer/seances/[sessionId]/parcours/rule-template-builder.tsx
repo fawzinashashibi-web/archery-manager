@@ -103,7 +103,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     }
     // Rebuild the editable score grid when the selected source format changes.
     setPoints(next);
-    if (!formatName.trim()) setFormatName(sourceFormat.name);
+    if (sourceKind !== "new" && !formatName.trim()) setFormatName(sourceFormat.name);
     setError("");
   // scoringZones and sourceFormat are derived from the memoized snapshot.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -192,7 +192,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
           <option value="new">Nouveau Format</option>
         </select>
       </label>
-      <label className="block min-w-0 space-y-1 text-sm font-medium">Nom du format
+      <label className="block min-w-0 space-y-1 text-sm font-medium">Nom du format ou modèle existant
         <span className="block text-xs font-normal text-slate-500">Choisissez le modèle source à reprendre.</span>
         <select size={sourceKind === "existing" ? 4 : 1} value={String(sourceId)} onChange={(event) => { setSourceId(event.target.value); setFormatName(""); }} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2">
           {sourceKind === "standard" ? STANDARD_MODELS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>) : null}
@@ -201,7 +201,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
         </select>
         {sourceKind === "existing" && templates.length === 0 ? <span className="text-xs font-normal text-slate-500">La bibliothèque ne contient encore aucun format.</span> : null}
       </label>
-      <label className="block min-w-0 space-y-1 text-sm font-medium">Nom du format
+      <label className="block min-w-0 space-y-1 text-sm font-medium">Nom du nouveau format
         <input required maxLength={120} value={formatName} onChange={(event) => setFormatName(event.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex. Mon format personnel"/>
       </label>
       {sourceKind === "new" ? (
