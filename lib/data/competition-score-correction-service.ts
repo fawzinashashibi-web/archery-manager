@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { CompetitionScoreCorrection, OfficialScore } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { assertOfficialSourceSheets } from "@/lib/data/score-sheet-service";
@@ -43,14 +44,14 @@ export async function applyOfficialScoreCorrection(input: ApplyOfficialScoreCorr
     };
     const corrections: CompetitionScoreCorrection[] = [];
     if (input.officialScore !== undefined && input.officialScore !== current.officialScore) corrections.push({
-      id: crypto.randomUUID(), officialScoreId: current.id, field: "officialScore",
+      id: createUuid(), officialScoreId: current.id, field: "officialScore",
       previousValue: String(current.officialScore), newValue: String(updated.officialScore),
       previousSportingScore: current.sportingScore, previousOfficialScore: current.officialScore,
       newOfficialScore: updated.officialScore, previousSpotCount: current.spotCount, newSpotCount: updated.spotCount,
       reason, correctedByPersonId: input.correctedByPersonId, correctedAt: now, createdAt: now,
     });
     if (input.spotCount !== undefined && input.spotCount !== current.spotCount) corrections.push({
-      id: crypto.randomUUID(), officialScoreId: current.id, field: "spotCount",
+      id: createUuid(), officialScoreId: current.id, field: "spotCount",
       previousValue: String(current.spotCount), newValue: String(updated.spotCount),
       previousSportingScore: current.sportingScore, previousOfficialScore: current.officialScore,
       newOfficialScore: updated.officialScore, previousSpotCount: current.spotCount, newSpotCount: updated.spotCount,
