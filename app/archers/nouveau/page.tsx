@@ -971,7 +971,7 @@ export default function NewArcherPage() {
           )}
 
           <section className={sectionClass}>
-            <h2 className="text-lg font-semibold">Identité de l'archer</h2>
+            <h2 className="text-lg font-semibold">Identité de l&apos;archer</h2>
 
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
