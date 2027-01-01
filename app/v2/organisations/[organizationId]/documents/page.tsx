@@ -121,7 +121,7 @@ export default function OrganizationDocumentsPage({ params, searchParams }: {
   params: Promise<{ organizationId: string }>;
   searchParams: Promise<{ etat?: string }>;
 }) {
-  return <Suspense fallback={<main className="v2-shell v2-workspace-loading">Chargement des documents…</main>}>
+  return <main className="v2-shell v2-auth-shell"><Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement des documents…</section>}>
     <OrganizationDocumentsContent params={params} searchParams={searchParams} />
-  </Suspense>;
+  </Suspense></main>;
 }
