@@ -55,6 +55,7 @@ function organizationRoute(organizationId: string, sectionId: string): string | 
     "responsabilites-fonctionnelles": "responsables",
     "delegations-continuite": "adjoints",
     "permissions": "acces",
+    "documents": "documents",
     "evenements-internes": "activites",
     "evenements-externes": "activites",
   };
