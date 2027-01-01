@@ -37,6 +37,17 @@ async function call(client: RpcClient, name: string, args: Record<string, unknow
   return result.data;
 }
 
+function validateDate(value: string): void {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  }
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  }
+}
+
 export async function listLocalOrganizationMemberRecords(
   client: RpcClient,
   organizationId: string,
@@ -79,6 +90,9 @@ export async function createLocalOrganizationMemberRecord(
     email?: string | null;
     phone?: string | null;
     joinedOn: string;
+    decidedOn: string;
+    competentBody: string;
+    sourceReference?: string | null;
   },
 ): Promise<string> {
   if (!UUID.test(input.organizationId)) throw new LocalOrganizationMemberRecordError("Identifiant d’Organisation invalide.");
@@ -86,33 +100,40 @@ export async function createLocalOrganizationMemberRecord(
   const lastName = input.lastName.trim();
   const email = input.email?.trim() || null;
   const phone = input.phone?.trim() || null;
+  const competentBody = input.competentBody.trim();
+  const sourceReference = input.sourceReference?.trim() || null;
   if (!firstName || firstName.length > 120 || !lastName || lastName.length > 120) {
     throw new LocalOrganizationMemberRecordError("Les prénom et nom sont obligatoires (120 caractères maximum).");
   }
   if (email && email.length > 320) throw new LocalOrganizationMemberRecordError("L’adresse e-mail est trop longue.");
   if (phone && phone.length > 40) throw new LocalOrganizationMemberRecordError("Le numéro de téléphone est trop long.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.joinedOn)) {
-    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  validateDate(input.joinedOn);
+  validateDate(input.decidedOn);
+  if (input.decidedOn > input.joinedOn) {
+    throw new LocalOrganizationMemberRecordError("La décision d’admission ne peut pas être postérieure à la date d’effet.");
   }
-  const [year, month, day] = input.joinedOn.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
+  if (competentBody.length < 2 || competentBody.length > 160) {
+    throw new LocalOrganizationMemberRecordError("L’instance compétente doit être précisée (2 à 160 caractères).");
   }
-  const result = await call(client, "create_organization_local_member_record", {
+  if (sourceReference && sourceReference.length > 500) {
+    throw new LocalOrganizationMemberRecordError("La référence de décision ne peut pas dépasser 500 caractères.");
+  }
+  const result = await call(client, "create_organization_local_member_record_with_decision", {
     p_organization_id: input.organizationId,
     p_first_name: firstName,
     p_last_name: lastName,
     p_email: email,
     p_phone: phone,
     p_joined_on: input.joinedOn,
+    p_decided_on: input.decidedOn,
+    p_competent_body: competentBody,
+    p_source_reference: sourceReference,
   });
   if (typeof result !== "string" || !UUID.test(result)) {
     throw new LocalOrganizationMemberRecordError("La création de la fiche locale n’a pas retourné d’identifiant valide.");
   }
   return result;
 }
-
 
 export async function updateLocalOrganizationMemberRecord(
   client: RpcClient,
@@ -149,7 +170,6 @@ export async function updateLocalOrganizationMemberRecord(
     throw new LocalOrganizationMemberRecordError("La modification de la fiche locale n’a pas été confirmée.");
   }
 }
-
 
 export interface LocalOrganizationFormerMember {
   recordId: string;
@@ -201,14 +221,7 @@ export async function transitionLocalOrganizationMemberPeriod(
   if (input.action !== "end" && input.action !== "renew") {
     throw new LocalOrganizationMemberRecordError("Opération sur la période d’adhésion invalide.");
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveOn)) {
-    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
-  }
-  const [year, month, day] = input.effectiveOn.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw new LocalOrganizationMemberRecordError("La date d’effet est invalide.");
-  }
+  validateDate(input.effectiveOn);
   const result = await call(client, "transition_organization_local_member_period", {
     p_organization_id: input.organizationId,
     p_record_id: input.recordId,
@@ -219,7 +232,6 @@ export async function transitionLocalOrganizationMemberPeriod(
     throw new LocalOrganizationMemberRecordError("La période d’adhésion n’a pas été enregistrée.");
   }
 }
-
 
 export interface LocalOrganizationMemberPeriodHistoryItem {
   recordId: string;
