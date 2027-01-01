@@ -16,6 +16,7 @@ as $$
       on secretary.organization_id=m.organization_id
      and secretary.office_code='secretary'
      and secretary.status='active'
+     and secretary.assigned_on<=current_date
     join public.organization_adjunct_delegations d
       on d.organization_id=m.organization_id
      and d.titular_assignment_id=secretary.id
