@@ -13,7 +13,7 @@ select extensions.ok(
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('51800000-0000-4000-8000-000000000001','authenticated','authenticated','president@example.test','x',now(),'{}','{}',now(),now()),
  ('51800000-0000-4000-8000-000000000002','authenticated','authenticated','applicant@example.test','x',now(),'{}','{}',now(),now()),
- ('51800000-0000-4000-8000-000000000003','authenticated','authenticated','secretary@example.test','x',now(),'{}','{}',now(),now()),
+ ('51800000-0000-4000-8000-000000000003','authenticated','authenticated','secretary@example.test','x',now(),'{}','{}',now(),now());
 create temporary table queue_org(id uuid);
 create temporary table queue_app(id uuid);
 create temporary table queue_decision(id uuid);
