@@ -12,6 +12,9 @@ export async function createLocalOrganizationMemberRecordAction(formData: FormDa
   const email = String(formData.get("email") ?? "");
   const phone = String(formData.get("phone") ?? "");
   const joinedOn = String(formData.get("joined_on") ?? "");
+  const decidedOn = String(formData.get("decided_on") ?? "");
+  const competentBody = String(formData.get("competent_body") ?? "");
+  const sourceReference = String(formData.get("source_reference") ?? "");
 
   try {
     const supabase = await createClient();
@@ -22,6 +25,9 @@ export async function createLocalOrganizationMemberRecordAction(formData: FormDa
       email,
       phone,
       joinedOn,
+      decidedOn,
+      competentBody,
+      sourceReference,
     });
   } catch {
     redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/membres?local=erreur`);
