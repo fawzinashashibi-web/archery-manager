@@ -102,7 +102,6 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       next[zone.id] = ranks;
     }
     // Rebuild the editable score grid when the selected source format changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPoints(next);
     if (!formatName.trim()) setFormatName(sourceFormat.name);
     setError("");
