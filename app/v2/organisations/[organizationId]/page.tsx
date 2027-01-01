@@ -58,6 +58,9 @@ function organizationRoute(organizationId: string, sectionId: string): string | 
     "documents": "documents",
     "evenements-internes": "activites",
     "evenements-externes": "activites",
+    "inventaire-archerie": "inventaire-archerie",
+    "inventaire-atelier": "inventaire-atelier",
+    "inventaire-cibles": "inventaire-cibles",
   };
   const route = routes[sectionId];
   return route ? `/v2/organisations/${organizationId}/${route}` : null;
