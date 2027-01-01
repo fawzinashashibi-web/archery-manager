@@ -457,11 +457,11 @@ export default function ArcherTrainingCourseEditor({
           <span className="block text-xs font-normal text-slate-500">{activeTemplateSnapshot ? "Format Free Format personnel : ses paramètres enregistrés sont repris comme base indépendante." : PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
-      {!appendCourse ? <div className="flex flex-wrap items-center gap-3">
+      {!appendCourse && !courseStarted ? <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={startOrUpdateCourse} disabled={!courseName.trim() || !regulation || !(activeTemplateSnapshot ? selectedFormatId : preset) || (targetMode === "fixed" && (!targetCount || !Number.isInteger(Number(targetCount)) || Number(targetCount) < 1 || Number(targetCount) > 1000))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter/Modifier le parcours</button>
       </div> : null}
       {courseStarted ? <>
-      <p role="status" className="text-sm font-medium text-emerald-700">Configuration du parcours enregistrée dans le brouillon. Vous pouvez encore la modifier avec « Ajouter/Modifier le parcours ».</p>
+      <p role="status" className="text-sm font-medium text-emerald-700">Configuration prête. Complétez et validez les cibles, puis enregistrez le parcours.</p>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
@@ -569,7 +569,9 @@ export default function ArcherTrainingCourseEditor({
           {saving ? "Enregistrement…" : "Ajouter ces cibles au parcours"}
         </button>
       ) : (
-        <p className="text-sm text-slate-600">Lorsque toutes les cibles seront validées, utilisez « Valider le parcours » dans la colonne de gauche.</p>
+        <button type="submit" disabled={saving || !courseName.trim() || !rulesValidated || !rulesReady || targets.length === 0 || targets.some((target) => !target.validated) || (targetMode === "fixed" && (!targetCount || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+          {saving ? "Enregistrement…" : "Ajouter/Modifier le parcours"}
+        </button>
       )}
       </> : null}
     </form>
