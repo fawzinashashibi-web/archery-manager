@@ -213,7 +213,15 @@ export async function listLocalOrganizationFormerMembers(
 
 export async function transitionLocalOrganizationMemberPeriod(
   client: RpcClient,
-  input: { organizationId: string; recordId: string; action: "end" | "renew"; effectiveOn: string },
+  input: {
+    organizationId: string;
+    recordId: string;
+    action: "end" | "renew";
+    effectiveOn: string;
+    decidedOn?: string;
+    competentBody?: string;
+    sourceReference?: string | null;
+  },
 ): Promise<void> {
   if (!UUID.test(input.organizationId) || !UUID.test(input.recordId)) {
     throw new LocalOrganizationMemberRecordError("Identifiant de fiche locale invalide.");
@@ -222,12 +230,38 @@ export async function transitionLocalOrganizationMemberPeriod(
     throw new LocalOrganizationMemberRecordError("Opération sur la période d’adhésion invalide.");
   }
   validateDate(input.effectiveOn);
-  const result = await call(client, "transition_organization_local_member_period", {
-    p_organization_id: input.organizationId,
-    p_record_id: input.recordId,
-    p_action: input.action,
-    p_effective_on: input.effectiveOn,
-  });
+
+  let result: unknown;
+  if (input.action === "renew") {
+    const decidedOn = input.decidedOn ?? "";
+    const competentBody = input.competentBody?.trim() ?? "";
+    const sourceReference = input.sourceReference?.trim() || null;
+    validateDate(decidedOn);
+    if (decidedOn > input.effectiveOn) {
+      throw new LocalOrganizationMemberRecordError("La décision de réadhésion ne peut pas être postérieure à sa date d’effet.");
+    }
+    if (competentBody.length < 2 || competentBody.length > 160) {
+      throw new LocalOrganizationMemberRecordError("L’instance compétente doit être précisée (2 à 160 caractères).");
+    }
+    if (sourceReference && sourceReference.length > 500) {
+      throw new LocalOrganizationMemberRecordError("La référence de décision ne peut pas dépasser 500 caractères.");
+    }
+    result = await call(client, "renew_organization_local_member_period_with_decision", {
+      p_organization_id: input.organizationId,
+      p_record_id: input.recordId,
+      p_effective_on: input.effectiveOn,
+      p_decided_on: decidedOn,
+      p_competent_body: competentBody,
+      p_source_reference: sourceReference,
+    });
+  } else {
+    result = await call(client, "transition_organization_local_member_period", {
+      p_organization_id: input.organizationId,
+      p_record_id: input.recordId,
+      p_action: "end",
+      p_effective_on: input.effectiveOn,
+    });
+  }
   if (typeof result !== "string" || !UUID.test(result)) {
     throw new LocalOrganizationMemberRecordError("La période d’adhésion n’a pas été enregistrée.");
   }
