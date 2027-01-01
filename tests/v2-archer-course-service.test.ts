@@ -8,7 +8,7 @@ const snapshot = ({
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
  course:{id:"course-1",activityId:"activity-1",name:"Parcours matin",order:1,shootingFormatId:"format-1",scoringCategoryId:"category-1",createdAt:"2026-12-27T08:00:00.000Z"},
  rulesetSnapshot:{id:"rules-1",courseId:"course-1",rulesetId:"rules-1",rulesetName:"Amical",rulesetVersion:"1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",configuration:{
-  categories:[{id:"category-1"}],shootingRules:[],targetZones:[],shootingFormats:[{id:"format-1"}],
+  categories:[{id:"category-1",code:"OPEN",name:"Toutes catégories"}],scoringRules:[],shootingRules:[],targetZones:[],shootingFormats:[{id:"format-1",name:"Format de test",arrowsPerShootingUnit:1,stopAfterScoringHit:false,scoreAggregation:"sum",spotCounting:{enabled:false}}],
  }},
  targets:[{target:{id:"target-1",activityId:"activity-1",courseId:"course-1",number:"1",kind:"simple",targetTypeId:"3d",createdAt:"2026-12-27T08:00:00.000Z"},components:[],positions:[],componentPositions:[],shootingConfigurations:[]}],
 } as ActivityCourseSnapshot);
