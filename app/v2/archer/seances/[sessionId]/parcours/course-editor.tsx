@@ -55,14 +55,11 @@ export default function ArcherTrainingCourseEditor({
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>(editCourse?.targets ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [draftReady, setDraftReady] = useState(false);
+  const [draftReady, setDraftReady] = useState(Boolean(appendCourse || editCourse));
   const draftKey = "archery-manager:training-course-draft:" + sessionId;
 
   useEffect(() => {
-    if (appendCourse || editCourse) {
-      setDraftReady(true);
-      return;
-    }
+    if (appendCourse || editCourse) return;
     try {
       if (clearDraft) {
         window.localStorage.removeItem(draftKey);
@@ -103,6 +100,8 @@ export default function ArcherTrainingCourseEditor({
         pendingPhotoDeletions, selectedPhotoNames,
       }));
     } catch {
+      // Report a local-storage write failure from this persistence effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
   }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
