@@ -7,23 +7,23 @@ select extensions.ok(
   'the local member record list RPC exists'
 );
 select extensions.ok(
-  pg_catalog.to_regprocedure('public.create_organization_local_member_record(uuid,text,text,text,text,date)') is not null,
-  'the local member record creation RPC exists'
+  pg_catalog.to_regprocedure('public.create_organization_local_member_record_with_decision(uuid,text,text,text,text,date,date,text,text)') is not null,
+  'the local member record creation RPC requires decision evidence'
 );
 select extensions.ok(
   pg_catalog.has_function_privilege('authenticated','public.list_organization_local_member_records(uuid)','EXECUTE'),
   'authenticated users can invoke the guarded local member list RPC'
 );
 select extensions.ok(
-  pg_catalog.has_function_privilege('authenticated','public.create_organization_local_member_record(uuid,text,text,text,text,date)','EXECUTE'),
-  'authenticated users can invoke the guarded local member creation RPC'
+  pg_catalog.has_function_privilege('authenticated','public.create_organization_local_member_record_with_decision(uuid,text,text,text,text,date,date,text,text)','EXECUTE'),
+  'authenticated users can invoke the guarded local member creation RPC with decision evidence'
 );
 select extensions.ok(
   not pg_catalog.has_function_privilege('anon','public.list_organization_local_member_records(uuid)','EXECUTE'),
   'anonymous visitors cannot list local member records'
 );
 select extensions.ok(
-  not pg_catalog.has_function_privilege('anon','public.create_organization_local_member_record(uuid,text,text,text,text,date)','EXECUTE'),
+  not pg_catalog.has_function_privilege('anon','public.create_organization_local_member_record_with_decision(uuid,text,text,text,text,date,date,text,text)','EXECUTE'),
   'anonymous visitors cannot create local member records'
 );
 select extensions.ok(
