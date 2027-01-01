@@ -1,0 +1,14 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select extensions.plan(9);
+select extensions.ok(pg_catalog.to_regclass('public.organization_inventory_attachments') is not null,'inventory attachments have a metadata table');
+select extensions.ok((select relrowsecurity and relforcerowsecurity from pg_catalog.pg_class where oid='public.organization_inventory_attachments'::regclass),'attachment metadata enforces RLS');
+select extensions.ok(not pg_catalog.has_table_privilege('authenticated','public.organization_inventory_attachments','SELECT'),'browser roles cannot directly read attachment metadata');
+select extensions.ok((select not public from storage.buckets where id='organization-inventory-files'),'inventory attachments use private storage');
+select extensions.ok(pg_catalog.to_regprocedure('public.list_organization_inventory_attachments(uuid,uuid)') is not null,'attachment listing RPC exists');
+select extensions.ok(pg_catalog.to_regprocedure('public.create_organization_inventory_attachment(uuid,uuid,uuid,text,text,text,bigint)') is not null,'attachment creation RPC exists');
+select extensions.ok(pg_catalog.to_regprocedure('public.delete_organization_inventory_attachment(uuid,uuid)') is not null,'attachment deletion RPC exists');
+select extensions.ok(pg_catalog.has_function_privilege('authenticated','public.create_organization_inventory_attachment(uuid,uuid,uuid,text,text,text,bigint)','EXECUTE') and not pg_catalog.has_function_privilege('anon','public.create_organization_inventory_attachment(uuid,uuid,uuid,text,text,text,bigint)','EXECUTE'),'only authenticated accounts can add attachments');
+select extensions.ok(pg_catalog.has_function_privilege('anon','public.list_organization_inventory_attachments(uuid,uuid)','EXECUTE'),'public visitors can list attachments for public inventory items');
+select * from extensions.finish();
+rollback;
