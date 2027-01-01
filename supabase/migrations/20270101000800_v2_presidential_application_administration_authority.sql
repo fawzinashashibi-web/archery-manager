@@ -8,7 +8,7 @@ create or replace function app_private.has_secretary_membership_admin_authority(
 language sql stable security definer
 set search_path = ''
 as $$
-  select app_private.organization_actor_has_presidential_authority(p_organization_id,p_actor)
+  select app_private.organization_actor_has_presidential_authority(p_organization_id)
   or exists (
     select 1
     from public.organization_memberships m
