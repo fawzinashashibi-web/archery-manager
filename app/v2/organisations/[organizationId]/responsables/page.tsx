@@ -40,7 +40,7 @@ async function ResponsibilityContent({
       <p className="v2-eyebrow">GOUVERNANCE DE L’APPLICATION</p>
       <h1>Responsables — {data.displayName}</h1>
       <p className="v2-auth-intro">
-        Le Président, ou le Vice-président pendant une délégation présidentielle active, gère les responsabilités applicatives. Le Secrétaire peut consulter les attributions, sans pouvoir les modifier ni les révoquer. Une Organisation vérifiée doit conserver un Vice-président applicatif actif ; son remplacement est possible, mais sa révocation sans remplaçant est bloquée. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
+        Le Président, ou le Vice-président pendant une délégation présidentielle active, peut gérer les opérations de gouvernance autorisées. La nomination et la révocation des responsables restent réservées au Président. Le Secrétaire peut consulter les attributions, sans pouvoir les modifier ni les révoquer. Une Organisation vérifiée doit conserver un Vice-président applicatif actif ; son remplacement est possible, mais sa révocation sans remplaçant est bloquée. Cette liste ne remplace pas la composition statutaire du bureau, qui reste déclarée et confirmée séparément.
       </p>
       {nomme === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été attribuée.</p> : null}
       {retire === "1" ? <p className="v2-auth-success" role="status">La responsabilité a été clôturée.</p> : null}
@@ -119,7 +119,7 @@ async function ResponsibilityContent({
         )}
       </div> : null}
 
-      {data.canManage ? <div className="v2-org-card">
+      {data.canRevoke ? <div className="v2-org-card">
         <h2>Nommer un responsable</h2>
         {assignableMembers.length === 0 ? (
           <p>Aucun autre membre actif n’est disponible. Une personne doit d’abord être membre de l’Organisation avec un compte personnel actif.</p>
@@ -143,7 +143,7 @@ async function ResponsibilityContent({
             <button type="submit">Enregistrer la nomination</button>
           </form>
         )}
-      </div> : <p className="v2-auth-legal">Consultation uniquement : les nominations sont réservées au Président ou au Vice-président délégué.</p>}
+      </div> : <p className="v2-auth-legal">La nomination des responsables est réservée au Président. Le Vice-président délégué peut gérer les autres opérations de gouvernance autorisées, mais ne peut pas nommer ni révoquer les responsables.</p>}
       <p className="v2-auth-legal">
         Le Vice-président ne peut intervenir que pendant une délégation présidentielle active. Il ne peut ni modifier sa propre désignation ni s’attribuer une autre responsabilité. Dans une Organisation vérifiée, le Vice-président ne peut être retiré qu’au moyen d’un remplacement ; une révocation qui ferait tomber l’entité sous deux responsables distincts est également refusée.
       </p>
