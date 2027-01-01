@@ -69,6 +69,9 @@ export async function transitionLocalOrganizationMemberPeriodAction(formData: Fo
   const recordId = String(formData.get("record_id") ?? "");
   const action = String(formData.get("period_action") ?? "");
   const effectiveOn = String(formData.get("effective_on") ?? "");
+  const decidedOn = String(formData.get("decided_on") ?? "");
+  const competentBody = String(formData.get("competent_body") ?? "");
+  const sourceReference = String(formData.get("source_reference") ?? "");
 
   try {
     if (action !== "end" && action !== "renew") throw new Error("Invalid period action");
@@ -78,6 +81,7 @@ export async function transitionLocalOrganizationMemberPeriodAction(formData: Fo
       recordId,
       action,
       effectiveOn,
+      ...(action === "renew" ? { decidedOn, competentBody, sourceReference } : {}),
     });
   } catch {
     redirect(`/v2/organisations/${encodeURIComponent(organizationId)}/membres?local=erreur-periode`);
