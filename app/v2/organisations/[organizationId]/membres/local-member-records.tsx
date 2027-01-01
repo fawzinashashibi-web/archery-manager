@@ -7,10 +7,14 @@ export async function LocalOrganizationMemberRecords({
   organizationId,
   notice,
   query = "",
+  fromDate = "",
+  toDate = "",
 }: {
   organizationId: string;
   notice?: string;
   query?: string;
+  fromDate?: string;
+  toDate?: string;
 }) {
   const supabase = await createClient();
   let records: Awaited<ReturnType<typeof listLocalOrganizationMemberRecords>> = [];
@@ -30,12 +34,14 @@ export async function LocalOrganizationMemberRecords({
   const normalizedQuery = query.trim().toLocaleLowerCase("fr-FR");
   const matchesQuery = (values: Array<string | null | undefined>) =>
     !normalizedQuery || values.some((value) => value?.toLocaleLowerCase("fr-FR").includes(normalizedQuery));
+  const matchesDateRange = (date: string) => (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
+  const hasFilters = Boolean(normalizedQuery || fromDate || toDate);
   const filteredRecords = records.filter((record) =>
-    matchesQuery([record.firstName, record.lastName, record.email, record.phone]));
+    matchesQuery([record.firstName, record.lastName, record.email, record.phone]) && matchesDateRange(record.joinedOn));
   const filteredFormerMembers = formerMembers.filter((member) =>
-    matchesQuery([member.firstName, member.lastName, member.email, member.phone]));
+    matchesQuery([member.firstName, member.lastName, member.email, member.phone]) && matchesDateRange(member.lastJoinedOn));
   const filteredPeriodHistory = periodHistory.filter((period) =>
-    matchesQuery([period.firstName, period.lastName]));
+    matchesQuery([period.firstName, period.lastName]) && matchesDateRange(period.joinedOn));
 
   return (
     <section className="v2-org-card">
@@ -75,7 +81,7 @@ export async function LocalOrganizationMemberRecords({
         <button type="submit" className="v2-auth-secondary">Enregistrer la décision et créer l’adhésion</button>
       </form>
 
-      <h3>Adhérents actifs ou à venir ({filteredRecords.length}{normalizedQuery ? ` sur ${records.length}` : ""})</h3>
+      <h3>Adhérents actifs ou à venir ({filteredRecords.length}{hasFilters ? ` sur ${records.length}` : ""})</h3>
       {loadError ? (
         <p className="v2-auth-error" role="alert">Impossible de charger les fiches locales pour le moment.</p>
       ) : filteredRecords.length === 0 ? (
@@ -124,7 +130,7 @@ export async function LocalOrganizationMemberRecords({
           ))}
         </div>
       )}
-      <h3>Anciens adhérents locaux ({filteredFormerMembers.length}{normalizedQuery ? ` sur ${formerMembers.length}` : ""})</h3>
+      <h3>Anciens adhérents locaux ({filteredFormerMembers.length}{hasFilters ? ` sur ${formerMembers.length}` : ""})</h3>
       {loadError ? (
         <p className="v2-auth-error" role="alert">Impossible de charger l’historique des fiches locales.</p>
       ) : filteredFormerMembers.length === 0 ? (
@@ -149,7 +155,7 @@ export async function LocalOrganizationMemberRecords({
           ))}
         </div>
       )}
-      <h3>Historique complet des périodes d’adhésion locales ({filteredPeriodHistory.length}{normalizedQuery ? ` sur ${periodHistory.length}` : ""})</h3>
+      <h3>Historique complet des périodes d’adhésion locales ({filteredPeriodHistory.length}{hasFilters ? ` sur ${periodHistory.length}` : ""})</h3>
       {loadError ? (
         <p className="v2-auth-error" role="alert">Impossible de charger l’historique complet des périodes.</p>
       ) : filteredPeriodHistory.length === 0 ? (
