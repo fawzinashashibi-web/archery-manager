@@ -105,7 +105,7 @@ export default async function SharedScorecardPage({
           participantName={payload.participant.first_name + " " + payload.participant.last_name}
         />
         <section className="scorecard-print-only mb-2 rounded border border-slate-300 p-2 text-sm" aria-label="Catégorie et caractéristiques du tir">
-          <p><strong>Catégorie de tir :</strong> {snapshot.rulesetSnapshot?.categories?.find((item) => item.id === snapshot.course.scoringCategoryId)?.name ?? "Non renseignée"}</p>
+          <p><strong>Catégorie de tir :</strong> {snapshot.rulesetSnapshot?.configuration.categories?.find((item) => item.id === snapshot.course.scoringCategoryId)?.name ?? "Non renseignée"}</p>
           <p><strong>Type d’arc :</strong> {bowTypeLabel(payload.equipment.bow_type)} · <strong>Viseur :</strong> {sightLabel(payload.equipment.sight_used)}</p>
         </section>
         <section className="v2-org-card scorecard-screen-only">
