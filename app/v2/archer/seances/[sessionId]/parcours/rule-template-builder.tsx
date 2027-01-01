@@ -105,9 +105,10 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
     setPoints(next);
     if (sourceKind !== "new" && !formatName.trim()) setFormatName(sourceFormat.name);
     setError("");
-  // scoringZones and sourceFormat are derived from the memoized snapshot.
+  // Rebuild only when the source configuration changes, never while the user edits its name.
+  // scoringZones, sourceFormat and arrowsForPoints are derived from these stable inputs.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseSnapshot, formatName]);
+  }, [baseSnapshot, sourceKind]);
 
   const normalizedName = formatName.trim();
   const duplicateName = templates.some((template) => template.template_name.trim().toLocaleLowerCase("fr") === normalizedName.toLocaleLowerCase("fr"));
