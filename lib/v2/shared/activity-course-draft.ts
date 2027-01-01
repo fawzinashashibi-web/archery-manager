@@ -54,7 +54,6 @@ export type TrainingCourseDraft = Omit<ActivityCourseDraft, "activityId" | "acti
 
 const CREATED_AT = "2026-01-01T00:00:00.000Z";
 const TARGET_TYPE_ID = "seed-target-type-3d";
-const TARGET_CONFIGURATION_ID = "seed-target-configuration-3d-generic";
 const CATEGORY_IDS: Record<TrainingCourseRulePreset, string> = {
   "animal-round": "seed-category-seed-ruleset-ifaa-animal-round",
   "two-shoot-fftl": "seed-category-seed-ruleset-two-shoot",
