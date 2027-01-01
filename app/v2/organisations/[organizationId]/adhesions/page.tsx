@@ -44,7 +44,7 @@ async function ApplicationQueueContent({
               <div className="v2-org-card-top">
                 <div>
                   <p className="v2-eyebrow">CANDIDATURE REÇUE</p>
-                  <h2>{application.applicantEmail}</h2>
+                  <h2>{application.applicantEmail ?? "Coordonnées non partagées"}</h2>
                   <p>Déposée le {new Date(application.submittedAt).toLocaleDateString("fr-FR")}</p>
                 </div>
                 <span className="v2-org-status">En attente</span>
@@ -101,12 +101,12 @@ async function ApplicationQueueContent({
       {history.length === 0 ? <p>Aucune candidature clôturée pour le moment.</p> : <div className="v2-org-list">
         {history.map((item) => <article className="v2-org-empty" key={item.applicationId}>
           <div className="v2-org-card-top">
-            <div><p className="v2-eyebrow">CANDIDATURE CLÔTURÉE</p><h3>{item.applicantEmail}</h3>
+            <div><p className="v2-eyebrow">CANDIDATURE CLÔTURÉE</p><h3>{item.applicantEmail ?? "Coordonnées non partagées"}</h3>
               <p>Déposée le {new Date(item.submittedAt).toLocaleDateString("fr-FR")}</p></div>
             <span className="v2-org-status">{item.status === "admitted" || item.status === "approved" ? "Adhésion accordée" : item.status === "refused" ? "Refusée" : "Retirée par le candidat"}</span>
           </div>
           {item.selectedOfferLabel ? <p>Formule : {item.selectedOfferLabel}{item.selectedOfferAmountCents !== null ? ` · ${(item.selectedOfferAmountCents / 100).toLocaleString("fr-FR", { style: "currency", currency: item.selectedOfferCurrency ?? "EUR" })}` : ""}{item.selectedOfferPeriodLabel ? ` · ${item.selectedOfferPeriodLabel}` : ""}</p> : null}
-          {item.decisionOutcome ? <p>Décision du {item.decidedOn ? new Date(`${item.decidedOn}T00:00:00`).toLocaleDateString("fr-FR") : "—"} par {item.competentBody ?? "l’instance compétente"} ; enregistrée par {item.recordedByEmail ?? "un responsable habilité"}.</p> : item.withdrawnAt ? <p>Retirée le {new Date(item.withdrawnAt).toLocaleDateString("fr-FR")}.</p> : null}
+          {item.decisionOutcome ? <p>Décision du {item.decidedOn ? new Date(`${item.decidedOn}T00:00:00`).toLocaleDateString("fr-FR") : "—"} par {item.competentBody ?? "l’instance compétente"} ; enregistrée par un responsable habilité.</p> : item.withdrawnAt ? <p>Retirée le {new Date(item.withdrawnAt).toLocaleDateString("fr-FR")}.</p> : null}
         </article>)}
       </div>}
     </section>

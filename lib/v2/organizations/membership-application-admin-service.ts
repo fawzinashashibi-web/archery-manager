@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export interface PendingOrganizationApplication {
   applicationId: string;
   applicantAccountId: string;
-  applicantEmail: string;
+  applicantEmail: string | null;
   submittedAt: string;
   selectedOfferLabel: string | null;
   selectedOfferAmountCents: number | null;
@@ -63,7 +63,7 @@ export async function listPendingOrganizationApplications(
     if (!isRecord(item) ||
       typeof item.application_id !== "string" || !UUID.test(item.application_id) ||
       typeof item.applicant_account_id !== "string" || !UUID.test(item.applicant_account_id) ||
-      typeof item.applicant_email !== "string" || item.applicant_email.length < 3 ||
+      !(item.applicant_email === null || (typeof item.applicant_email === "string" && item.applicant_email.length >= 3)) ||
       typeof item.submitted_at !== "string" ||
       !(item.selected_offer_label === null || typeof item.selected_offer_label === "string") ||
       !(item.selected_offer_amount_cents === null || (typeof item.selected_offer_amount_cents === "number" && Number.isInteger(item.selected_offer_amount_cents))) ||

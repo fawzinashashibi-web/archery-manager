@@ -8,7 +8,7 @@ export class MembershipApplicationHistoryError extends Error {
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export type MembershipApplicationHistoryStatus="submitted"|"admitted"|"approved"|"refused"|"withdrawn";
 export interface MembershipApplicationHistoryItem {
- applicationId:string; applicantAccountId:string; applicantEmail:string; status:MembershipApplicationHistoryStatus;
+ applicationId:string; applicantAccountId:string; applicantEmail:string|null; status:MembershipApplicationHistoryStatus;
  submittedAt:string; decidedAt:string|null; withdrawnAt:string|null; selectedOfferLabel:string|null;
  selectedOfferAmountCents:number|null; selectedOfferCurrency:"EUR"|null; selectedOfferPeriodLabel:string|null;
  decisionOutcome:"approved"|"refused"|null; decidedOn:string|null; competentBody:string|null;
@@ -24,7 +24,7 @@ export async function listOrganizationMembershipApplicationHistory(client:Member
  const statuses:MembershipApplicationHistoryStatus[]=["submitted","admitted","approved","refused","withdrawn"];
  return r.data.map((v):MembershipApplicationHistoryItem=>{
   if(!record(v)||typeof v.application_id!=="string"||!UUID.test(v.application_id)||typeof v.applicant_account_id!=="string"||!UUID.test(v.applicant_account_id)||
-   typeof v.applicant_email!=="string"||typeof v.application_status!=="string"||!statuses.includes(v.application_status as MembershipApplicationHistoryStatus)||
+   !(v.applicant_email===null||typeof v.applicant_email==="string")||typeof v.application_status!=="string"||!statuses.includes(v.application_status as MembershipApplicationHistoryStatus)||
    typeof v.submitted_at!=="string"||!(v.decided_at===null||typeof v.decided_at==="string")||!(v.withdrawn_at===null||typeof v.withdrawn_at==="string")||
    !(v.selected_offer_label===null||typeof v.selected_offer_label==="string")||
    !(v.selected_offer_amount_cents===null||(typeof v.selected_offer_amount_cents==="number"&&Number.isInteger(v.selected_offer_amount_cents)))||
