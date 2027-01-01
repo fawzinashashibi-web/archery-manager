@@ -18,7 +18,6 @@ function ArcherActivitiesPageContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [resultCount, setResultCount] = useState(5);
   const refresh = useCallback(async () => setRecords(await listPersonalActivityRecords(archerProfileId)), [archerProfileId]);
 
   useEffect(() => {
