@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -14,7 +15,7 @@ import { federations } from "@/lib/data/references";
 
 const emptyCourseData: ActivityCourseData = { courses: [], targets: [], components: [], positions: [], componentPositions: [], shootingConfigurations: [], snapshots: [], rulesetSnapshots: [] };
 const emptyRules: RulesetData = { rulesets: [], categories: [], equipmentRules: [], scoringRules: [], shootingFormats: [], targetTypes: [], targetConfigurations: [], targetZones: [] };
-const newId = () => crypto.randomUUID();
+const newId = () => createUuid();
 const stamp = () => new Date().toISOString();
 
 function Button({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
