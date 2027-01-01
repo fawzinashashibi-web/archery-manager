@@ -47,7 +47,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     </article> : null}
     <form method="get" className="v2-members-filters" role="search">
       <label htmlFor="members-search">Rechercher dans les adhérents</label>
-      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="E-mail ou identifiant (comptes Archer) ; nom, prénom ou téléphone (fiches locales)"/>
+      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="E-mail partagé ou identifiant (comptes Archer) ; nom, prénom ou téléphone (fiches locales)"/>
       <label htmlFor="members-from">Adhésion depuis</label>
       <input id="members-from" name="depuis" type="date" defaultValue={depuis}/>
       <label htmlFor="members-to">Adhésion jusqu’au</label>
@@ -62,7 +62,6 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
       {filteredMembers.map((member) => <article className="v2-org-card" key={member.membershipId}>
         <div className="v2-org-card-top"><div><p className="v2-eyebrow">MEMBRE ACTIF</p><h2>{member.email ?? member.accountId}</h2><p>Adhérent depuis le {new Date(member.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
           <p>{member.email ? "Adresse e-mail partagée avec cette Organisation." : "Coordonnées non partagées par le membre."}</p>
-}
         </div>
           {member.isCurrentAccount ? <span className="v2-org-status">Votre adhésion</span> : null}</div>
         {member.isCurrentAccount ? <p className="v2-auth-legal">Votre propre départ s’effectue depuis la démarche de démission personnelle ci-dessus.</p> : canEndMemberships ? <form action={endOrganizationMembershipByPresidentAction} className="v2-auth-form">
