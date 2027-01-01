@@ -115,7 +115,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
     .map((targetSnapshot) => {
       const { target, targetType, components, shootingConfigurations } = targetSnapshot;
       const targetShootingConfig = shootingConfigurations.find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
-      const lanes: Lane[] = buildTrainingScoringLanes(targetSnapshot, format ?? undefined).map((scoringLane, index) => {
+      const lanes: Lane[] = buildTrainingScoringLanes(targetSnapshot, format ?? undefined).map((scoringLane) => {
         const componentName = components.find((item) => item.component.id === scoringLane.componentId)?.component.name;
         return {
           id: [target.id, scoringLane.componentId ?? "target", scoringLane.positionId ?? "all"].join(":"),
@@ -289,7 +289,7 @@ function IndividualScoreSheetContent() {
     };
   }, [rulesetSnapshot, sheet?.shootingFormatId]);
 
-  const categories = rulesetSnapshot?.configuration.categories ?? [];
+  const categories = useMemo(() => rulesetSnapshot?.configuration.categories ?? [], [rulesetSnapshot]);
   const categoryId = sheet?.scoringCategoryId ?? "";
   const zones = (rulesetSnapshot?.configuration.targetZones ?? []).filter(
     (zone): zone is typeof zone & { id: string } => typeof zone.id === "string" && zone.id.length > 0,
@@ -377,7 +377,7 @@ function IndividualScoreSheetContent() {
     // Une cible est comptabilisée dès qu'elle appartient au parcours, même si aucune flèche n'a encore été saisie.
     const targetsShot = targets.length;
     return { score, spotCount, targetsShot, arrowsShot: arrowsActuallyShot.length };
-  }, [targets, laneShots, pointsFor]);
+  }, [targets, laneShots, pointsFor, shots]);
 
   async function persistShot(lane: Lane, number: number, value: string) {
     if (!sheet || !editable) return;
@@ -418,7 +418,7 @@ function IndividualScoreSheetContent() {
             if (laterShot) throw new Error("Un impact marquant ne peut pas précéder des flèches déjà enregistrées sur la cible.");
           }
         }
-        const record = await saveShotRecord({
+        await saveShotRecord({
           id: previous?.id ?? createUuid(),
           scoreSheetId: sheet.id,
           shotNumber: number,
