@@ -68,7 +68,7 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       const template = templates.find((item) => item.id === sourceId);
       return template ? structuredClone(template.configuration_snapshot) : null;
     }
-    return createNewFormatBase(maximumArrows, scoreAggregation, false);
+    return createNewFormatBase(maximumArrows, scoreAggregation, spotCountingEnabled);
   }, [sourceKind, sourceId, templates, maximumArrows, scoreAggregation, spotCountingEnabled]);
 
   const sourceFormat = baseSnapshot?.configuration.shootingFormats?.[0];
@@ -80,6 +80,8 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
 
   useEffect(() => {
     if (!baseSnapshot || !sourceFormat) {
+      // Reset the editable score grid when its selected source has no usable format.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPoints({});
       return;
     }
@@ -99,6 +101,8 @@ export default function ArcherTrainingRuleTemplateBuilder({ sessionId, templates
       }
       next[zone.id] = ranks;
     }
+    // Rebuild the editable score grid when the selected source format changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPoints(next);
     if (!formatName.trim()) setFormatName(sourceFormat.name);
     setError("");
