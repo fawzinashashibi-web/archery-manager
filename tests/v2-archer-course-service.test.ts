@@ -6,7 +6,7 @@ import {appendMyArcherTrainingOpenCourseTargets,duplicateMyArcherTrainingCourse,
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
 const snapshot = ({
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
- course:{id:"course-1",activityId:"activity-1",name:"Parcours matin",order:1,shootingFormatId:"format-1",scoringCategoryId:"category-1"},
+ course:{id:"course-1",activityId:"activity-1",name:"Parcours matin",order:1,shootingFormatId:"format-1",scoringCategoryId:"category-1",createdAt:"2026-12-27T08:00:00.000Z"},
  rulesetSnapshot:{id:"rules-1",courseId:"course-1",rulesetId:"rules-1",rulesetName:"Amical",rulesetVersion:"1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",configuration:{
   categories:[{id:"category-1"}],shootingRules:[],targetZones:[],shootingFormats:[{id:"format-1"}],
  }},
@@ -39,7 +39,7 @@ test("saves a V1-shaped immutable snapshot without flattening its targets",async
 });
 test("rejects snapshots without frozen scoring format or unique target IDs",async()=>{
  const c=client(courseRowId);
- await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:{...snapshot,rulesetSnapshot:{...snapshot.rulesetSnapshot,configuration:{...snapshot.rulesetSnapshot.configuration,shootingFormats:[]}}} as never}),ArcherTrainingCourseServiceError);
+ await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:{...snapshot,rulesetSnapshot:{...snapshot.rulesetSnapshot,configuration:{...snapshot.rulesetSnapshot!.configuration,shootingFormats:[]}}} as never}),ArcherTrainingCourseServiceError);
  await assert.rejects(saveMyArcherTrainingCourse(c.rpcClient,{sessionId,courseOrder:1,courseName:"Parcours",configurationSnapshot:{...snapshot,targets:[...snapshot.targets,...snapshot.targets]} as never}),ArcherTrainingCourseServiceError);
  assert.equal(c.calls.length,0);
 });
@@ -79,7 +79,7 @@ test("rejects invalid final target counts before calling the database",async()=>
 });
 
 test("appends only newly numbered targets to an existing Open course through its owner RPC",async()=>{
- const appendSnapshot={...snapshot,courseId:"course-1",activityId:sessionId,course:{...snapshot.course,id:"course-1",targetMode:"open"},targets:[{...snapshot.targets[0],target:{...snapshot.targets[0].target,activityId:sessionId,courseId:"course-1",number:"2"}}]};
+ const appendSnapshot={...snapshot,courseId:"course-1",activityId:sessionId,course:{...snapshot.course,id:"course-1",targetMode:"open" as const},targets:[{...snapshot.targets[0],target:{...snapshot.targets[0].target,activityId:sessionId,courseId:"course-1",number:"2"}}]};
  const c=client({course_id:courseRowId,added_count:1,total_count:2});
  const result=await appendMyArcherTrainingOpenCourseTargets(c.rpcClient,{courseId:"52000000-0000-4000-8000-000000000052",configurationSnapshot:appendSnapshot});
  assert.deepEqual(result,{courseId:"52000000-0000-4000-8000-000000000052",addedCount:1,totalCount:2});
