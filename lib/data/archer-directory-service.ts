@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { ArcherProfile, License, Membership, Organization, Person } from "@/lib/models";
 import { ensureOrganizationDataReady } from "@/lib/data/organization-service";
 import { federations } from "@/lib/data/references";
@@ -80,10 +81,10 @@ function legacyMembershipsForSync(value: Record<string, unknown>, organizations:
         : federations.find((item) => item.name.trim().toLocaleLowerCase("fr") === label || item.abbreviation?.trim().toLocaleLowerCase("fr") === label)?.id;
       const number = typeof license.number === "string" ? license.number.trim() : "";
       if (!federationId || !number) return [];
-      return [{ id: typeof license.id === "string" && license.id ? license.id : `legacy-license-${index}-${licenseIndex}-${crypto.randomUUID()}`, federationId, number }];
+      return [{ id: typeof license.id === "string" && license.id ? license.id : `legacy-license-${index}-${licenseIndex}-${createUuid()}`, federationId, number }];
     });
     return [{
-      id: typeof membership.id === "string" && membership.id ? membership.id : `legacy-membership-${index}-${crypto.randomUUID()}`,
+      id: typeof membership.id === "string" && membership.id ? membership.id : `legacy-membership-${index}-${createUuid()}`,
       organizationId,
       licenses,
     }];
@@ -264,7 +265,7 @@ export async function saveArcherDirectoryRecord(input: SaveArcherDirectoryInput)
       if (!organizationId) throw new Error("Chaque affiliation doit être rattachée à une organisation.");
       const organization = await requestToPromise(tx.objectStore("organizations").get(organizationId)) as Organization | undefined;
       if (!organization || !organization.isActive) throw new Error("Une organisation sélectionnée est introuvable ou inactive.");
-      const membershipId = item.id?.trim() || crypto.randomUUID();
+      const membershipId = item.id?.trim() || createUuid();
       const membership: Membership = {
         id: membershipId,
         archerProfileId: id,
@@ -280,7 +281,7 @@ export async function saveArcherDirectoryRecord(input: SaveArcherDirectoryInput)
         const number = licenseInput.number.trim();
         if (!federationId || !number) throw new Error("Chaque licence doit comporter une fédération et un numéro.");
         const license: License = {
-          id: licenseInput.id?.trim() || crypto.randomUUID(),
+          id: licenseInput.id?.trim() || createUuid(),
           membershipId,
           federationId,
           number,
