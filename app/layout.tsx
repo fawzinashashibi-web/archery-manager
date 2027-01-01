@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -21,7 +21,6 @@ export const metadata: Metadata = {
   description: "La plateforme de gestion et de suivi du tir à l’arc.",
   applicationName: "Archery Manager",
   manifest: "/manifest.webmanifest",
-  themeColor: "#244b3d",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -31,6 +30,10 @@ export const metadata: Metadata = {
     icon: "/archery-manager.svg",
     apple: "/archery-manager.svg",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#244b3d",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
