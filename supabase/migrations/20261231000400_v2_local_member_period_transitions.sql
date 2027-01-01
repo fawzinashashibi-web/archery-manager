@@ -68,7 +68,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_actor uuid := auth.uid();
 begin
@@ -95,7 +95,7 @@ begin
       and r.linked_account_id is null
     order by p.joined_on desc, p.created_at desc;
 end;
-$;
+$$;
 
 create or replace function public.transition_organization_local_member_period(
   p_organization_id uuid,
