@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(8);
+select extensions.plan(9);
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_membership_application_queue(uuid)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.record_organization_application_decision_and_admission(uuid,text,date,text,text,date)','EXECUTE'),
@@ -42,7 +42,7 @@ select extensions.throws_ok(
  '42501',null,'an applicant cannot inspect an organization application queue');
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000004',true);
+select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000001',true);
 select extensions.is(
  (select applicant_email from public.get_organization_membership_application_queue((select id from queue_org)) limit 1),
  null::text,'the Secretary cannot see applicant email without explicit contact-sharing consent');
@@ -61,6 +61,7 @@ select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000001'
 select extensions.is(
  (select applicant_email from public.get_organization_membership_application_queue((select id from queue_org)) limit 1),
  'applicant@example.test'::text,'the Secretary can see applicant email after explicit Organization contact-sharing consent');
+select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000004',true);
 insert into queue_decision select public.record_organization_application_decision_and_admission(
  (select id from queue_app),'approved',current_date,'Conseil d’administration','PV-ADM-2026-01',current_date);
 reset role;
