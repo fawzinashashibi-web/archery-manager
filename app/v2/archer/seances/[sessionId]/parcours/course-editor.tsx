@@ -421,7 +421,7 @@ export default function ArcherTrainingCourseEditor({
             <option value="">Choisir un règlement…</option>
             <option value="amical">Amical</option>
             <option value="fed-fftl">Fédération Française de Tir Libre (FFTL)</option>
-            <option value="fed-ffta">Fédération Française de Tir à l'Arc (FFTA)</option>
+            <option value="fed-ffta">Fédération Française de Tir à l&apos;Arc (FFTA)</option>
           </select>
         </label>
         <label className="block space-y-1 text-sm font-medium">
