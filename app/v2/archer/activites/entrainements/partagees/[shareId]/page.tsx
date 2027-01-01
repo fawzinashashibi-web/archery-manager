@@ -110,7 +110,7 @@ export default async function SharedScorecardPage({
         </section>
         <section className="v2-org-card scorecard-screen-only">
           <h2>Caractéristiques du tir</h2>
-          <p><strong>Catégorie de tir :</strong> {snapshot.rulesetSnapshot?.categories?.find((item) => item.id === snapshot.course.scoringCategoryId)?.name ?? "Non renseignée"}</p>
+          <p><strong>Catégorie de tir :</strong> {snapshot.rulesetSnapshot?.configuration.categories?.find((item) => item.id === snapshot.course.scoringCategoryId)?.name ?? "Non renseignée"}</p>
           <p><strong>Type d’arc :</strong> {bowTypeLabel(payload.equipment.bow_type)} · <strong>Viseur :</strong> {sightLabel(payload.equipment.sight_used)}</p>
         </section>
         <div className="mt-4 space-y-2">
