@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -393,7 +394,7 @@ function ArcherProfileContent() {
         memberships: [
           ...getMemberships(current),
           {
-            id: crypto.randomUUID(),
+            id: createUuid(),
             organizationId: "",
             club: "",
             licenses: [],
@@ -448,7 +449,7 @@ function ArcherProfileContent() {
         licenses: [
           ...memberships[membershipIndex].licenses,
           {
-            id: crypto.randomUUID(),
+            id: createUuid(),
             federation:
               availableFederation.abbreviation || availableFederation.name,
             federationId: availableFederation.id,
@@ -521,7 +522,7 @@ function ArcherProfileContent() {
   function addBow() {
     const now = new Date().toISOString();
     const bow: Bow = {
-      id: crypto.randomUUID(),
+      id: createUuid(),
       archerProfileId: id,
       family: "recurve",
       createdAt: now,
@@ -546,7 +547,7 @@ function ArcherProfileContent() {
   function addArrowSet() {
     const now = new Date().toISOString();
     const arrowSet: ArrowSet = {
-      id: crypto.randomUUID(),
+      id: createUuid(),
       archerProfileId: id,
       name: `Jeu de flèches ${arrowSets.length + 1}`,
       createdAt: now,
