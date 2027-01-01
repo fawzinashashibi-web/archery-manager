@@ -2788,6 +2788,8 @@ test("V1 entraînement individuel : l'archer peut supprimer toute sa séance et 
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({
       ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
     }));
@@ -2850,6 +2852,8 @@ test("V1 entraînement collectif : supprimer sa séance depuis son compte ne tou
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({
       ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
     }));
@@ -2894,6 +2898,7 @@ test("V1 compétition : l'archer peut retirer son résultat et ses feuilles de s
   await withAppTransaction(["activityParticipants"], "readwrite", async (tx) => {
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, ...rest } = participant;
+    void _visitorIdentity;
     await requestToPromise(tx.objectStore("activityParticipants").put({
       ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
     }));
