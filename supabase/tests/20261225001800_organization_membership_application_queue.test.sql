@@ -22,9 +22,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000001',true);
 insert into queue_org select public.create_organization('Secretary queue test');
 reset role;
-insert into public.organization_memberships(organization_id,account_id,status,joined_on,created_by_account_id)
 select id,'51800000-0000-4000-8000-000000000003','active',current_date,'51800000-0000-4000-8000-000000000001' from queue_org;
-insert into public.organization_office_assignments(organization_id,account_id,office_code,assigned_on,assigned_by_account_id)
 select id,'51800000-0000-4000-8000-000000000003','treasurer',current_date,'51800000-0000-4000-8000-000000000001' from queue_org;
 update public.organizations set verification_status='verified' where id=(select id from queue_org);
 insert into public.organization_office_assignments(organization_id,account_id,office_code,assigned_on,assigned_by_account_id)
