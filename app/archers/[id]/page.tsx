@@ -786,7 +786,6 @@ function ArcherProfileContent() {
   }
 
   const memberships = getMemberships(archer);
-  const fullName = `${archer.firstName} ${archer.lastName}`;
   const totalLicenses = memberships.reduce(
     (total, membership) => total + membership.licenses.length,
     0
