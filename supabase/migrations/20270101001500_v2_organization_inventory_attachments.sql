@@ -1,5 +1,7 @@
 -- Optional photos and technical documents attached to Organization inventory items.
 begin;
+create unique index organization_inventory_items_id_org_unique on public.organization_inventory_items(id,organization_id);
+
 create table public.organization_inventory_attachments (
   id uuid primary key default pg_catalog.gen_random_uuid(),
   organization_id uuid not null,
