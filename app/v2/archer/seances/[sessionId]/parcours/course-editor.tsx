@@ -104,8 +104,6 @@ export default function ArcherTrainingCourseEditor({
     } catch {
       // Report a local-storage write failure from this persistence effect.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      // Surface a storage failure from the persistence effect.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
   }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
