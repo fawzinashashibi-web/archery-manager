@@ -366,7 +366,7 @@ export default function ArcherArchivesPage() {
 
           <p className="mt-2 text-slate-500">
             Consultez les dossiers historiques des archers, leurs
-            différents épisodes d'archivage, leurs affiliations et
+            différents épisodes d&apos;archivage, leurs affiliations et
             leurs licences successives.
           </p>
         </div>
@@ -383,7 +383,7 @@ export default function ArcherArchivesPage() {
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">
-              Épisodes d'archivage
+              Épisodes d&apos;archivage
             </p>
             <p className="mt-2 text-3xl font-bold text-slate-900">
               {archivedArchers.length}
@@ -466,7 +466,7 @@ export default function ArcherArchivesPage() {
                               "Interruption temporaire"
                           ) && (
                             <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
-                              Interruption temporaire dans l'historique
+                              Interruption temporaire dans l&apos;historique
                             </span>
                           )}
                         </div>
@@ -727,7 +727,7 @@ export default function ArcherArchivesPage() {
                                   </p>
 
                                   <p className="mt-1 text-xs text-slate-500">
-                                    Présent dans l'archive du{" "}
+                                    Présent dans l&apos;archive du{" "}
                                     {formatDate(membership.episodeDate)}
                                   </p>
 
