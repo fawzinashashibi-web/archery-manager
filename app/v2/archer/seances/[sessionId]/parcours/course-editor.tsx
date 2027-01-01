@@ -46,7 +46,6 @@ export default function ArcherTrainingCourseEditor({
   const [courseDescription, setCourseDescription] = useState(editCourse?.courseDescription ?? appendCourse?.courseDescription ?? "");
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(editCourse?.regulation ?? appendCourse?.regulation ?? "");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(editCourse?.preset ?? appendCourse?.preset ?? "");
-  const [rulesValidated, setRulesValidated] = useState(Boolean(editCourse || appendCourse));
   const rulesReady = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
   const [courseStarted, setCourseStarted] = useState(Boolean(editCourse || appendCourse));
   const [targetMode, setTargetMode] = useState<"fixed" | "open">(editCourse?.targetMode ?? (appendCourse ? "open" : "fixed"));
@@ -78,7 +77,6 @@ export default function ArcherTrainingCourseEditor({
           if (draft.targetMode === "fixed" || draft.targetMode === "open") setTargetMode(draft.targetMode);
           if (typeof draft.targetCount === "string") setTargetCount(draft.targetCount);
           if (typeof draft.courseStarted === "boolean") setCourseStarted(draft.courseStarted);
-          if (typeof draft.rulesValidated === "boolean") setRulesValidated(draft.rulesValidated);
           if (Array.isArray(draft.targets)) setTargets(draft.targets as TrainingCourseTargetDraft[]);
           if (Array.isArray(draft.pendingPhotoDeletions)) setPendingPhotoDeletions(draft.pendingPhotoDeletions.filter((item): item is string => typeof item === "string"));
           if (draft.selectedPhotoNames && typeof draft.selectedPhotoNames === "object") setSelectedPhotoNames(draft.selectedPhotoNames as Record<string, string>);
@@ -97,7 +95,7 @@ export default function ArcherTrainingCourseEditor({
       window.localStorage.setItem(draftKey, JSON.stringify({
         courseName, courseDescription, regulation, preset, selectedTemplateId,
         selectedFormatId, selectedCategoryId, targetMode, targetCount,
-        courseStarted, rulesValidated, targets,
+        courseStarted, targets,
         pendingPhotoDeletions, selectedPhotoNames,
       }));
     } catch {
@@ -112,12 +110,12 @@ export default function ArcherTrainingCourseEditor({
     const formatValid = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
     // An existing course (including a freshly duplicated one) must always expose
     // the validation action. The save action still performs the full snapshot validation.
-    const ready = !appendCourse && !saving && Boolean(courseName.trim()) && formatValid && rulesValidated
+    const ready = !appendCourse && !saving && Boolean(courseName.trim()) && formatValid
       && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid;
     window.dispatchEvent(new CustomEvent("archery-manager:course-draft-update", {
       detail: { name: courseName, targetCount: targets.length, ready },
     }));
-  }, [courseName, targets, regulation, activeTemplateSnapshot, selectedFormatId, preset, rulesValidated, targetMode, targetCount, saving, appendCourse, editCourse]);
+  }, [courseName, targets, regulation, activeTemplateSnapshot, selectedFormatId, preset, targetMode, targetCount, saving, appendCourse, editCourse]);
 
   async function uploadPhoto(file: File | undefined, targetIndex: number, componentIndex?: number) {
     if (!file) return;
@@ -254,7 +252,6 @@ export default function ArcherTrainingCourseEditor({
         });
       }
     }
-    setRulesValidated(true);
     setCourseStarted(true);
     setError("");
   }
@@ -415,7 +412,7 @@ export default function ArcherTrainingCourseEditor({
         <h3 className="font-semibold sm:col-span-2">Règlement et format du parcours</h3>
         <label className="block min-w-0 space-y-1 text-sm font-medium">
           Règlement
-          <select required disabled={Boolean(editCourse)} value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select required disabled={Boolean(editCourse)} value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un règlement…</option>
             <option value="amical">Amical</option>
             <option value="fed-fftl">Fédération Française de Tir Libre (FFTL)</option>
@@ -441,7 +438,6 @@ export default function ArcherTrainingCourseEditor({
               setSelectedCategoryId("");
               setPreset(value as TrainingCourseRulePreset | "");
             }
-            setRulesValidated(false);
           }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un format…</option>
             {editCourse ? <option value="custom:__edit__">Configuration enregistrée</option> : null}
@@ -458,16 +454,10 @@ export default function ArcherTrainingCourseEditor({
         </label>
       </section> : null}
       {!appendCourse ? <div className="flex flex-wrap items-center gap-3">
-        {courseStarted && rulesValidated && rulesReady ? (
-          <button type="submit" disabled={saving || !courseName.trim() || targets.length === 0 || targets.some((target) => !target.validated) || (targetMode === "fixed" && (!targetCount || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-            {saving ? "Enregistrement…" : "Ajouter/Modifier le parcours"}
-          </button>
-        ) : (
-          <button type="button" onClick={startOrUpdateCourse} disabled={!courseName.trim() || !regulation || !(activeTemplateSnapshot ? selectedFormatId : preset) || (targetMode === "fixed" && (!targetCount || !Number.isInteger(Number(targetCount)) || Number(targetCount) < 1 || Number(targetCount) > 1000))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter/Modifier le parcours</button>
-        )}
+        <button type="button" onClick={startOrUpdateCourse} disabled={!courseName.trim() || !regulation || !(activeTemplateSnapshot ? selectedFormatId : preset) || (targetMode === "fixed" && (!targetCount || !Number.isInteger(Number(targetCount)) || Number(targetCount) < 1 || Number(targetCount) > 1000))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter/Modifier le parcours</button>
       </div> : null}
       {courseStarted ? <>
-      <p role="status" className="text-sm font-medium text-emerald-700">Configuration prête. Complétez et validez les cibles, puis enregistrez le parcours.</p>
+      <p role="status" className="text-sm font-medium text-emerald-700">Configuration prête. Vous pouvez encore la modifier avec « Ajouter/Modifier le parcours ». Définissez les cibles, puis utilisez « Valider le parcours » pour enregistrer définitivement ce parcours.</p>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
@@ -575,7 +565,9 @@ export default function ArcherTrainingCourseEditor({
           {saving ? "Enregistrement…" : "Ajouter ces cibles au parcours"}
         </button>
       ) : (
-        <p className="text-sm text-slate-600">Le bouton « Ajouter/Modifier le parcours » reste disponible en haut du formulaire. Il s’active pour l’enregistrement lorsque la configuration et toutes les cibles sont valides.</p>
+        <button type="submit" disabled={saving || !rulesReady || !courseName.trim() || targets.length === 0 || targets.some((target) => !target.validated) || (targetMode === "fixed" && (!targetCount || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+          {saving ? "Enregistrement…" : "Valider le parcours"}
+        </button>
       )}
       </> : null}
     </form>
