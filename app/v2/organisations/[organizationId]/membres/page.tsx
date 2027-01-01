@@ -41,7 +41,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p><h1>Membres de l’Organisation</h1>
     <p className="v2-auth-intro">Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Le Secrétaire et le Secrétaire adjoint lorsque sa délégation est activée disposent d’un accès en consultation à cette liste, sans pouvoir de révocation. La clôture administrative ne remplace pas la démission personnelle.</p>
     {retire === "1" ? <p className="v2-auth-success" role="status">L’adhésion a été clôturée et son historique conservé.</p> : null}
-    <LocalOrganizationMemberRecords organizationId={organizationId} notice={local} />
+    <LocalOrganizationMemberRecords organizationId={organizationId} notice={local} query={q} />
     {erreur ? <p className="v2-auth-error" role="alert">{erreur === "demission" ? "La démission n’a pas pu être enregistrée. Vérifiez la date et vos responsabilités en cours." : "La clôture a été refusée. Vérifiez le motif, vos droits et le maintien de deux responsables distincts pour une Organisation vérifiée."}</p> : null}
     {currentMembership ? <article className="v2-org-card">
       <h2>Quitter cette Organisation</h2>
@@ -58,8 +58,8 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
       </form>
     </article> : null}
     <form method="get" className="v2-members-filters" role="search">
-      <label htmlFor="members-search">Rechercher un adhérent</label>
-      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="Adresse e-mail ou identifiant"/>
+      <label htmlFor="members-search">Rechercher dans les adhérents</label>
+      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="Nom, prénom, e-mail ou identifiant"/>
       <label htmlFor="members-from">Adhésion depuis</label>
       <input id="members-from" name="depuis" type="date" defaultValue={depuis}/>
       <label htmlFor="members-to">Adhésion jusqu’au</label>
@@ -69,7 +69,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
         <Link className="v2-auth-brand" href={`/v2/organisations/${organizationId}/membres`}>Réinitialiser</Link>
       </div>
     </form>
-    <p className="v2-members-count" aria-live="polite">{filteredMembers.length} adhérent(s) affiché(s) sur {members.length} adhérent(s) actif(s).</p>
+    <p className="v2-members-count" aria-live="polite">{filteredMembers.length} adhérent(s) avec compte Archer affiché(s) sur {members.length}. La même recherche filtre aussi les fiches locales, y compris les anciens adhérents.</p>
     {filteredMembers.length === 0 ? <div className="v2-org-empty"><h2>{members.length === 0 ? "Aucun membre actif" : "Aucun résultat"}</h2><p>{members.length === 0 ? "Les adhérents actifs apparaîtront ici." : "Aucun adhérent ne correspond à ces critères."}</p></div> : <div className="v2-org-list">
       {filteredMembers.map((member) => <article className="v2-org-card" key={member.membershipId}>
         <div className="v2-org-card-top"><div><p className="v2-eyebrow">MEMBRE ACTIF</p><h2>{member.email ?? member.accountId}</h2><p>Adhérent depuis le {new Date(member.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
