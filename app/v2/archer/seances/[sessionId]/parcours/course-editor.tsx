@@ -8,26 +8,6 @@ import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type Traini
 import type { ArcherTrainingRuleTemplate } from "@/lib/v2/archer/rule-template-service";
 import type { ActivityRulesetSnapshot } from "@/lib/models";
 
-function createCourseUuid() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return createUuid();
-  }
-
-  const bytes = new Uint8Array(16);
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
-  }
-
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
 const PRESETS: Array<{ value: TrainingCourseRulePreset; regulation: Exclude<TrainingCourseRegulation, "amical">; label: string; note: string }> = [
   { value: "animal-round", regulation: "fed-fftl", label: "Animal Round", note: "Jusqu'à 3 flèches ; première flèche marquante." },
   { value: "two-shoot-fftl", regulation: "fed-fftl", label: "FFTL 2-shoot", note: "2 flèches, scores additionnés." },
@@ -53,7 +33,7 @@ export default function ArcherTrainingCourseEditor({
   appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
   editCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetMode: "fixed" | "open"; targetCount?: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset | ""; rulesetTemplateSnapshot: ActivityRulesetSnapshot; shootingFormatId: string; scoringCategoryId?: string; targets: TrainingCourseTargetDraft[] };
 }) {
-  const [courseId] = useState(() => editCourse?.snapshotCourseId ?? appendCourse?.snapshotCourseId ?? createCourseUuid());
+  const [courseId] = useState(() => editCourse?.snapshotCourseId ?? appendCourse?.snapshotCourseId ?? createUuid());
   const [selectedTemplateId, setSelectedTemplateId] = useState(editCourse ? "__edit__" : appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
   const activeTemplateSnapshot = editCourse?.rulesetTemplateSnapshot ?? appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
@@ -153,7 +133,7 @@ export default function ArcherTrainingCourseEditor({
       const auth = await supabase.auth.getUser();
       if (auth.error || !auth.data.user) throw new Error("Votre session a expiré. Reconnectez-vous.");
       const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-      const path = auth.data.user.id + "/" + sessionId + "/" + courseId + "/" + createCourseUuid() + "." + extension;
+      const path = auth.data.user.id + "/" + sessionId + "/" + courseId + "/" + createUuid() + "." + extension;
       const uploaded = await supabase.storage.from("archer-training-target-photos").upload(path, file, { contentType: file.type, upsert: false });
       if (uploaded.error) throw new Error(uploaded.error.message);
       uploadedPath = path;
