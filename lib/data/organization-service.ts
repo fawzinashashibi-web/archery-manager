@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { Organization, OrganizationFederationAffiliation } from "@/lib/models";
 import { organizations as referenceOrganizations, federations } from "@/lib/data/references";
 import { captureLegacyLocalStorageOnce, readCapturedLegacyValue } from "@/lib/data/legacy-migration";
@@ -136,7 +137,7 @@ export async function createOrganization(input: Omit<Organization, "id" | "creat
   const countryCode = input.countryCode.trim().toUpperCase();
   if (!name || !/^[A-Z]{2}$/.test(countryCode)) throw new Error("Le nom et un code pays ISO à deux lettres sont obligatoires.");
   const now = new Date().toISOString();
-  const organization: Organization = { ...input, id: crypto.randomUUID(), name, countryCode, createdAt: now };
+  const organization: Organization = { ...input, id: createUuid(), name, countryCode, createdAt: now };
   await withAppTransaction(["organizations"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("organizations").add(organization));
   });
@@ -165,7 +166,7 @@ export async function addOrganizationAffiliation(organizationId: string, federat
   if (!federations.some((item) => item.id === federationId && item.isActive)) throw new Error("Sélectionnez une fédération active.");
   if (!isCalendarDate(startDate)) throw new Error("La date de début est invalide.");
   const affiliation: OrganizationFederationAffiliation = {
-    id: crypto.randomUUID(), organizationId, federationId, startDate, status: "active", createdAt: new Date().toISOString(),
+    id: createUuid(), organizationId, federationId, startDate, status: "active", createdAt: new Date().toISOString(),
   };
   await withAppTransaction(["organizations", "organizationFederationAffiliations"], "readwrite", async (tx) => {
     const organization = await requestToPromise(tx.objectStore("organizations").get(organizationId)) as Organization | undefined;
