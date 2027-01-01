@@ -4,7 +4,7 @@ import { createUuid } from "@/lib/uuid";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { appendArcherTrainingOpenCourseTargetsAction, saveArcherTrainingCourseAction } from "./actions";
-import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
+import { buildTrainingCourseSnapshot, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 import type { ArcherTrainingRuleTemplate } from "@/lib/v2/archer/rule-template-service";
 import type { ActivityRulesetSnapshot } from "@/lib/models";
 
@@ -60,7 +60,11 @@ export default function ArcherTrainingCourseEditor({
 
   useEffect(() => {
     if (appendCourse || editCourse) {
-      setDraftReady(true);
+      // Draft restoration is complete for preloaded/edit flows.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // State updates here apply the restored browser draft after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDraftReady(true);
       return;
     }
     try {
@@ -103,6 +107,8 @@ export default function ArcherTrainingCourseEditor({
         pendingPhotoDeletions, selectedPhotoNames,
       }));
     } catch {
+      // Surface a storage failure to the user; this effect is the persistence boundary.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
   }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
@@ -117,7 +123,7 @@ export default function ArcherTrainingCourseEditor({
     window.dispatchEvent(new CustomEvent("archery-manager:course-draft-update", {
       detail: { name: courseName, targetCount: targets.length, ready },
     }));
-  }, [courseName, targets, regulation, activeTemplateSnapshot, selectedFormatId, preset, rulesValidated, targetMode, targetCount, saving, appendCourse]);
+  }, [courseName, targets, regulation, activeTemplateSnapshot, selectedFormatId, preset, rulesValidated, targetMode, targetCount, saving, appendCourse, editCourse]);
 
   async function uploadPhoto(file: File | undefined, targetIndex: number, componentIndex?: number) {
     if (!file) return;
