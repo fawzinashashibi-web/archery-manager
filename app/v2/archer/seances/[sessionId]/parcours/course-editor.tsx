@@ -87,6 +87,8 @@ export default function ArcherTrainingCourseEditor({
     } catch {
       window.localStorage.removeItem(draftKey);
     }
+    // Draft hydration intentionally completes by updating state after reading local storage.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraftReady(true);
   }, [appendCourse, editCourse, clearDraft, draftKey]);
 
@@ -101,6 +103,8 @@ export default function ArcherTrainingCourseEditor({
       }));
     } catch {
       // Report a local-storage write failure from this persistence effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // Surface a storage failure from the persistence effect.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
