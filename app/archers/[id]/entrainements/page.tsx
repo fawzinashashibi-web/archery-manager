@@ -60,9 +60,9 @@ function ArcherTrainingActivitiesContent() {
   return (
     <main className="min-h-screen bg-slate-50 p-4 text-slate-900 md:p-8">
       <div className="mx-auto max-w-5xl space-y-5">
-        <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l'archer</Link>
+        <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l&apos;archer</Link>
         <header className="rounded-xl bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Compte de l'archer</p>
+          <p className="text-sm font-medium uppercase tracking-wide text-blue-700">Compte de l&apos;archer</p>
           <h1 className="mt-2 text-2xl font-bold">Mes entraînements</h1>
           <p className="mt-2 text-sm text-slate-600">Vous pouvez supprimer un entraînement individuel complet ou retirer uniquement votre participation à un entraînement collectif. Les feuilles et tirs des autres archers ne sont jamais supprimés.</p>
           <p className="mt-3 text-sm text-slate-500">{records.length} séance(s)</p>
