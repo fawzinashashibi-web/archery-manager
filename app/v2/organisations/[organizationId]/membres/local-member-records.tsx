@@ -6,9 +6,11 @@ import { createLocalOrganizationMemberRecordAction, transitionLocalOrganizationM
 export async function LocalOrganizationMemberRecords({
   organizationId,
   notice,
+  query = "",
 }: {
   organizationId: string;
   notice?: string;
+  query?: string;
 }) {
   const supabase = await createClient();
   let records: Awaited<ReturnType<typeof listLocalOrganizationMemberRecords>> = [];
@@ -24,6 +26,16 @@ export async function LocalOrganizationMemberRecords({
   } catch {
     loadError = true;
   }
+
+  const normalizedQuery = query.trim().toLocaleLowerCase("fr-FR");
+  const matchesQuery = (values: Array<string | null | undefined>) =>
+    !normalizedQuery || values.some((value) => value?.toLocaleLowerCase("fr-FR").includes(normalizedQuery));
+  const filteredRecords = records.filter((record) =>
+    matchesQuery([record.firstName, record.lastName, record.email, record.phone]));
+  const filteredFormerMembers = formerMembers.filter((member) =>
+    matchesQuery([member.firstName, member.lastName, member.email, member.phone]));
+  const filteredPeriodHistory = periodHistory.filter((period) =>
+    matchesQuery([period.firstName, period.lastName]));
 
   return (
     <section className="v2-org-card">
@@ -63,14 +75,14 @@ export async function LocalOrganizationMemberRecords({
         <button type="submit" className="v2-auth-secondary">Enregistrer la décision et créer l’adhésion</button>
       </form>
 
-      <h3>Adhérents actifs ou à venir ({records.length})</h3>
+      <h3>Adhérents actifs ou à venir ({filteredRecords.length}{normalizedQuery ? ` sur ${records.length}` : ""})</h3>
       {loadError ? (
         <p className="v2-auth-error" role="alert">Impossible de charger les fiches locales pour le moment.</p>
-      ) : records.length === 0 ? (
+      ) : filteredRecords.length === 0 ? (
         <p className="v2-auth-legal">Aucune fiche locale sans compte Archer n’est actuellement active ou prévue.</p>
       ) : (
         <div className="v2-org-list">
-          {records.map((record) => (
+          {filteredRecords.map((record) => (
             <article className="v2-org-empty" key={record.recordId}>
               <div className="v2-org-card-top">
                 <div>
@@ -112,14 +124,14 @@ export async function LocalOrganizationMemberRecords({
           ))}
         </div>
       )}
-      <h3>Anciens adhérents locaux ({formerMembers.length})</h3>
+      <h3>Anciens adhérents locaux ({filteredFormerMembers.length}{normalizedQuery ? ` sur ${formerMembers.length}` : ""})</h3>
       {loadError ? (
         <p className="v2-auth-error" role="alert">Impossible de charger l’historique des fiches locales.</p>
-      ) : formerMembers.length === 0 ? (
+      ) : filteredFormerMembers.length === 0 ? (
         <p className="v2-auth-legal">Aucune ancienne période locale clôturée.</p>
       ) : (
         <div className="v2-org-list">
-          {formerMembers.map((member) => (
+          {filteredFormerMembers.map((member) => (
             <article className="v2-org-empty" key={member.recordId}>
               <h4>{member.firstName} {member.lastName}</h4>
               <p>Dernière période : du {new Date(member.lastJoinedOn + "T00:00:00").toLocaleDateString("fr-FR")} au {new Date(member.lastEndedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
@@ -137,14 +149,14 @@ export async function LocalOrganizationMemberRecords({
           ))}
         </div>
       )}
-      <h3>Historique complet des périodes d’adhésion locales</h3>
+      <h3>Historique complet des périodes d’adhésion locales ({filteredPeriodHistory.length}{normalizedQuery ? ` sur ${periodHistory.length}` : ""})</h3>
       {loadError ? (
         <p className="v2-auth-error" role="alert">Impossible de charger l’historique complet des périodes.</p>
-      ) : periodHistory.length === 0 ? (
+      ) : filteredPeriodHistory.length === 0 ? (
         <p className="v2-auth-legal">Aucune période enregistrée.</p>
       ) : (
         <div className="v2-org-list">
-          {periodHistory.map((period, index) => (
+          {filteredPeriodHistory.map((period, index) => (
             <article className="v2-org-empty" key={period.recordId + "-" + period.joinedOn + "-" + index}>
               <h4>{period.firstName} {period.lastName}</h4>
               <p>Du {new Date(period.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}{period.endedOn ? " au " + new Date(period.endedOn + "T00:00:00").toLocaleDateString("fr-FR") : " · sans date de fin enregistrée"}</p>
