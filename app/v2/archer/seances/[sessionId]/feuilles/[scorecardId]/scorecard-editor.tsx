@@ -15,6 +15,8 @@ type Lane = {
   scoreAggregation: "sum" | "first_hit";
   isAnimalRound: boolean;
   isTwoShoot: boolean;
+  spotCountingEnabled: boolean;
+  maxSpotsPerLane?: number;
   zones: Array<{ id: string; code: string; name: string; isSpot: boolean; pointsByShot: number[] }>;
   arrows: Array<{ shotNumber: number; sequenceNumber: number; result: string; hitZoneId: string; isSpot: boolean }>;
 };
@@ -31,6 +33,12 @@ function arrowPoints(lane: Lane, shotNumber: number) {
   const arrow = lane.arrows.find((item) => item.shotNumber === shotNumber);
   if (!arrow || arrow.result !== "hit" || !arrow.hitZoneId) return 0;
   return lane.zones.find((zone) => zone.id === arrow.hitZoneId)?.pointsByShot[shotNumber - 1] ?? 0;
+}
+
+function laneSpotCount(lane: Lane) {
+  if (!lane.spotCountingEnabled) return 0;
+  const count = lane.arrows.filter((arrow) => arrow.isSpot && arrow.result === "hit").length;
+  return lane.maxSpotsPerLane === undefined ? count : Math.min(count, lane.maxSpotsPerLane);
 }
 
 export default function ArcherTrainingParticipantScorecardEditor({
@@ -76,7 +84,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
         const targetScore = scoreAggregation === "first_hit"
           ? firstHit?.points ?? 0
           : targetLanes.reduce((sum, lane) => sum + lane.arrows.reduce((laneSum, arrow) => laneSum + arrowPoints(lane, arrow.shotNumber), 0), 0);
-        const spots = targetLanes.reduce((sum, lane) => sum + lane.arrows.filter((arrow) => arrow.isSpot).length, 0);
+        const spots = targetLanes.reduce((sum, lane) => sum + laneSpotCount(lane), 0);
         cumulativeScore += targetScore;
         const targetCumulative = cumulativeScore;
         cumulativeSpotCount += spots;
@@ -103,7 +111,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
           <article key={targetId} className="scorecard-print-target overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div className="scorecard-digital-table">
               {printRows.map((printRow, rowIndex) => {
-                const rowSpots = printRow.lanes.reduce((sum, lane) => sum + lane.arrows.filter((arrow) => arrow.isSpot).length, 0);
+                const rowSpots = printRow.lanes.reduce((sum, lane) => sum + laneSpotCount(lane), 0);
                 const rowScore = scoreAggregation === "first_hit"
                   ? (firstHit && printRow.lanes.some((lane) => lane.componentId === firstHit.lane.componentId && lane.positionId === firstHit.lane.positionId) ? firstHit.points : 0)
                   : printRow.lanes.reduce((sum, lane) => sum + lane.arrows.reduce((laneSum, arrow) => laneSum + arrowPoints(lane, arrow.shotNumber), 0), 0);
@@ -137,7 +145,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           </div>
                           {(lane.isAnimalRound || lane.isTwoShoot) ? (
                             <label className="scorecard-digital-spot" title="Spot">
-                              <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || maxPoints <= 0 || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
+                              <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!lane.spotCountingEnabled || !selectedZone || maxPoints <= 0 || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
                               Spot
                             </label>
                           ) : null}
