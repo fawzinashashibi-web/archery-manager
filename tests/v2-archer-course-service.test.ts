@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type {ActivityCourseSnapshot} from "../lib/models/activity-course-snapshot";
 import {isActivityCourseSnapshot} from "../lib/models/activity-course-snapshot-validation";
 import {appendMyArcherTrainingOpenCourseTargets,duplicateMyArcherTrainingCourse,listMyArcherTrainingCourses,renameMyArcherTrainingCourse,reorderMyArcherTrainingCourses,saveMyArcherTrainingCourse,saveMyArcherTrainingCourseEquipment,validateMyArcherTrainingOpenCourseTargetCount,ArcherTrainingCourseServiceError,type ArcherTrainingCourseRpcClient} from "../lib/v2/archer/course-service";
 const sessionId="52000000-0000-4000-8000-000000000051",courseRowId="52000000-0000-4000-8000-000000000052";
-const snapshot: any={
+const snapshot: ActivityCourseSnapshot={
  id:"snapshot-1",activityId:"activity-1",courseId:"course-1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",
  course:{id:"course-1",activityId:"activity-1",name:"Parcours matin",order:1,shootingFormatId:"format-1",scoringCategoryId:"category-1"},
  rulesetSnapshot:{id:"rules-1",courseId:"course-1",rulesetId:"rules-1",rulesetName:"Amical",rulesetVersion:"1",capturedAt:"2026-12-27T08:00:00.000Z",createdAt:"2026-12-27T08:00:00.000Z",configuration:{
