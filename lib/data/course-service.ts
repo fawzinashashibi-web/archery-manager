@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type {
   Activity,
   ActivityCourse,
@@ -429,7 +430,7 @@ async function captureCourseSnapshot(tx: IDBTransaction, courseId: string): Prom
     };
   });
   const capturedAt = new Date().toISOString();
-  const snapshotId = crypto.randomUUID();
+  const snapshotId = createUuid();
   const updatedCourse = { ...course, configurationSnapshotId: snapshotId };
   const snapshot: ActivityCourseSnapshot = {
     id: snapshotId,
@@ -538,7 +539,7 @@ export async function createActivityCourse(input: Pick<ActivityCourse, "activity
   const courses = await getRecordsByIndex("activityCourses", "activityId", input.activityId);
   const now = new Date().toISOString();
   const targetMode = input.targetMode === "open" ? "open" : "fixed";
-  const course: ActivityCourse = { id: crypto.randomUUID(), activityId: input.activityId, name: input.name.trim(), description: text(input.description), order: courses.length + 1, targetMode, targetCount: targetMode === "fixed" ? input.targetCount : undefined, createdAt: now, updatedAt: now };
+  const course: ActivityCourse = { id: createUuid(), activityId: input.activityId, name: input.name.trim(), description: text(input.description), order: courses.length + 1, targetMode, targetCount: targetMode === "fixed" ? input.targetCount : undefined, createdAt: now, updatedAt: now };
   await withAppTransaction([...SNAPSHOT_READ_STORES, "activities", "activityCourseSnapshots"], "readwrite", async (tx) => {
     const currentActivity = await requestToPromise(tx.objectStore("activities").get(input.activityId)) as Activity | undefined;
     if (!currentActivity) throw new Error("L'activité liée à ce parcours n'existe plus.");
@@ -1034,7 +1035,7 @@ export async function associateRulesetWithCourse(courseId: string, rulesetId: st
     const usedTypeIds = new Set(applicableRules.map((item) => item.targetTypeId));
     const now = new Date().toISOString();
     const snapshot: ActivityRulesetSnapshot = {
-      id: crypto.randomUUID(), courseId, rulesetId, rulesetName: ruleset.name,
+      id: createUuid(), courseId, rulesetId, rulesetName: ruleset.name,
       rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: now, activityDate, scoringRuleValidity: "complete", createdAt: now,
       configuration: {
         categories: activeCategories.map(({ id, code, name, description, criteria, effectiveFrom, effectiveTo }) => ({ id, code, name, description, criteria, effectiveFrom, effectiveTo })),
@@ -1080,10 +1081,10 @@ export async function duplicateCourse(courseId: string, name?: string): Promise<
   if (!data) throw new Error("Parcours introuvable.");
   const full = await getActivityCourseData(data.activityId);
   const now = new Date().toISOString();
-  const copyId = crypto.randomUUID();
+  const copyId = createUuid();
   const sourceRulesetSnapshot = data.rulesetSnapshotId ? await getRecordByKey("activityRulesetSnapshots", data.rulesetSnapshotId) : undefined;
   if (data.rulesetSnapshotId && !sourceRulesetSnapshot) throw new Error("L'instantané du règlement source est absent; le parcours ne peut pas être dupliqué sans perdre sa cohérence historique.");
-  const clonedRulesetSnapshot = sourceRulesetSnapshot ? { ...sourceRulesetSnapshot, id: crypto.randomUUID(), courseId: copyId, capturedAt: now, createdAt: now } : undefined;
+  const clonedRulesetSnapshot = sourceRulesetSnapshot ? { ...sourceRulesetSnapshot, id: createUuid(), courseId: copyId, capturedAt: now, createdAt: now } : undefined;
   const copy: ActivityCourse = { ...data, id: copyId, name: name?.trim() || `${data.name} (copie)`, order: full.courses.length + 1, rulesetSnapshotId: clonedRulesetSnapshot?.id, configurationSnapshotId: undefined, createdAt: now, updatedAt: now };
   const targets = full.targets.filter((item) => item.courseId === courseId);
   await withAppTransaction([...COURSE_MUTATION_STORES, "activities"], "readwrite", async (tx) => {
@@ -1096,26 +1097,26 @@ export async function duplicateCourse(courseId: string, name?: string): Promise<
     await requestToPromise(tx.objectStore("activityCourses").add(copy));
     const ids = new Map<string, string>();
     for (const target of targets) {
-      const targetCopy = { ...target, id: crypto.randomUUID(), courseId: copy.id, activityId: copy.activityId, createdAt: now, updatedAt: undefined };
+      const targetCopy = { ...target, id: createUuid(), courseId: copy.id, activityId: copy.activityId, createdAt: now, updatedAt: undefined };
       ids.set(target.id, targetCopy.id);
       await requestToPromise(tx.objectStore("activityTargets").add(targetCopy));
       const targetComponents = full.components.filter((item) => item.activityTargetId === target.id);
       for (const component of targetComponents) {
-        const componentCopy = { ...component, id: crypto.randomUUID(), activityTargetId: targetCopy.id, createdAt: now, updatedAt: undefined };
+        const componentCopy = { ...component, id: createUuid(), activityTargetId: targetCopy.id, createdAt: now, updatedAt: undefined };
         ids.set(component.id, componentCopy.id);
         await requestToPromise(tx.objectStore("activityTargetComponents").add(componentCopy));
       }
       for (const position of full.positions.filter((item) => item.activityTargetId === target.id)) {
-        const positionCopy = { ...position, id: crypto.randomUUID(), activityTargetId: targetCopy.id, createdAt: now, updatedAt: undefined };
+        const positionCopy = { ...position, id: createUuid(), activityTargetId: targetCopy.id, createdAt: now, updatedAt: undefined };
         ids.set(position.id, positionCopy.id);
         await requestToPromise(tx.objectStore("activityTargetPositions").add(positionCopy));
       }
-      for (const config of full.shootingConfigurations.filter((item) => item.activityTargetId === target.id)) await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").add({ ...config, id: crypto.randomUUID(), activityTargetId: targetCopy.id, createdAt: now, updatedAt: undefined }));
+      for (const config of full.shootingConfigurations.filter((item) => item.activityTargetId === target.id)) await requestToPromise(tx.objectStore("activityTargetShootingConfigurations").add({ ...config, id: createUuid(), activityTargetId: targetCopy.id, createdAt: now, updatedAt: undefined }));
     }
     for (const association of full.componentPositions) {
       const componentId = ids.get(association.targetComponentId);
       const positionId = ids.get(association.targetPositionId);
-      if (componentId && positionId) await requestToPromise(tx.objectStore("activityTargetComponentPositions").add({ ...association, id: crypto.randomUUID(), targetComponentId: componentId, targetPositionId: positionId, createdAt: now, updatedAt: undefined }));
+      if (componentId && positionId) await requestToPromise(tx.objectStore("activityTargetComponentPositions").add({ ...association, id: createUuid(), targetComponentId: componentId, targetPositionId: positionId, createdAt: now, updatedAt: undefined }));
     }
     await captureCourseSnapshot(tx, copy.id);
   });
