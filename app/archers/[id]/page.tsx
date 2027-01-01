@@ -978,7 +978,7 @@ function ArcherProfileContent() {
             </div>
 
             <div className="mt-7 border-t border-slate-100 pt-6">
-              <h3 className="font-semibold">Photo de l'archer</h3>
+              <h3 className="font-semibold">Photo de l&apos;archer</h3>
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 {draft.photo ? (
                   <img
@@ -1632,7 +1632,7 @@ function ArcherProfileContent() {
                               }}
                             >
                               <option value="">Non renseigné</option>
-                              <option value="shelf">Table d'arc (sans repose-flèche)</option>
+                              <option value="shelf">Table d&apos;arc (sans repose-flèche)</option>
                               <option value="fixed">Repose-flèche fixe</option>
                               <option value="drop_away">Repose-flèche escamotable</option>
                               <option value="berger_button">Berger Button</option>
@@ -2377,7 +2377,7 @@ function ArcherProfileContent() {
 
             {/* MATÉRIEL ENREGISTRÉ */}
             <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-semibold">Matériel de l'archer</h2>
+              <h2 className="text-xl font-semibold">Matériel de l&apos;archer</h2>
               <div className="mt-5">
                 <h3 className="font-semibold">Arcs ({bows.length})</h3>
                 {bows.length === 0 ? (
