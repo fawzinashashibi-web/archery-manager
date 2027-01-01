@@ -1,7 +1,7 @@
 -- pgTAP contract for delegated Vice-President membership administration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(10);
+select extensions.plan(12);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('53910000-0000-4000-8000-000000000001','authenticated','authenticated','president-040@example.test','x',now(),'{}','{}',now(),now()),
@@ -102,7 +102,17 @@ select extensions.ok(
    and metadata->>'ended_by_president'='false'
    and metadata->>'ended_by_delegated_vice_president'='true'),
  'the membership event records delegated Vice-President authority accurately'
+);select extensions.is(
+ (select member_email from public.get_organization_membership_events((select id from delegated_membership_org),200)
+  where account_id='53910000-0000-4000-8000-000000000004' and event_type='membership_ended' limit 1),
+ 'member-040@example.test'::text,'membership history exposes member email only while explicit sharing consent remains enabled'
 );
+select extensions.is(
+ (select actor_email from public.get_organization_membership_events((select id from delegated_membership_org),200)
+  where account_id='53910000-0000-4000-8000-000000000004' and event_type='membership_ended' limit 1),
+ null::text,'membership history does not expose the acting officer private email'
+);
+
 
 update public.organization_presidential_delegations
 set ends_at=pg_catalog.statement_timestamp()+interval '1 second',
