@@ -59,7 +59,7 @@ export async function LocalOrganizationMemberRecords({
         <label htmlFor="local-member-source-reference">Référence du procès-verbal ou de la décision (facultatif)</label>
         <input id="local-member-source-reference" name="source_reference" type="text" maxLength={500} />
         <label htmlFor="local-member-joined-on">Date d’effet de l’adhésion (égale ou postérieure à la décision)</label>
-        <input id="local-member-joined-on" name="joined_on" type="date" min={getParisDateInputValue()} defaultValue={getParisDateInputValue()} required />
+        <input id="local-member-joined-on" name="joined_on" type="date" defaultValue={getParisDateInputValue()} required />
         <button type="submit" className="v2-auth-secondary">Enregistrer la décision et créer l’adhésion</button>
       </form>
 
