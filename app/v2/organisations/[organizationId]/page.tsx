@@ -44,7 +44,25 @@ const workspaceSections = [
   { id: "formation", title: "Formation", description: "Accueil, progression des archers, formateurs, calendriers, passages et attribution du matériel.", links: [["Accueil et présentation", "formation-accueil"], ["Progression et grades", "progression-grades"], ["Formateurs de la saison", "formateurs"], ["Calendrier de la formation", "calendrier-formation"], ["Passages d’archers", "passages-archers"], ["Attribution du matériel", "attribution-materiel"]] },
 ] as const;
 
-function OrganizationNavigation() {
+function organizationRoute(organizationId: string, sectionId: string): string | null {
+  const routes: Record<string, string> = {
+    "identite-legale": "modifier",
+    "parametres-visibilite": "profil-public",
+    "organisation-interne": "composition-statutaire",
+    "gestion-adhesions": "adhesions",
+    "bureau": "composition-statutaire",
+    "comite-directeur": "composition-statutaire",
+    "responsabilites-fonctionnelles": "responsables",
+    "delegations-continuite": "adjoints",
+    "permissions": "acces",
+    "evenements-internes": "activites",
+    "evenements-externes": "activites",
+  };
+  const route = routes[sectionId];
+  return route ? `/v2/organisations/${organizationId}/${route}` : null;
+}
+
+function OrganizationNavigation({ organizationId }: { organizationId: string }) {
   return (
     <aside className="v2-workspace-sidebar">
       <Link className="v2-workspace-back" href="/v2/organisations">← Mes Organisations</Link>
@@ -56,7 +74,10 @@ function OrganizationNavigation() {
               <span aria-hidden="true">{group.icon}</span>{group.label}
             </a>
             {group.items.length > 0 ? (
-              <ul>{group.items.map(([label, id]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+              <ul>{group.items.map(([label, id]) => {
+                const href = organizationRoute(organizationId, id);
+                return <li key={id}>{href ? <Link href={href}>{label}</Link> : <span className="v2-workspace-nav-unavailable" aria-disabled="true">{label}<small>À venir</small></span>}</li>;
+              })}</ul>
             ) : null}
           </section>
         ))}
@@ -90,7 +111,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
 
   return (
     <main className="v2-shell v2-workspace-shell">
-      <OrganizationNavigation />
+      <OrganizationNavigation organizationId={organizationId} />
       <div className="v2-workspace-main">
         <header className="v2-workspace-header">
           <div className="v2-workspace-brand">
@@ -131,7 +152,10 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
               <article className="v2-workspace-module" id={section.id} key={section.id}>
                 <span className="v2-workspace-module-number">0{index + 1}</span>
                 <h3>{section.title}</h3><p>{section.description}</p>
-                <ul>{section.links.map(([label, anchor]) => <li id={anchor} key={anchor}><a href={`#${anchor}`}>{label}</a></li>)}</ul>
+                <ul>{section.links.map(([label, anchor]) => {
+                  const href = organizationRoute(organizationId, anchor);
+                  return <li key={anchor}>{href ? <Link href={href}>{label}</Link> : <span className="v2-workspace-nav-unavailable" aria-disabled="true">{label}<small>À venir</small></span>}</li>;
+                })}</ul>
               </article>
             ))}
           </div>
