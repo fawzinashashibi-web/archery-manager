@@ -31,7 +31,7 @@ export async function LocalOrganizationMemberRecords({
       <h2>Adhérents sans compte Archer</h2>
       <p>
         Ces fiches appartiennent à l’Organisation. Leur création n’ouvre pas de compte personnel Archer ;
-        un compte pourra être associé ultérieurement si la personne en possède un.
+        un compte pourra être associé ultérieurement si la personne en possède un. Chaque première adhésion doit être appuyée par une décision favorable de l’instance compétente ; le Secrétaire enregistre cette décision sans la prendre lui-même.
       </p>
       {notice === "cree" ? <p className="v2-auth-success" role="status">La fiche locale a été créée. Aucun compte Archer n’a été créé.</p> : null}
       {notice === "modifie" ? <p className="v2-auth-success" role="status">La fiche locale a été mise à jour.</p> : null}
@@ -43,7 +43,7 @@ export async function LocalOrganizationMemberRecords({
 
       <form action={createLocalOrganizationMemberRecordAction} className="v2-auth-form">
         <input type="hidden" name="organization_id" value={organizationId} />
-        <h3>Créer une fiche d’adhérent</h3>
+        <h3>Créer une fiche et enregistrer l’admission</h3>
         <label htmlFor="local-member-first-name">Prénom</label>
         <input id="local-member-first-name" name="first_name" type="text" maxLength={120} autoComplete="given-name" required />
         <label htmlFor="local-member-last-name">Nom</label>
@@ -52,9 +52,15 @@ export async function LocalOrganizationMemberRecords({
         <input id="local-member-email" name="email" type="email" maxLength={320} autoComplete="email" />
         <label htmlFor="local-member-phone">Téléphone (facultatif)</label>
         <input id="local-member-phone" name="phone" type="tel" maxLength={40} autoComplete="tel" />
-        <label htmlFor="local-member-joined-on">Date d’effet de l’adhésion</label>
-        <input id="local-member-joined-on" name="joined_on" type="date" defaultValue={getParisDateInputValue()} required />
-        <button type="submit" className="v2-auth-secondary">Créer la fiche locale</button>
+        <label htmlFor="local-member-decision-date">Date de la décision d’admission</label>
+        <input id="local-member-decision-date" name="decided_on" type="date" max={getParisDateInputValue()} defaultValue={getParisDateInputValue()} required />
+        <label htmlFor="local-member-competent-body">Instance ayant pris la décision</label>
+        <input id="local-member-competent-body" name="competent_body" type="text" minLength={2} maxLength={160} placeholder="Conseil d’administration" required />
+        <label htmlFor="local-member-source-reference">Référence du procès-verbal ou de la décision (facultatif)</label>
+        <input id="local-member-source-reference" name="source_reference" type="text" maxLength={500} />
+        <label htmlFor="local-member-joined-on">Date d’effet de l’adhésion (égale ou postérieure à la décision)</label>
+        <input id="local-member-joined-on" name="joined_on" type="date" min={getParisDateInputValue()} defaultValue={getParisDateInputValue()} required />
+        <button type="submit" className="v2-auth-secondary">Enregistrer la décision et créer l’adhésion</button>
       </form>
 
       <h3>Adhérents actifs ou à venir ({records.length})</h3>
