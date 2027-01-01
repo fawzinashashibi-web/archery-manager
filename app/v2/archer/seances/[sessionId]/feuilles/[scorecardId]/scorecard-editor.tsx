@@ -207,7 +207,7 @@ export default function ArcherTrainingParticipantScorecardEditor({
                           <div className="flex items-center justify-end gap-3">
                             {(lane.isAnimalRound || lane.isTwoShoot) ? (
                               <label className="inline-flex items-center gap-1 text-xs">
-                                <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!selectedZone || maxPoints <= 0 || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
+                                <input type="checkbox" name="is_spot" value="true" defaultChecked={arrow.isSpot} disabled={!lane.spotCountingEnabled || !selectedZone || maxPoints <= 0 || selectedPoints !== maxPoints} onChange={(event) => event.currentTarget.form?.requestSubmit()} />
                                 Spot · {selectedZone ? selectedPoints : 0} pt
                               </label>
                             ) : null}
