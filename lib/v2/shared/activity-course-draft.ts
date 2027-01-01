@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { ActivityCourseSnapshot, ActivityTargetSnapshot, ActivityRulesetSnapshot, ShootingFormatSnapshot, ActivityTargetCompositeType } from "@/lib/models";
 import { resolveMaximumShootingUnits, resolveMaximumTotalArrows } from "@/lib/data/shooting-configuration";
 
@@ -162,7 +163,7 @@ function buildRulesetSnapshot(preset: TrainingCourseRulePreset, courseId: string
       : [["seed-zone-two-vital-kill", 20], ["seed-zone-two-kill", 20], ["seed-zone-two-wounded", 15]];
   const format = makeFormat(preset);
   return {
-    id: crypto.randomUUID(), courseId, rulesetId: ruleset.id, rulesetName: ruleset.name,
+    id: createUuid(), courseId, rulesetId: ruleset.id, rulesetName: ruleset.name,
     rulesetVersion: ruleset.version, federationId: ruleset.federationId, capturedAt: new Date().toISOString(),
     activityDate, scoringRuleValidity: "complete", createdAt: new Date().toISOString(),
     configuration: {
@@ -201,7 +202,7 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
   const rulesetSnapshot: ActivityRulesetSnapshot = draft.rulesetTemplateSnapshot
     ? {
         ...draft.rulesetTemplateSnapshot,
-        id: crypto.randomUUID(),
+        id: createUuid(),
         courseId: draft.courseId,
         capturedAt: createdAt,
         activityDate: draft.activityDate,
@@ -239,12 +240,12 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
     if (!selectedTargetConfiguration) throw new Error(`La configuration de cible de la cible ${index + 1} est absente du règlement.`);
     const targetTypeSnapshot = { ...selectedTargetType, isActive: true, createdAt: CREATED_AT };
     const targetConfigurationSnapshot = { ...selectedTargetConfiguration, isActive: true, createdAt: CREATED_AT };
-    const targetId = crypto.randomUUID();
+    const targetId = createUuid();
     const positionCodes = [...new Set(item.positionCodes.map((code) => code.trim().toUpperCase()).filter(Boolean))];
     if (!positionCodes.length || positionCodes.length > 12 || positionCodes.some((code) => code.length > 8)) {
       throw new Error(`La cible ${index + 1} doit avoir entre 1 et 12 voies de comptabilisation (codes de 8 caractères maximum).`);
     }
-    const positionIds = new Map(positionCodes.map((code) => [code, crypto.randomUUID()]));
+    const positionIds = new Map(positionCodes.map((code) => [code, createUuid()]));
     if (item.maxSpotsPerComponent !== undefined && item.maxSpotsPerComponent !== "" && (!Number.isInteger(item.maxSpotsPerComponent) || item.maxSpotsPerComponent < 1 || item.maxSpotsPerComponent > 12)) {
       throw new Error(`La limite de spots de la cible ${index + 1} doit être comprise entre 1 et 12.`);
     }
@@ -265,7 +266,7 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
       ? { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), ...(item.category ? { category: item.category } : {}), ...(item.distanceYards === undefined ? {} : { distanceYards: item.distanceYards }), kind: "composite" as const, compositeType: item.compositeType ?? "herd", ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt }
       : { id: targetId, activityId: draft.activityId, courseId: draft.courseId, number: String((draft.targetStartNumber ?? 0) + index + 1), ...(item.name.trim() ? { name: item.name.trim() } : {}), ...(item.category ? { category: item.category } : {}), ...(item.distanceYards === undefined ? {} : { distanceYards: item.distanceYards }), kind: "simple" as const, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, ...(item.photoPath ? { photoPath: item.photoPath } : {}), createdAt };
     const components = isComposite ? item.components.map((componentDraft, componentIndex) => {
-      const componentId = crypto.randomUUID();
+      const componentId = createUuid();
       return {
         component: { id: componentId, activityTargetId: targetId, order: componentIndex + 1, targetTypeId: selectedTargetType.id, targetConfigurationId: selectedTargetConfiguration.id, name: componentDraft.name.trim(), ...(componentDraft.photoPath ? { photoPath: componentDraft.photoPath } : {}), createdAt },
         targetType: targetTypeSnapshot,
@@ -277,7 +278,7 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
       name: `Voie ${code}`, createdAt,
     }));
     const componentPositions = isComposite ? item.components.map((componentDraft, componentIndex) => ({
-      id: crypto.randomUUID(),
+      id: createUuid(),
       targetComponentId: components[componentIndex].component.id,
       targetPositionId: positionIds.get(componentDraft.positionCode.trim().toUpperCase())!,
       order: componentIndex + 1,
@@ -292,7 +293,7 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
       positions,
       componentPositions,
       shootingConfigurations: [{ configuration: {
-        id: crypto.randomUUID(), activityTargetId: targetId, shootingFormatId: format.id,
+        id: createUuid(), activityTargetId: targetId, shootingFormatId: format.id,
         ...(item.arrowsAllowed === "" ? {} : { arrowsAllowed: item.arrowsAllowed }),
         ...(item.stopAfterScoringHit === "" ? {} : { stopAfterScoringHit: item.stopAfterScoringHit }),
         ...(item.scoreAggregation === "" ? {} : { scoreAggregation: item.scoreAggregation }),
@@ -314,7 +315,7 @@ export function buildActivityCourseSnapshot(draft: ActivityCourseDraft): Activit
     scoringCategoryId: categoryId, createdAt, updatedAt: createdAt,
   };
   return {
-    id: crypto.randomUUID(), activityId: draft.activityId, courseId: draft.courseId,
+    id: createUuid(), activityId: draft.activityId, courseId: draft.courseId,
     capturedAt: createdAt, createdAt, course, rulesetSnapshot, targets,
   };
 }
