@@ -54,7 +54,7 @@ for each row execute function app_private.seed_organization_functional_responsib
 
 create function app_private.is_active_organization_president(p_organization_id uuid,p_account_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $
+as $func$
   select p_account_id is not null and exists (
     select 1
     from public.user_accounts u
@@ -66,7 +66,7 @@ as $
       and a.office_code='president' and a.status='active' and a.assigned_on<=current_date
     where u.id=p_account_id and u.status='active'
   );
-$;
+$func$;
 revoke all on function app_private.is_active_organization_president(uuid,uuid) from public,anon,authenticated,service_role;
 
 create function public.get_organization_inventory_permission_settings(p_organization_id uuid)
