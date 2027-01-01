@@ -176,7 +176,7 @@ export default function NewArcherPage() {
               item.name === previousOrganizationName
           );
 
-          const previousLicenses = Array.isArray(previous.licenses)
+          const previousLicenses: ArchivedLicenseDraft[] = Array.isArray(previous.licenses)
             ? previous.licenses
             : [];
 
@@ -228,7 +228,7 @@ export default function NewArcherPage() {
           previous.organizationId ||
           "";
 
-        const previousLicenses = Array.isArray(previous.licenses)
+        const previousLicenses: ArchivedLicenseDraft[] = Array.isArray(previous.licenses)
           ? previous.licenses
           : [];
 
