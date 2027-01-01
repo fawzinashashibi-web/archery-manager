@@ -147,9 +147,16 @@ export async function LocalOrganizationMemberRecords({
                 <input type="hidden" name="organization_id" value={organizationId} />
                 <input type="hidden" name="record_id" value={member.recordId} />
                 <input type="hidden" name="period_action" value="renew" />
+                <h5>Décision favorable de réadhésion</h5>
+                <label htmlFor={"local-rejoin-decision-" + member.recordId}>Date de la décision</label>
+                <input id={"local-rejoin-decision-" + member.recordId} name="decided_on" type="date" max={getParisDateInputValue()} defaultValue={getParisDateInputValue()} required />
+                <label htmlFor={"local-rejoin-body-" + member.recordId}>Instance ayant pris la décision</label>
+                <input id={"local-rejoin-body-" + member.recordId} name="competent_body" type="text" minLength={2} maxLength={160} placeholder="Conseil d’administration" required />
+                <label htmlFor={"local-rejoin-reference-" + member.recordId}>Référence du procès-verbal ou de la décision (facultatif)</label>
+                <input id={"local-rejoin-reference-" + member.recordId} name="source_reference" type="text" maxLength={500} />
                 <label htmlFor={"local-rejoin-" + member.recordId}>Date d’effet de la nouvelle adhésion</label>
                 <input id={"local-rejoin-" + member.recordId} name="effective_on" type="date" min={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} defaultValue={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} required />
-                <button type="submit" className="v2-auth-secondary">Réadhésion sur cette fiche</button>
+                <button type="submit" className="v2-auth-secondary">Enregistrer la décision et la réadhésion</button>
               </form>
             </article>
           ))}
