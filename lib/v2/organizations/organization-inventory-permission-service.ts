@@ -1,5 +1,5 @@
 type RpcClient={rpc(name:string,args?:Record<string,unknown>):PromiseLike<{data:unknown;error:{message:string;code?:string}|null}>};
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export type InventoryPermissionCategory="archery_equipment"|"workshop_equipment"|"targets_supports";
 export type InventoryPermissionLevel="read"|"edit"|"read_edit";
 export interface InventoryResponsibilityPermission{category:InventoryPermissionCategory;level:InventoryPermissionLevel}
