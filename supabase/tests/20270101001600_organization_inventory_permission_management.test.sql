@@ -1,0 +1,10 @@
+begin;
+select plan(6);
+select extensions.has_function('public','get_organization_inventory_permission_settings',array['uuid'],'Inventory permission settings RPC exists');
+select extensions.has_function('public','set_organization_inventory_responsibility_permission',array['uuid','uuid','text','text'],'Grant permission RPC exists');
+select extensions.has_function('public','revoke_organization_inventory_responsibility_permission',array['uuid','uuid','text'],'Revoke permission RPC exists');
+select ok(has_function_privilege('authenticated','public.get_organization_inventory_permission_settings(uuid)','EXECUTE'),'Authenticated role can read scoped settings');
+select ok(has_function_privilege('authenticated','public.set_organization_inventory_responsibility_permission(uuid,uuid,text,text)','EXECUTE'),'Authenticated role can invoke grant RPC');
+select ok(not has_function_privilege('anon','public.set_organization_inventory_responsibility_permission(uuid,uuid,text,text)','EXECUTE'),'Anonymous role cannot grant permissions');
+select * from finish();
+rollback;
