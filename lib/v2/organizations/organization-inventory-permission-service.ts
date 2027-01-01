@@ -24,9 +24,11 @@ export async function getOrganizationInventoryPermissionSettings(c:RpcClient,org
 }
 export async function setOrganizationInventoryResponsibilityPermission(c:RpcClient,i:{organizationId:string;responsibilityId:string;category:InventoryPermissionCategory;level:InventoryPermissionLevel}):Promise<void>{
  if(!UUID.test(i.organizationId)||!UUID.test(i.responsibilityId))throw new InventoryPermissionError("Identifiant invalide.");
+ if(!["archery_equipment","workshop_equipment","targets_supports"].includes(i.category)||!["read","edit","read_edit"].includes(i.level))throw new InventoryPermissionError("Permission d’inventaire invalide.");
  if(await call(c,"set_organization_inventory_responsibility_permission",{p_organization_id:i.organizationId,p_responsibility_id:i.responsibilityId,p_inventory_category:i.category,p_permission_level:i.level})!==true)throw new InventoryPermissionError("Attribution de permission non confirmée.");
 }
 export async function revokeOrganizationInventoryResponsibilityPermission(c:RpcClient,i:{organizationId:string;responsibilityId:string;category:InventoryPermissionCategory}):Promise<void>{
  if(!UUID.test(i.organizationId)||!UUID.test(i.responsibilityId))throw new InventoryPermissionError("Identifiant invalide.");
- await call(c,"revoke_organization_inventory_responsibility_permission",{p_organization_id:i.organizationId,p_responsibility_id:i.responsibilityId,p_inventory_category:i.category});
+ const result=await call(c,"revoke_organization_inventory_responsibility_permission",{p_organization_id:i.organizationId,p_responsibility_id:i.responsibilityId,p_inventory_category:i.category});
+ if(result!==true)throw new InventoryPermissionError("Aucune permission active n’a été retirée.");
 }
