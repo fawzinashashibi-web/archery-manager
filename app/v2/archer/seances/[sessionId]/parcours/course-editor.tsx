@@ -60,8 +60,6 @@ export default function ArcherTrainingCourseEditor({
 
   useEffect(() => {
     if (appendCourse || editCourse) {
-      // Draft restoration is complete for preloaded/edit flows.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDraftReady(true);
       return;
     }
@@ -92,8 +90,6 @@ export default function ArcherTrainingCourseEditor({
     } catch {
       window.localStorage.removeItem(draftKey);
     }
-    // Enable persistence only after the browser draft has been restored.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraftReady(true);
   }, [appendCourse, editCourse, clearDraft, draftKey]);
 
@@ -107,8 +103,6 @@ export default function ArcherTrainingCourseEditor({
         pendingPhotoDeletions, selectedPhotoNames,
       }));
     } catch {
-      // Surface a storage failure to the user; this effect is the persistence boundary.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
   }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
