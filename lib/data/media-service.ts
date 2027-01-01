@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { Activity, ActivityCourseSnapshot, ActivityRulesetSnapshot, ActivityTargetComponent, MediaAsset, Organization, TargetConfiguration } from "@/lib/models";
 import { ensureCourseDataReady } from "@/lib/data/course-service";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
@@ -22,7 +23,7 @@ export async function importImageFile(file: File): Promise<MediaAsset> {
   const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   if (!hasSignature(file.type, bytes)) throw new Error("Le contenu du fichier ne correspond pas à son type d'image.");
   const now = new Date().toISOString();
-  const asset: MediaAsset = { id: crypto.randomUUID(), fileName: file.name, mimeType: file.type, sizeBytes: file.size, blob: file.slice(0, file.size, file.type), createdAt: now };
+  const asset: MediaAsset = { id: createUuid(), fileName: file.name, mimeType: file.type, sizeBytes: file.size, blob: file.slice(0, file.size, file.type), createdAt: now };
   await withAppTransaction(["mediaAssets"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("mediaAssets").add(asset));
   });
