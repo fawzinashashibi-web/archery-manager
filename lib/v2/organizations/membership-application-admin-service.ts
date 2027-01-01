@@ -1,4 +1,4 @@
-/** Secretary-only application queue and transcription of prior collegial decisions. */
+/** Organization application queue for presidential and effective Secretary authorities; records prior collegial decisions. */
 export interface MembershipApplicationAdminRpcError { message: string; code?: string }
 export interface MembershipApplicationAdminRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
@@ -58,7 +58,7 @@ export async function listPendingOrganizationApplications(
   const result = await call(client, "get_organization_membership_application_queue", {
     p_organization_id: organizationId,
   });
-  if (!Array.isArray(result)) throw new MembershipApplicationAdminError("The Secretary queue RPC returned an invalid list");
+  if (!Array.isArray(result)) throw new MembershipApplicationAdminError("The organization application queue RPC returned an invalid list");
   return result.map((item) => {
     if (!isRecord(item) ||
       typeof item.application_id !== "string" || !UUID.test(item.application_id) ||
@@ -69,7 +69,7 @@ export async function listPendingOrganizationApplications(
       !(item.selected_offer_amount_cents === null || (typeof item.selected_offer_amount_cents === "number" && Number.isInteger(item.selected_offer_amount_cents))) ||
       !(item.selected_offer_currency === null || item.selected_offer_currency === "EUR") ||
       !(item.selected_offer_period_label === null || typeof item.selected_offer_period_label === "string")) {
-      throw new MembershipApplicationAdminError("The Secretary queue RPC returned an invalid application");
+      throw new MembershipApplicationAdminError("The organization application queue RPC returned an invalid application");
     }
     return {
       applicationId: item.application_id,

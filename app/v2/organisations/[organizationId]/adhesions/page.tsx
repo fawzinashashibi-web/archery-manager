@@ -28,7 +28,7 @@ async function ApplicationQueueContent({
       <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p>
       <h1>Demandes en attente</h1>
       <p className="v2-auth-intro">
-        Cette file est accessible au Secrétaire ou au Secrétaire adjoint lorsque sa délégation est activée. Elle permet uniquement d’enregistrer le résultat d’une décision déjà prise par l’instance compétente : ni le Secrétaire ni son adjoint ne prennent eux-mêmes la décision d’admission.
+        Cette file est accessible au Président, au Vice-président lorsqu’il exerce sa délégation, au Secrétaire ou au Secrétaire adjoint lorsque sa délégation est activée. Elle permet uniquement d’enregistrer le résultat d’une décision déjà prise par l’instance compétente : ni le Secrétaire ni son adjoint ne prennent eux-mêmes la décision d’admission.
       </p>
       {enregistre === "1" ? <p className="v2-auth-success" role="status">La décision a été enregistrée. En cas d’approbation, l’adhésion a également été créée.</p> : null}
       {erreur === "decision" ? <p className="v2-auth-error" role="alert">La décision n’a pas pu être enregistrée. Vérifiez les données et les droits du compte ; aucune décision partielle n’a été conservée.</p> : null}
