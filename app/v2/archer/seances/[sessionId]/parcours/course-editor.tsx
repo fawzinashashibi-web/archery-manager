@@ -51,7 +51,6 @@ export default function ArcherTrainingCourseEditor({
   const [courseStarted, setCourseStarted] = useState(Boolean(editCourse || appendCourse));
   const [targetMode, setTargetMode] = useState<"fixed" | "open">(editCourse?.targetMode ?? (appendCourse ? "open" : "fixed"));
   const [targetCount, setTargetCount] = useState(editCourse?.targetCount ? String(editCourse.targetCount) : "");
-  const [targetInsertAt, setTargetInsertAt] = useState("");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>(editCourse?.targets ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -78,7 +77,6 @@ export default function ArcherTrainingCourseEditor({
           if (typeof draft.selectedCategoryId === "string") setSelectedCategoryId(draft.selectedCategoryId);
           if (draft.targetMode === "fixed" || draft.targetMode === "open") setTargetMode(draft.targetMode);
           if (typeof draft.targetCount === "string") setTargetCount(draft.targetCount);
-          if (typeof draft.targetInsertAt === "string") setTargetInsertAt(draft.targetInsertAt);
           if (typeof draft.courseStarted === "boolean") setCourseStarted(draft.courseStarted);
           if (typeof draft.rulesValidated === "boolean") setRulesValidated(draft.rulesValidated);
           if (Array.isArray(draft.targets)) setTargets(draft.targets as TrainingCourseTargetDraft[]);
@@ -99,7 +97,7 @@ export default function ArcherTrainingCourseEditor({
       window.localStorage.setItem(draftKey, JSON.stringify({
         courseName, courseDescription, regulation, preset, selectedTemplateId,
         selectedFormatId, selectedCategoryId, targetMode, targetCount,
-        targetInsertAt, courseStarted, rulesValidated, targets,
+        courseStarted, rulesValidated, targets,
         pendingPhotoDeletions, selectedPhotoNames,
       }));
     } catch {
@@ -107,15 +105,15 @@ export default function ArcherTrainingCourseEditor({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
-  }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
+  }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
 
   useEffect(() => {
     const fixedCountValid = targetMode !== "fixed" || (Boolean(targetCount) && Number(targetCount) >= 1 && targets.length === Number(targetCount));
     const formatValid = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
     // An existing course (including a freshly duplicated one) must always expose
     // the validation action. The save action still performs the full snapshot validation.
-    const ready = Boolean(editCourse) || (!appendCourse && !saving && Boolean(courseName.trim()) && formatValid && rulesValidated
-      && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid);
+    const ready = !appendCourse && !saving && Boolean(courseName.trim()) && formatValid && rulesValidated
+      && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid;
     window.dispatchEvent(new CustomEvent("archery-manager:course-draft-update", {
       detail: { name: courseName, targetCount: targets.length, ready },
     }));
@@ -221,14 +219,8 @@ export default function ArcherTrainingCourseEditor({
   function addTarget() {
     setTargets((current) => {
       if (targetMode === "fixed" && current.length >= Number(targetCount)) return current;
-      const next = [...current];
-      const requestedRank = Number(targetInsertAt);
-      const insertionIndex = targetInsertAt.trim() && Number.isInteger(requestedRank)
-        ? Math.max(0, Math.min(next.length, requestedRank - 1)) : next.length;
-      next.splice(insertionIndex, 0, createBlankTarget(next[insertionIndex - 1] ?? next[next.length - 1]));
-      return next;
+      return [...current, createBlankTarget(current[current.length - 1])];
     });
-    setTargetInsertAt("");
   }
   function startOrUpdateCourse() {
     if (!courseName.trim() || !regulation || (!activeTemplateSnapshot && !preset)) {
@@ -242,15 +234,25 @@ export default function ArcherTrainingCourseEditor({
         return;
       }
       if (targets.length > count) {
-        setError("Supprimez d'abord les cibles que vous ne souhaitez plus conserver, puis mettez à jour le parcours.");
-        return;
+        const removedTargets = targets.slice(count);
+        const removedPaths = removedTargets.flatMap((target) => [target.photoPath, ...target.components.map((component) => component.photoPath)])
+          .filter((value): value is string => Boolean(value));
+        if (removedPaths.length) {
+          setPendingPhotoDeletions((current) => [...new Set([...current, ...removedPaths])]);
+          setPhotoUrls((current) => {
+            const next = { ...current };
+            removedPaths.forEach((photoPath) => delete next[photoPath]);
+            return next;
+          });
+        }
+        setTargets((current) => current.slice(0, count));
+      } else if (targets.length < count) {
+        setTargets((current) => {
+          const next = [...current];
+          while (next.length < count) next.push(createBlankTarget(next[next.length - 1]));
+          return next;
+        });
       }
-      setTargets((current) => {
-        if (current.length >= count) return current;
-        const next = [...current];
-        while (next.length < count) next.push(createBlankTarget(next[next.length - 1]));
-        return next;
-      });
     }
     setRulesValidated(true);
     setCourseStarted(true);
@@ -464,9 +466,6 @@ export default function ArcherTrainingCourseEditor({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="block space-y-1 text-xs font-medium text-slate-600">Insérer au rang
-              <input type="number" min="1" max={targets.length + 1} value={targetInsertAt} onChange={(event) => setTargetInsertAt(event.target.value)} placeholder={String(targets.length + 1)} className="w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm" />
-            </label>
             <button type="button" onClick={addTarget} disabled={!rulesReady || targetMode === "fixed"} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Ajouter une cible</button>
           </div>
         </div>
