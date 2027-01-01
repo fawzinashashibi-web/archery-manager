@@ -1,0 +1,12 @@
+begin;
+select plan(8);
+select extensions.has_function('public','get_organization_functional_responsibility_management',array['uuid'],'Functional responsibility management RPC exists');
+select extensions.has_function('public','create_organization_functional_responsibility',array['uuid','text','text'],'Custom responsibility creation RPC exists');
+select extensions.has_function('public','assign_organization_functional_responsibility',array['uuid','uuid','uuid'],'Member assignment RPC exists');
+select extensions.has_function('public','end_organization_functional_responsibility',array['uuid','uuid','text'],'Assignment end RPC exists');
+select ok(has_function_privilege('authenticated','public.get_organization_functional_responsibility_management(uuid)','EXECUTE'),'Authenticated role can invoke President-scoped read RPC');
+select ok(has_function_privilege('authenticated','public.assign_organization_functional_responsibility(uuid,uuid,uuid)','EXECUTE'),'Authenticated role can invoke scoped assignment RPC');
+select ok(not has_function_privilege('anon','public.assign_organization_functional_responsibility(uuid,uuid,uuid)','EXECUTE'),'Anonymous role cannot assign responsibilities');
+select ok(not has_function_privilege('anon','public.create_organization_functional_responsibility(uuid,text,text)','EXECUTE'),'Anonymous role cannot create responsibilities');
+select * from finish();
+rollback;

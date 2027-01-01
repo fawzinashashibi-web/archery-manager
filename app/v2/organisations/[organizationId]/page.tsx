@@ -52,7 +52,7 @@ function organizationRoute(organizationId: string, sectionId: string): string | 
     "gestion-adhesions": "adhesions",
     "bureau": "composition-statutaire",
     "comite-directeur": "composition-statutaire",
-    "responsabilites-fonctionnelles": "responsables",
+    "responsabilites-fonctionnelles": "responsabilites-fonctionnelles",
     "delegations-continuite": "adjoints",
     "permissions": "acces",
     "inventaire-permissions": "inventaire-permissions",
@@ -179,7 +179,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
               <article className="v2-org-card"><h3>Profil public</h3><p>Consulter les informations visibles par les visiteurs.</p><Link className="v2-org-edit-link" href={`/v2/organisations/publiques/${organizationId}`}>Voir le profil public →</Link></article>
             ) : null}
             {(isPresident || isVicePresident) ? (
-              <article className="v2-org-card"><h3>Responsabilités et bureau</h3><p>Gérer les responsabilités applicatives et la composition des instances.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/responsables`}>Gérer les responsables →</Link><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/composition-statutaire`}>Composition statutaire →</Link><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/changement-bureau`}>Changement de bureau →</Link></article>
+              <article className="v2-org-card"><h3>Responsables applicatifs et bureau</h3><p>Gérer les responsabilités applicatives et la composition des instances.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/responsables`}>Gérer les responsables →</Link><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/composition-statutaire`}>Composition statutaire →</Link><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/changement-bureau`}>Changement de bureau →</Link></article>
             ) : null}
             {canViewAdjunctManagement ? (
               <article className="v2-org-card"><h3>Adjoints du Secrétaire et du Trésorier</h3><p>Gérer les adjoints et leur activation temporaire.</p><Link className="v2-org-edit-link" href={`/v2/organisations/${organizationId}/adjoints`}>Gérer les adjoints →</Link></article>
