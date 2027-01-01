@@ -19,6 +19,10 @@ test("reads the pending queue and immutable selected-offer snapshot through its 
  assert.deepEqual(await listPendingOrganizationApplications(c,organizationId),[{applicationId,applicantAccountId:decisionId,applicantEmail:"archer@example.test",submittedAt:"2026-12-01T10:00:00Z",selectedOfferLabel:"Adulte",selectedOfferAmountCents:12500,selectedOfferCurrency:"EUR",selectedOfferPeriodLabel:"Saison 2026–2027"}]);
  assert.deepEqual(c.calls,[{name:"get_organization_membership_application_queue",args:{p_organization_id:organizationId}}]);
 });
+test("keeps applicant email nullable when the Archer has not shared it with the Organization",async()=>{
+ const c=client([{application_id:applicationId,applicant_account_id:decisionId,applicant_email:null,submitted_at:"2026-12-01T10:00:00Z",selected_offer_label:null,selected_offer_amount_cents:null,selected_offer_currency:null,selected_offer_period_label:null}]);
+ assert.equal((await listPendingOrganizationApplications(c,organizationId))[0].applicantEmail,null);
+});
 test("accepts applications without a selected offer and rejects malformed snapshots",async()=>{
  const emptyOffer=client([{application_id:applicationId,applicant_account_id:decisionId,applicant_email:"archer@example.test",submitted_at:"2026-12-01T10:00:00Z",selected_offer_label:null,selected_offer_amount_cents:null,selected_offer_currency:null,selected_offer_period_label:null}]);
  assert.equal((await listPendingOrganizationApplications(emptyOffer,organizationId))[0].selectedOfferLabel,null);
