@@ -62,7 +62,7 @@ async function ResponsibilityContent({
                 </div>
                 {assignment.responsibilityCode === "president" ? <span className="v2-org-status">Non révocable ici</span> : assignment.responsibilityCode === "vice_president" && data.verificationStatus === "verified" ? <span className="v2-org-status">Remplacement requis</span> : null}
               </div>
-              {assignment.responsibilityCode !== "president" && !(assignment.responsibilityCode === "vice_president" && data.verificationStatus === "verified") && data.canManage ? (
+              {assignment.responsibilityCode !== "president" && !(assignment.responsibilityCode === "vice_president" && data.verificationStatus === "verified") && data.canRevoke ? (
                 <form action={endOrganizationResponsibilityAction} className="v2-auth-form">
                   <input type="hidden" name="organization_id" value={organizationId} />
                   <input type="hidden" name="assignment_id" value={assignment.assignmentId} />
@@ -71,7 +71,7 @@ async function ResponsibilityContent({
                   <button className="v2-auth-secondary" type="submit">Retirer cette responsabilité</button>
                 </form>
               ) : assignment.responsibilityCode !== "president" ? (
-                <p className="v2-auth-legal">Consultation uniquement : la modification ou la révocation d’une responsabilité est réservée au Président ou au Vice-président délégué.</p>
+                <p className="v2-auth-legal">Consultation uniquement : seul le Président peut révoquer une responsabilité. Le Vice-président délégué peut gérer les autres opérations de gouvernance, sans pouvoir de révocation.</p>
               ) : null}
             </article>
           ))}

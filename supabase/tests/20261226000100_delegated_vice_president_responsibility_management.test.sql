@@ -74,10 +74,18 @@ select extensions.ok(
 );
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53900000-0000-4000-8000-000000000002',true);
+select extensions.throws_ok(
+ pg_catalog.format('select public.end_organization_application_responsibility(%L,%L,%L)',
+  (select id from delegated_org),(select id from nominee_assignment),'Tentative interdite'),
+ '42501',null,'the delegated Vice-President cannot revoke another responsibility'
+);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53900000-0000-4000-8000-000000000001',true);
 select extensions.lives_ok(
  pg_catalog.format('select public.end_organization_application_responsibility(%L,%L,%L)',
-  (select id from delegated_org),(select id from nominee_assignment),'Fin de mission par VP'),
- 'the delegated Vice-President can revoke another responsibility'
+  (select id from delegated_org),(select id from nominee_assignment),'Fin de mission par President'),
+ 'the active President can revoke another responsibility'
 );
 select extensions.throws_ok(
  pg_catalog.format('select public.end_organization_application_responsibility(%L,%L,%L)',
