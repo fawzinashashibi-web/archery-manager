@@ -65,6 +65,10 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
   <Link className="v2-auth-brand scorecard-back-link" href={`/v2/archer/seances/${sessionId}/feuilles-de-marque`}>← Retour aux feuilles de marque</Link>
   <ScorecardPrintActions/>
   <TrainingScorecardHeader sessionTitle={session.title} trainingDate={session.training_date} plannedStartAt={session.planned_start_at} plannedEndAt={session.planned_end_at} location={session.location} courseName={course.course_name} participantName={`${sheet.participant_first_name} ${sheet.participant_last_name}`}/>
+  <section className="scorecard-print-only mb-2 rounded border border-slate-300 p-2 text-sm" aria-label="Catégorie et caractéristiques du tir">
+   <p><strong>Catégorie de tir :</strong> {ruleset.categories?.find(item=>item.id===snapshot.course.scoringCategoryId)?.name ?? "Non renseignée"}</p>
+   <p><strong>Type d’arc :</strong> {sheet.bow_type==="compound"?"Compound":sheet.bow_type==="recurve"?"Recurve":sheet.bow_type==="longbow"?"Longbow":sheet.bow_type==="historical_bow"?"Historical Bow":"Non renseigné"} · <strong>Viseur :</strong> {sheet.sight_used===null?"Non renseigné":sheet.sight_used?"Avec viseur":"Sans viseur"}</p>
+  </section>
   <section className="v2-org-card mb-5 scorecard-screen-only">
    <h2 className="font-semibold">Caractéristiques du tir</h2>
    {sheet.equipment_confirmed_at ? <p className="mt-2 text-sm">Type d’arc : <strong>{sheet.bow_type==="compound"?"Compound":sheet.bow_type==="recurve"?"Recurve":sheet.bow_type==="longbow"?"Longbow":sheet.bow_type==="historical_bow"?"Historical Bow":"Non précisé"}</strong> · Viseur : <strong>{sheet.sight_used===null?"Non précisé":sheet.sight_used?"Avec viseur":"Sans viseur"}</strong></p>
