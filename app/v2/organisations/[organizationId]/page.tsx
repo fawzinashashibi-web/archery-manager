@@ -67,7 +67,7 @@ function organizationRoute(organizationId: string, sectionId: string): string | 
   return route ? `/v2/organisations/${organizationId}/${route}` : null;
 }
 
-function OrganizationNavigation({ organizationId }: { organizationId: string }) {
+function OrganizationNavigation({ organizationId, isPresident }: { organizationId: string; isPresident: boolean }) {
   return (
     <aside className="v2-workspace-sidebar">
       <Link className="v2-workspace-back" href="/v2/organisations">← Mes Organisations</Link>
@@ -81,7 +81,7 @@ function OrganizationNavigation({ organizationId }: { organizationId: string }) 
             {group.items.length > 0 ? (
               <ul>{group.items.map(([label, id]) => {
                 const href = organizationRoute(organizationId, id);
-                return <li key={id}>{href ? <Link href={href}>{label}</Link> : <span className="v2-workspace-nav-unavailable" aria-disabled="true">{label}<small>À venir</small></span>}</li>;
+                return id === "responsabilites-fonctionnelles" && !isPresident ? null : <li key={id}>{href ? <Link href={href}>{label}</Link> : <span className="v2-workspace-nav-unavailable" aria-disabled="true">{label}<small>À venir</small></span>}</li>;
               })}</ul>
             ) : null}
           </section>
@@ -116,7 +116,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
 
   return (
     <main className="v2-shell v2-workspace-shell">
-      <OrganizationNavigation organizationId={organizationId} />
+      <OrganizationNavigation organizationId={organizationId} isPresident={isPresident} />
       <div className="v2-workspace-main">
         <header className="v2-workspace-header">
           <div className="v2-workspace-brand">
