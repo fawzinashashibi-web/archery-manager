@@ -21,7 +21,7 @@ function client(response: RpcResponse): ResponsibilityRpcClient & {
     calls,
     rpc: async (name, args) => {
       calls.push({ name, args });
-      return name === "can_manage_organization_responsibilities"
+      return name === "can_manage_organization_responsibilities" || name === "can_revoke_organization_responsibilities"
         ? { data: true, error: response.error }
         : response;
     },
@@ -52,6 +52,8 @@ test("reads active and ended responsibility assignments through the President-sc
     error: null,
   });
   const data = await getOrganizationResponsibilityManagement(rpc, organizationId);
+  assert.equal(data.canManage, true);
+  assert.equal(data.canRevoke, true);
   assert.deepEqual(data.assignments, [
     {
       assignmentId, accountId, email: "president@example.test", responsibilityCode: "president",
@@ -67,6 +69,7 @@ test("reads active and ended responsibility assignments through the President-sc
   assert.deepEqual(rpc.calls, [
     { name: "get_organization_responsibility_management", args: { p_organization_id: organizationId } },
     { name: "can_manage_organization_responsibilities", args: { p_organization_id: organizationId } },
+    { name: "can_revoke_organization_responsibilities", args: { p_organization_id: organizationId } },
   ]);
 });
 
