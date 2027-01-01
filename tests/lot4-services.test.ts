@@ -1501,7 +1501,7 @@ test("V1 entraînement individuel Open sans saisie de scores : la clôture ne r�
 
 test("V1 entraînement individuel Open : le marqueur valide le nombre final de cibles de la feuille", async () => {
   await resetDatabase();
-  const { activity, course, participant } = await seed();
+  const { activity, course } = await seed();
   await withAppTransaction(["activities", "activityCourses", "activityTargets", "targetTypes"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training", status: "in_progress" }));
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
@@ -2621,6 +2621,8 @@ test("V1 Mes Activités : sauvegarde volontaire et copie indépendante d'une feu
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training", title: "Entraînement du mercredi" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({ ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" } }));
   });
   const sheet = await createScoreSheet({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
