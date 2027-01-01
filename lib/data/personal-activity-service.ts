@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { Activity, ActivityCourseSnapshot, ActivityRulesetSnapshot, PersonalActivityRecord, ScoreSheet, ShotRecord } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 
@@ -38,12 +39,12 @@ export async function saveTrainingScoreSheetToPersonalActivities(scoreSheetId: s
         }
         return existing;
       }
-      const personalSheetId = crypto.randomUUID();
+      const personalSheetId = createUuid();
       const personalSheet: ScoreSheet = { ...structuredClone(sheet), id: personalSheetId };
-      const personalShots = sourceShots.map((shot) => ({ ...structuredClone(shot), id: crypto.randomUUID(), scoreSheetId: personalSheetId }));
+      const personalShots = sourceShots.map((shot) => ({ ...structuredClone(shot), id: createUuid(), scoreSheetId: personalSheetId }));
       const shootingFormat = rulesetSnapshot.configuration.shootingFormats?.find((item) => item.id === sheet.shootingFormatId);
       const record: PersonalActivityRecord = {
-        id: crypto.randomUUID(), archerProfileId: sheet.archerProfileId, sourceScoreSheetId: sheet.id,
+        id: createUuid(), archerProfileId: sheet.archerProfileId, sourceScoreSheetId: sheet.id,
         activityId: activity.id, activityTitle: activity.title,
         activityType: activity.type as PersonalActivityRecord["activityType"], activityStartsAt: activity.startsAt,
         courseId: sheet.courseId, courseName: courseSnapshot.course.name, savedAt: new Date().toISOString(),
