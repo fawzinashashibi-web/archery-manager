@@ -3,6 +3,13 @@ import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
 import { listLocalOrganizationFormerMembers, listLocalOrganizationMemberPeriodHistory, listLocalOrganizationMemberRecords } from "@/lib/v2/organizations/local-member-record-service";
 import { createLocalOrganizationMemberRecordAction, transitionLocalOrganizationMemberPeriodAction, updateLocalOrganizationMemberRecordAction } from "./local-member-actions";
 
+function getDefaultLocalRejoinDate(lastEndedOn: string): string {
+  const [year, month, day] = lastEndedOn.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  const today = getParisDateInputValue();
+  return next > today ? next : today;
+}
+
 export async function LocalOrganizationMemberRecords({
   organizationId,
   notice,
@@ -155,7 +162,7 @@ export async function LocalOrganizationMemberRecords({
                 <label htmlFor={"local-rejoin-reference-" + member.recordId}>Référence du procès-verbal ou de la décision (facultatif)</label>
                 <input id={"local-rejoin-reference-" + member.recordId} name="source_reference" type="text" maxLength={500} />
                 <label htmlFor={"local-rejoin-" + member.recordId}>Date d’effet de la nouvelle adhésion</label>
-                <input id={"local-rejoin-" + member.recordId} name="effective_on" type="date" min={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} defaultValue={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} required />
+                <input id={"local-rejoin-" + member.recordId} name="effective_on" type="date" min={new Date(new Date(member.lastEndedOn + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10)} defaultValue={getDefaultLocalRejoinDate(member.lastEndedOn)} required />
                 <button type="submit" className="v2-auth-secondary">Enregistrer la décision et la réadhésion</button>
               </form>
             </article>
