@@ -53,9 +53,9 @@ function ArcherScoreSheetsContent() {
     <main className="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l'archer</Link>
-          <h1 className="mt-2 text-2xl font-bold">Mes feuilles d'entraînement</h1>
-          <p className="mt-1 text-sm text-slate-600">Feuilles clôturées et validées par le marqueur, disponibles dans le compte de l'archer.</p>
+          <Link href={`/archers/${archerProfileId}`} className="text-sm text-blue-700 hover:underline">← Retour à la fiche de l&apos;archer</Link>
+          <h1 className="mt-2 text-2xl font-bold">Mes feuilles d&apos;entraînement</h1>
+          <p className="mt-1 text-sm text-slate-600">Feuilles clôturées et validées par le marqueur, disponibles dans le compte de l&apos;archer.</p>
         </div>
         <Link href={`/archers/${archerProfileId}/activites`} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-slate-50">Mes Activités</Link>
       </div>
