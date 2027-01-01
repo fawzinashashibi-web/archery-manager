@@ -277,7 +277,7 @@ export default function ArcherTrainingCourseEditor({
       photoPath: undefined,
       components: target.components.map((component) => ({ ...component, photoPath: undefined })),
     };
-    setTargets((current) => [...current.slice(0, index + 1), duplicate, ...current.slice(index + 1)]);
+    setTargets((current) => [...current, duplicate]);
   }
   async function removeTarget(index: number) {
     const target = targets[index];
