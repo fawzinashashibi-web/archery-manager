@@ -42,10 +42,9 @@ select extensions.is(
  (select applicant_email from public.get_organization_membership_application_queue((select id from queue_org)) limit 1),
  null::text,'the Secretary cannot see applicant email without explicit contact-sharing consent');
 reset role;
-set local role authenticated;
-select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000002',true);
-select public.save_my_archer_profile_visibility('{"contact_email":["affiliated_organization"]}'::jsonb);
 reset role;
+insert into public.archer_profile_visibility(account_id,field_key,enabled_audiences)
+values ('51800000-0000-4000-8000-000000000002','contact_email',array['affiliated_organization']::text[]);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000001',true);
 select extensions.is(
