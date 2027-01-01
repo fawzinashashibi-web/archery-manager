@@ -2,7 +2,7 @@
  * Creates an RFC 4122 version 4 UUID using the Web Crypto random-value API.
  *
  * getRandomValues is supported in browsers even when the application is
- * served from a private HTTP address, unlike crypto.randomUUID.
+ * served from a private HTTP address, without relying on a secure-context-only UUID shortcut.
  */
 export function createUuid(): string {
   const cryptoApi = globalThis.crypto;
