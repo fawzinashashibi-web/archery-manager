@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(6);
+select extensions.plan(7);
 select extensions.ok(
  pg_catalog.has_function_privilege('authenticated','public.get_organization_membership_application_queue(uuid)','EXECUTE')
  and pg_catalog.has_function_privilege('authenticated','public.record_organization_application_decision_and_admission(uuid,text,date,text,text,date)','EXECUTE'),
@@ -40,7 +40,17 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000001',true);
 select extensions.is(
  (select applicant_email from public.get_organization_membership_application_queue((select id from queue_org)) limit 1),
- 'applicant@example.test'::text,'only the active Secretary can see the pending applicant contact email');
+ null::text,'the Secretary cannot see applicant email without explicit contact-sharing consent');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000002',true);
+select public.save_my_archer_profile_visibility('{"contact_email":["affiliated_organization"]}'::jsonb);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','51800000-0000-4000-8000-000000000001',true);
+select extensions.is(
+ (select applicant_email from public.get_organization_membership_application_queue((select id from queue_org)) limit 1),
+ 'applicant@example.test'::text,'the Secretary can see applicant email after explicit Organization contact-sharing consent');
 insert into queue_decision select public.record_organization_application_decision_and_admission(
  (select id from queue_app),'approved',current_date,'Conseil d’administration','PV-ADM-2026-01',current_date);
 reset role;
