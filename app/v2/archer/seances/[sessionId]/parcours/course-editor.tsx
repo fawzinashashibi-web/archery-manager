@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { appendArcherTrainingOpenCourseTargetsAction, saveArcherTrainingCourseAction } from "./actions";
@@ -9,7 +10,7 @@ import type { ActivityRulesetSnapshot } from "@/lib/models";
 
 function createCourseUuid() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
+    return createUuid();
   }
 
   const bytes = new Uint8Array(16);
