@@ -67,6 +67,8 @@ export default function ArcherTrainingCourseEditor({
         const raw = window.localStorage.getItem(draftKey);
         if (raw) {
           const draft = JSON.parse(raw) as Record<string, unknown>;
+          // Restoring a saved browser draft intentionally hydrates several related form states.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           if (typeof draft.courseName === "string") setCourseName(draft.courseName);
           if (typeof draft.courseDescription === "string") setCourseDescription(draft.courseDescription);
           if (draft.regulation === "" || draft.regulation === "amical" || draft.regulation === "fed-fftl" || draft.regulation === "fed-ffta") setRegulation(draft.regulation);
@@ -87,8 +89,7 @@ export default function ArcherTrainingCourseEditor({
     } catch {
       window.localStorage.removeItem(draftKey);
     }
-    // Draft hydration intentionally completes by updating state after reading local storage.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // Draft hydration is complete; subsequent edits may now be persisted.
     setDraftReady(true);
   }, [appendCourse, editCourse, clearDraft, draftKey]);
 
