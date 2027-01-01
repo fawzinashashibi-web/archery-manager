@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -418,7 +419,7 @@ function IndividualScoreSheetContent() {
           }
         }
         const record = await saveShotRecord({
-          id: previous?.id ?? crypto.randomUUID(),
+          id: previous?.id ?? createUuid(),
           scoreSheetId: sheet.id,
           shotNumber: number,
           targetId: lane.targetId,
@@ -531,18 +532,18 @@ function IndividualScoreSheetContent() {
       if (nextTargetKind === "composite") {
         const componentCount = Math.max(1, Math.min(20, Number(nextTargetComponentCount) || 1));
         const target = {
-          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          id: createUuid(), activityId, courseId: sheet.courseId,
           number: nextNumber, name: targetName, kind: "composite" as const,
           compositeType: "other" as const, createdAt: now, updatedAt: now,
         };
         const components = Array.from({ length: componentCount }, (_, index) => ({
-          id: crypto.randomUUID(), activityTargetId: target.id, order: index + 1,
+          id: createUuid(), activityTargetId: target.id, order: index + 1,
           targetTypeId, name: `Composant ${index + 1}`, createdAt: now, updatedAt: now,
         }));
         await saveActivityTargetWithComponents(target, components);
       } else {
         await saveActivityTarget({
-          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          id: createUuid(), activityId, courseId: sheet.courseId,
           number: nextNumber, name: targetName, kind: "simple", targetTypeId,
           createdAt: now, updatedAt: now,
         });
