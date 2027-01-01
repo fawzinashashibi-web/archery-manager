@@ -59,7 +59,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     </article> : null}
     <form method="get" className="v2-members-filters" role="search">
       <label htmlFor="members-search">Rechercher dans les adhérents</label>
-      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="Nom, prénom, e-mail ou identifiant"/>
+      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="E-mail ou identifiant (comptes Archer) ; nom, prénom ou téléphone (fiches locales)"/>
       <label htmlFor="members-from">Adhésion depuis</label>
       <input id="members-from" name="depuis" type="date" defaultValue={depuis}/>
       <label htmlFor="members-to">Adhésion jusqu’au</label>
@@ -69,7 +69,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
         <Link className="v2-auth-brand" href={`/v2/organisations/${organizationId}/membres`}>Réinitialiser</Link>
       </div>
     </form>
-    <p className="v2-members-count" aria-live="polite">{filteredMembers.length} adhérent(s) avec compte Archer affiché(s) sur {members.length}. La même recherche filtre aussi les fiches locales, y compris les anciens adhérents.</p>
+    <p className="v2-members-count" aria-live="polite">{filteredMembers.length} adhérent(s) avec compte Archer affiché(s) sur {members.length}. La recherche par e-mail ou identifiant s’applique aux comptes Archer ; la recherche par nom, prénom, e-mail ou téléphone s’applique aux fiches locales, y compris les anciens adhérents.</p>
     {filteredMembers.length === 0 ? <div className="v2-org-empty"><h2>{members.length === 0 ? "Aucun membre actif" : "Aucun résultat"}</h2><p>{members.length === 0 ? "Les adhérents actifs apparaîtront ici." : "Aucun adhérent ne correspond à ces critères."}</p></div> : <div className="v2-org-list">
       {filteredMembers.map((member) => <article className="v2-org-card" key={member.membershipId}>
         <div className="v2-org-card-top"><div><p className="v2-eyebrow">MEMBRE ACTIF</p><h2>{member.email ?? member.accountId}</h2><p>Adhérent depuis le {new Date(member.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
