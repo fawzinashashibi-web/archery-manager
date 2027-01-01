@@ -38,6 +38,19 @@ type Membership = {
   licenses: License[];
 };
 
+type ArchivedLicenseDraft = {
+  federationId?: string;
+  federation?: string;
+  number?: string;
+};
+
+type ArchivedMembershipDraft = {
+  club?: string;
+  organizationName?: string;
+  organizationId?: string;
+  licenses?: ArchivedLicenseDraft[];
+};
+
 type ArchiveEpisode = {
   id: string;
   archivedAt: string;
@@ -146,12 +159,12 @@ export default function NewArcherPage() {
           : []
       );
 
-      const previousMemberships = Array.isArray(draft.previousMemberships)
-        ? draft.previousMemberships
+      const previousMemberships: ArchivedMembershipDraft[] = Array.isArray(draft.previousMemberships)
+        ? draft.previousMemberships as ArchivedMembershipDraft[]
         : [];
 
       const preparedMemberships: Membership[] = previousMemberships.map(
-        (previous: any) => {
+        (previous) => {
           const previousOrganizationName =
             previous.club ||
             previous.organizationName ||
@@ -170,7 +183,7 @@ export default function NewArcherPage() {
           return {
             id: createUuid(),
             organizationId: organization?.id || "",
-            licenses: previousLicenses.map((license: any) => {
+            licenses: previousLicenses.map((license) => {
               const federation = federations.find(
                 (item) =>
                   item.id === license.federationId ||
