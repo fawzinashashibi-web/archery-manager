@@ -23,3 +23,13 @@ test("preserves authorization and membership errors from the database", async ()
   await assert.rejects(resignFromOrganization(c, organizationId, "2026-12-27"), (error: unknown) =>
     error instanceof OrganizationMemberAdminError && error.code === "P0002");
 });
+test("uses the Paris calendar date when validating a resignation near midnight UTC", async () => {
+  const c = client();
+  const parisMidnightBoundary = new Date("2027-01-01T23:30:00.000Z"); // 00:30 on 2 January in Paris.
+  await resignFromOrganization(c, organizationId, "2027-01-02", parisMidnightBoundary);
+  await assert.rejects(
+    resignFromOrganization(c, organizationId, "2027-01-03", parisMidnightBoundary),
+    OrganizationMemberAdminError,
+  );
+  assert.equal(c.calls.length, 1);
+});

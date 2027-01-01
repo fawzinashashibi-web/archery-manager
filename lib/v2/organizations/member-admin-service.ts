@@ -1,3 +1,4 @@
+import { getParisDateInputValue } from "./date-utils";
 /** President/delegated Vice-President termination and Secretary/activated Secretary Adjunct read-only member administration. */
 export interface OrganizationMemberAdminRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
@@ -51,12 +52,12 @@ export async function endOrganizationMembershipByPresident(client: OrganizationM
   if (sourceReference !== null && sourceReference.length > 500) throw new OrganizationMemberAdminError("The source reference must not exceed 500 characters");
   await call(client, "end_organization_membership_by_president", { p_organization_id: input.organizationId, p_membership_id: input.membershipId, p_reason: reason, p_source_reference: sourceReference });
 }
-export async function resignFromOrganization(client: OrganizationMemberAdminRpcClient, organizationId: string, effectiveOn: string): Promise<void> {
+export async function resignFromOrganization(client: OrganizationMemberAdminRpcClient, organizationId: string, effectiveOn: string, now: Date = new Date()): Promise<void> {
   if (!UUID.test(organizationId) || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveOn)) throw new OrganizationMemberAdminError("A valid Organization and resignation date are required");
   const [year, month, day] = effectiveOn.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day ||
-      effectiveOn > new Date().toISOString().slice(0, 10)) throw new OrganizationMemberAdminError("The resignation date must be a valid date no later than today");
+      effectiveOn > getParisDateInputValue(now)) throw new OrganizationMemberAdminError("The resignation date must be a valid date no later than today");
   await call(client, "resign_from_organization", { p_organization_id: organizationId, p_effective_on: effectiveOn });
 }
 export async function canEndOrganizationMembership(client: OrganizationMemberAdminRpcClient, organizationId: string): Promise<boolean> {
