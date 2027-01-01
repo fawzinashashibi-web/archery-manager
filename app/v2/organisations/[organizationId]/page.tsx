@@ -159,7 +159,7 @@ async function OrganizationHomeContent({ params }: { params: Promise<{ organizat
                 <h3>{section.title}</h3><p>{section.description}</p>
                 <ul>{section.links.map(([label, anchor]) => {
                   const href = organizationRoute(organizationId, anchor);
-                  return <li key={anchor}>{href ? <Link href={href}>{label}</Link> : <span className="v2-workspace-nav-unavailable" aria-disabled="true">{label}<small>À venir</small></span>}</li>;
+                  return anchor === "responsabilites-fonctionnelles" && !isPresident ? null : <li key={anchor}>{href ? <Link href={href}>{label}</Link> : <span className="v2-workspace-nav-unavailable" aria-disabled="true">{label}<small>À venir</small></span>}</li>;
                 })}</ul>
               </article>
             ))}
