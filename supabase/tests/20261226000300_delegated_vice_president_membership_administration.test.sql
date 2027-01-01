@@ -1,7 +1,7 @@
 -- pgTAP contract for delegated Vice-President membership administration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(7);
+select extensions.plan(10);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
  ('53910000-0000-4000-8000-000000000001','authenticated','authenticated','president-040@example.test','x',now(),'{}','{}',now(),now()),
@@ -56,6 +56,23 @@ update public.organizations set verification_status='verified' where id=(select 
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','53910000-0000-4000-8000-000000000002',true);
+select extensions.is(
+ (select member_email from public.get_organization_membership_admin_list((select id from delegated_membership_org)) where account_id='53910000-0000-4000-8000-000000000004'),
+ null::text,'member email is hidden from the Organization unless explicitly shared'
+);
+reset role;
+insert into public.archer_profile_visibility(account_id,field_key,enabled_audiences)
+values('53910000-0000-4000-8000-000000000004','contact_email',array['affiliated_organization']::text[]);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','53910000-0000-4000-8000-000000000002',true);
+select extensions.is(
+ (select member_email from public.get_organization_membership_admin_list((select id from delegated_membership_org)) where account_id='53910000-0000-4000-8000-000000000004'),
+ 'member-040@example.test'::text,'member email is visible after explicit Organization sharing consent'
+);
+select extensions.is(
+ public.get_organization_member_private_profile((select id from delegated_membership_org),'53910000-0000-4000-8000-000000000004')->>'email',
+ 'member-040@example.test','private profile RPC returns only the consented contact email'
+);
 select extensions.is(
  (select count(*) from public.get_organization_membership_admin_list((select id from delegated_membership_org))),
  4::bigint,'the delegated Vice-President can list active organization members'
