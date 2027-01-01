@@ -62,9 +62,7 @@ export default function ArcherTrainingCourseEditor({
     if (appendCourse || editCourse) {
       // Draft restoration is complete for preloaded/edit flows.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      // State updates here apply the restored browser draft after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDraftReady(true);
+      setDraftReady(true);
       return;
     }
     try {
@@ -94,6 +92,8 @@ export default function ArcherTrainingCourseEditor({
     } catch {
       window.localStorage.removeItem(draftKey);
     }
+    // Enable persistence only after the browser draft has been restored.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraftReady(true);
   }, [appendCourse, editCourse, clearDraft, draftKey]);
 
