@@ -52,19 +52,36 @@ create trigger organizations_seed_functional_responsibilities
 after insert on public.organizations
 for each row execute function app_private.seed_organization_functional_responsibilities();
 
+create function app_private.is_active_organization_president(p_organization_id uuid,p_account_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $
+  select p_account_id is not null and exists (
+    select 1
+    from public.user_accounts u
+    join public.organization_memberships m
+      on m.account_id=u.id and m.organization_id=p_organization_id
+      and m.status='active' and m.joined_on<=current_date
+    join public.organization_office_assignments a
+      on a.organization_id=m.organization_id and a.account_id=m.account_id
+      and a.office_code='president' and a.status='active' and a.assigned_on<=current_date
+    where u.id=p_account_id and u.status='active'
+  );
+$;
+revoke all on function app_private.is_active_organization_president(uuid,uuid) from public,anon,authenticated,service_role;
+
 create function public.get_organization_inventory_permission_settings(p_organization_id uuid)
 returns jsonb language plpgsql stable security definer set search_path=''
 as $$
 declare v_result jsonb;
 begin
   if auth.uid() is null or not (
-    app_private.organization_actor_has_presidential_authority(p_organization_id)
+    app_private.is_active_organization_president(p_organization_id,auth.uid())
     or app_private.has_secretary_membership_admin_authority(p_organization_id,auth.uid())
   ) then
     raise exception 'Inventory permission settings access denied' using errcode='42501';
   end if;
   select pg_catalog.jsonb_build_object(
-    'can_manage',app_private.organization_actor_has_presidential_authority(p_organization_id),
+    'can_manage',app_private.is_active_organization_president(p_organization_id,auth.uid()),
     'responsibilities',coalesce(pg_catalog.jsonb_agg(
       pg_catalog.jsonb_build_object(
         'id',r.id,'title',r.title,'description',r.description,
@@ -90,11 +107,11 @@ create function public.set_organization_inventory_responsibility_permission(
 ) returns boolean language plpgsql security definer set search_path=''
 as $$
 begin
-  if auth.uid() is null or not app_private.organization_actor_has_presidential_authority(p_organization_id) then
+  if auth.uid() is null or not app_private.is_active_organization_president(p_organization_id,auth.uid()) then
     raise exception 'Only the President may grant inventory permissions' using errcode='42501';
   end if;
-  if p_inventory_category not in ('archery_equipment','workshop_equipment','targets_supports')
-    or p_permission_level not in ('read','edit','read_edit') then
+  if p_inventory_category is null or p_inventory_category not in ('archery_equipment','workshop_equipment','targets_supports')
+    or p_permission_level is null or p_permission_level not in ('read','edit','read_edit') then
     raise exception 'Invalid inventory permission' using errcode='22023';
   end if;
   if not exists(select 1 from public.organization_functional_responsibilities r
@@ -119,8 +136,11 @@ create function public.revoke_organization_inventory_responsibility_permission(
 ) returns boolean language plpgsql security definer set search_path=''
 as $$
 begin
-  if auth.uid() is null or not app_private.organization_actor_has_presidential_authority(p_organization_id) then
+  if auth.uid() is null or not app_private.is_active_organization_president(p_organization_id,auth.uid()) then
     raise exception 'Only the President may revoke inventory permissions' using errcode='42501';
+  end if;
+  if p_inventory_category is null or p_inventory_category not in ('archery_equipment','workshop_equipment','targets_supports') then
+    raise exception 'Invalid inventory category' using errcode='22023';
   end if;
   delete from public.organization_inventory_responsibility_permissions
   where organization_id=p_organization_id and responsibility_id=p_responsibility_id
