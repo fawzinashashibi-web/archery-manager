@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
@@ -167,7 +168,7 @@ export default function NewArcherPage() {
             : [];
 
           return {
-            id: crypto.randomUUID(),
+            id: createUuid(),
             organizationId: organization?.id || "",
             licenses: previousLicenses.map((license: any) => {
               const federation = federations.find(
@@ -178,7 +179,7 @@ export default function NewArcherPage() {
               );
 
               return {
-                id: crypto.randomUUID(),
+                id: createUuid(),
                 federationId: federation?.id || "",
                 number: license.number || "",
               };
@@ -302,7 +303,7 @@ export default function NewArcherPage() {
     setMemberships((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createUuid(),
         organizationId: "",
         licenses: [],
       },
@@ -355,7 +356,7 @@ export default function NewArcherPage() {
               licenses: [
                 ...item.licenses,
                 {
-                  id: crypto.randomUUID(),
+                  id: createUuid(),
                   federationId: availableFederation.id,
                   number: "",
                 },
@@ -440,7 +441,7 @@ export default function NewArcherPage() {
     setBows((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createUuid(),
         archerProfileId: "",
         family: "recurve",
         defaultAccessories: {},
@@ -515,7 +516,7 @@ export default function NewArcherPage() {
     setArrowSets((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createUuid(),
         archerProfileId: "",
         name: `Jeu de flèches ${previous.length + 1}`,
         createdAt: now,
@@ -706,7 +707,7 @@ export default function NewArcherPage() {
     setMessage("");
 
     try {
-      const archerId = crypto.randomUUID();
+      const archerId = createUuid();
 
       const savedMemberships = memberships.map((membership) => {
         const organization = organizations.find(
