@@ -274,6 +274,9 @@ export interface LocalOrganizationMemberPeriodHistoryItem {
   joinedOn: string;
   endedOn: string | null;
   status: "active" | "ended";
+  decisionDate: string | null;
+  competentBody: string | null;
+  decisionReference: string | null;
 }
 
 export async function listLocalOrganizationMemberPeriodHistory(
@@ -291,7 +294,10 @@ export async function listLocalOrganizationMemberPeriodHistory(
       typeof item.first_name !== "string" || typeof item.last_name !== "string" ||
       typeof item.joined_on !== "string" ||
       !(item.ended_on === null || typeof item.ended_on === "string") ||
-      (item.period_status !== "active" && item.period_status !== "ended")) {
+      (item.period_status !== "active" && item.period_status !== "ended") ||
+      !(item.decision_date === null || typeof item.decision_date === "string") ||
+      !(item.competent_body === null || typeof item.competent_body === "string") ||
+      !(item.decision_reference === null || typeof item.decision_reference === "string")) {
       throw new LocalOrganizationMemberRecordError("L’historique des périodes contient des données invalides.");
     }
     return {
@@ -301,6 +307,9 @@ export async function listLocalOrganizationMemberPeriodHistory(
       joinedOn: item.joined_on,
       endedOn: item.ended_on,
       status: item.period_status,
+      decisionDate: item.decision_date,
+      competentBody: item.competent_body,
+      decisionReference: item.decision_reference,
     };
   });
 }

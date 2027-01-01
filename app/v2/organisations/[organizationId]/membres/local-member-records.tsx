@@ -181,6 +181,14 @@ export async function LocalOrganizationMemberRecords({
               <h4>{period.firstName} {period.lastName}</h4>
               <p>Du {new Date(period.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}{period.endedOn ? " au " + new Date(period.endedOn + "T00:00:00").toLocaleDateString("fr-FR") : " · sans date de fin enregistrée"}</p>
               <span className="v2-org-status">{period.status === "active" ? "Période active ou à venir" : "Période clôturée"}</span>
+              {period.decisionDate && period.competentBody ? (
+                <p className="v2-auth-legal">
+                  Décision favorable du {new Date(period.decisionDate + "T00:00:00").toLocaleDateString("fr-FR")} · Instance : {period.competentBody}
+                  {period.decisionReference ? " · Référence : " + period.decisionReference : ""}
+                </p>
+              ) : (
+                <p className="v2-auth-legal">Aucune décision liée à cette période n’est disponible dans le registre.</p>
+              )}
             </article>
           ))}
         </div>
