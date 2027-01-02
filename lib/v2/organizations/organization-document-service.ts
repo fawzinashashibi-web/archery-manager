@@ -164,6 +164,38 @@ export async function deleteOrganizationInternalDocument(
   if (result !== true) throw new OrganizationDocumentError("La suppression du document interne n’a pas été confirmée.");
 }
 
+type OrganizationDocumentStorage = {
+  from(bucket: string): {
+    remove(paths: string[]): PromiseLike<{ error: { message: string } | null }>;
+  };
+};
+
+/**
+ * Removes metadata before the Storage object. If Storage cleanup fails, the
+ * metadata is already gone, so the object is private and inaccessible rather
+ * than leaving a visible document whose file has been destroyed.
+ */
+export async function deleteOrganizationInternalDocumentAndStorage(
+  client: RpcClient,
+  storage: OrganizationDocumentStorage,
+  organizationId: string,
+  documentId: string,
+  storagePath: string,
+): Promise<void> {
+  if (storagePath !== `${organizationId}/${documentId}`) {
+    throw new OrganizationDocumentError("Chemin de document invalide.");
+  }
+
+  await deleteOrganizationInternalDocument(client, organizationId, documentId);
+  const removal = await storage.from("organization-documents").remove([storagePath]);
+  if (removal.error) {
+    throw new OrganizationDocumentError(
+      "Le document est supprimé de l’espace, mais son fichier privé nécessite un nettoyage différé.",
+      "storage_cleanup_pending",
+    );
+  }
+}
+
 export async function listMyIssuedOrganizationDocuments(client: RpcClient): Promise<ArcherIssuedDocument[]> {
   const result = await call(client, "list_my_issued_organization_documents");
   if (!Array.isArray(result)) throw new OrganizationDocumentError("La liste personnelle des documents est invalide.");

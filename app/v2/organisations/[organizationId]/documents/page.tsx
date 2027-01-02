@@ -42,6 +42,7 @@ async function OrganizationDocumentsContent({ params, searchParams }: {
     {etat === "ajoute" ? <p className="v2-auth-success" role="status">Le document interne a été ajouté.</p> : null}
     {etat === "emis" ? <p className="v2-auth-success" role="status">Le document a été délivré à l’archer. Son exemplaire personnel est conservé dans son espace Documents.</p> : null}
     {etat === "supprime" ? <p className="v2-auth-success" role="status">Le document interne a été supprimé.</p> : null}
+    {etat === "supprime-nettoyage-a-reprendre" ? <p className="v2-auth-success" role="status">Le document interne a bien été retiré de la liste et son accès est coupé. Le fichier privé restant n’a pas pu être nettoyé automatiquement ; il est inaccessible et nécessitera un nettoyage technique différé.</p> : null}
     {etat?.startsWith("erreur") || etat === "fichier-invalide" ? <p className="v2-auth-error" role="alert">L’opération a échoué. Vérifiez le fichier, les droits et les informations saisies. Les documents déjà délivrés ne peuvent pas être supprimés.</p> : null}
 
     <section className="v2-org-card">

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createUuid } from "@/lib/uuid";
 import { isValidSupportedDocumentFile } from "@/lib/v2/shared/file-signature-validation";
 import { createClient } from "@/lib/supabase/server";
-import { deleteOrganizationInternalDocument, registerOrganizationDocument } from "@/lib/v2/organizations/organization-document-service";
+import { deleteOrganizationInternalDocumentAndStorage, OrganizationDocumentError, registerOrganizationDocument } from "@/lib/v2/organizations/organization-document-service";
 
 const BUCKET = "organization-documents";
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -84,13 +84,22 @@ export async function deleteOrganizationInternalDocumentAction(formData: FormDat
     redirect(documentsUrl(organizationId, "erreur-suppression"));
   }
   const supabase = await createClient();
-  const removal = await supabase.storage.from(BUCKET).remove([storagePath]);
-  if (removal.error) redirect(documentsUrl(organizationId, "erreur-suppression"));
+  let cleanupPending = false;
   try {
-    await deleteOrganizationInternalDocument(supabase, organizationId, documentId);
-  } catch {
-    redirect(documentsUrl(organizationId, "erreur-suppression"));
+    await deleteOrganizationInternalDocumentAndStorage(
+      supabase,
+      supabase.storage,
+      organizationId,
+      documentId,
+      storagePath,
+    );
+  } catch (error) {
+    if (error instanceof OrganizationDocumentError && error.code === "storage_cleanup_pending") {
+      cleanupPending = true;
+    } else {
+      redirect(documentsUrl(organizationId, "erreur-suppression"));
+    }
   }
   revalidatePath(`/v2/organisations/${organizationId}/documents`);
-  redirect(documentsUrl(organizationId, "supprime"));
+  redirect(documentsUrl(organizationId, cleanupPending ? "supprime-nettoyage-a-reprendre" : "supprime"));
 }

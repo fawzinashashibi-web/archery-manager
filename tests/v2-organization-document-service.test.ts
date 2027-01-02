@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   registerOrganizationDocument,
+  deleteOrganizationInternalDocumentAndStorage,
   OrganizationDocumentError,
 } from "../lib/v2/organizations/organization-document-service";
 
@@ -55,4 +56,92 @@ test("rejects unsupported content types before calling Supabase", async () => {
     OrganizationDocumentError,
   );
   assert.equal(rpc.calls.length, 0);
+});
+
+test("deletes document metadata before attempting private Storage cleanup", async () => {
+  const events: string[] = [];
+  const rpc = {
+    rpc: async (name: string) => {
+      events.push(`rpc:${name}`);
+      return { data: true, error: null };
+    },
+  };
+  const storage = {
+    from: (bucket: string) => ({
+      remove: async (paths: string[]) => {
+        events.push(`storage:${bucket}:${paths.join(",")}`);
+        return { error: null };
+      },
+    }),
+  };
+
+  await deleteOrganizationInternalDocumentAndStorage(
+    rpc, storage, organizationId, documentId, `${organizationId}/${documentId}`,
+  );
+  assert.deepEqual(events, [
+    "rpc:delete_organization_internal_document",
+    `storage:organization-documents:${organizationId}/${documentId}`,
+  ]);
+});
+
+test("does not touch Storage when metadata deletion is denied", async () => {
+  let storageTouched = false;
+  const rpc = {
+    rpc: async () => ({ data: null, error: { message: "permission denied", code: "42501" } }),
+  };
+  const storage = {
+    from: () => ({
+      remove: async () => {
+        storageTouched = true;
+        return { error: null };
+      },
+    }),
+  };
+
+  await assert.rejects(
+    deleteOrganizationInternalDocumentAndStorage(
+      rpc, storage, organizationId, documentId, `${organizationId}/${documentId}`,
+    ),
+    OrganizationDocumentError,
+  );
+  assert.equal(storageTouched, false);
+});
+
+test("reports a private orphan for deferred cleanup after metadata deletion", async () => {
+  const events: string[] = [];
+  const rpc = {
+    rpc: async () => {
+      events.push("metadata-deleted");
+      return { data: true, error: null };
+    },
+  };
+  const storage = {
+    from: () => ({
+      remove: async () => {
+        events.push("storage-removal-failed");
+        return { error: { message: "temporary storage failure" } };
+      },
+    }),
+  };
+
+  await assert.rejects(
+    deleteOrganizationInternalDocumentAndStorage(
+      rpc, storage, organizationId, documentId, `${organizationId}/${documentId}`,
+    ),
+    (error: unknown) => error instanceof OrganizationDocumentError
+      && error.code === "storage_cleanup_pending",
+  );
+  assert.deepEqual(events, ["metadata-deleted", "storage-removal-failed"]);
+});
+
+test("rejects a forged Storage path before deleting metadata", async () => {
+  let rpcCalled = false;
+  const rpc = { rpc: async () => { rpcCalled = true; return { data: true, error: null }; } };
+  const storage = { from: () => ({ remove: async () => ({ error: null }) }) };
+
+  await assert.rejects(
+    deleteOrganizationInternalDocumentAndStorage(rpc, storage, organizationId, documentId, "other-org/file"),
+    OrganizationDocumentError,
+  );
+  assert.equal(rpcCalled, false);
 });
