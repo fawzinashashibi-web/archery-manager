@@ -405,13 +405,13 @@ export default function ArcherTrainingCourseEditor({
       </div>
       {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm font-medium">Mode du parcours
-          <select value={targetMode} onChange={(event) => { const mode = event.target.value as "fixed" | "open"; setTargetMode(mode); if (mode === "fixed") synchronizeFixedTargetCount(targetCount); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select value={targetMode} onChange={(event) => setTargetMode(event.target.value as "fixed" | "open")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="fixed">Nombre de cibles défini</option>
             <option value="open">Nombre de cibles non défini</option>
           </select>
         </label>
         {targetMode === "fixed" ? <label className="block space-y-1 text-sm font-medium">Nombre de cibles prévu
-          <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => { setTargetCount(event.target.value); synchronizeFixedTargetCount(event.target.value); }} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
+          <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
         </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles réellement utilisé sera validé à la fin de l’activité.</p>}
       </section> : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Parcours Open · {appendCourse?.targetCount} cible(s) déjà configurée(s). Le règlement et le format validés restent inchangés.</p>}
       {!appendCourse ? <section className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
