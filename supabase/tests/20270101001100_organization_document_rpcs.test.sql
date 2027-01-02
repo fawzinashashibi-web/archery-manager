@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(12);
+select extensions.plan(13);
 
 select extensions.ok(
   pg_catalog.to_regprocedure('public.list_organization_documents(uuid)') is not null,
@@ -71,6 +71,19 @@ select extensions.ok(
     and pg_catalog.pg_get_functiondef('public.can_delete_organization_document_storage(uuid,uuid)'::regprocedure)
     like '%scope = ''internal''%'),
   'Storage cleanup is restricted to managers and internal or unregistered objects'
+);
+select extensions.ok(
+  (select pg_catalog.pg_get_constraintdef(oid)
+   from pg_catalog.pg_constraint
+   where conrelid = 'public.organization_documents'::regclass
+     and conname = 'organization_documents_content_type_check')
+   like '%application/pdf%'
+   and (select pg_catalog.pg_get_constraintdef(oid)
+        from pg_catalog.pg_constraint
+        where conrelid = 'public.organization_documents'::regclass
+          and conname = 'organization_documents_content_type_check')
+   like '%application/vnd.oasis.opendocument.spreadsheet%',
+  'document metadata accepts only the supported file MIME types'
 );
 select * from extensions.finish();
 rollback;

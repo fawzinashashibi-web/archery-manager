@@ -6,6 +6,18 @@ type RpcClient = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ALLOWED_CONTENT_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.oasis.opendocument.spreadsheet",
+]);
 
 export class OrganizationDocumentError extends Error {
   readonly code?: string;
@@ -113,6 +125,7 @@ export async function registerOrganizationDocument(
   if (!title || title.length > 180) throw new OrganizationDocumentError("Le titre est obligatoire (180 caractères maximum).");
   if (description && description.length > 2000) throw new OrganizationDocumentError("La description dépasse 2 000 caractères.");
   if (!filename || filename.length > 255) throw new OrganizationDocumentError("Le nom du fichier est invalide.");
+  if (!ALLOWED_CONTENT_TYPES.has(input.contentType)) throw new OrganizationDocumentError("Le format du document n’est pas pris en charge.");
   if (!Number.isInteger(input.byteSize) || input.byteSize < 1 || input.byteSize > 20 * 1024 * 1024) {
     throw new OrganizationDocumentError("Le fichier doit peser au maximum 20 Mo.");
   }
