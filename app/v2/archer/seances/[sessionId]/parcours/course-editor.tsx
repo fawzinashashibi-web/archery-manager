@@ -47,8 +47,7 @@ export default function ArcherTrainingCourseEditor({
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(editCourse?.regulation ?? appendCourse?.regulation ?? "");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(editCourse?.preset ?? appendCourse?.preset ?? "");
   const rulesReady = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
-  const [courseStarted, setCourseStarted] = useState(Boolean(editCourse || appendCourse));
-  const [targetMode, setTargetMode] = useState<"fixed" | "open">(editCourse?.targetMode ?? (appendCourse ? "open" : "fixed"));
+  const [targetMode, setTargetMode] = useState<"fixed" | "open">(editCourse?.targetMode ?? "open");
   const [targetCount, setTargetCount] = useState(editCourse?.targetCount ? String(editCourse.targetCount) : "");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>(editCourse?.targets ?? []);
   const [saving, setSaving] = useState(false);
@@ -76,7 +75,6 @@ export default function ArcherTrainingCourseEditor({
           if (typeof draft.selectedCategoryId === "string") setSelectedCategoryId(draft.selectedCategoryId);
           if (draft.targetMode === "fixed" || draft.targetMode === "open") setTargetMode(draft.targetMode);
           if (typeof draft.targetCount === "string") setTargetCount(draft.targetCount);
-          if (typeof draft.courseStarted === "boolean") setCourseStarted(draft.courseStarted);
           if (Array.isArray(draft.targets)) setTargets(draft.targets as TrainingCourseTargetDraft[]);
           if (Array.isArray(draft.pendingPhotoDeletions)) setPendingPhotoDeletions(draft.pendingPhotoDeletions.filter((item): item is string => typeof item === "string"));
           if (draft.selectedPhotoNames && typeof draft.selectedPhotoNames === "object") setSelectedPhotoNames(draft.selectedPhotoNames as Record<string, string>);
@@ -95,7 +93,7 @@ export default function ArcherTrainingCourseEditor({
       window.localStorage.setItem(draftKey, JSON.stringify({
         courseName, courseDescription, regulation, preset, selectedTemplateId,
         selectedFormatId, selectedCategoryId, targetMode, targetCount,
-        courseStarted, targets,
+        targets,
         pendingPhotoDeletions, selectedPhotoNames,
       }));
     } catch {
@@ -103,7 +101,7 @@ export default function ArcherTrainingCourseEditor({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
-  }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, courseStarted, targets, pendingPhotoDeletions, selectedPhotoNames]);
+  }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targets, pendingPhotoDeletions, selectedPhotoNames]);
 
   useEffect(() => {
     const fixedCountValid = targetMode !== "fixed" || (Boolean(targetCount) && Number(targetCount) >= 1 && targets.length === Number(targetCount));
@@ -220,40 +218,29 @@ export default function ArcherTrainingCourseEditor({
       return [...current, createBlankTarget(current[current.length - 1])];
     });
   }
-  function startOrUpdateCourse() {
-    if (!courseName.trim() || !regulation || (!activeTemplateSnapshot && !preset)) {
-      setError("Renseignez le nom, le règlement et le format de tir avant de continuer.");
-      return;
-    }
-    if (targetMode === "fixed") {
-      const count = Number(targetCount);
-      if (!Number.isInteger(count) || count < 1 || count > 1000) {
-        setError("Indiquez un nombre de cibles prévu compris entre 1 et 1 000.");
-        return;
-      }
-      if (targets.length > count) {
-        const removedTargets = targets.slice(count);
-        const removedPaths = removedTargets.flatMap((target) => [target.photoPath, ...target.components.map((component) => component.photoPath)])
-          .filter((value): value is string => Boolean(value));
-        if (removedPaths.length) {
-          setPendingPhotoDeletions((current) => [...new Set([...current, ...removedPaths])]);
-          setPhotoUrls((current) => {
-            const next = { ...current };
-            removedPaths.forEach((photoPath) => delete next[photoPath]);
-            return next;
-          });
-        }
-        setTargets((current) => current.slice(0, count));
-      } else if (targets.length < count) {
-        setTargets((current) => {
-          const next = [...current];
-          while (next.length < count) next.push(createBlankTarget(next[next.length - 1]));
+  function synchronizeFixedTargetCount(rawCount: string) {
+    const count = Number(rawCount);
+    if (!Number.isInteger(count) || count < 1 || count > 1000) return;
+    if (targets.length > count) {
+      const removedTargets = targets.slice(count);
+      const removedPaths = removedTargets.flatMap((target) => [target.photoPath, ...target.components.map((component) => component.photoPath)])
+        .filter((value): value is string => Boolean(value));
+      if (removedPaths.length) {
+        setPendingPhotoDeletions((current) => [...new Set([...current, ...removedPaths])]);
+        setPhotoUrls((current) => {
+          const next = { ...current };
+          removedPaths.forEach((photoPath) => delete next[photoPath]);
           return next;
         });
       }
+      setTargets((current) => current.slice(0, count));
+    } else if (targets.length < count) {
+      setTargets((current) => {
+        const next = [...current];
+        while (next.length < count) next.push(createBlankTarget(next[next.length - 1]));
+        return next;
+      });
     }
-    setCourseStarted(true);
-    setError("");
   }
   function moveTarget(index: number, direction: -1 | 1) {
     setTargets((current) => {
@@ -399,13 +386,13 @@ export default function ArcherTrainingCourseEditor({
       </div>
       {!appendCourse ? <section className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm font-medium">Mode du parcours
-          <select value={targetMode} onChange={(event) => setTargetMode(event.target.value as "fixed" | "open")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select value={targetMode} onChange={(event) => { const mode = event.target.value as "fixed" | "open"; setTargetMode(mode); if (mode === "fixed") synchronizeFixedTargetCount(targetCount); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="fixed">Nombre de cibles défini</option>
             <option value="open">Nombre de cibles non défini</option>
           </select>
         </label>
         {targetMode === "fixed" ? <label className="block space-y-1 text-sm font-medium">Nombre de cibles prévu
-          <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
+          <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => { setTargetCount(event.target.value); synchronizeFixedTargetCount(event.target.value); }} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
         </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles réellement utilisé sera validé à la fin de l’activité.</p>}
       </section> : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Parcours Open · {appendCourse?.targetCount} cible(s) déjà configurée(s). Le règlement et le format validés restent inchangés.</p>}
       {!appendCourse ? <section className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
@@ -453,11 +440,8 @@ export default function ArcherTrainingCourseEditor({
           <span className="block text-xs font-normal text-slate-500">{activeTemplateSnapshot ? "Format Free Format personnel : ses paramètres enregistrés sont repris comme base indépendante." : PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
-      {!appendCourse ? <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={startOrUpdateCourse} disabled={!courseName.trim() || !regulation || !(activeTemplateSnapshot ? selectedFormatId : preset) || (targetMode === "fixed" && (!targetCount || !Number.isInteger(Number(targetCount)) || Number(targetCount) < 1 || Number(targetCount) > 1000))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter/Modifier le parcours</button>
-      </div> : null}
-      {courseStarted ? <>
-      <p role="status" className="text-sm font-medium text-emerald-700">Configuration prête. Vous pouvez encore la modifier avec « Ajouter/Modifier le parcours ». Définissez les cibles, puis utilisez « Valider le parcours » pour enregistrer définitivement ce parcours.</p>
+      {!appendCourse ? <p className="text-sm text-slate-600">La configuration et les cibles sont préparées ensemble, puis enregistrées en une seule opération.</p> : null}
+      {!appendCourse ? <>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
@@ -465,7 +449,7 @@ export default function ArcherTrainingCourseEditor({
             <button type="button" onClick={addTarget} disabled={!rulesReady || targetMode === "fixed"} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Ajouter une cible</button>
           </div>
         </div>
-        {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">{targetMode === "fixed" ? "Les cibles seront créées automatiquement lorsque vous ajouterez le parcours." : "Ajoutez les cibles une par une. Vous pourrez valider le parcours dès que les cibles souhaitées seront renseignées et validées."}</p>}
+        {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles une par une. Le nombre de cibles prévu reste facultatif en mode ouvert.</p>}
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
             <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-2 sm:px-3">
@@ -566,10 +550,10 @@ export default function ArcherTrainingCourseEditor({
         </button>
       ) : (
         <button type="submit" disabled={saving || !rulesReady || !courseName.trim() || targets.length === 0 || targets.some((target) => !target.validated) || (targetMode === "fixed" && (!targetCount || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-          {saving ? "Enregistrement…" : "Valider le parcours"}
+          {saving ? "Enregistrement…" : editCourse ? "Modifier le parcours" : "Ajouter/Modifier le parcours"}
         </button>
       )}
-      </> : null}
+      </>
     </form>
   );
 }
