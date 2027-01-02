@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createUuid } from "@/lib/uuid";
+import { isValidSupportedDocumentFile } from "@/lib/v2/shared/file-signature-validation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteOrganizationInternalDocument, registerOrganizationDocument } from "@/lib/v2/organizations/organization-document-service";
 
@@ -41,6 +42,9 @@ export async function uploadOrganizationDocumentAction(formData: FormData): Prom
   const documentId = createUuid();
   const storagePath = `${organizationId}/${documentId}`;
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!isValidSupportedDocumentFile({ filename: file.name, contentType: file.type, byteSize: file.size, bytes })) {
+    redirect(documentsUrl(organizationId, "fichier-invalide"));
+  }
   const upload = await supabase.storage.from(BUCKET).upload(storagePath, bytes, {
     upsert: false,
     contentType: file.type,
