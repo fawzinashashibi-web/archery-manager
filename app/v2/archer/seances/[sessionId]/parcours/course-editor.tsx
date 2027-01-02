@@ -36,7 +36,7 @@ export default function ArcherTrainingCourseEditor({
   const [courseId] = useState(() => editCourse?.snapshotCourseId ?? appendCourse?.snapshotCourseId ?? createUuid());
   const [selectedTemplateId, setSelectedTemplateId] = useState(editCourse ? "__edit__" : appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
-  const activeTemplateSnapshot = editCourse?.rulesetTemplateSnapshot ?? appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
+  const activeTemplateSnapshot = appendCourse?.rulesetTemplateSnapshot ?? (selectedTemplateId === "__edit__" ? editCourse?.rulesetTemplateSnapshot : selectedTemplate?.configuration_snapshot);
   const [selectedFormatId, setSelectedFormatId] = useState(editCourse?.shootingFormatId ?? appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
   const [selectedCategoryId, setSelectedCategoryId] = useState(editCourse?.scoringCategoryId ?? appendCourse?.scoringCategoryId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.categories?.[0]?.id ?? "");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>(initialPhotoUrls ?? {});
@@ -399,7 +399,7 @@ export default function ArcherTrainingCourseEditor({
         <h3 className="font-semibold sm:col-span-2">Règlement et format du parcours</h3>
         <label className="block min-w-0 space-y-1 text-sm font-medium">
           Règlement
-          <select required disabled={Boolean(editCourse)} value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setSelectedCategoryId(""); setTargets((current) => current.map((target) => ({ ...target, validated: false }))); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un règlement…</option>
             <option value="amical">Amical</option>
             <option value="fed-fftl">Fédération Française de Tir Libre (FFTL)</option>
@@ -408,8 +408,17 @@ export default function ArcherTrainingCourseEditor({
         </label>
         <label className="block space-y-1 text-sm font-medium">
           Format de tir
-          <select required disabled={!regulation || Boolean(editCourse)} value={activeTemplateSnapshot ? "custom:" + selectedTemplateId : preset} onChange={(event) => {
+          <select required disabled={!regulation} value={activeTemplateSnapshot ? "custom:" + selectedTemplateId : preset} onChange={(event) => {
             const value = event.target.value;
+            if (value === "custom:__edit__" && editCourse) {
+              setSelectedTemplateId("__edit__");
+              setRegulation(editCourse.regulation);
+              setSelectedFormatId(editCourse.shootingFormatId);
+              setSelectedCategoryId(editCourse.scoringCategoryId ?? "");
+              setPreset("");
+              setTargets((current) => current.map((target) => ({ ...target, validated: false })));
+              return;
+            }
             if (value.startsWith("custom:")) {
               const template = templates.find((item) => item.id === value.slice(7));
               if (!template) return;
@@ -419,11 +428,13 @@ export default function ArcherTrainingCourseEditor({
               setSelectedFormatId(format?.id ?? "");
               setSelectedCategoryId(template.configuration_snapshot.configuration.categories?.[0]?.id ?? "");
               setPreset("");
+              setTargets((current) => current.map((target) => ({ ...target, validated: false })));
             } else {
               setSelectedTemplateId("");
               setSelectedFormatId("");
               setSelectedCategoryId("");
               setPreset(value as TrainingCourseRulePreset | "");
+              setTargets((current) => current.map((target) => ({ ...target, validated: false })));
             }
           }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un format…</option>
