@@ -452,7 +452,6 @@ export default function ArcherTrainingCourseEditor({
         </label>
       </section> : null}
       {!appendCourse ? <p className="text-sm text-slate-600">La configuration et les cibles sont préparées ensemble, puis enregistrées en une seule opération.</p> : null}
-      {!appendCourse ? <>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
@@ -564,7 +563,6 @@ export default function ArcherTrainingCourseEditor({
           {saving ? "Enregistrement…" : editCourse ? "Modifier le parcours" : "Ajouter/Modifier le parcours"}
         </button>
       )}
-      </>
     </form>
   );
 }
