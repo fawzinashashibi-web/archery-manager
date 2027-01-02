@@ -69,7 +69,7 @@ function PersonalActivityDetailContent() {
         <Link href={`/archers/${archerProfileId}/activites`} className="text-sm text-blue-700 hover:underline">← Retour à Mes Activités</Link>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {loading ? <p className="rounded-xl bg-white p-6">Chargement de la fiche…</p>
-          : !record ? <section className="rounded-xl bg-white p-8 text-center"><h1 className="text-xl font-semibold">Fiche introuvable</h1><p className="mt-2 text-sm text-slate-500">Cette fiche a été supprimée ou n'appartient pas à cet archer.</p></section>
+          : !record ? <section className="rounded-xl bg-white p-8 text-center"><h1 className="text-xl font-semibold">Fiche introuvable</h1><p className="mt-2 text-sm text-slate-500">Cette fiche a été supprimée ou n&apos;appartient pas à cet archer.</p></section>
           : <>
             <header className="rounded-xl bg-white p-6 shadow-sm">
               <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Copie personnelle · entraînement</p>

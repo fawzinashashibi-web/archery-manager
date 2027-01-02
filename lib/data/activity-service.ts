@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type {
   Activity,
   ActivityCourse,
@@ -462,7 +463,7 @@ export async function createTrainingActivity(
 
   const now = new Date().toISOString();
   const activity: Activity = {
-    id: crypto.randomUUID(),
+    id: createUuid(),
     title: input.title.trim(),
     type: input.type,
     organizationId,
@@ -490,7 +491,7 @@ export async function createTrainingActivity(
       await requestToPromise(transaction.objectStore("activities").add(activity));
       if (individualArcher) {
         const participant: ActivityParticipant = {
-          id: crypto.randomUUID(),
+          id: createUuid(),
           activityId: activity.id,
           archerProfileId: individualArcher.id,
           identitySnapshot: identityFromArcher(individualArcher),
@@ -677,7 +678,7 @@ export async function addArcherToActivity(
 
     const now = new Date().toISOString();
     const participant: ActivityParticipant = {
-      id: crypto.randomUUID(),
+      id: createUuid(),
       activityId,
       archerProfileId: archer.id,
       identitySnapshot: identityFromArcher(archer),
@@ -716,7 +717,7 @@ export async function addVisitorToActivity(
       lastName,
     };
     const participant: ActivityParticipant = {
-      id: crypto.randomUUID(),
+      id: createUuid(),
       activityId,
       visitorIdentity: identity,
       identitySnapshot: { ...identity },

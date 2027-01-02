@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 function ArcherNav(){return <nav className="v2-org-card" aria-label="Navigation de l’espace Archer"><h2>Mon espace Archer</h2><ul className="v2-org-list"><li><Link href="/v2/archer">Accueil de mon espace Archer</Link></li><li><Link href="/v2/archer/identite">Identité</Link></li><li><Link href="/v2/archer/confidentialite">Confidentialité de mon profil</Link></li><li><Link href="/v2/archer/affiliations">Mes affiliations et licences fédérales</Link></li><li><Link href="/v2/archer/materiel">Mon matériel</Link></li><li><Link href="/v2/archer/activites">Activités</Link></li></ul></nav>}
-async function Content({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}){await connection();await requireCurrentAccount();const query=await searchParams;const supabase=await createClient();const equipment=await listMyArcherEquipment(supabase);
+async function Content({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}){await connection();await requireCurrentAccount();await searchParams;const supabase=await createClient();const equipment=await listMyArcherEquipment(supabase);
 return <section className="v2-auth-card v2-account-card"><ArcherNav/><p className="v2-eyebrow">ESPACE ARCHER · MON COMPTE</p><h1>Mon matériel</h1><section className="v2-org-empty" aria-labelledby="archer-equipment-title">
         <h2 id="archer-equipment-title">Mon équipement</h2>
         <p>Inventaire personnel privé : seuls vous pouvez consulter et gérer ces éléments.</p>

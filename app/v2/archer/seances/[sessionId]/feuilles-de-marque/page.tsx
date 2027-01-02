@@ -24,12 +24,14 @@ export default async function ArcherTrainingScorecardsPage({params,searchParams}
   listMyArcherTrainingParticipantScorecards(supabase,sessionId),
  ]);
  const active=participants.filter(item=>item.status!=="withdrawn");
+ const activeParticipantIds=new Set(active.map(item=>item.id));
  const {data:shareData,error:shareError}=await supabase.rpc("get_my_archer_training_scorecard_share_offers",{p_session_id:sessionId});
  if(shareError)throw new Error("Impossible de charger l’état des partages de fiches.");
  const shareOffers=(Array.isArray(shareData)?shareData:[]) as Array<{scorecard_id:string;status:"pending"|"accepted"|"declined"}>;
  const shareByScorecard=new Map(shareOffers.map(item=>[item.scorecard_id,item.status]));
  const grouped=await Promise.all(courses.map(async course=>{
   const sheets=scorecards.filter(sheet=>sheet.course_id===course.id);
+  const activeSheets=sheets.filter(sheet=>activeParticipantIds.has(sheet.participant_id));
   const rows=await Promise.all(sheets.map(async sheet=>{
    const arrows=await listMyArcherTrainingParticipantArrows(supabase,sheet.id);
    const snapshot=course.configuration_snapshot,formatId=snapshot.course.shootingFormatId;
@@ -42,9 +44,9 @@ export default async function ArcherTrainingScorecardsPage({params,searchParams}
    }
    return {sheet,arrows,score,spots,arrowsShot};
   }));
-  return {course,rows};
+  return {course,rows,activeSheetCount:activeSheets.length,hasActivePending:activeSheets.some(sheet=>sheet.status==="in_progress")};
  }));
- const completed=scorecards.filter(item=>item.status==="completed").length;
+ const completed=scorecards.filter(item=>activeParticipantIds.has(item.participant_id)&&item.status==="completed").length;
  const total=active.length*courses.length;
  return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href={`/v2/archer/seances/${sessionId}`}>← Retour à la gestion de l’entraînement</Link>
@@ -57,12 +59,12 @@ export default async function ArcherTrainingScorecardsPage({params,searchParams}
   {query.partage==="1"?<p className="v2-auth-success" role="status">La proposition de partage a été envoyée au participant.</p>:null}
   <section className="v2-org-card"><h2 className="font-semibold">Création des fiches</h2><p className="mt-1 text-sm">{courses.length} parcours · {active.length} participant(s) actif(s) · une fiche par participant et par parcours.</p><p className="mt-1 text-sm font-medium">{completed} / {total} fiche(s) terminée(s)</p><form action={createMissingArcherTrainingScorecardsAction} className="mt-3"><input type="hidden" name="session_id" value={sessionId}/><button type="submit" className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white">Créer les fiches manquantes de tous les parcours</button></form><form action={validateArcherTrainingPendingScorecardsAction} className="mt-2"><input type="hidden" name="session_id" value={sessionId}/><button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Valider les fiches en attente</button></form></section>
   {courses.length===0?<p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-slate-600">Aucun parcours n’est encore configuré. <Link className="underline" href={`/v2/archer/seances/${sessionId}/parcours`}>Configurer les parcours</Link>.</p>:null}
-  <div className="mt-5 space-y-5">{grouped.map(({course,rows})=><section className="v2-org-empty" key={course.id}>
-   <h2>{course.course_order}. {course.course_name}</h2><p className="text-sm text-slate-600">{course.configuration_snapshot.targets.length} cible(s) dans ce parcours · {rows.length} / {active.length} fiche(s) créée(s)</p>
-   {rows.length<active.length?<form action={createMissingArcherTrainingScorecardsAction} className="mt-2 inline-block"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={course.id}/><button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Créer les fiches manquantes ({active.length-rows.length})</button></form>:null}
-   {rows.some(row=>row.sheet.status==="in_progress")?<form action={validateArcherTrainingPendingScorecardsAction} className="mt-2 inline-block"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={course.id}/><button type="submit" className="ml-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Valider les fiches en attente</button></form>:null}
+  <div className="mt-5 space-y-5">{grouped.map(({course,rows,activeSheetCount,hasActivePending})=><section className="v2-org-empty" key={course.id}>
+   <h2>{course.course_order}. {course.course_name}</h2><p className="text-sm text-slate-600">{course.configuration_snapshot.targets.length} cible(s) dans ce parcours · {activeSheetCount} / {active.length} fiche(s) créée(s)</p>
+   {activeSheetCount<active.length?<form action={createMissingArcherTrainingScorecardsAction} className="mt-2 inline-block"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={course.id}/><button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Créer les fiches manquantes ({active.length-activeSheetCount})</button></form>:null}
+   {hasActivePending?<form action={validateArcherTrainingPendingScorecardsAction} className="mt-2 inline-block"><input type="hidden" name="session_id" value={sessionId}/><input type="hidden" name="course_id" value={course.id}/><button type="submit" className="ml-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Valider les fiches en attente</button></form>:null}
    {rows.length===0?<p className="mt-2 text-sm">Aucune fiche créée pour ce parcours.</p>:<div className="mt-3 space-y-3">{rows.map(({sheet,arrows,score,spots,arrowsShot})=><article className="v2-org-card" key={sheet.id}>
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{sheet.participant_first_name} {sheet.participant_last_name}</h3><p className="text-xs text-slate-500">{sheet.participant_is_visitor?"Visiteur":"Archer"}</p></div><span className="v2-org-status is-verified">{sheet.status==="completed"?"Terminée":"En cours"}</span></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{sheet.participant_first_name} {sheet.participant_last_name}</h3><p className="text-xs text-slate-500">{sheet.participant_is_visitor?"Visiteur":"Archer"}{participants.find(item=>item.id===sheet.participant_id)?.status==="withdrawn"?" · Retiré de la séance":participants.find(item=>item.id===sheet.participant_id)?.status==="completed"?" · Participation terminée":""}</p></div><span className="v2-org-status is-verified">{sheet.status==="completed"?"Terminée":"En cours"}</span></div>
     <p className="mt-2 font-semibold">{score} points</p><p className="text-sm text-slate-600">{spots} spot(s)</p><p className="text-sm text-slate-600">{new Set(arrows.map(item=>item.target_id)).size} cible(s) · {arrowsShot} flèche(s) tirée(s)</p>
     <Link className="v2-org-edit-link mt-2 inline-block" href={`/v2/archer/seances/${sessionId}/feuilles/${sheet.id}`}>Ouvrir la feuille →</Link>
     {(()=>{const participant=participants.find(item=>item.id===sheet.participant_id);const canOffer=!sheet.participant_is_visitor&&Boolean(participant?.archer_account_id)&&participant?.archer_account_id!==account.id;return canOffer?<ScorecardShareCheckbox sessionId={sessionId} scorecardId={sheet.id} status={shareByScorecard.get(sheet.id)??null} enabled={sheet.status==="completed"}/>:null;})()}

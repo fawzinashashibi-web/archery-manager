@@ -1,5 +1,6 @@
 "use server";
 
+import { createUuid } from "@/lib/uuid";
 import { redirect } from "next/navigation";
 import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ export async function saveArcherProfilePhotoAction(formData: FormData): Promise<
   }
 
   const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
-  const path = `${account.id}/${crypto.randomUUID()}.${extension}`;
+  const path = `${account.id}/${createUuid()}.${extension}`;
   const supabase = await createClient();
   const { data: currentProfile } = await supabase.rpc("get_my_archer_profile");
   const oldPath = currentProfile && typeof currentProfile === "object" && !Array.isArray(currentProfile) &&

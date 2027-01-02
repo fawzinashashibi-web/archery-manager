@@ -48,6 +48,11 @@ async function PublicOrganizationContent({
           <div><dt className="font-semibold">Site Internet</dt><dd><a href={profile.website} target="_blank" rel="noopener noreferrer">{profile.website}</a></dd></div>
         ) : null}
       </dl>
+      <div className="v2-auth-form">
+        <Link className="v2-primary-action" href={`/v2/adhesion/${encodeURIComponent(organizationId)}`}>
+          Consulter les cotisations et demander une adhésion <span aria-hidden="true">→</span>
+        </Link>
+      </div>
     </section>
   );
 }

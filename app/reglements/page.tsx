@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Ruleset, RulesetCategory, ScoringRule, ShootingFormat, ShootingScoreOverride, TargetConfiguration, TargetType, TargetZone } from "@/lib/models";
 import { getRulesetData, saveRuleset, deleteRuleset, saveRulesetCategory, deleteRulesetCategory, saveScoringRule, deleteScoringRule, saveTargetType, deleteTargetType, saveTargetConfiguration, deleteTargetConfiguration, saveTargetZone, deleteTargetZone, saveShootingFormat, deleteShootingFormat } from "@/lib/data/ruleset-service";
@@ -16,7 +17,7 @@ const tabs: Array<{ id: Tab; label: string }> = [
 ];
 const emptyData: RulesetData = { rulesets: [], categories: [], equipmentRules: [], scoringRules: [], shootingFormats: [], targetTypes: [], targetConfigurations: [], targetZones: [] };
 const now = () => new Date().toISOString();
-const id = () => crypto.randomUUID();
+const id = () => createUuid();
 const initialRuleset = (): Ruleset => ({ id: "", name: "", type: "custom", status: "draft", version: "1.0", createdAt: "" });
 const initialCategory = (): RulesetCategory => ({ id: "", rulesetId: "", code: "", name: "", isActive: true, createdAt: "" });
 const initialType = (): TargetType => ({ id: "", code: "", name: "", category: "3d", isActive: true, createdAt: "" });

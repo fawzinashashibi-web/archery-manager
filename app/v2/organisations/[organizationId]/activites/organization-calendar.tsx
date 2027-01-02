@@ -101,7 +101,7 @@ export function OrganizationCalendar({ activities, initialMonth }: OrganizationC
             <button
               type="button"
               role="gridcell"
-              aria-pressed={active}
+              aria-selected={active}
               aria-label={day + (events.length ? ", " + events.length + " activité(s)" : "")}
               className={"v2-calendar-day" + (active ? " is-selected" : "") + (events.length ? " has-events" : "")}
               key={day}

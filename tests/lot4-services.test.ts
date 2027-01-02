@@ -1501,7 +1501,7 @@ test("V1 entraînement individuel Open sans saisie de scores : la clôture ne r�
 
 test("V1 entraînement individuel Open : le marqueur valide le nombre final de cibles de la feuille", async () => {
   await resetDatabase();
-  const { activity, course, participant } = await seed();
+  const { activity, course } = await seed();
   await withAppTransaction(["activities", "activityCourses", "activityTargets", "targetTypes"], "readwrite", async (tx) => {
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training", status: "in_progress" }));
     await requestToPromise(tx.objectStore("activityCourses").put({ ...course, targetMode: "open", targetCount: undefined }));
@@ -2621,6 +2621,8 @@ test("V1 Mes Activités : sauvegarde volontaire et copie indépendante d'une feu
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training", title: "Entraînement du mercredi" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({ ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" } }));
   });
   const sheet = await createScoreSheet({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
@@ -2706,6 +2708,8 @@ test("V1 feuilles d'entraînement : l'archer peut supprimer sa feuille, ses tirs
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({ ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" } }));
   });
   const sheet = await createScoreSheet({ activityId: "activity-1", courseId: "course-1", activityParticipantId: "participant-1", courseSnapshotId: "course-snapshot-1", rulesetSnapshotId: "rules-snapshot-1", shootingFormatId: "format-1", scoringCategoryId: "category-1" });
@@ -2728,6 +2732,8 @@ test("V1 entraînement collectif : supprimer une feuille ne touche pas aux autre
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({ ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" } }));
     await requestToPromise(tx.objectStore("activityParticipants").add({
       ...rest,
@@ -2782,6 +2788,8 @@ test("V1 entraînement individuel : l'archer peut supprimer toute sa séance et 
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "individual_training" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({
       ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
     }));
@@ -2844,6 +2852,8 @@ test("V1 entraînement collectif : supprimer sa séance depuis son compte ne tou
     await requestToPromise(tx.objectStore("activities").put({ ...activity, type: "collective_training" }));
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, competitionRegistrationSnapshot: _registration, ...rest } = participant;
+    void _visitorIdentity;
+    void _registration;
     await requestToPromise(tx.objectStore("activityParticipants").put({
       ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
     }));
@@ -2888,6 +2898,7 @@ test("V1 compétition : l'archer peut retirer son résultat et ses feuilles de s
   await withAppTransaction(["activityParticipants"], "readwrite", async (tx) => {
     const participant = await requestToPromise(tx.objectStore("activityParticipants").get("participant-1")) as ActivityParticipant;
     const { visitorIdentity: _visitorIdentity, ...rest } = participant;
+    void _visitorIdentity;
     await requestToPromise(tx.objectStore("activityParticipants").put({
       ...rest, archerProfileId: "archer-profile-1", identitySnapshot: { firstName: "Zoé", lastName: "Archer" },
     }));

@@ -5,6 +5,7 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyOrganizations } from "@/lib/v2/organizations/organization-service";
 import { listOrganizationActivities, type OrganizationActivity } from "@/lib/v2/organizations/activity-service";
+import { getOrganizationResponsibilityManagement } from "@/lib/v2/organizations/responsibility-management-service";
 import { createOrganizationActivityAction, cancelOrganizationActivityAction, updateOrganizationActivityAction } from "./actions";
 import { OrganizationCalendar } from "./organization-calendar";
 const typeLabels = {
@@ -39,7 +40,16 @@ async function ActivitiesContent({
   const activities=await listOrganizationActivities(supabase,organizationId);
   const parisMonthParts = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" }).formatToParts(new Date());
   const initialMonth = parisMonthParts.find((part) => part.type === "year")!.value + "-" + parisMonthParts.find((part) => part.type === "month")!.value;
-  const canPublish=organization.responsibilities.includes("president") || organization.responsibilities.includes("vice_president");
+  let canPublish=false;
+  if(organization.verificationStatus==="verified" &&
+    (organization.responsibilities.includes("president") || organization.responsibilities.includes("vice_president"))) {
+    try {
+      const responsibilityManagement=await getOrganizationResponsibilityManagement(supabase,organizationId);
+      canPublish=responsibilityManagement.canManage;
+    } catch {
+      // A Vice-President without an active presidential delegation may read the calendar but cannot publish.
+    }
+  }
   const grouped: Record<string,OrganizationActivity[]> = {
     organization_training: activities.filter(item=>item.activityType==="organization_training"),
     competition: activities.filter(item=>item.activityType==="competition"),

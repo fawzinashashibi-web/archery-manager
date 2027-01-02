@@ -11,7 +11,7 @@ export default function AddTrainingCourseButton({ sessionId }: { sessionId: stri
       onClick={() => router.push(`/v2/archer/seances/${encodeURIComponent(sessionId)}/parcours?nouveau=${Date.now()}#nouveau-parcours`)}
       className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800"
     >
-      Ajouter un parcours
+      Nouveau parcours
     </button>
   );
 }

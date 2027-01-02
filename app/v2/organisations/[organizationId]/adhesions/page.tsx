@@ -28,7 +28,7 @@ async function ApplicationQueueContent({
       <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p>
       <h1>Demandes en attente</h1>
       <p className="v2-auth-intro">
-        Cette file est accessible au Secrétaire ou au Secrétaire adjoint lorsque sa délégation est activée. Elle permet uniquement d’enregistrer le résultat d’une décision déjà prise par l’instance compétente : ni le Secrétaire ni son adjoint ne prennent eux-mêmes la décision d’admission.
+        Cette file est accessible au Président, au Vice-président lorsqu’il exerce sa délégation, au Secrétaire ou au Secrétaire adjoint lorsque sa délégation est activée. Elle permet uniquement d’enregistrer le résultat d’une décision déjà prise par l’instance compétente : ni le Secrétaire ni son adjoint ne prennent eux-mêmes la décision d’admission.
       </p>
       {enregistre === "1" ? <p className="v2-auth-success" role="status">La décision a été enregistrée. En cas d’approbation, l’adhésion a également été créée.</p> : null}
       {erreur === "decision" ? <p className="v2-auth-error" role="alert">La décision n’a pas pu être enregistrée. Vérifiez les données et les droits du compte ; aucune décision partielle n’a été conservée.</p> : null}
@@ -44,7 +44,7 @@ async function ApplicationQueueContent({
               <div className="v2-org-card-top">
                 <div>
                   <p className="v2-eyebrow">CANDIDATURE REÇUE</p>
-                  <h2>{application.applicantEmail}</h2>
+                  <h2>{application.applicantEmail ?? "Coordonnées non partagées"}</h2>
                   <p>Déposée le {new Date(application.submittedAt).toLocaleDateString("fr-FR")}</p>
                 </div>
                 <span className="v2-org-status">En attente</span>
@@ -101,12 +101,12 @@ async function ApplicationQueueContent({
       {history.length === 0 ? <p>Aucune candidature clôturée pour le moment.</p> : <div className="v2-org-list">
         {history.map((item) => <article className="v2-org-empty" key={item.applicationId}>
           <div className="v2-org-card-top">
-            <div><p className="v2-eyebrow">CANDIDATURE CLÔTURÉE</p><h3>{item.applicantEmail}</h3>
+            <div><p className="v2-eyebrow">CANDIDATURE CLÔTURÉE</p><h3>{item.applicantEmail ?? "Coordonnées non partagées"}</h3>
               <p>Déposée le {new Date(item.submittedAt).toLocaleDateString("fr-FR")}</p></div>
             <span className="v2-org-status">{item.status === "admitted" || item.status === "approved" ? "Adhésion accordée" : item.status === "refused" ? "Refusée" : "Retirée par le candidat"}</span>
           </div>
           {item.selectedOfferLabel ? <p>Formule : {item.selectedOfferLabel}{item.selectedOfferAmountCents !== null ? ` · ${(item.selectedOfferAmountCents / 100).toLocaleString("fr-FR", { style: "currency", currency: item.selectedOfferCurrency ?? "EUR" })}` : ""}{item.selectedOfferPeriodLabel ? ` · ${item.selectedOfferPeriodLabel}` : ""}</p> : null}
-          {item.decisionOutcome ? <p>Décision du {item.decidedOn ? new Date(`${item.decidedOn}T00:00:00`).toLocaleDateString("fr-FR") : "—"} par {item.competentBody ?? "l’instance compétente"} ; enregistrée par {item.recordedByEmail ?? "un responsable habilité"}.</p> : item.withdrawnAt ? <p>Retirée le {new Date(item.withdrawnAt).toLocaleDateString("fr-FR")}.</p> : null}
+          {item.decisionOutcome ? <p>Décision du {item.decidedOn ? new Date(`${item.decidedOn}T00:00:00`).toLocaleDateString("fr-FR") : "—"} par {item.competentBody ?? "l’instance compétente"} ; enregistrée par un responsable habilité.</p> : item.withdrawnAt ? <p>Retirée le {new Date(item.withdrawnAt).toLocaleDateString("fr-FR")}.</p> : null}
         </article>)}
       </div>}
     </section>

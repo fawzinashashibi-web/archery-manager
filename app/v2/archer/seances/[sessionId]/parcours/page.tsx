@@ -8,8 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyArcherTrainingCourses } from "@/lib/v2/archer/course-service";
 import { listMyArcherTrainingSessions } from "@/lib/v2/archer/training-service";
 import ArcherTrainingCourseEditor from "./course-editor";
-import ArcherTrainingCourseDraftSidebar from "./course-draft-sidebar";
-import AddTrainingCourseButton from "./add-course-button";
 import ArcherTrainingRuleTemplateLibrary from "./rule-template-library";
 import ArcherTrainingRuleTemplateBuilder from "./rule-template-builder";
 import { listMyArcherTrainingRuleTemplates } from "@/lib/v2/archer/rule-template-service";
@@ -117,7 +115,6 @@ export default async function ArcherTrainingCoursesPage({
           <aside className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 lg:sticky lg:top-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="font-semibold">Parcours ({courses.length})</h2>
-              <AddTrainingCourseButton sessionId={sessionId}/>
             </div>
             {courses.length === 0 ? <p className="text-sm text-slate-500">Aucun parcours enregistré.</p> : (
               <ol className="space-y-2">
@@ -146,9 +143,6 @@ export default async function ArcherTrainingCoursesPage({
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs leading-5 text-slate-500">Sélectionnez un parcours pour consulter sa configuration et ses cibles dans la zone principale.</p>
             </div>
-            {!query.ajouter_cibles && query.creer_format !== "1" ? (
-              <ArcherTrainingCourseDraftSidebar initialName={editingCourse?.course_name ?? ""} initialTargetCount={editingTargets?.length ?? 0} initialReady={Boolean(editingCourse && editingTargets?.length && (editingSnapshot?.course.targetMode !== "fixed" || editingTargets.length === editingSnapshot.course.targetCount))}/>
-            ) : null}
           <div className="mt-4 border-t border-slate-200 pt-4">
               <ArcherTrainingRuleTemplateLibrary sessionId={sessionId} templates={templates} saved={query["modele-enregistre"] === "1"} deleted={query["modele-supprime"] === "1"} error={query.erreur === "bibliotheque"} />
             </div>
@@ -191,13 +185,13 @@ export default async function ArcherTrainingCoursesPage({
                 </>
               ) : !query.ajouter_cibles ? (
                 <ArcherTrainingCourseEditor
-                  key={`new-${query.nouveau ?? "default"}`}
+                  key={`new-${query.enregistre === "1" ? "saved" : "default"}`}
                   sessionId={sessionId}
                   sessionDate={session.training_date}
                   nextOrder={courses.reduce((maximum, course) => Math.max(maximum, course.course_order), 0) + 1}
                   templates={templates}
                   initialPhotoUrls={photoUrls}
-                  clearDraft={query.enregistre === "1" || Boolean(query.nouveau)}
+                  clearDraft={query.enregistre === "1"}
                 />
               ) : null}
             </div>

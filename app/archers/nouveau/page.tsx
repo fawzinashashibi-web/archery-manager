@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
@@ -35,6 +36,19 @@ type Membership = {
   id: string;
   organizationId: string;
   licenses: License[];
+};
+
+type ArchivedLicenseDraft = {
+  federationId?: string;
+  federation?: string;
+  number?: string;
+};
+
+type ArchivedMembershipDraft = {
+  club?: string;
+  organizationName?: string;
+  organizationId?: string;
+  licenses?: ArchivedLicenseDraft[];
 };
 
 type ArchiveEpisode = {
@@ -145,12 +159,12 @@ export default function NewArcherPage() {
           : []
       );
 
-      const previousMemberships = Array.isArray(draft.previousMemberships)
-        ? draft.previousMemberships
+      const previousMemberships: ArchivedMembershipDraft[] = Array.isArray(draft.previousMemberships)
+        ? draft.previousMemberships as ArchivedMembershipDraft[]
         : [];
 
       const preparedMemberships: Membership[] = previousMemberships.map(
-        (previous: any) => {
+        (previous) => {
           const previousOrganizationName =
             previous.club ||
             previous.organizationName ||
@@ -162,14 +176,14 @@ export default function NewArcherPage() {
               item.name === previousOrganizationName
           );
 
-          const previousLicenses = Array.isArray(previous.licenses)
+          const previousLicenses: ArchivedLicenseDraft[] = Array.isArray(previous.licenses)
             ? previous.licenses
             : [];
 
           return {
-            id: crypto.randomUUID(),
+            id: createUuid(),
             organizationId: organization?.id || "",
-            licenses: previousLicenses.map((license: any) => {
+            licenses: previousLicenses.map((license) => {
               const federation = federations.find(
                 (item) =>
                   item.id === license.federationId ||
@@ -178,7 +192,7 @@ export default function NewArcherPage() {
               );
 
               return {
-                id: crypto.randomUUID(),
+                id: createUuid(),
                 federationId: federation?.id || "",
                 number: license.number || "",
               };
@@ -214,7 +228,7 @@ export default function NewArcherPage() {
           previous.organizationId ||
           "";
 
-        const previousLicenses = Array.isArray(previous.licenses)
+        const previousLicenses: ArchivedLicenseDraft[] = Array.isArray(previous.licenses)
           ? previous.licenses
           : [];
 
@@ -302,7 +316,7 @@ export default function NewArcherPage() {
     setMemberships((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createUuid(),
         organizationId: "",
         licenses: [],
       },
@@ -355,7 +369,7 @@ export default function NewArcherPage() {
               licenses: [
                 ...item.licenses,
                 {
-                  id: crypto.randomUUID(),
+                  id: createUuid(),
                   federationId: availableFederation.id,
                   number: "",
                 },
@@ -440,7 +454,7 @@ export default function NewArcherPage() {
     setBows((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createUuid(),
         archerProfileId: "",
         family: "recurve",
         defaultAccessories: {},
@@ -515,7 +529,7 @@ export default function NewArcherPage() {
     setArrowSets((previous) => [
       ...previous,
       {
-        id: crypto.randomUUID(),
+        id: createUuid(),
         archerProfileId: "",
         name: `Jeu de flèches ${previous.length + 1}`,
         createdAt: now,
@@ -706,7 +720,7 @@ export default function NewArcherPage() {
     setMessage("");
 
     try {
-      const archerId = crypto.randomUUID();
+      const archerId = createUuid();
 
       const savedMemberships = memberships.map((membership) => {
         const organization = organizations.find(
@@ -955,22 +969,22 @@ export default function NewArcherPage() {
           {archiveSourceId && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-5">
               <h2 className="font-semibold text-amber-900">
-                Nouvelle fiche créée à partir d'une archive
+                Nouvelle fiche créée à partir d&#39;une archive
               </h2>
               <p className="mt-2 text-sm text-amber-800">
-                Les informations personnelles ont été reprises de l'archive.
+                Les informations personnelles ont été reprises de l&#39;archive.
                 Les anciennes adhésions et licences sont proposées à titre
                 indicatif. Chaque ancienne organisation, fédération et numéro
-                de licence doit être vérifié explicitement avant d'être repris
+                de licence doit être vérifié explicitement avant d&#39;être repris
                 dans cette nouvelle fiche. Vous pouvez aussi supprimer les
                 anciennes adhésions que vous ne souhaitez pas conserver.
-                L'archive d'origine sera conservée.
+                L&#39;archive d&#39;origine sera conservée.
               </p>
             </div>
           )}
 
           <section className={sectionClass}>
-            <h2 className="text-lg font-semibold">Identité de l'archer</h2>
+            <h2 className="text-lg font-semibold">Identité de l&#39;archer</h2>
 
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
@@ -1044,7 +1058,7 @@ export default function NewArcherPage() {
 
             <div className="mt-6">
               <label className="text-sm font-medium">
-                Photo de l'archer (facultative)
+                Photo de l&#39;archer (facultative)
               </label>
               <input
                 type="file"
@@ -1174,7 +1188,7 @@ export default function NewArcherPage() {
                             }
                           }}
                         />
-                        J'ai vérifié cette organisation et confirme sa reprise.
+                        J&#39;ai vérifié cette organisation et confirme sa reprise.
                       </label>
                     )}
 
@@ -1432,7 +1446,7 @@ export default function NewArcherPage() {
                     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label className="text-sm font-medium">
-                          Famille d'arc
+                          Famille d&#39;arc
                         </label>
                         <select
                           value={bow.family}
@@ -1495,7 +1509,7 @@ export default function NewArcherPage() {
 
                       <div>
                         <label className="text-sm font-medium">
-                          Année d'acquisition
+                          Année d&#39;acquisition
                         </label>
                         <input
                           type="number"
@@ -1616,7 +1630,7 @@ export default function NewArcherPage() {
 
                           <div>
                             <label className="text-sm font-medium">
-                              Longueur de l'arc (pouces)
+                              Longueur de l&#39;arc (pouces)
                             </label>
                             <input
                               type="number"
@@ -1803,7 +1817,7 @@ export default function NewArcherPage() {
 
                         <div>
                           <label className="text-sm font-medium">
-                            Repose-flèche / dispositif d'appui
+                            Repose-flèche / dispositif d&#39;appui
                           </label>
                           <select
                             value={restValue}
@@ -1831,7 +1845,7 @@ export default function NewArcherPage() {
                           >
                             <option value="">Non renseigné</option>
                             <option value="shelf">
-                              Table d'arc (sans repose-flèche)
+                              Table d&#39;arc (sans repose-flèche)
                             </option>
                             <option value="fixed">Repose-flèche fixe</option>
                             <option value="drop_away">

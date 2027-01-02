@@ -1,9 +1,10 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { appendArcherTrainingOpenCourseTargetsAction, saveArcherTrainingCourseAction } from "./actions";
-import { buildTrainingCourseSnapshot, getTrainingPresetScoringZones, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
+import { buildTrainingCourseSnapshot, type TrainingCourseRegulation, type TrainingCourseRulePreset, type TrainingCourseTargetDraft } from "@/lib/v2/archer/training-course-draft";
 import type { ArcherTrainingRuleTemplate } from "@/lib/v2/archer/rule-template-service";
 import type { ActivityRulesetSnapshot } from "@/lib/models";
 
@@ -32,10 +33,10 @@ export default function ArcherTrainingCourseEditor({
   appendCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetCount: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset; rulesetTemplateSnapshot?: ActivityRulesetSnapshot; shootingFormatId?: string; scoringCategoryId?: string };
   editCourse?: { id: string; snapshotCourseId: string; courseName: string; courseDescription?: string; courseOrder: number; targetMode: "fixed" | "open"; targetCount?: number; regulation: TrainingCourseRegulation; preset: TrainingCourseRulePreset | ""; rulesetTemplateSnapshot: ActivityRulesetSnapshot; shootingFormatId: string; scoringCategoryId?: string; targets: TrainingCourseTargetDraft[] };
 }) {
-  const [courseId] = useState(() => editCourse?.snapshotCourseId ?? appendCourse?.snapshotCourseId ?? crypto.randomUUID());
+  const [courseId] = useState(() => editCourse?.snapshotCourseId ?? appendCourse?.snapshotCourseId ?? createUuid());
   const [selectedTemplateId, setSelectedTemplateId] = useState(editCourse ? "__edit__" : appendCourse?.rulesetTemplateSnapshot ? "__append__" : "");
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
-  const activeTemplateSnapshot = editCourse?.rulesetTemplateSnapshot ?? appendCourse?.rulesetTemplateSnapshot ?? selectedTemplate?.configuration_snapshot;
+  const activeTemplateSnapshot = appendCourse?.rulesetTemplateSnapshot ?? (selectedTemplateId === "__edit__" ? editCourse?.rulesetTemplateSnapshot : selectedTemplate?.configuration_snapshot);
   const [selectedFormatId, setSelectedFormatId] = useState(editCourse?.shootingFormatId ?? appendCourse?.shootingFormatId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.shootingFormats?.[0]?.id ?? "");
   const [selectedCategoryId, setSelectedCategoryId] = useState(editCourse?.scoringCategoryId ?? appendCourse?.scoringCategoryId ?? appendCourse?.rulesetTemplateSnapshot?.configuration.categories?.[0]?.id ?? "");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>(initialPhotoUrls ?? {});
@@ -45,23 +46,18 @@ export default function ArcherTrainingCourseEditor({
   const [courseDescription, setCourseDescription] = useState(editCourse?.courseDescription ?? appendCourse?.courseDescription ?? "");
   const [regulation, setRegulation] = useState<TrainingCourseRegulation | "">(editCourse?.regulation ?? appendCourse?.regulation ?? "");
   const [preset, setPreset] = useState<TrainingCourseRulePreset | "">(editCourse?.preset ?? appendCourse?.preset ?? "");
-  const [rulesValidated, setRulesValidated] = useState(Boolean(editCourse || appendCourse));
   const rulesReady = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
-  const [courseStarted, setCourseStarted] = useState(Boolean(editCourse || appendCourse));
-  const [targetMode, setTargetMode] = useState<"fixed" | "open">(editCourse?.targetMode ?? (appendCourse ? "open" : "fixed"));
+  const [courseStarted, setCourseStarted] = useState(Boolean(appendCourse || editCourse));
+  const [targetMode, setTargetMode] = useState<"fixed" | "open">(editCourse?.targetMode ?? "open");
   const [targetCount, setTargetCount] = useState(editCourse?.targetCount ? String(editCourse.targetCount) : "");
-  const [targetInsertAt, setTargetInsertAt] = useState("");
   const [targets, setTargets] = useState<TrainingCourseTargetDraft[]>(editCourse?.targets ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [draftReady, setDraftReady] = useState(false);
+  const [draftReady, setDraftReady] = useState(Boolean(appendCourse || editCourse));
   const draftKey = "archery-manager:training-course-draft:" + sessionId;
 
   useEffect(() => {
-    if (appendCourse || editCourse) {
-      setDraftReady(true);
-      return;
-    }
+    if (appendCourse || editCourse) return;
     try {
       if (clearDraft) {
         window.localStorage.removeItem(draftKey);
@@ -69,6 +65,8 @@ export default function ArcherTrainingCourseEditor({
         const raw = window.localStorage.getItem(draftKey);
         if (raw) {
           const draft = JSON.parse(raw) as Record<string, unknown>;
+          // Restoring a saved browser draft intentionally hydrates several related form states.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           if (typeof draft.courseName === "string") setCourseName(draft.courseName);
           if (typeof draft.courseDescription === "string") setCourseDescription(draft.courseDescription);
           if (draft.regulation === "" || draft.regulation === "amical" || draft.regulation === "fed-fftl" || draft.regulation === "fed-ffta") setRegulation(draft.regulation);
@@ -78,9 +76,7 @@ export default function ArcherTrainingCourseEditor({
           if (typeof draft.selectedCategoryId === "string") setSelectedCategoryId(draft.selectedCategoryId);
           if (draft.targetMode === "fixed" || draft.targetMode === "open") setTargetMode(draft.targetMode);
           if (typeof draft.targetCount === "string") setTargetCount(draft.targetCount);
-          if (typeof draft.targetInsertAt === "string") setTargetInsertAt(draft.targetInsertAt);
           if (typeof draft.courseStarted === "boolean") setCourseStarted(draft.courseStarted);
-          if (typeof draft.rulesValidated === "boolean") setRulesValidated(draft.rulesValidated);
           if (Array.isArray(draft.targets)) setTargets(draft.targets as TrainingCourseTargetDraft[]);
           if (Array.isArray(draft.pendingPhotoDeletions)) setPendingPhotoDeletions(draft.pendingPhotoDeletions.filter((item): item is string => typeof item === "string"));
           if (draft.selectedPhotoNames && typeof draft.selectedPhotoNames === "object") setSelectedPhotoNames(draft.selectedPhotoNames as Record<string, string>);
@@ -89,6 +85,7 @@ export default function ArcherTrainingCourseEditor({
     } catch {
       window.localStorage.removeItem(draftKey);
     }
+    // Draft hydration is complete; subsequent edits may now be persisted.
     setDraftReady(true);
   }, [appendCourse, editCourse, clearDraft, draftKey]);
 
@@ -98,25 +95,27 @@ export default function ArcherTrainingCourseEditor({
       window.localStorage.setItem(draftKey, JSON.stringify({
         courseName, courseDescription, regulation, preset, selectedTemplateId,
         selectedFormatId, selectedCategoryId, targetMode, targetCount,
-        targetInsertAt, courseStarted, rulesValidated, targets,
+        courseStarted, targets,
         pendingPhotoDeletions, selectedPhotoNames,
       }));
     } catch {
+      // Report a local-storage write failure from this persistence effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Le brouillon n’a pas pu être conservé dans ce navigateur (espace de stockage indisponible).");
     }
-  }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, targetInsertAt, courseStarted, rulesValidated, targets, pendingPhotoDeletions, selectedPhotoNames]);
+  }, [draftReady, appendCourse, editCourse, clearDraft, draftKey, courseName, courseDescription, regulation, preset, selectedTemplateId, selectedFormatId, selectedCategoryId, targetMode, targetCount, courseStarted, targets, pendingPhotoDeletions, selectedPhotoNames]);
 
   useEffect(() => {
     const fixedCountValid = targetMode !== "fixed" || (Boolean(targetCount) && Number(targetCount) >= 1 && targets.length === Number(targetCount));
     const formatValid = Boolean(regulation && (activeTemplateSnapshot ? selectedFormatId : preset));
     // An existing course (including a freshly duplicated one) must always expose
     // the validation action. The save action still performs the full snapshot validation.
-    const ready = Boolean(editCourse) || (!appendCourse && !saving && Boolean(courseName.trim()) && formatValid && rulesValidated
-      && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid);
+    const ready = !appendCourse && !saving && Boolean(courseName.trim()) && formatValid
+      && targets.length > 0 && targets.every((target) => target.validated) && fixedCountValid;
     window.dispatchEvent(new CustomEvent("archery-manager:course-draft-update", {
       detail: { name: courseName, targetCount: targets.length, ready },
     }));
-  }, [courseName, targets, regulation, activeTemplateSnapshot, selectedFormatId, preset, rulesValidated, targetMode, targetCount, saving, appendCourse]);
+  }, [courseName, targets, regulation, activeTemplateSnapshot, selectedFormatId, preset, targetMode, targetCount, saving, appendCourse, editCourse]);
 
   async function uploadPhoto(file: File | undefined, targetIndex: number, componentIndex?: number) {
     if (!file) return;
@@ -132,7 +131,7 @@ export default function ArcherTrainingCourseEditor({
       const auth = await supabase.auth.getUser();
       if (auth.error || !auth.data.user) throw new Error("Votre session a expiré. Reconnectez-vous.");
       const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-      const path = auth.data.user.id + "/" + sessionId + "/" + courseId + "/" + crypto.randomUUID() + "." + extension;
+      const path = auth.data.user.id + "/" + sessionId + "/" + courseId + "/" + createUuid() + "." + extension;
       const uploaded = await supabase.storage.from("archer-training-target-photos").upload(path, file, { contentType: file.type, upsert: false });
       if (uploaded.error) throw new Error(uploaded.error.message);
       uploadedPath = path;
@@ -193,46 +192,74 @@ export default function ArcherTrainingCourseEditor({
     updateTarget(index, { validated: true });
     setError("");
   }
-  function addTarget() {
+  function createBlankTarget(previous?: TrainingCourseTargetDraft): TrainingCourseTargetDraft {
     const targetType = activeTemplateSnapshot?.configuration.targetTypes?.find((type) => activeTemplateSnapshot.configuration.targetConfigurations?.some((configuration) => configuration.targetTypeId === type.id));
     const targetConfiguration = activeTemplateSnapshot?.configuration.targetConfigurations?.find((item) => item.targetTypeId === targetType?.id);
+    return previous ? {
+      name: "", validated: false, category: undefined, distanceYards: undefined,
+      targetTypeId: previous.targetTypeId ?? targetType?.id,
+      targetConfigurationId: previous.targetConfigurationId ?? targetConfiguration?.id,
+      kind: previous.kind, compositeType: previous.compositeType ?? "herd",
+      positionCodes: [...previous.positionCodes], arrowsAllowed: "",
+      stopAfterScoringHit: "", scoreAggregation: "", spotCountingEnabled: "",
+      maxSpotsPerComponent: "",
+      components: previous.kind === "composite"
+        ? (previous.components.length ? previous.components : [{ name: "", positionCode: previous.positionCodes[0] ?? "A", arrowsAllowed: "" }]).map((component) => ({ name: "", positionCode: component.positionCode, arrowsAllowed: "" }))
+        : [],
+    } : {
+      name: "", validated: false, category: undefined, distanceYards: undefined,
+      targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id,
+      kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "",
+      scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "",
+      components: [], compositeType: "herd",
+    };
+  }
+  function addTarget() {
     setTargets((current) => {
       if (targetMode === "fixed" && current.length >= Number(targetCount)) return current;
-      const next = [...current];
-      const requestedRank = Number(targetInsertAt);
-      const insertionIndex = targetInsertAt.trim() && Number.isInteger(requestedRank)
-        ? Math.max(0, Math.min(next.length, requestedRank - 1))
-        : next.length;
-      const previous = next[insertionIndex - 1] ?? next[next.length - 1];
-      const blankTarget: TrainingCourseTargetDraft = previous ? {
-        name: "",
-        validated: false,
-        category: undefined,
-        distanceYards: undefined,
-        targetTypeId: previous.targetTypeId ?? targetType?.id,
-        targetConfigurationId: previous.targetConfigurationId ?? targetConfiguration?.id,
-        kind: previous.kind,
-        compositeType: previous.compositeType ?? "herd",
-        positionCodes: [...previous.positionCodes],
-        arrowsAllowed: "",
-        stopAfterScoringHit: "",
-        scoreAggregation: "",
-        spotCountingEnabled: "",
-        maxSpotsPerComponent: "",
-        components: previous.kind === "composite"
-          ? (previous.components.length ? previous.components : [{ name: "", positionCode: previous.positionCodes[0] ?? "A", arrowsAllowed: "" }]).map((component) => ({ name: "", positionCode: component.positionCode, arrowsAllowed: "" }))
-          : [],
-      } : {
-        name: "", validated: false, category: undefined, distanceYards: undefined,
-        targetTypeId: targetType?.id, targetConfigurationId: targetConfiguration?.id,
-        kind: "simple", positionCodes: ["A"], arrowsAllowed: "", stopAfterScoringHit: "",
-        scoreAggregation: "", spotCountingEnabled: "", maxSpotsPerComponent: "",
-        components: [], compositeType: "herd",
-      };
-      next.splice(insertionIndex, 0, blankTarget);
-      setTargetInsertAt("");
-      return next;
+      return [...current, createBlankTarget(current[current.length - 1])];
     });
+  }
+  function startOrUpdateCourse() {
+    if (!courseName.trim() || !regulation || (!activeTemplateSnapshot && !preset)) {
+      setError("Renseignez le nom, le règlement et le format de tir avant de continuer.");
+      return;
+    }
+    if (targetMode === "fixed") {
+      const count = Number(targetCount);
+      if (!Number.isInteger(count) || count < 1 || count > 1000) {
+        setError("Indiquez un nombre de cibles prévu compris entre 1 et 1 000.");
+        return;
+      }
+      synchronizeFixedTargetCount(targetCount);
+    }
+    setCourseStarted(true);
+    setError("");
+  }
+
+  function synchronizeFixedTargetCount(rawCount: string) {
+    const count = Number(rawCount);
+    if (!Number.isInteger(count) || count < 1 || count > 1000) return;
+    if (targets.length > count) {
+      const removedTargets = targets.slice(count);
+      const removedPaths = removedTargets.flatMap((target) => [target.photoPath, ...target.components.map((component) => component.photoPath)])
+        .filter((value): value is string => Boolean(value));
+      if (removedPaths.length) {
+        setPendingPhotoDeletions((current) => [...new Set([...current, ...removedPaths])]);
+        setPhotoUrls((current) => {
+          const next = { ...current };
+          removedPaths.forEach((photoPath) => delete next[photoPath]);
+          return next;
+        });
+      }
+      setTargets((current) => current.slice(0, count));
+    } else if (targets.length < count) {
+      setTargets((current) => {
+        const next = [...current];
+        while (next.length < count) next.push(createBlankTarget(next[next.length - 1]));
+        return next;
+      });
+    }
   }
   function moveTarget(index: number, direction: -1 | 1) {
     setTargets((current) => {
@@ -253,7 +280,7 @@ export default function ArcherTrainingCourseEditor({
       photoPath: undefined,
       components: target.components.map((component) => ({ ...component, photoPath: undefined })),
     };
-    setTargets((current) => [...current.slice(0, index + 1), duplicate, ...current.slice(index + 1)]);
+    setTargets((current) => [...current, duplicate]);
   }
   async function removeTarget(index: number) {
     const target = targets[index];
@@ -387,25 +414,30 @@ export default function ArcherTrainingCourseEditor({
           <input type="number" min={1} max={1000} required value={targetCount} onChange={(event) => setTargetCount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2"/>
         </label> : <p className="self-center text-sm text-slate-600">Le nombre de cibles réellement utilisé sera validé à la fin de l’activité.</p>}
       </section> : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Parcours Open · {appendCourse?.targetCount} cible(s) déjà configurée(s). Le règlement et le format validés restent inchangés.</p>}
-      {!appendCourse ? <div className="flex justify-start">
-        <button type="button" onClick={() => setCourseStarted(true)} disabled={!courseName.trim() || (targetMode === "fixed" && (!targetCount || Number(targetCount) < 1))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter le parcours</button>
-      </div> : null}
-      {courseStarted ? <>
       {!appendCourse ? <section className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
         <h3 className="font-semibold sm:col-span-2">Règlement et format du parcours</h3>
         <label className="block min-w-0 space-y-1 text-sm font-medium">
           Règlement
-          <select required disabled={Boolean(editCourse)} value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setRulesValidated(false); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+          <select required value={regulation} onChange={(event) => { setRegulation(event.target.value as TrainingCourseRegulation | ""); setPreset(""); setSelectedTemplateId(""); setSelectedFormatId(""); setSelectedCategoryId(""); setTargets((current) => current.map((target) => ({ ...target, validated: false }))); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un règlement…</option>
             <option value="amical">Amical</option>
             <option value="fed-fftl">Fédération Française de Tir Libre (FFTL)</option>
-            <option value="fed-ffta">Fédération Française de Tir à l'Arc (FFTA)</option>
+            <option value="fed-ffta">Fédération Française de Tir à l&apos;Arc (FFTA)</option>
           </select>
         </label>
         <label className="block space-y-1 text-sm font-medium">
           Format de tir
-          <select required disabled={!regulation || Boolean(editCourse)} value={activeTemplateSnapshot ? "custom:" + selectedTemplateId : preset} onChange={(event) => {
+          <select required disabled={!regulation} value={activeTemplateSnapshot ? "custom:" + selectedTemplateId : preset} onChange={(event) => {
             const value = event.target.value;
+            if (value === "custom:__edit__" && editCourse) {
+              setSelectedTemplateId("__edit__");
+              setRegulation(editCourse.regulation);
+              setSelectedFormatId(editCourse.shootingFormatId);
+              setSelectedCategoryId(editCourse.scoringCategoryId ?? "");
+              setPreset("");
+              setTargets((current) => current.map((target) => ({ ...target, validated: false })));
+              return;
+            }
             if (value.startsWith("custom:")) {
               const template = templates.find((item) => item.id === value.slice(7));
               if (!template) return;
@@ -415,13 +447,14 @@ export default function ArcherTrainingCourseEditor({
               setSelectedFormatId(format?.id ?? "");
               setSelectedCategoryId(template.configuration_snapshot.configuration.categories?.[0]?.id ?? "");
               setPreset("");
+              setTargets((current) => current.map((target) => ({ ...target, validated: false })));
             } else {
               setSelectedTemplateId("");
               setSelectedFormatId("");
               setSelectedCategoryId("");
               setPreset(value as TrainingCourseRulePreset | "");
+              setTargets((current) => current.map((target) => ({ ...target, validated: false })));
             }
-            setRulesValidated(false);
           }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">Choisir un format…</option>
             {editCourse ? <option value="custom:__edit__">Configuration enregistrée</option> : null}
@@ -437,21 +470,19 @@ export default function ArcherTrainingCourseEditor({
           <span className="block text-xs font-normal text-slate-500">{activeTemplateSnapshot ? "Format Free Format personnel : ses paramètres enregistrés sont repris comme base indépendante." : PRESETS.find((item) => item.value === preset)?.note ?? "Choisissez d'abord le règlement, puis le format de tir."}</span>
         </label>
       </section> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        {!appendCourse ? <button type="button" disabled={!regulation || !(activeTemplateSnapshot ? selectedFormatId : preset)} onClick={() => { setRulesValidated(true); }} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Valider règle de tir</button> : null}
-        {rulesValidated ? <span role="status" className="text-sm font-medium text-emerald-700">Règlement et format validés pour ce parcours.</span> : <span className="text-sm text-slate-500">Validez le règlement et le format avant de composer le parcours.</span>}
-      </div>
+      {!appendCourse ? <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={startOrUpdateCourse} disabled={!courseName.trim() || !regulation || !(activeTemplateSnapshot ? selectedFormatId : preset) || (targetMode === "fixed" && (!targetCount || !Number.isInteger(Number(targetCount)) || Number(targetCount) < 1 || Number(targetCount) > 1000))} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Ajouter/Modifier le parcours</button>
+      </div> : null}
+      {!appendCourse && courseStarted ? <p role="status" className="text-sm font-medium text-emerald-700">Configuration prête. Vous pouvez encore la modifier avec « Ajouter/Modifier le parcours ». Définissez les cibles, puis utilisez « Valider le parcours » pour enregistrer définitivement ce parcours.</p> : null}
+      {appendCourse || courseStarted ? <>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Cibles · {targets.length} renseignée(s) {targetMode === "fixed" ? `/ ${targetCount} prévues` : "· nombre non défini"}</h3>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="block space-y-1 text-xs font-medium text-slate-600">Insérer au rang
-              <input type="number" min="1" max={targets.length + 1} value={targetInsertAt} onChange={(event) => setTargetInsertAt(event.target.value)} placeholder={String(targets.length + 1)} className="w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm" />
-            </label>
-            <button type="button" onClick={addTarget} disabled={!rulesReady || (targetMode === "fixed" && targets.length >= Number(targetCount))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Ajouter une cible</button>
+            <button type="button" onClick={addTarget} disabled={!rulesReady || targetMode === "fixed"} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Ajouter une cible</button>
           </div>
         </div>
-        {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">Ajoutez les cibles de ce parcours. Les numéros seront attribués dans leur ordre.</p>}
+        {targets.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-slate-500">{targetMode === "fixed" ? "Les cibles seront créées automatiquement lorsque vous ajouterez ou modifierez le parcours." : "Ajoutez les cibles une par une. Vous pourrez valider le parcours dès que les cibles souhaitées seront renseignées."}</p>}
         {targets.map((target, index) => (
           <article key={index} className="space-y-3 rounded-lg border border-slate-200 p-3">
             <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-2 sm:px-3">
@@ -547,11 +578,13 @@ export default function ArcherTrainingCourseEditor({
         Les règles et le barème sont figés dans le parcours enregistré. Ils ne remplacent pas un règlement fédéral officiel, daté et applicable à une compétition.
       </div>
       {appendCourse ? (
-        <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || !rulesValidated || targets.length === 0 || targets.some((target) => !target.validated)} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="submit" disabled={saving || !regulation || (!activeTemplateSnapshot && !preset) || targets.length === 0 || targets.some((target) => !target.validated)} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
           {saving ? "Enregistrement…" : "Ajouter ces cibles au parcours"}
         </button>
       ) : (
-        <p className="text-sm text-slate-600">Lorsque toutes les cibles seront validées, utilisez le bouton « Valider le parcours » dans la colonne de gauche.</p>
+        <button type="submit" disabled={saving || !rulesReady || !courseName.trim() || targets.length === 0 || targets.some((target) => !target.validated) || (targetMode === "fixed" && (!targetCount || targets.length !== Number(targetCount)))} className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+          {saving ? "Enregistrement…" : "Valider le parcours"}
+        </button>
       )}
       </> : null}
     </form>

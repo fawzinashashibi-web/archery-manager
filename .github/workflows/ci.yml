@@ -141,6 +141,5 @@ jobs:
           app/auth/callback/route.ts
       - name: Production build
         run: npm run build
-      - name: Full repository ESLint diagnostic (existing backlog)
+      - name: Full repository ESLint check
         run: npm run lint
-        continue-on-error: true

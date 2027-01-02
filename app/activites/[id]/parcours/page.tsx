@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -14,7 +15,7 @@ import { federations } from "@/lib/data/references";
 
 const emptyCourseData: ActivityCourseData = { courses: [], targets: [], components: [], positions: [], componentPositions: [], shootingConfigurations: [], snapshots: [], rulesetSnapshots: [] };
 const emptyRules: RulesetData = { rulesets: [], categories: [], equipmentRules: [], scoringRules: [], shootingFormats: [], targetTypes: [], targetConfigurations: [], targetZones: [] };
-const newId = () => crypto.randomUUID();
+const newId = () => createUuid();
 const stamp = () => new Date().toISOString();
 
 function Button({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -107,7 +108,6 @@ function ActivityCoursesContent() {
   const targets = useMemo(() => course ? data.targets.filter((item) => item.courseId === course.id).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true })) : [], [data.targets, course]);
   const selectedRuleset = references.rulesets.find((item) => item.id === courseRulesetId);
   const activeCategories = references.categories.filter((item) => item.rulesetId === courseRulesetId && item.isActive);
-  const activeRulesets = references.rulesets.filter((item) => item.status === "active" || item.id === course?.rulesetId);
   const availableFormats = references.shootingFormats.filter((format) => {
     if (!format.isActive && format.id !== course?.shootingFormatId) return false;
     const owner = references.rulesets.find((item) => item.id === format.rulesetId);

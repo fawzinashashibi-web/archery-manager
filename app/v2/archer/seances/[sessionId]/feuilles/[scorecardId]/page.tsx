@@ -44,6 +44,9 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
    const allowedZones=selectTrainingScoreZones(ruleset.targetZones,lane.targetTypeId,format,snapshot.rulesetSnapshot?.rulesetName)
     .filter(zone=>typeof zone.id==="string");
    const scoringRules=ruleset.scoringRules.filter(rule=>rule.result==="hit");
+   const targetScoringConfiguration=target.shootingConfigurations.find(item=>item.configuration.shootingFormatId===shootingFormatId)?.configuration;
+   const spotCountingEnabled=targetScoringConfiguration?.spotCounting?.enabled??true;
+   const maxSpotsPerLane=targetScoringConfiguration?.spotCounting?.maxPerComponent??format.spotCounting?.maxPerComponent;
    const zones=allowedZones.map(zone=>({
     id:zone.id!,code:zone.code,name:zone.name,isSpot:Boolean(zone.isSpot)||zone.code.toUpperCase()==="SPOT",
     pointsByShot:Array.from({length:lane.arrowsAllowed},(_,index)=>{
@@ -54,7 +57,7 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
    return{targetId:target.target.id,targetNumber:Number(target.target.number),targetName:target.target.name||`Cible ${target.target.number}`,photoUrl:photoUrls[component?.component.photoPath??target.target.photoPath??""]||undefined,
     componentId:lane.componentId??"",positionId:lane.positionId??"",
     label:component?.component.name??"Cible simple",
-    arrowsAllowed:lane.arrowsAllowed,scoreAggregation:target.shootingConfigurations.find(item=>item.configuration.shootingFormatId===shootingFormatId)?.configuration.scoreAggregation??format.scoreAggregation??"sum",isAnimalRound:scoreFormatKind==="animal_round",isTwoShoot:scoreFormatKind==="two_shoot",zones,
+    arrowsAllowed:lane.arrowsAllowed,scoreAggregation:targetScoringConfiguration?.scoreAggregation??format.scoreAggregation??"sum",spotCountingEnabled,maxSpotsPerLane,isAnimalRound:scoreFormatKind==="animal_round",isTwoShoot:scoreFormatKind==="two_shoot",zones,
     arrows:Array.from({length:lane.arrowsAllowed},(_,index)=>{const shotNumber=index+1;const mark=arrows.find(item=>item.target_id===lane.targetId&&(item.target_component_id??"")===(lane.componentId??"")&&(item.target_position_id??"")===(lane.positionId??"")&&item.shot_number===shotNumber);return{shotNumber,sequenceNumber:resolveSequenceArrowNumber(targetLanes,laneIndex,shotNumber),result:mark?.result??"",hitZoneId:mark?.hit_zone_id??"",isSpot:mark?.is_spot??false};})
    };
   });
@@ -64,7 +67,11 @@ export default async function Page({params,searchParams}:{params:Promise<{sessio
  return <main className="v2-shell v2-auth-shell scorecard-print-root"><section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand scorecard-back-link" href={`/v2/archer/seances/${sessionId}/feuilles-de-marque`}>← Retour aux feuilles de marque</Link>
   <ScorecardPrintActions/>
-  <div className="scorecard-screen-only"><TrainingScorecardHeader sessionTitle={session.title} trainingDate={session.training_date} plannedStartAt={session.planned_start_at} plannedEndAt={session.planned_end_at} location={session.location} courseName={course.course_name} participantName={`${sheet.participant_first_name} ${sheet.participant_last_name}`}/></div>
+  <TrainingScorecardHeader sessionTitle={session.title} trainingDate={session.training_date} plannedStartAt={session.planned_start_at} plannedEndAt={session.planned_end_at} location={session.location} courseName={course.course_name} participantName={`${sheet.participant_first_name} ${sheet.participant_last_name}`}/>
+  <section className="scorecard-print-only mb-2 rounded border border-slate-300 p-2 text-sm" aria-label="Catégorie et caractéristiques du tir">
+   <p><strong>Catégorie de tir :</strong> {ruleset.categories?.find(item=>item.id===snapshot.course.scoringCategoryId)?.name ?? "Non renseignée"}</p>
+   <p><strong>Type d’arc :</strong> {sheet.bow_type==="compound"?"Compound":sheet.bow_type==="recurve"?"Recurve":sheet.bow_type==="longbow"?"Longbow":sheet.bow_type==="historical_bow"?"Historical Bow":"Non renseigné"} · <strong>Viseur :</strong> {sheet.sight_used===null?"Non renseigné":sheet.sight_used?"Avec viseur":"Sans viseur"}</p>
+  </section>
   <section className="v2-org-card mb-5 scorecard-screen-only">
    <h2 className="font-semibold">Caractéristiques du tir</h2>
    {sheet.equipment_confirmed_at ? <p className="mt-2 text-sm">Type d’arc : <strong>{sheet.bow_type==="compound"?"Compound":sheet.bow_type==="recurve"?"Recurve":sheet.bow_type==="longbow"?"Longbow":sheet.bow_type==="historical_bow"?"Historical Bow":"Non précisé"}</strong> · Viseur : <strong>{sheet.sight_used===null?"Non précisé":sheet.sight_used?"Avec viseur":"Sans viseur"}</strong></p>

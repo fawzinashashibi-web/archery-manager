@@ -4,26 +4,22 @@ import { requireCurrentAccount } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { canEndOrganizationMembership, listOrganizationMembersForPresident } from "@/lib/v2/organizations/member-admin-service";
 import { listOrganizationMembershipHistory } from "@/lib/v2/organizations/membership-history-service";
-import { getOrganizationMemberPrivateProfile } from "@/lib/v2/organizations/member-private-profile-service";
 import { endOrganizationMembershipByPresidentAction, resignFromOrganizationAction } from "./actions";
 import { getParisDateInputValue } from "@/lib/v2/organizations/date-utils";
-async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string }> }) {
+import { LocalOrganizationMemberRecords } from "./local-member-records";
+async function MembersContent({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; local?: string; q?: string; depuis?: string; jusqua?: string }> }) {
   await requireCurrentAccount();
   const { organizationId } = await params;
-  const { erreur, retire } = await searchParams;
+  const { erreur, retire, local, q = "", depuis = "", jusqua = "" } = await searchParams;
   const supabase = await createClient();
   const members = await listOrganizationMembersForPresident(supabase, organizationId);
-  const memberProfiles = await Promise.all(members.map(async (member) => {
-    const profile = await getOrganizationMemberPrivateProfile(supabase, organizationId, member.accountId);
-    const { data: signedPhoto } = profile.profilePhotoPath
-      ? await supabase.storage.from("archer-profile-photos").createSignedUrl(profile.profilePhotoPath, 300)
-      : { data: null };
-    return {
-      membershipId: member.membershipId,
-      profile: { ...profile, profilePhotoUrl: signedPhoto?.signedUrl ?? null },
-    };
-  }));
-  const profileByMembership = new Map(memberProfiles.map((item) => [item.membershipId, item.profile]));
+  const normalizedQuery = q.trim().toLocaleLowerCase("fr-FR");
+  const filteredMembers = members.filter((member) => {
+    const searchable = (member.email ?? member.accountId).toLocaleLowerCase("fr-FR");
+    return (!normalizedQuery || searchable.includes(normalizedQuery)) &&
+      (!depuis || member.joinedOn >= depuis) &&
+      (!jusqua || member.joinedOn <= jusqua);
+  });
   const history = await listOrganizationMembershipHistory(supabase, organizationId);
   const canEndMemberships = await canEndOrganizationMembership(supabase, organizationId);
   const currentMembership = members.find((member) => member.isCurrentAccount);
@@ -33,6 +29,7 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     <p className="v2-eyebrow">GESTION DES ADHÉSIONS</p><h1>Membres de l’Organisation</h1>
     <p className="v2-auth-intro">Le Président, ou le Vice-président pendant une délégation présidentielle active, peut mettre fin à l’adhésion d’un autre membre. Le Secrétaire et le Secrétaire adjoint lorsque sa délégation est activée disposent d’un accès en consultation à cette liste, sans pouvoir de révocation. La clôture administrative ne remplace pas la démission personnelle.</p>
     {retire === "1" ? <p className="v2-auth-success" role="status">L’adhésion a été clôturée et son historique conservé.</p> : null}
+    <LocalOrganizationMemberRecords organizationId={organizationId} notice={local} query={q} fromDate={depuis} toDate={jusqua} />
     {erreur ? <p className="v2-auth-error" role="alert">{erreur === "demission" ? "La démission n’a pas pu être enregistrée. Vérifiez la date et vos responsabilités en cours." : "La clôture a été refusée. Vérifiez le motif, vos droits et le maintien de deux responsables distincts pour une Organisation vérifiée."}</p> : null}
     {currentMembership ? <article className="v2-org-card">
       <h2>Quitter cette Organisation</h2>
@@ -48,33 +45,23 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
         <button type="submit" className="v2-auth-secondary">Confirmer ma démission</button>
       </form>
     </article> : null}
-    {members.length === 0 ? <div className="v2-org-empty"><h2>Aucun membre actif</h2></div> : <div className="v2-org-list">
-      {members.map((member) => <article className="v2-org-card" key={member.membershipId}>
+    <form method="get" className="v2-members-filters" role="search">
+      <label htmlFor="members-search">Rechercher dans les adhérents</label>
+      <input id="members-search" name="q" type="search" defaultValue={q} placeholder="E-mail partagé ou identifiant (comptes Archer) ; nom, prénom ou téléphone (fiches locales)"/>
+      <label htmlFor="members-from">Adhésion depuis</label>
+      <input id="members-from" name="depuis" type="date" defaultValue={depuis}/>
+      <label htmlFor="members-to">Adhésion jusqu’au</label>
+      <input id="members-to" name="jusqua" type="date" defaultValue={jusqua}/>
+      <div className="v2-members-filter-actions">
+        <button type="submit" className="v2-org-edit-link">Filtrer</button>
+        <Link className="v2-auth-brand" href={`/v2/organisations/${organizationId}/membres`}>Réinitialiser</Link>
+      </div>
+    </form>
+    <p className="v2-members-count" aria-live="polite">{filteredMembers.length} adhérent(s) avec compte Archer affiché(s) sur {members.length}. La recherche par e-mail ou identifiant s’applique aux comptes Archer ; la recherche par nom, prénom, e-mail ou téléphone s’applique aux fiches locales. Les dates filtrent également les périodes locales et leur historique.</p>
+    {filteredMembers.length === 0 ? <div className="v2-org-empty"><h2>{members.length === 0 ? "Aucun membre actif" : "Aucun résultat"}</h2><p>{members.length === 0 ? "Les adhérents actifs apparaîtront ici." : "Aucun adhérent ne correspond à ces critères."}</p></div> : <div className="v2-org-list">
+      {filteredMembers.map((member) => <article className="v2-org-card" key={member.membershipId}>
         <div className="v2-org-card-top"><div><p className="v2-eyebrow">MEMBRE ACTIF</p><h2>{member.email ?? member.accountId}</h2><p>Adhérent depuis le {new Date(member.joinedOn + "T00:00:00").toLocaleDateString("fr-FR")}</p>
-          {(() => {
-            const profile = profileByMembership.get(member.membershipId);
-            if (!profile) return null;
-            const birthDate = profile.dateOfBirth ? new Date(profile.dateOfBirth + "T00:00:00") : null;
-            const todayDate = new Date();
-            let age = birthDate ? todayDate.getFullYear() - birthDate.getFullYear() : null;
-            if (birthDate && (todayDate.getMonth() < birthDate.getMonth() ||
-              (todayDate.getMonth() === birthDate.getMonth() && todayDate.getDate() < birthDate.getDate()))) age = (age ?? 0) - 1;
-            return <div className="v2-org-empty">
-              <h3>Informations privées réservées à l’Organisation</h3>
-              <p><strong>E-mail :</strong> {profile.email ?? "Non renseigné"}</p>
-              <p><strong>Date de naissance :</strong> {birthDate ? birthDate.toLocaleDateString("fr-FR") + (age !== null ? " · " + age + " ans" : "") : "Non renseignée"}</p>
-              <p><strong>Photo de profil :</strong> {profile.profilePhotoPath ? "Photo enregistrée" : "Non renseignée"}</p>
-              {profile.profilePhotoUrl ? <img src={profile.profilePhotoUrl} alt="Photo de profil du membre" width={144} height={144} className="rounded-lg object-cover" /> : null}
-              <h4>Licences fédérales</h4>
-              {profile.federationLicenses.length === 0 ? <p>Aucune licence fédérale renseignée.</p> : <ul>
-                {profile.federationLicenses.map((license, index) => <li key={index}>
-                  {license.federationName} : {license.licenseNumber}
-                  {license.season ? " · Saison " + license.season : ""}
-                  {license.status !== "active" ? " · " + (license.status === "expired" ? "Expirée" : "Inactive") : ""}
-                </li>)}
-              </ul>}
-            </div>;
-          })()}
+          <p>{member.email ? "Adresse e-mail partagée avec cette Organisation." : "Coordonnées non partagées par le membre."}</p>
         </div>
           {member.isCurrentAccount ? <span className="v2-org-status">Votre adhésion</span> : null}</div>
         {member.isCurrentAccount ? <p className="v2-auth-legal">Votre propre départ s’effectue depuis la démarche de démission personnelle ci-dessus.</p> : canEndMemberships ? <form action={endOrganizationMembershipByPresidentAction} className="v2-auth-form">
@@ -119,6 +106,6 @@ async function MembersContent({ params, searchParams }: { params: Promise<{ orga
     <Link className="v2-auth-brand" href="/v2/organisations">← Retour aux Organisations</Link>
   </section>;
 }
-export default function OrganizationMembersPage({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string }> }) {
+export default function OrganizationMembersPage({ params, searchParams }: { params: Promise<{ organizationId: string }>; searchParams: Promise<{ erreur?: string; retire?: string; local?: string; q?: string; depuis?: string; jusqua?: string }> }) {
   return <main className="v2-shell v2-auth-shell"><Suspense fallback={<section className="v2-auth-card" aria-live="polite">Chargement des membres…</section>}><MembersContent params={params} searchParams={searchParams}/></Suspense></main>;
 }

@@ -1,4 +1,4 @@
-/** Secretary-only application queue and transcription of prior collegial decisions. */
+/** Organization application queue for presidential and effective Secretary authorities; records prior collegial decisions. */
 export interface MembershipApplicationAdminRpcError { message: string; code?: string }
 export interface MembershipApplicationAdminRpcClient {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<{
@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export interface PendingOrganizationApplication {
   applicationId: string;
   applicantAccountId: string;
-  applicantEmail: string;
+  applicantEmail: string | null;
   submittedAt: string;
   selectedOfferLabel: string | null;
   selectedOfferAmountCents: number | null;
@@ -58,18 +58,18 @@ export async function listPendingOrganizationApplications(
   const result = await call(client, "get_organization_membership_application_queue", {
     p_organization_id: organizationId,
   });
-  if (!Array.isArray(result)) throw new MembershipApplicationAdminError("The Secretary queue RPC returned an invalid list");
+  if (!Array.isArray(result)) throw new MembershipApplicationAdminError("The organization application queue RPC returned an invalid list");
   return result.map((item) => {
     if (!isRecord(item) ||
       typeof item.application_id !== "string" || !UUID.test(item.application_id) ||
       typeof item.applicant_account_id !== "string" || !UUID.test(item.applicant_account_id) ||
-      typeof item.applicant_email !== "string" || item.applicant_email.length < 3 ||
+      !(item.applicant_email === null || (typeof item.applicant_email === "string" && item.applicant_email.length >= 3)) ||
       typeof item.submitted_at !== "string" ||
       !(item.selected_offer_label === null || typeof item.selected_offer_label === "string") ||
       !(item.selected_offer_amount_cents === null || (typeof item.selected_offer_amount_cents === "number" && Number.isInteger(item.selected_offer_amount_cents))) ||
       !(item.selected_offer_currency === null || item.selected_offer_currency === "EUR") ||
       !(item.selected_offer_period_label === null || typeof item.selected_offer_period_label === "string")) {
-      throw new MembershipApplicationAdminError("The Secretary queue RPC returned an invalid application");
+      throw new MembershipApplicationAdminError("The organization application queue RPC returned an invalid application");
     }
     return {
       applicationId: item.application_id,

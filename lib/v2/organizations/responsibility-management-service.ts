@@ -44,6 +44,7 @@ export interface ResponsibilityManagementData {
   assignments: ResponsibilityAssignment[];
   eligibleMembers: EligibleOrganizationMember[];
   canManage: boolean;
+  canRevoke: boolean;
 }
 const RESPONSIBILITIES = ["secretary", "treasurer", "it_manager", "vice_president"] as const;
 export async function getOrganizationResponsibilityManagement(
@@ -52,7 +53,8 @@ export async function getOrganizationResponsibilityManagement(
   if (!UUID.test(organizationId)) throw new ResponsibilityManagementError("organizationId must be a valid UUID");
   const result = await call(client, "get_organization_responsibility_management", { p_organization_id: organizationId });
   const canManage = await call(client, "can_manage_organization_responsibilities", { p_organization_id: organizationId });
-  if (typeof canManage !== "boolean") {
+  const canRevoke = await call(client, "can_revoke_organization_responsibilities", { p_organization_id: organizationId });
+  if (typeof canManage !== "boolean" || typeof canRevoke !== "boolean") {
     throw new ResponsibilityManagementError("The responsibility management capability RPC returned invalid data");
   }
   if (!record(result) ||
@@ -100,6 +102,7 @@ export async function getOrganizationResponsibilityManagement(
     assignments,
     eligibleMembers,
     canManage,
+    canRevoke,
   };
 }
 export async function assignOrganizationResponsibility(

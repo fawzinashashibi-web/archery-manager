@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { ActivityCourseSnapshot, ScoreSheet, ShotRecord, ShotResult } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 import { resolveMaximumShootingUnits, resolveMaximumTotalArrows, resolveSequenceArrowNumber } from "@/lib/data/shooting-configuration";
@@ -210,7 +211,7 @@ export async function saveShotRecord(input: SaveShotRecordInput, actorPersonId?:
               shot.shotNumber === shotNumber
             );
             const missRecord: ShotRecord = {
-              id: oldMiss?.id ?? crypto.randomUUID(),
+              id: oldMiss?.id ?? createUuid(),
               scoreSheetId: sheet.id,
               shotNumber,
               targetId: input.targetId,

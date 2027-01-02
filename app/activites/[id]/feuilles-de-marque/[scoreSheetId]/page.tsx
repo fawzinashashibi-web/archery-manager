@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/uuid";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -114,7 +115,7 @@ function makeTargets(snapshot: ActivityCourseSnapshot, targetTypes: TargetType[]
     .map((targetSnapshot) => {
       const { target, targetType, components, shootingConfigurations } = targetSnapshot;
       const targetShootingConfig = shootingConfigurations.find((item) => item.configuration.shootingFormatId === format?.id)?.configuration;
-      const lanes: Lane[] = buildTrainingScoringLanes(targetSnapshot, format ?? undefined).map((scoringLane, index) => {
+      const lanes: Lane[] = buildTrainingScoringLanes(targetSnapshot, format ?? undefined).map((scoringLane) => {
         const componentName = components.find((item) => item.component.id === scoringLane.componentId)?.component.name;
         return {
           id: [target.id, scoringLane.componentId ?? "target", scoringLane.positionId ?? "all"].join(":"),
@@ -288,7 +289,7 @@ function IndividualScoreSheetContent() {
     };
   }, [rulesetSnapshot, sheet?.shootingFormatId]);
 
-  const categories = rulesetSnapshot?.configuration.categories ?? [];
+  const categories = useMemo(() => rulesetSnapshot?.configuration.categories ?? [], [rulesetSnapshot]);
   const categoryId = sheet?.scoringCategoryId ?? "";
   const zones = (rulesetSnapshot?.configuration.targetZones ?? []).filter(
     (zone): zone is typeof zone & { id: string } => typeof zone.id === "string" && zone.id.length > 0,
@@ -376,7 +377,7 @@ function IndividualScoreSheetContent() {
     // Une cible est comptabilisée dès qu'elle appartient au parcours, même si aucune flèche n'a encore été saisie.
     const targetsShot = targets.length;
     return { score, spotCount, targetsShot, arrowsShot: arrowsActuallyShot.length };
-  }, [targets, laneShots, pointsFor]);
+  }, [targets, laneShots, pointsFor, shots]);
 
   async function persistShot(lane: Lane, number: number, value: string) {
     if (!sheet || !editable) return;
@@ -417,8 +418,8 @@ function IndividualScoreSheetContent() {
             if (laterShot) throw new Error("Un impact marquant ne peut pas précéder des flèches déjà enregistrées sur la cible.");
           }
         }
-        const record = await saveShotRecord({
-          id: previous?.id ?? crypto.randomUUID(),
+        await saveShotRecord({
+          id: previous?.id ?? createUuid(),
           scoreSheetId: sheet.id,
           shotNumber: number,
           targetId: lane.targetId,
@@ -531,18 +532,18 @@ function IndividualScoreSheetContent() {
       if (nextTargetKind === "composite") {
         const componentCount = Math.max(1, Math.min(20, Number(nextTargetComponentCount) || 1));
         const target = {
-          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          id: createUuid(), activityId, courseId: sheet.courseId,
           number: nextNumber, name: targetName, kind: "composite" as const,
           compositeType: "other" as const, createdAt: now, updatedAt: now,
         };
         const components = Array.from({ length: componentCount }, (_, index) => ({
-          id: crypto.randomUUID(), activityTargetId: target.id, order: index + 1,
+          id: createUuid(), activityTargetId: target.id, order: index + 1,
           targetTypeId, name: `Composant ${index + 1}`, createdAt: now, updatedAt: now,
         }));
         await saveActivityTargetWithComponents(target, components);
       } else {
         await saveActivityTarget({
-          id: crypto.randomUUID(), activityId, courseId: sheet.courseId,
+          id: createUuid(), activityId, courseId: sheet.courseId,
           number: nextNumber, name: targetName, kind: "simple", targetTypeId,
           createdAt: now, updatedAt: now,
         });

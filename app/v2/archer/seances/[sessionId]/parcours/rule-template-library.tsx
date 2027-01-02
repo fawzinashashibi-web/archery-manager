@@ -21,7 +21,7 @@ export default function ArcherTrainingRuleTemplateLibrary({ sessionId, templates
       </div>
       {saved ? <p role="status" className="text-sm text-emerald-700">Le modèle a été enregistré dans votre bibliothèque.</p> : null}
       {deleted ? <p role="status" className="text-sm text-emerald-700">Le modèle a été supprimé. Les parcours déjà créés restent inchangés.</p> : null}
-      {error ? <p role="alert" className="text-sm text-red-700">L'opération sur la bibliothèque n'a pas abouti. Vérifiez le nom du modèle et réessayez.</p> : null}
+      {error ? <p role="alert" className="text-sm text-red-700">L&apos;opération sur la bibliothèque n&apos;a pas abouti. Vérifiez le nom du modèle et réessayez.</p> : null}
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Formats enregistrés · {templates.length}/50</h3>
         {templates.length === 0 ? <p className="text-sm text-slate-500">Votre bibliothèque est vide.</p> : templates.map((template) => (

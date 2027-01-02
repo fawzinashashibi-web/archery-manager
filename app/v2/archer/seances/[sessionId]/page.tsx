@@ -26,11 +26,9 @@ export default async function ArcherTrainingOverviewPage({params,searchParams}:{
  const activeParticipantIds=new Set(activeParticipants.map(item=>item.id));
  const totalSheets=activeParticipants.length*courses.length;
  const completedSheets=scorecards.filter(item=>activeParticipantIds.has(item.participant_id)&&item.status==="completed").length;
- const start=session.planned_start_at?new Date(session.planned_start_at).getTime():new Date(session.training_date+"T00:00:00").getTime();
- const end=session.planned_end_at?new Date(session.planned_end_at).getTime():null;
- const now=Date.now();
- const status=session.actual_end_at|| (end!==null&&end<now&&totalSheets>0&&completedSheets>=totalSheets)
-  ?"Terminé":courses.length===0||totalSheets===0||completedSheets<totalSheets?"Incomplet":now>=start?"En cours":"En cours";
+ const allSheetsCompleted=totalSheets>0&&completedSheets>=totalSheets;
+ const status=session.actual_end_at||allSheetsCompleted
+  ?"Terminé":courses.length===0||totalSheets===0||completedSheets<totalSheets?"Incomplet":"En cours";
  const dateFormat=new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeZone:"UTC"});
  return <main className="v2-shell v2-auth-shell"><section className="v2-auth-card v2-account-card">
   <Link className="v2-auth-brand" href="/v2/archer/activites/entrainements/journal">← Retour au journal des entraînements</Link>

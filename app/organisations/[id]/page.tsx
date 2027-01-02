@@ -203,7 +203,7 @@ function OrganizationDetail() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-semibold">{federation?.abbreviation || federation?.name || "Fédération inconnue"}</p>
-                    <p className="text-sm text-slate-500">Depuis le {item.startDate || "date non renseignée"}{item.endDate ? " — jusqu'au " + item.endDate : ""}</p>
+                    <p className="text-sm text-slate-500">Depuis le {item.startDate || "date non renseignée"}{item.endDate ? " — jusqu&apos;au " + item.endDate : ""}</p>
                     <p className="text-xs text-slate-500">{item.status === "active" ? "Affiliation active" : "Affiliation terminée"}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-4">

@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/uuid";
 import type { CompetitionScoreDispute, CompetitionScoreDisputeEvent, CompetitionScoreDisputeStatus, OfficialScore, ScoreSheet, ScoreWorkflowNotification } from "@/lib/models";
 import { requestToPromise, withAppTransaction } from "@/lib/data/indexed-db";
 
@@ -18,11 +19,11 @@ export async function createScoreDispute(input: { officialScoreId: string; shotR
     }
     const now = new Date().toISOString();
     const dispute: CompetitionScoreDispute = {
-      id: crypto.randomUUID(), officialScoreId: official.id, previousOfficialStatus: official.status === "disputed" ? official.statusBeforeDispute ?? "received" : official.status, shotRecordId: input.shotRecordId,
+      id: createUuid(), officialScoreId: official.id, previousOfficialStatus: official.status === "disputed" ? official.statusBeforeDispute ?? "received" : official.status, shotRecordId: input.shotRecordId,
       filedByPersonId: input.filedByPersonId, reason: input.reason.trim(), status: "open", filedAt: now, createdAt: now,
     };
     const event: CompetitionScoreDisputeEvent = {
-      id: crypto.randomUUID(), disputeId: dispute.id, officialScoreId: official.id,
+      id: createUuid(), disputeId: dispute.id, officialScoreId: official.id,
       toStatus: "open", actorPersonId: input.filedByPersonId, note: dispute.reason, occurredAt: now,
     };
     await requestToPromise(tx.objectStore("competitionScoreDisputes").add(dispute));
@@ -30,7 +31,7 @@ export async function createScoreDispute(input: { officialScoreId: string; shotR
     await requestToPromise(tx.objectStore("officialScores").put({ ...official, statusBeforeDispute: official.status === "disputed" ? official.statusBeforeDispute ?? "received" : official.status, status: "disputed", pendingResolution: undefined, updatedAt: now }));
     for (const sheetId of official.sourceScoreSheetIds) {
       const sheet = await requestToPromise(tx.objectStore("scoreSheets").get(sheetId)) as ScoreSheet | undefined;
-      if (sheet?.recordedByPersonId) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: crypto.randomUUID(), officialScoreId: official.id, disputeId: dispute.id, scoreSheetId: sheet.id, recipientPersonId: sheet.recordedByPersonId, type: "divergence_opened", payload: { message: dispute.reason }, createdAt: now } satisfies ScoreWorkflowNotification));
+      if (sheet?.recordedByPersonId) await requestToPromise(tx.objectStore("scoreWorkflowNotifications").add({ id: createUuid(), officialScoreId: official.id, disputeId: dispute.id, scoreSheetId: sheet.id, recipientPersonId: sheet.recordedByPersonId, type: "divergence_opened", payload: { message: dispute.reason }, createdAt: now } satisfies ScoreWorkflowNotification));
     }
     return dispute;
   });
@@ -64,7 +65,7 @@ export async function updateScoreDispute(input: { id: string; status: Exclude<Co
       updatedAt: now,
     };
     const event: CompetitionScoreDisputeEvent = {
-      id: crypto.randomUUID(), disputeId: current.id, officialScoreId: current.officialScoreId,
+      id: createUuid(), disputeId: current.id, officialScoreId: current.officialScoreId,
       fromStatus: current.status, toStatus: input.status, actorPersonId: input.actorPersonId,
       note: input.decision?.trim(), occurredAt: now,
     };
